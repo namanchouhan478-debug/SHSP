@@ -3,3 +3,6 @@ build/
 app/build/
 local.properties
 .idea/
+node_modules/
+desktop/dist/
+desktop/index.html

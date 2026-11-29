@@ -1,0 +1,40 @@
+name: Build SHSP Windows App
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Copy HTML into desktop app
+        run: cp app/src/main/assets/index.html desktop/index.html
+
+      - name: Install dependencies
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Build Windows exe
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --win --publish never
+
+      - name: Upload exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHSP-windows
+          path: |
+            desktop/dist/SHSP-portable.exe
+            desktop/dist/SHSP-Setup.exe

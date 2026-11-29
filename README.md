@@ -11,3 +11,12 @@ APK banane ka tarika (Android Studio ki zaroorat nahi):
    (pehli baar "Install from unknown sources" allow karna padega).
 
 HTML badalni ho to `app/src/main/assets/index.html` replace karke dobara upload/commit karo.
+
+## Windows (PC) app
+
+Push karte hi "Build SHSP Windows App" bhi chalta hai. **Actions** mein run kholo,
+**Artifacts -> SHSP-windows** download karo:
+- `SHSP-portable.exe` : bina install ke seedha double-click se chalta hai
+- `SHSP-Setup.exe`    : install karke Desktop shortcut milta hai
+
+HTML ek hi jagah badalni hai: `app/src/main/assets/index.html` (phone aur PC dono ke liye).
