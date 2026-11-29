@@ -551,6 +551,7 @@ a.sname:hover{text-decoration:underline}
 .modal-foot:has(.wa-confirm) { flex-wrap: wrap; }
 .btn.is-disabled { opacity: .55; pointer-events: auto; cursor: wait; }
 .ai-warn { color: #9a5b00; }
+.pr-view { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -3375,9 +3376,41 @@ async function showRecord(box, id, { parent }) {
         <td data-label="Attendance">${(0, monthly_js_1.attHTML)(m.present_days, m.working_days)}</td>
         <td data-label="Behaviour">${rate(m.behaviour)}</td><td data-label="Studies">${rate(m.studies)}</td>
         <td data-label="Observation">${(0, utils_js_1.esc)(m.observation || "—")}</td><td data-label="Teacher">${(0, utils_js_1.esc)(m.teacher_name)}</td>
-        <td data-label="Principal Remark">${m.principal_remark ? `<b>${(0, utils_js_1.esc)(m.principal_remark)}</b>` : "—"}</td>
+        <td data-label="Principal Remark"><div class="pr-view">${m.principal_remark ? `<b>${(0, utils_js_1.esc)(m.principal_remark)}</b>` : `<span class="muted">—</span>`}
+          ${canWA ? `<button type="button" class="btn btn-sm" data-pr="${(0, utils_js_1.esc)(m.id)}" title="Add / edit principal remark">${(0, utils_js_1.icon)("edit", 14)} ${m.principal_remark ? "Edit" : "Add"}</button>` : ""}</div></td>
         ${canWA ? `<td data-label="WhatsApp" class="nowrap">${m.parent_notified_at ? (0, whatsapp_js_1.sentChip)(m, { short: true }) : (0, whatsapp_js_1.waButton)(`data-wa="${(0, utils_js_1.esc)(m.id)}"`, "Send")}</td>` : ""}</tr>`).join("")}</tbody></table></div>`
             : `<div class="card-body muted small">No monthly progress entered yet.</div>`;
+        (0, utils_js_1.$$)("[data-pr]", (0, utils_js_1.$)("#mp", box)).forEach((b) => b.onclick = () => {
+            const m = months().find((x) => String(x.id) === b.dataset.pr);
+            if (!m)
+                return;
+            const md = (0, utils_js_1.openModal)({
+                title: `Principal remark — ${(0, utils_js_1.monthLabel)(m.month.slice(0, 7))}`,
+                size: "sm",
+                body: `<label class="field"><span>${(0, utils_js_1.esc)(student.full_name)}</span>
+          <textarea name="pr" rows="4" maxlength="1000" placeholder="Write the principal's remark for this month">${(0, utils_js_1.esc)(m.principal_remark || "")}</textarea>
+          <span class="muted small">Parents see this on the student record, reports and WhatsApp. Leave empty to remove it.</span></label>`,
+                footer: `<button class="btn" data-act="cancel">Cancel</button><button class="btn btn-primary" data-act="save">${(0, utils_js_1.icon)("check", 16)} Save</button>`,
+            });
+            md.el.querySelector("[data-act=cancel]").onclick = () => md.close();
+            const sv = md.el.querySelector("[data-act=save]");
+            sv.onclick = () => (0, utils_js_1.withBusy)(sv, async () => {
+                const val = md.el.querySelector("textarea[name=pr]").value.trim();
+                if (val === (m.principal_remark || "")) {
+                    md.close();
+                    return;
+                }
+                try {
+                    await api.savePrincipalRemarks([{ id: m.id, remark: val }]);
+                    (0, utils_js_1.toast)(val ? "Principal remark saved" : "Principal remark removed", "success");
+                    md.close();
+                    showRecord(box, id, { parent });
+                }
+                catch (e) {
+                    (0, utils_js_1.toast)(e.message, "error");
+                }
+            }, "Saving…");
+        });
         (0, utils_js_1.$$)("[data-wa]", (0, utils_js_1.$)("#mp", box)).forEach((b) => b.onclick = () => {
             const m = months().find((x) => String(x.id) === b.dataset.wa);
             if (m)
