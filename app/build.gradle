@@ -14,9 +14,22 @@ android {
         versionName "1.0"
     }
 
+    signingConfigs {
+        shsp {
+            storeFile file('shsp.keystore')
+            storePassword 'shsp2026'
+            keyAlias 'shsp'
+            keyPassword 'shsp2026'
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig signingConfigs.shsp
+        }
         release {
             minifyEnabled false
+            signingConfig signingConfigs.shsp
         }
     }
     compileOptions {
