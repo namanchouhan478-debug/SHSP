@@ -1395,7 +1395,7 @@ function startIdleWatch() {
     lastActivity = Date.now();
     clearInterval(idleTimer);
     idleTimer = setInterval(async () => {
-        if (inApp && Date.now() - lastActivity > config_js_1.IDLE_LOGOUT_MINUTES * 60000) {
+        if (config_js_1.IDLE_LOGOUT_MINUTES > 0 && inApp && Date.now() - lastActivity > config_js_1.IDLE_LOGOUT_MINUTES * 60000) {
             await api.logAudit("AUTO_LOGOUT", "user", api_js_1.state.profile?.username);
             leaveApp();
             await api.signOut();
@@ -2045,7 +2045,7 @@ const EDIT_SUPABASE_ANON_KEY = "YOUR-ANON-PUBLIC-KEY";
 exports.LOGIN_DOMAIN = "shs-pirjhalar.in";
 // Log out automatically after this many minutes without activity
 // (protects student records on shared office computers).
-exports.IDLE_LOGOUT_MINUTES = 30;
+exports.IDLE_LOGOUT_MINUTES = 0; // 0 = kabhi auto-logout nahi (sirf Logout button se)
 // ---------------------------------------------------------------------
 const STORE = "shs-connection";
 const looksSet = (u, k) => typeof u === "string" && /^https:\/\/[^/]+/.test(u) && !u.includes("YOUR-PROJECT") && typeof k === "string" && k.length > 30;
