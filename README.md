@@ -1,0 +1,13 @@
+# SHSP App (Saraswati High School Pirjhalar)
+
+APK banane ka tarika (Android Studio ki zaroorat nahi):
+
+1. github.com par naya repository banao (Private rakh sakte ho).
+2. Is folder ki saari files upload karo (`.github` folder ke saath).
+3. Repository mein **Actions** tab kholo. Build apne aap chalega (2-5 minute).
+   Agar na chale to "Build SHSP APK" -> **Run workflow** dabao.
+4. Build poora hone par us run par click karo, neeche **Artifacts** mein `SHSP-apk` download karo.
+5. Zip kholo, `app-debug.apk` ko phone mein bhejo aur install karo
+   (pehli baar "Install from unknown sources" allow karna padega).
+
+HTML badalni ho to `app/src/main/assets/index.html` replace karke dobara upload/commit karo.
