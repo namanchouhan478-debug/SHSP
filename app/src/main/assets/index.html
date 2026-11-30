@@ -553,6 +553,16 @@ a.sname:hover{text-decoration:underline}
 .ai-warn { color: #9a5b00; }
 .pr-view { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
+/* monthly progress per subject */
+.subj-cell { min-width: 280px; }
+.subj-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 6px 0; border-bottom: 1px dashed var(--grey-200, #e5e7eb); }
+.subj-line:last-child { border-bottom: 0; }
+.subj-name { font-weight: 700; color: var(--navy-800); min-width: 92px; }
+.subj-rates { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.subj-obs { flex-basis: 100%; color: var(--grey-700, #374151); font-size: .9rem; }
+.subj-by { flex-basis: 100%; }
+@media (max-width: 760px) { .subj-cell { min-width: 0; } .subj-name { min-width: 0; } }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -702,6 +712,9 @@ exports.archiveComplaint = archiveComplaint;
 exports.restoreComplaint = restoreComplaint;
 exports.getStudentMonthly = getStudentMonthly;
 exports.listMonthly = listMonthly;
+exports.listMonthlySummary = listMonthlySummary;
+exports.savePrincipalRemark = savePrincipalRemark;
+exports.studentsByIds = studentsByIds;
 exports.classStudents = classStudents;
 exports.markParentNotified = markParentNotified;
 exports.aiRewrite = aiRewrite;
@@ -1015,7 +1028,7 @@ async function restoreComplaint(id) { return ok(await exports.sb.rpc("restore_co
 async function getStudentMonthly(studentId) {
     return ok(await exports.sb.from("monthly_progress").select("*").eq("student_id", studentId).order("month", { ascending: false }).limit(240));
 }
-async function listMonthly({ month, className, session } = {}) {
+async function listMonthly({ month, className, session, subject, teacherName } = {}) {
     let q = exports.sb.from("monthly_progress").select("*");
     if (month)
         q = q.eq("month", `${month}-01`);
@@ -1023,7 +1036,32 @@ async function listMonthly({ month, className, session } = {}) {
         q = q.eq("class_name", className);
     if (session)
         q = q.eq("academic_session", session);
+    if (subject)
+        q = q.eq("subject", subject);
+    if (teacherName)
+        q = q.ilike("teacher_name", teacherName);
     return ok(await q.order("class_name").order("month").limit(5000));
+}
+/** Principal remark + WhatsApp lock, one row per student per month. */
+async function listMonthlySummary({ month, studentId } = {}) {
+    let q = exports.sb.from("monthly_summary").select("*");
+    if (month)
+        q = q.eq("month", `${month}-01`);
+    if (studentId)
+        q = q.eq("student_id", studentId);
+    return ok(await q.limit(5000));
+}
+async function savePrincipalRemark(studentId, month, remark) {
+    return ok(await exports.sb.rpc("save_principal_remark", { p_student_id: studentId, p_month: month.length === 7 ? `${month}-01` : month, p_remark: remark || null }));
+}
+/** Students by id (names for "all classes" lists). */
+async function studentsByIds(ids) {
+    const out = [];
+    const uniq = [...new Set(ids)];
+    for (let i = 0; i < uniq.length; i += 150) {
+        out.push(...ok(await exports.sb.from("students").select("id, admission_no, full_name, section, father_name, parent_phone, classes(name)").in("id", uniq.slice(i, i + 150))));
+    }
+    return out;
 }
 async function classStudents(classId) {
     return ok(await exports.sb.from("students").select("id, admission_no, full_name, section, father_name, is_active")
@@ -1050,10 +1088,10 @@ async function aiRewrite(text, kind) {
 async function savePrincipalRemarks(rows) {
     return ok(await exports.sb.rpc("save_principal_remarks", { p_rows: rows }));
 }
-async function saveMonthly(month, workingDays, rows, reporterName) {
+async function saveMonthly(month, workingDays, rows, reporterName, subject) {
     return ok(await exports.sb.rpc("save_monthly_progress", {
         p_month: `${month}-01`, p_working_days: workingDays === "" || workingDays === null ? null : Number(workingDays),
-        p_rows: rows, p_reporter_name: reporterName || null,
+        p_rows: rows, p_reporter_name: reporterName || null, p_subject: subject || "Class Teacher",
     }));
 }
 // ---------- staff ----------
@@ -2422,7 +2460,7 @@ function groupCount(list, keyFn, label) {
 }
 // Parent-facing individual student report. Never includes teachers'
 // internal notes or confidential admin remarks.
-function buildStudentReport(student, records, { periodLabel = "All sessions", monthly = [] } = {}) {
+function buildStudentReport(student, records, { periodLabel = "All sessions", monthly = [], summaries = [] } = {}) {
     const sorted = [...records].sort((a, b) => a.created_at.localeCompare(b.created_at));
     const complaints = sorted.filter((c) => c.record_type !== "appreciation");
     const good = sorted.filter((c) => c.record_type === "appreciation");
@@ -2448,13 +2486,23 @@ function buildStudentReport(student, records, { periodLabel = "All sessions", mo
             ["Good remarks", good.length], ["Overall", complaints.length ? "Needs attention" : "Good record"]],
         sections: [
             { heading: "Monthly progress & attendance", sheet: "Monthly progress",
-                columns: [{ key: "m", label: "Month", w: "12%", xw: 16, pdfW: 28 }, { key: "a", label: "Attendance", w: "12%", xw: 16, pdfW: 28 },
+                columns: [{ key: "m", label: "Month", w: "11%", xw: 16, pdfW: 26 }, { key: "sub", label: "Subject", w: "10%", xw: 16, pdfW: 24 },
+                    { key: "a", label: "Attendance", w: "11%", xw: 16, pdfW: 26 },
                     { key: "b", label: "Behaviour", w: "12%", xw: 16, pdfW: 28 }, { key: "s", label: "Studies", w: "12%", xw: 16, pdfW: 28 },
                     { key: "o", label: "Observation", xw: 40 }, { key: "t", label: "Teacher", w: "12%", xw: 18, pdfW: 30 }, { key: "p", label: "Principal Remark", xw: 40 }],
-                rows: [...monthly].sort((a, b) => a.month.localeCompare(b.month)).map((m) => ({
-                    m: monthName(m.month), a: m.present_days == null ? "—" : m.working_days ? `${m.present_days}/${m.working_days} (${Math.round(m.present_days / m.working_days * 100)}%)` : `${m.present_days} days`,
-                    b: m.behaviour || "—", s: m.studies || "—", o: m.observation || "—", t: m.teacher_name, p: m.principal_remark || "—"
-                })) },
+                rows: (() => {
+                    const prOf = new Map(summaries.map((x) => [x.month.slice(0, 7), x.principal_remark]));
+                    const sorted = [...monthly].sort((a, b) => a.month.localeCompare(b.month) || (0, utils_js_1.bySubject)(a, b));
+                    return sorted.map((m, i) => {
+                        const firstOfMonth = i === 0 || sorted[i - 1].month !== m.month;
+                        return {
+                            m: firstOfMonth ? monthName(m.month) : "", sub: m.subject || "Class Teacher",
+                            a: m.present_days == null ? "—" : m.working_days ? `${m.present_days}/${m.working_days} (${Math.round(m.present_days / m.working_days * 100)}%)` : `${m.present_days} days`,
+                            b: m.behaviour || "—", s: m.studies || "—", o: m.observation || "—", t: m.teacher_name,
+                            p: firstOfMonth ? (prOf.get(m.month.slice(0, 7)) || m.principal_remark || "—") : ""
+                        };
+                    });
+                })() },
             { heading: "Good remarks (green)", sheet: "Good remarks", tone: "good",
                 columns: [{ key: "no", label: "Record ID", w: "12%", xw: 18, pdfW: 30 }, { key: "date", label: "Date", w: "10%", xw: 12, pdfW: 22 },
                     { key: "teacher", label: "Teacher", w: "12%", xw: 18, pdfW: 28 }, { key: "category", label: "Good work", w: "15%", xw: 24, pdfW: 36 },
@@ -2632,16 +2680,23 @@ async function teacherDashboard(el, greeting) {
 __defs["js/pages/monthly.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.rateHTML = void 0;
 exports.attHTML = attHTML;
+exports.subjectLineHTML = subjectLineHTML;
 exports.default = monthlyPage;
-// Monthly Progress & Attendance: teachers enter once a month per class;
-// office views, prints and exports.
+// Monthly Progress & Attendance — one entry per student, per month, per SUBJECT.
+//  * "Class Teacher (Attendance)" entry: days present + behaviour/studies/observation.
+//  * Subject entries (Hindi, Maths, …): behaviour/studies/observation by that subject's teacher.
+//  * Principal remark + WhatsApp: once per student per month (monthly_summary).
+// Enter: pick Month, Class, Subject and Teacher at the top, then fill the class.
+// View: the same controls act as filters (+ search); one row per student with every subject.
 const api = require("../api.js");
 const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
 const exporter_js_1 = require("../exporter.js");
 const whatsapp_js_1 = require("../whatsapp.js");
 const rateHTML = (r) => (r ? `<span class="rate rate-${(0, utils_js_1.esc)(r.split(" ")[0])}">${(0, utils_js_1.esc)(r)}</span>` : `<span class="muted">—</span>`);
+exports.rateHTML = rateHTML;
 function attHTML(present, working) {
     if (present == null || present === "")
         return `<span class="muted">—</span>`;
@@ -2650,122 +2705,181 @@ function attHTML(present, working) {
     const p = (0, utils_js_1.pct)(present, working);
     return `<span class="att ${p >= 75 ? "ok" : "low"}">${present}/${working} · ${p}%</span>`;
 }
+const LAST_TEACHER = "shs-last-teacher";
+const remember = (k, v) => { try {
+    localStorage.setItem(k, v);
+}
+catch { /* ignore */ } };
+const recall = (k) => { try {
+    return localStorage.getItem(k) || "";
+}
+catch {
+    return "";
+} };
+/** One subject line (used here and on the student record). */
+function subjectLineHTML(e) {
+    return `<div class="subj-line">
+    <span class="subj-name">${(0, utils_js_1.esc)(e.subject)}</span>
+    <span class="subj-rates"><span class="muted small">Behaviour</span> ${(0, exports.rateHTML)(e.behaviour)} <span class="muted small">Studies</span> ${(0, exports.rateHTML)(e.studies)}</span>
+    ${e.observation ? `<span class="subj-obs">${(0, utils_js_1.esc)(e.observation)}</span>` : ""}
+    <span class="muted small subj-by">— ${(0, utils_js_1.esc)(e.teacher_name)}</span>
+  </div>`;
+}
 async function monthlyPage(el, params, query) {
     const role = api_js_1.state.profile.role;
-    const canEdit = role === "teacher" || role === "admin";
-    const shared = !!api_js_1.state.profile.is_shared;
-    const names = shared ? await api.listTeacherDirectory().catch(() => []) : [];
+    const isOff = role === "admin" || role === "office_staff";
+    const pickTeacher = !!api_js_1.state.profile.is_shared || isOff; // choose the teacher's name
+    const teacherList = await api.listTeacherDirectory().then((r) => r.map((n) => n.name)).catch(() => []);
     const thisMonth = (0, utils_js_1.monthOf)();
-    let mode = canEdit ? "entry" : "view";
+    let mode = query.mode === "view" || role === "office_staff" ? "view" : "entry";
     el.innerHTML = `
     <div class="stack">
       <div class="card">
         <div class="card-head"><h2>${(0, utils_js_1.icon)("calendar", 18)} Monthly Progress &amp; Attendance</h2>
-          ${role === "admin" ? `<div class="seg" role="group"><button type="button" data-m="entry" class="on">Enter</button><button type="button" data-m="view">View / Print</button></div>` : ""}
+          <div class="seg" role="group"><button type="button" data-m="entry">Enter</button><button type="button" data-m="view">View / Search</button></div>
         </div>
         <div class="card-body">
-          <p class="muted small" style="margin-top:0">Once a month, for each student: how many days the school was open, how many days the student came, and a short note on behaviour and studies. Parents see this on the student's record.</p>
+          <p class="muted small" style="margin-top:0" id="mp-help"></p>
           <form id="mp-f" class="grid-4" novalidate>
             <label class="field"><span class="req">Month</span><input type="month" name="month" value="${(0, utils_js_1.esc)(query.month || thisMonth)}" max="${(0, utils_js_1.esc)(thisMonth)}"></label>
-            <label class="field"><span id="cls-label">Class</span><select name="classId">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), query.class || "", { blank: "Select class" })}</select></label>
-            <label class="field" id="wd-field"><span>School open (working days) *</span><input type="number" name="working" min="0" max="31" inputmode="numeric" placeholder="e.g. 24"></label>
-            ${shared ? `<label class="field" id="rep-field"><span class="req">Your name (teacher)</span>${names.length
-        ? `<select name="reporter">${(0, utils_js_1.options)(names.map((n) => n.name), "", { blank: "— Select your name —" })}</select>`
-        : `<input name="reporter" maxlength="100" placeholder="Your full name">`}</label>` : ""}
+            <label class="field"><span id="cls-label">Class</span><select name="classId">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), query.class || "", { blank: "All classes" })}</select></label>
+            <label class="field"><span id="subj-label">Subject</span><select name="subject">${(0, utils_js_1.options)(utils_js_1.MONTHLY_SUBJECTS.map((s) => ({ value: s, label: (0, utils_js_1.subjectLabel)(s) })), query.subject || "", { blank: "All subjects" })}</select></label>
+            <label class="field" id="t-field"><span id="t-label">Teacher</span><select name="teacher">${(0, utils_js_1.options)(teacherList, query.teacher || "", { blank: "All teachers" })}</select></label>
+            <label class="field" id="wd-field"><span class="req">School open (working days)</span><input type="number" name="working" min="0" max="31" inputmode="numeric" placeholder="e.g. 24"></label>
+            <label class="field" id="q-field"><span>Search student</span><input type="search" name="q" placeholder="Name or admission no." autocomplete="off"></label>
           </form>
         </div>
       </div>
       <div id="mp-out"></div>
     </div>`;
     const form = (0, utils_js_1.$)("#mp-f", el), out = (0, utils_js_1.$)("#mp-out", el);
-    let students = [], entries = new Map();
+    const F = form.elements;
+    let students = [], entries = new Map(), summaries = new Map(), lastView = null;
+    function setBlank(select, text) { const o = select.querySelector('option[value=""]'); if (o)
+        o.textContent = text; }
+    let initial = true;
     const setMode = (m) => {
+        if (m === mode && !initial)
+            return;
         mode = m;
         (0, utils_js_1.$$)(".seg button", el).forEach((b) => b.classList.toggle("on", b.dataset.m === m));
-        (0, utils_js_1.$)("#wd-field", el).hidden = m !== "entry";
-        const rep = (0, utils_js_1.$)("#rep-field", el);
-        if (rep)
-            rep.hidden = m !== "entry";
-        (0, utils_js_1.$)("#cls-label", el).textContent = m === "entry" ? "Class *" : "Class";
+        const entry = m === "entry";
+        (0, utils_js_1.$)("#mp-help", el).innerHTML = entry
+            ? `Choose the <b>month, class, subject</b> and <b>teacher</b>, then fill in each student. <b>Class Teacher (Attendance)</b> also records how many days the student came. Each subject teacher makes their own entry.`
+            : `Search and filter by month, class, subject and teacher. Each student shows attendance, every subject's progress and the principal remark in one place.`;
+        (0, utils_js_1.$)("#cls-label", el).textContent = entry ? "Class *" : "Class";
+        (0, utils_js_1.$)("#subj-label", el).textContent = entry ? "Subject *" : "Subject";
+        (0, utils_js_1.$)("#t-label", el).textContent = entry && pickTeacher ? "Teacher *" : "Teacher";
+        setBlank(F.classId, entry ? "Select class" : "All classes");
+        setBlank(F.subject, entry ? "Select subject" : "All subjects");
+        setBlank(F.teacher, entry ? "Select teacher" : "All teachers");
+        (0, utils_js_1.$)("#t-field", el).hidden = entry && !pickTeacher;
+        if (entry && pickTeacher && !F.teacher.value && api_js_1.state.profile.is_shared)
+            F.teacher.value = recall(LAST_TEACHER);
+        if (entry && !F.subject.value)
+            F.subject.value = utils_js_1.CLASS_TEACHER;
+        if (!entry && !initial) {
+            F.subject.value = "";
+            F.teacher.value = "";
+        } // view starts with everything
+        initial = false;
+        (0, utils_js_1.$)("#q-field", el).hidden = entry;
+        syncWorking();
         load();
     };
+    const syncWorking = () => { (0, utils_js_1.$)("#wd-field", el).hidden = !(mode === "entry" && F.subject.value === utils_js_1.CLASS_TEACHER); };
     (0, utils_js_1.$$)(".seg button", el).forEach((b) => b.onclick = () => setMode(b.dataset.m));
     async function load() {
-        const month = form.elements.month.value;
-        const classId = form.elements.classId.value;
+        const month = F.month.value, classId = F.classId.value, subject = F.subject.value;
         const cls = api_js_1.state.classes.find((c) => String(c.id) === classId);
         if (!month) {
             out.innerHTML = "";
             return;
         }
-        if (mode === "entry" && !classId) {
-            out.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("Select a class", "Choose the month and class to enter attendance and progress.", "calendar")}</div>`;
+        if (mode === "entry" && (!classId || !subject)) {
+            out.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("Select class and subject", "Choose the month, class and subject at the top to start.", "calendar")}</div>`;
             return;
         }
         out.innerHTML = `<div class="card">${(0, utils_js_1.loadingBlock)()}</div>`;
         try {
-            const [st, ent] = await Promise.all([
-                classId ? api.classStudents(classId) : Promise.resolve(null),
-                api.listMonthly({ month, className: cls?.name }),
-            ]);
-            entries = new Map(ent.map((e) => [e.student_id, e]));
-            students = st || [];
-            if (mode === "entry")
-                renderEntry(month, cls);
-            else
-                renderView(month, cls, ent);
+            if (mode === "entry") {
+                const [st, ent, sum] = await Promise.all([
+                    api.classStudents(classId),
+                    api.listMonthly({ month, className: cls?.name, subject }),
+                    role === "admin" || role === "office_staff" ? api.listMonthlySummary({ month }) : Promise.resolve([]),
+                ]);
+                students = st;
+                entries = new Map(ent.map((e) => [e.student_id, e]));
+                summaries = new Map(sum.map((x) => [x.student_id, x]));
+                renderEntry(month, cls, subject);
+            }
+            else {
+                const [ent, sum] = await Promise.all([
+                    api.listMonthly({ month, className: cls?.name }),
+                    api.listMonthlySummary({ month }),
+                ]);
+                summaries = new Map(sum.map((x) => [x.student_id, x]));
+                const ids = [...new Set(ent.map((e) => e.student_id))];
+                const st = cls ? await api.classStudents(classId) : ids.length ? await api.studentsByIds(ids) : [];
+                lastView = [month, cls, ent, new Map(st.map((s) => [s.id, s]))];
+                renderView(...lastView);
+            }
         }
         catch (e) {
             out.innerHTML = (0, utils_js_1.errorBlock)(e);
         }
     }
-    function renderEntry(month, cls) {
-        const isAdm = role === "admin";
+    // ---------------- ENTER ----------------
+    function renderEntry(month, cls, subject) {
+        const ct = subject === utils_js_1.CLASS_TEACHER;
+        const canPR = isOff;
         const first = [...entries.values()].find((e) => e.working_days != null);
-        if (first && !form.elements.working.value)
-            form.elements.working.value = first.working_days;
+        if (ct && first && !F.working.value)
+            F.working.value = first.working_days;
         if (!students.length) {
             out.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("No students in this class")}</div>`;
             return;
         }
         out.innerHTML = `<div class="card">
-      <div class="card-head"><h3>${(0, utils_js_1.esc)(cls.name)} · ${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(month))} <span class="muted small">(${students.length} students, ${entries.size} saved)</span></h3>
-        <button type="button" class="btn btn-sm" id="fill">${(0, utils_js_1.icon)("check", 14)} Mark all present</button></div>
+      <div class="card-head"><h3>${(0, utils_js_1.esc)(cls.name)} · ${(0, utils_js_1.esc)((0, utils_js_1.subjectLabel)(subject))} · ${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(month))} <span class="muted small">(${students.length} students, ${entries.size} saved)</span></h3>
+        ${ct ? `<button type="button" class="btn btn-sm" id="fill">${(0, utils_js_1.icon)("check", 14)} Mark all present</button>` : ""}</div>
       <div class="table-wrap"><table class="table responsive mp-table">
-        <thead><tr><th>Student</th><th>Days present</th><th>Behaviour</th><th>Studies</th><th>Observation (short)</th>${isAdm ? "<th>Principal Remark</th>" : ""}</tr></thead>
+        <thead><tr><th>Student</th>${ct ? "<th>Days present</th>" : ""}<th>Behaviour</th><th>Studies</th><th>Observation (short)</th>${canPR ? "<th>Principal Remark</th>" : ""}</tr></thead>
         <tbody>${students.map((s) => {
             const e = entries.get(s.id) || {};
+            const pr = summaries.get(s.id)?.principal_remark || "";
             return `<tr data-id="${(0, utils_js_1.esc)(s.id)}" class="${e.id ? "saved" : ""}">
             <td data-label="Student"><span class="cell-strong">${(0, utils_js_1.esc)(s.full_name)}</span><div class="muted small">${(0, utils_js_1.esc)(s.admission_no)}${s.section ? " · " + (0, utils_js_1.esc)(s.section) : ""}${e.teacher_name ? ` · saved by ${(0, utils_js_1.esc)(e.teacher_name)}` : ""}</div></td>
-            <td data-label="Days present"><input type="number" min="0" max="31" inputmode="numeric" name="present" value="${(0, utils_js_1.esc)(e.present_days ?? "")}"></td>
+            ${ct ? `<td data-label="Days present"><input type="number" min="0" max="31" inputmode="numeric" name="present" value="${(0, utils_js_1.esc)(e.present_days ?? "")}"></td>` : ""}
             <td data-label="Behaviour"><select name="behaviour">${(0, utils_js_1.options)(utils_js_1.RATINGS, e.behaviour || "", { blank: "—" })}</select></td>
             <td data-label="Studies"><select name="studies">${(0, utils_js_1.options)(utils_js_1.RATINGS, e.studies || "", { blank: "—" })}</select></td>
-            <td data-label="Observation"><input name="observation" maxlength="1000" value="${(0, utils_js_1.esc)(e.observation || "")}" placeholder="e.g. Improving in maths"></td>
-            ${isAdm ? `<td data-label="Principal Remark" class="pr-cell"><input name="pr" maxlength="1000" value="${(0, utils_js_1.esc)(e.principal_remark || "")}" data-orig="${(0, utils_js_1.esc)(e.principal_remark || "")}" placeholder="Principal remark"></td>` : ""}
+            <td data-label="Observation"><input name="observation" maxlength="1000" value="${(0, utils_js_1.esc)(e.observation || "")}" placeholder="${ct ? "e.g. Regular, needs to improve handwriting" : `e.g. Good progress in ${(0, utils_js_1.esc)(subject)}`}"></td>
+            ${canPR ? `<td data-label="Principal Remark" class="pr-cell"><input name="pr" maxlength="1000" value="${(0, utils_js_1.esc)(pr)}" data-orig="${(0, utils_js_1.esc)(pr)}" placeholder="Principal remark (for the whole month)"></td>` : ""}
           </tr>`;
         }).join("")}</tbody></table></div>
-      <div class="table-foot"><span class="muted small">Only rows with something filled in are saved.${isAdm ? " The principal remark is saved with the same button." : ""}</span>
-        <button class="btn btn-primary" id="save">${(0, utils_js_1.icon)("check", 16)} Save month</button></div>
+      <div class="table-foot"><span class="muted small">Only rows with something filled in are saved.${canPR ? " The principal remark is one per student per month and is saved with the same button." : ""}</span>
+        <button class="btn btn-primary" id="save">${(0, utils_js_1.icon)("check", 16)} Save</button></div>
       <div id="save-msg" style="padding:0 16px 16px"></div>
     </div>`;
-        (0, utils_js_1.$)("#fill", out).onclick = () => {
-            const w = form.elements.working.value;
+        (0, utils_js_1.$)("#fill", out)?.addEventListener("click", () => {
+            const w = F.working.value;
             if (!w) {
                 (0, utils_js_1.toast)("First enter the number of working days.", "error");
-                form.elements.working.focus();
+                F.working.focus();
                 return;
             }
             (0, utils_js_1.$$)("tr[data-id] input[name=present]", out).forEach((i) => { if (i.value === "")
                 i.value = w; });
-        };
+        });
         const btn = (0, utils_js_1.$)("#save", out);
         btn.onclick = () => (0, utils_js_1.withBusy)(btn, async () => {
             const msg = (0, utils_js_1.$)("#save-msg", out);
             msg.innerHTML = "";
-            const working = form.elements.working.value;
-            const reporter = form.elements.reporter?.value?.trim();
-            if (shared && !reporter) {
-                msg.innerHTML = `<div class="alert alert-error">Please select your name at the top.</div>`;
+            const working = ct ? F.working.value : "";
+            const teacher = pickTeacher ? F.teacher.value : "";
+            if (api_js_1.state.profile.is_shared && !teacher) {
+                msg.innerHTML = `<div class="alert alert-error">Please select the <b>teacher</b> at the top.</div>`;
+                F.teacher.focus();
                 return;
             }
             if (working !== "" && (Number(working) < 0 || Number(working) > 31)) {
@@ -2777,10 +2891,10 @@ async function monthlyPage(el, params, query) {
             (0, utils_js_1.$$)("tr[data-id]", out).forEach((tr) => {
                 const pr = tr.querySelector("[name=pr]");
                 if (pr && pr.value.trim() !== pr.dataset.orig)
-                    remarks.push({ student_id: tr.dataset.id, remark: pr.value.trim(), name: tr.querySelector(".cell-strong").textContent });
+                    remarks.push({ student_id: tr.dataset.id, remark: pr.value.trim() });
                 const r = {
                     student_id: tr.dataset.id,
-                    present_days: tr.querySelector("[name=present]").value,
+                    present_days: ct ? tr.querySelector("[name=present]").value : "",
                     behaviour: tr.querySelector("[name=behaviour]").value,
                     studies: tr.querySelector("[name=studies]").value,
                     observation: tr.querySelector("[name=observation]").value.trim(),
@@ -2797,9 +2911,9 @@ async function monthlyPage(el, params, query) {
                     bad = tr.querySelector(".cell-strong").textContent;
                 rows.push(r);
             });
-            if (!working && rows.some((r) => r.present_days !== "")) {
-                msg.innerHTML = `<div class="alert alert-error">Please fill in <b>"School open (working days)"</b> at the top — how many days the school was open this month. Attendance % cannot be calculated without it.</div>`;
-                form.elements.working.focus();
+            if (ct && !working && rows.some((r) => r.present_days !== "")) {
+                msg.innerHTML = `<div class="alert alert-error">Please fill in <b>"School open (working days)"</b> at the top — how many days the school was open this month.</div>`;
+                F.working.focus();
                 return;
             }
             if (bad) {
@@ -2813,22 +2927,20 @@ async function monthlyPage(el, params, query) {
             try {
                 let errs = [], saved = 0, prSaved = 0;
                 if (rows.length) {
-                    const res = await api.saveMonthly(form.elements.month.value, working, rows, reporter);
+                    const res = await api.saveMonthly(F.month.value, working, rows, teacher, subject);
                     errs = res.errors || [];
                     saved = res.saved || 0;
+                    if (teacher)
+                        remember(LAST_TEACHER, teacher);
                 }
-                if (remarks.length) {
-                    const fresh = await api.listMonthly({ month: form.elements.month.value, className: cls?.name });
-                    const ids = new Map(fresh.map((x) => [x.student_id, x.id]));
-                    const send = [];
-                    for (const r of remarks) {
-                        if (ids.has(r.student_id))
-                            send.push({ id: ids.get(r.student_id), remark: r.remark });
-                        else
-                            errs.push({ name: r.name, error: "To add a principal remark, first enter attendance or an observation" });
+                for (const r of remarks) {
+                    try {
+                        await api.savePrincipalRemark(r.student_id, F.month.value, r.remark);
+                        prSaved++;
                     }
-                    if (send.length)
-                        prSaved = (await api.savePrincipalRemarks(send)).saved || 0;
+                    catch (e) {
+                        errs.push({ name: students.find((s) => s.id === r.student_id)?.full_name, error: e.message });
+                    }
                 }
                 (0, utils_js_1.toast)([saved ? `Saved ${saved} student${saved === 1 ? "" : "s"}` : "", prSaved ? `${prSaved} principal remark${prSaved === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ") || "Saved", "success");
                 await load();
@@ -2840,64 +2952,80 @@ async function monthlyPage(el, params, query) {
             }
         }, "Saving…");
     }
-    function renderView(month, cls, ent) {
-        if (!ent.length) {
-            out.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("Nothing entered yet", `No monthly progress for ${(0, utils_js_1.monthLabel)(month)}${cls ? " · " + cls.name : ""}.`, "calendar")}</div>`;
+    // ---------------- VIEW / SEARCH ----------------
+    function renderView(month, cls, ent, names) {
+        const fSubj = F.subject.value, fTeach = F.teacher.value.toLowerCase();
+        const q = F.q.value.trim().toLowerCase();
+        // group per student
+        const groups = new Map();
+        for (const e of ent) {
+            if (!groups.has(e.student_id))
+                groups.set(e.student_id, { sid: e.student_id, all: [], s: names.get(e.student_id) });
+            groups.get(e.student_id).all.push(e);
+        }
+        let list = [...groups.values()].map((g) => {
+            g.all.sort(utils_js_1.bySubject);
+            g.ct = g.all.find((e) => e.subject === utils_js_1.CLASS_TEACHER);
+            g.shown = g.all.filter((e) => (!fSubj || e.subject === fSubj) && (!fTeach || (e.teacher_name || "").toLowerCase() === fTeach));
+            g.sum = summaries.get(g.sid) || null;
+            return g;
+        }).filter((g) => g.shown.length);
+        if (q)
+            list = list.filter((g) => `${g.s?.full_name || ""} ${g.s?.admission_no || ""} ${g.s?.father_name || ""}`.toLowerCase().includes(q));
+        list.sort((a, b) => (a.all[0].class_name || "").localeCompare(b.all[0].class_name || "") || (a.s?.full_name || "").localeCompare(b.s?.full_name || ""));
+        const filt = [cls?.name, fSubj && (0, utils_js_1.subjectLabel)(fSubj), F.teacher.value, q && `"${F.q.value.trim()}"`].filter(Boolean).join(" · ");
+        if (!list.length) {
+            out.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("Nothing found", `No monthly progress for ${(0, utils_js_1.monthLabel)(month)}${filt ? " · " + filt : ""}.`, "calendar")}</div>`;
             return;
         }
-        const withAtt = ent.filter((e) => e.present_days != null && e.working_days);
-        const avg = withAtt.length ? Math.round(withAtt.reduce((a, e) => a + (0, utils_js_1.pct)(e.present_days, e.working_days), 0) / withAtt.length) : null;
-        const low = withAtt.filter((e) => (0, utils_js_1.pct)(e.present_days, e.working_days) < 75).length;
-        const names = new Map(students.map((s) => [s.id, s]));
-        const rows = ent.map((e) => ({ e, s: names.get(e.student_id) }));
-        const canPR = role === "admin" || role === "office_staff";
+        const withAtt = list.filter((g) => g.ct && g.ct.present_days != null && g.ct.working_days);
+        const avg = withAtt.length ? Math.round(withAtt.reduce((a, g) => a + (0, utils_js_1.pct)(g.ct.present_days, g.ct.working_days), 0) / withAtt.length) : null;
+        const low = withAtt.filter((g) => (0, utils_js_1.pct)(g.ct.present_days, g.ct.working_days) < 75).length;
+        const shownEntries = list.flatMap((g) => g.shown);
+        const canPR = isOff;
         out.innerHTML = `<div class="card">
-      <div class="card-head"><h3>${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(month))}${cls ? " · " + (0, utils_js_1.esc)(cls.name) : " · All classes"} <span class="muted small">(${ent.length} students)</span></h3>
+      <div class="card-head"><h3>${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(month))}${filt ? " · " + (0, utils_js_1.esc)(filt) : " · All classes"} <span class="muted small">(${list.length} students, ${shownEntries.length} entries)</span></h3>
         <div class="btn-row"><button class="btn btn-sm" id="v-print">${(0, utils_js_1.icon)("print", 15)} Print</button>
           <button class="btn btn-sm" id="v-pdf">${(0, utils_js_1.icon)("pdf", 15)} PDF</button><button class="btn btn-sm" id="v-xls">${(0, utils_js_1.icon)("excel", 15)} Excel</button></div></div>
       <div class="profile-stats">
+        <div><div class="k">Students</div><div class="v">${list.length}</div></div>
         <div><div class="k">Average attendance</div><div class="v">${avg == null ? "—" : avg + "%"}</div></div>
         <div><div class="k">Below 75%</div><div class="v" style="color:${low ? "var(--danger)" : "inherit"}">${low}</div></div>
-        <div><div class="k">Behaviour: Excellent/Good</div><div class="v">${ent.filter((e) => ["Excellent", "Good"].includes(e.behaviour)).length}</div></div>
-        <div><div class="k">Needs improvement</div><div class="v">${ent.filter((e) => e.behaviour === "Needs Improvement" || e.studies === "Needs Improvement").length}</div></div>
+        <div><div class="k">Needs improvement</div><div class="v">${shownEntries.filter((e) => e.behaviour === "Needs Improvement" || e.studies === "Needs Improvement").length}</div></div>
       </div>
-      <div class="table-wrap"><table class="table responsive">
-        <thead><tr><th>Student</th><th>Class</th><th>Attendance</th><th>Behaviour</th><th>Studies</th><th>Observation</th><th>Teacher</th><th>Principal Remark</th>${canPR ? "<th>WhatsApp</th>" : ""}</tr></thead>
-        <tbody>${rows.map(({ e, s }) => `<tr data-sid="${(0, utils_js_1.esc)(e.student_id)}" data-mid="${(0, utils_js_1.esc)(e.id)}">
-          <td data-label="Student" class="cell-strong"><a href="#/search/${(0, utils_js_1.esc)(e.student_id)}" class="sname">${(0, utils_js_1.esc)(s?.full_name || "")}</a><div class="muted small">${(0, utils_js_1.esc)(s?.admission_no || "")}</div></td>
-          <td data-label="Class" class="nowrap">${(0, utils_js_1.esc)(e.class_name)}${e.section ? " – " + (0, utils_js_1.esc)(e.section) : ""}</td>
-          <td data-label="Attendance">${attHTML(e.present_days, e.working_days)}</td>
-          <td data-label="Behaviour">${rateHTML(e.behaviour)}</td>
-          <td data-label="Studies">${rateHTML(e.studies)}</td>
-          <td data-label="Observation">${(0, utils_js_1.esc)(e.observation || "—")}</td>
-          <td data-label="Teacher">${(0, utils_js_1.esc)(e.teacher_name)}</td>
+      <div class="table-wrap"><table class="table responsive mp-view">
+        <thead><tr><th>Student</th><th>Attendance</th><th>Subjects (behaviour · studies · observation)</th><th>Principal Remark</th>${canPR ? "<th>WhatsApp</th>" : ""}</tr></thead>
+        <tbody>${list.map((g) => `<tr data-sid="${(0, utils_js_1.esc)(g.sid)}">
+          <td data-label="Student" class="cell-strong"><a href="#/search/${(0, utils_js_1.esc)(g.sid)}" class="sname">${(0, utils_js_1.esc)(g.s?.full_name || "Student")}</a>
+            <div class="muted small">${(0, utils_js_1.esc)(g.s?.admission_no || "")} · ${(0, utils_js_1.esc)(g.all[0].class_name)}${g.all[0].section ? " – " + (0, utils_js_1.esc)(g.all[0].section) : ""}</div></td>
+          <td data-label="Attendance">${g.ct ? attHTML(g.ct.present_days, g.ct.working_days) : `<span class="muted small">Not entered</span>`}</td>
+          <td data-label="Subjects" class="subj-cell">${g.shown.map(subjectLineHTML).join("")}</td>
           <td data-label="Principal Remark" class="pr-cell">${canPR
-            ? `<input name="pr" maxlength="1000" value="${(0, utils_js_1.esc)(e.principal_remark || "")}" data-orig="${(0, utils_js_1.esc)(e.principal_remark || "")}" placeholder="Principal remark">`
-            : (0, utils_js_1.esc)(e.principal_remark || "—")}</td>
-          ${canPR ? `<td data-label="WhatsApp" class="nowrap">${e.parent_notified_at ? (0, whatsapp_js_1.sentChip)(e, { short: true }) : (0, whatsapp_js_1.waButton)(`data-wa="${(0, utils_js_1.esc)(e.id)}"`, "Send")}</td>` : ""}</tr>`).join("")}</tbody></table></div>
-      ${canPR ? `<div class="table-foot"><span class="muted small">Type the principal remark and press <b>Save remarks</b>. Parents will see it on the student record and in reports.</span>
+            ? `<input name="pr" maxlength="1000" value="${(0, utils_js_1.esc)(g.sum?.principal_remark || "")}" data-orig="${(0, utils_js_1.esc)(g.sum?.principal_remark || "")}" placeholder="Principal remark">`
+            : (0, utils_js_1.esc)(g.sum?.principal_remark || "—")}</td>
+          ${canPR ? `<td data-label="WhatsApp" class="nowrap">${g.sum?.parent_notified_at ? (0, whatsapp_js_1.sentChip)(g.sum, { short: true }) : (0, whatsapp_js_1.waButton)(`data-wa="${(0, utils_js_1.esc)(g.sid)}"`, "Send")}</td>` : ""}</tr>`).join("")}</tbody></table></div>
+      ${canPR ? `<div class="table-foot"><span class="muted small">Type the principal remark and press <b>Save remarks</b>. Parents see it on the student record, in reports and on WhatsApp.</span>
         <button class="btn btn-primary" id="pr-save">${(0, utils_js_1.icon)("check", 16)} Save remarks</button></div>` : ""}</div>`;
-        // fill missing names (all-classes view)
-        if (!cls)
-            fillNames(rows);
         (0, utils_js_1.$$)("[data-wa]", out).forEach((b) => b.onclick = () => {
-            const e = ent.find((x) => String(x.id) === b.dataset.wa);
-            if (e)
-                (0, whatsapp_js_1.sendMonthlyWhatsApp)(e, () => load());
+            const g = list.find((x) => x.sid === b.dataset.wa);
+            if (g)
+                (0, whatsapp_js_1.sendMonthlyWhatsApp)({ studentId: g.sid, month, entries: g.all, summary: g.sum }, () => load());
         });
         const prb = (0, utils_js_1.$)("#pr-save", out);
         if (prb)
             prb.onclick = () => (0, utils_js_1.withBusy)(prb, async () => {
-                const changed = (0, utils_js_1.$$)("tr[data-mid] input[name=pr]", out)
-                    .filter((i) => i.value.trim() !== i.dataset.orig)
-                    .map((i) => ({ id: Number(i.closest("tr").dataset.mid), remark: i.value.trim() }));
+                const changed = (0, utils_js_1.$$)("tr[data-sid] input[name=pr]", out).filter((i) => i.value.trim() !== i.dataset.orig);
                 if (!changed.length) {
                     (0, utils_js_1.toast)("No new remark to save.", "error");
                     return;
                 }
+                let n = 0;
                 try {
-                    const res = await api.savePrincipalRemarks(changed);
-                    (0, utils_js_1.toast)(`Principal remark saved (${res.saved})`, "success");
+                    for (const i of changed) {
+                        await api.savePrincipalRemark(i.closest("tr").dataset.sid, month, i.value.trim());
+                        n++;
+                    }
+                    (0, utils_js_1.toast)(`Principal remark saved (${n})`, "success");
                     await load();
                 }
                 catch (e) {
@@ -2905,20 +3033,24 @@ async function monthlyPage(el, params, query) {
                 }
             }, "Saving…");
         const report = () => ({
-            title: "Monthly Progress & Attendance", subtitle: `${(0, utils_js_1.monthLabel)(month)}${cls ? " · " + cls.name : " · All classes"}`,
-            filename: `Monthly_Progress_${month}_${cls ? cls.name : "All"}`, landscape: true,
-            summary: [["Students", ent.length], ["Average attendance", avg == null ? "—" : avg + "%"], ["Below 75%", low]],
+            title: "Monthly Progress & Attendance", subtitle: `${(0, utils_js_1.monthLabel)(month)}${filt ? " · " + filt : " · All classes"}`,
+            filename: `Monthly_Progress_${month}_${cls ? cls.name : "All"}${fSubj ? "_" + fSubj : ""}`, landscape: true,
+            summary: [["Students", list.length], ["Entries", shownEntries.length], ["Average attendance", avg == null ? "—" : avg + "%"], ["Below 75%", low]],
             sections: [{ heading: "Students", sheet: "Monthly progress", columns: [
                         { key: "name", label: "Student", xw: 24 }, { key: "adm", label: "Adm. No.", xw: 10 }, { key: "cls", label: "Class", xw: 12 },
-                        { key: "att", label: "Days present", xw: 12 }, { key: "pct", label: "Attendance %", xw: 12 },
+                        { key: "subj", label: "Subject", xw: 16 }, { key: "att", label: "Attendance", xw: 14 },
                         { key: "beh", label: "Behaviour", xw: 16 }, { key: "stu", label: "Studies", xw: 16 },
                         { key: "obs", label: "Observation", xw: 40 }, { key: "t", label: "Teacher", xw: 18 }, { key: "pr", label: "Principal Remark", xw: 36 }
                     ],
-                    rows: rows.map(({ e, s }) => ({ name: s?.full_name || "", adm: s?.admission_no || "", cls: e.class_name,
-                        att: e.present_days != null ? (e.working_days ? `${e.present_days}/${e.working_days}` : `${e.present_days} days`) : "", pct: e.working_days && e.present_days != null ? (0, utils_js_1.pct)(e.present_days, e.working_days) + "%" : "",
-                        beh: e.behaviour || "", stu: e.studies || "", obs: e.observation || "", t: e.teacher_name, pr: e.principal_remark || "" })) }],
+                    rows: list.flatMap((g) => g.shown.map((e, i) => ({
+                        name: i ? "" : g.s?.full_name || "", adm: i ? "" : g.s?.admission_no || "", cls: i ? "" : e.class_name,
+                        subj: e.subject,
+                        att: e.present_days != null ? (e.working_days ? `${e.present_days}/${e.working_days} (${(0, utils_js_1.pct)(e.present_days, e.working_days)}%)` : `${e.present_days} days`) : "",
+                        beh: e.behaviour || "", stu: e.studies || "", obs: e.observation || "", t: e.teacher_name,
+                        pr: i ? "" : g.sum?.principal_remark || ""
+                    }))) }],
         });
-        const audit = (f) => api.logAudit("MONTHLY_REPORT_" + f, "monthly_progress", month, { class: cls?.name || "all" });
+        const audit = (f) => api.logAudit("MONTHLY_REPORT_" + f, "monthly_progress", month, { class: cls?.name || "all", subject: fSubj || "all", teacher: F.teacher.value || "all" });
         (0, utils_js_1.$)("#v-print", out).onclick = async () => { await audit("PRINT"); (0, exporter_js_1.printReport)(report()); };
         const pb = (0, utils_js_1.$)("#v-pdf", out);
         pb.onclick = () => (0, utils_js_1.withBusy)(pb, async () => { try {
@@ -2937,27 +3069,21 @@ async function monthlyPage(el, params, query) {
             (0, utils_js_1.toast)(e.message, "error");
         } }, "Excel…");
     }
-    async function fillNames(rows) {
-        const missing = rows.filter((r) => !r.s).map((r) => r.e.student_id);
-        if (!missing.length)
-            return;
-        try {
-            const { data } = await api.sb.from("students").select("id, full_name, admission_no").in("id", missing);
-            const m = new Map((data || []).map((s) => [s.id, s]));
-            (0, utils_js_1.$$)("tr[data-sid]", out).forEach((tr) => {
-                const s = m.get(tr.dataset.sid);
-                if (s)
-                    tr.querySelector("td").innerHTML = `<a href="#/search/${(0, utils_js_1.esc)(s.id)}" class="sname">${(0, utils_js_1.esc)(s.full_name)}</a><div class="muted small">${(0, utils_js_1.esc)(s.admission_no)}</div>`;
-            });
-            rows.forEach((r) => { if (!r.s)
-                r.s = m.get(r.e.student_id); });
-        }
-        catch { /* names stay blank */ }
-    }
-    form.addEventListener("change", (e) => { if (e.target.name === "month" || e.target.name === "classId") {
-        form.elements.working.value = "";
-        load();
-    } });
+    form.addEventListener("change", (e) => {
+        const n = e.target.name;
+        if (n === "subject")
+            syncWorking();
+        if (n === "month" || n === "classId")
+            F.working.value = "";
+        if (["month", "classId"].includes(n) || (mode === "entry" && n === "subject"))
+            load();
+        else if (mode === "view" && (n === "subject" || n === "teacher"))
+            (lastView ? renderView(...lastView) : load());
+    });
+    F.q.addEventListener("input", (0, utils_js_1.debounce)(() => { if (mode === "view")
+        (lastView ? renderView(...lastView) : load()); }, 250));
+    F.q.addEventListener("keydown", (e) => { if (e.key === "Enter")
+        e.preventDefault(); });
     setMode(mode);
 }
 
@@ -3270,9 +3396,10 @@ async function studentRecords(el, params, query, { parent }) {
 }
 async function showRecord(box, id, { parent }) {
     box.innerHTML = `<div class="card">${(0, utils_js_1.loadingBlock)("Loading complete record…")}</div>`;
-    let student, all, monthly;
+    let student, all, monthly, summaries;
     try {
-        [student, all, monthly] = await Promise.all([api.getStudent(id), api.getStudentHistory(id), api.getStudentMonthly(id).catch(() => [])]);
+        [student, all, monthly, summaries] = await Promise.all([api.getStudent(id), api.getStudentHistory(id),
+            api.getStudentMonthly(id).catch(() => []), api.listMonthlySummary({ studentId: id }).catch(() => [])]);
     }
     catch (e) {
         box.innerHTML = (0, utils_js_1.errorBlock)(e);
@@ -3349,6 +3476,23 @@ async function showRecord(box, id, { parent }) {
         return list;
     };
     const months = () => monthly.filter(inSession);
+    const sumOf = new Map(summaries.map((x) => [x.month.slice(0, 7), x]));
+    // one group per month: { ym, entries (all subjects), ct (class teacher entry), sum }
+    const monthGroups = () => {
+        const g = new Map();
+        for (const m of months()) {
+            const ym = m.month.slice(0, 7);
+            if (!g.has(ym))
+                g.set(ym, { ym, entries: [] });
+            g.get(ym).entries.push(m);
+        }
+        return [...g.values()].sort((a, b) => b.ym.localeCompare(a.ym)).map((x) => {
+            x.entries.sort(utils_js_1.bySubject);
+            x.ct = x.entries.find((e) => e.subject === utils_js_1.CLASS_TEACHER);
+            x.sum = sumOf.get(x.ym) || null;
+            return x;
+        });
+    };
     const render = () => {
         const recs = records();
         const bad = recs.filter((c) => !(0, utils_js_1.isGood)(c)), good = recs.filter(utils_js_1.isGood);
@@ -3367,28 +3511,28 @@ async function showRecord(box, id, { parent }) {
       <div><div class="k">Attendance</div><div class="v">${att != null ? `<span class="att ${att >= 75 ? "ok" : "low"}">${att}%</span>` : daysOnly ? `<span class="att">${daysOnly} days</span>` : "—"}</div></div>
       <div><div class="k">Latest complaint</div><div class="v">${(0, utils_js_1.esc)(latestBad ? (0, utils_js_1.fmtDate)(latestBad.created_at) : "—")}</div></div>
       <div><div class="k">Resolved</div><div class="v">${bad.filter((c) => c.status === "Resolved").length}</div></div>`;
-        const ms = months();
+        const mg = monthGroups();
         const canWA = !parent && ["admin", "office_staff"].includes(api_js_1.state.profile?.role);
-        (0, utils_js_1.$)("#mp-sum", box).textContent = ms.length ? `${ms.length} month${ms.length === 1 ? "" : "s"}` : "";
-        (0, utils_js_1.$)("#mp", box).innerHTML = ms.length ? `<div class="table-wrap"><table class="table responsive">
-      <thead><tr><th>Month</th><th>Attendance</th><th>Behaviour</th><th>Studies</th><th>Observation</th><th>Teacher</th><th>Principal Remark</th>${canWA ? "<th>WhatsApp</th>" : ""}</tr></thead>
-      <tbody>${ms.map((m) => `<tr><td data-label="Month" class="cell-strong nowrap">${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(m.month.slice(0, 7)))}</td>
-        <td data-label="Attendance">${(0, monthly_js_1.attHTML)(m.present_days, m.working_days)}</td>
-        <td data-label="Behaviour">${rate(m.behaviour)}</td><td data-label="Studies">${rate(m.studies)}</td>
-        <td data-label="Observation">${(0, utils_js_1.esc)(m.observation || "—")}</td><td data-label="Teacher">${(0, utils_js_1.esc)(m.teacher_name)}</td>
-        <td data-label="Principal Remark"><div class="pr-view">${m.principal_remark ? `<b>${(0, utils_js_1.esc)(m.principal_remark)}</b>` : `<span class="muted">—</span>`}
-          ${canWA ? `<button type="button" class="btn btn-sm" data-pr="${(0, utils_js_1.esc)(m.id)}" title="Add / edit principal remark">${(0, utils_js_1.icon)("edit", 14)} ${m.principal_remark ? "Edit" : "Add"}</button>` : ""}</div></td>
-        ${canWA ? `<td data-label="WhatsApp" class="nowrap">${m.parent_notified_at ? (0, whatsapp_js_1.sentChip)(m, { short: true }) : (0, whatsapp_js_1.waButton)(`data-wa="${(0, utils_js_1.esc)(m.id)}"`, "Send")}</td>` : ""}</tr>`).join("")}</tbody></table></div>`
+        (0, utils_js_1.$)("#mp-sum", box).textContent = mg.length ? `${mg.length} month${mg.length === 1 ? "" : "s"}` : "";
+        (0, utils_js_1.$)("#mp", box).innerHTML = mg.length ? `<div class="table-wrap"><table class="table responsive mp-view">
+      <thead><tr><th>Month</th><th>Attendance</th><th>Subjects (behaviour · studies · observation)</th><th>Principal Remark</th>${canWA ? "<th>WhatsApp</th>" : ""}</tr></thead>
+      <tbody>${mg.map((g) => `<tr><td data-label="Month" class="cell-strong nowrap">${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(g.ym))}</td>
+        <td data-label="Attendance">${g.ct ? (0, monthly_js_1.attHTML)(g.ct.present_days, g.ct.working_days) : `<span class="muted small">Not entered</span>`}</td>
+        <td data-label="Subjects" class="subj-cell">${g.entries.map(monthly_js_1.subjectLineHTML).join("")}</td>
+        <td data-label="Principal Remark"><div class="pr-view">${g.sum?.principal_remark ? `<b>${(0, utils_js_1.esc)(g.sum.principal_remark)}</b>` : `<span class="muted">—</span>`}
+          ${canWA ? `<button type="button" class="btn btn-sm" data-pr="${(0, utils_js_1.esc)(g.ym)}" title="Add / edit principal remark">${(0, utils_js_1.icon)("edit", 14)} ${g.sum?.principal_remark ? "Edit" : "Add"}</button>` : ""}</div></td>
+        ${canWA ? `<td data-label="WhatsApp" class="nowrap">${g.sum?.parent_notified_at ? (0, whatsapp_js_1.sentChip)(g.sum, { short: true }) : (0, whatsapp_js_1.waButton)(`data-wa="${(0, utils_js_1.esc)(g.ym)}"`, "Send")}</td>` : ""}</tr>`).join("")}</tbody></table></div>`
             : `<div class="card-body muted small">No monthly progress entered yet.</div>`;
         (0, utils_js_1.$$)("[data-pr]", (0, utils_js_1.$)("#mp", box)).forEach((b) => b.onclick = () => {
-            const m = months().find((x) => String(x.id) === b.dataset.pr);
-            if (!m)
+            const g = mg.find((x) => x.ym === b.dataset.pr);
+            if (!g)
                 return;
+            const cur = g.sum?.principal_remark || "";
             const md = (0, utils_js_1.openModal)({
-                title: `Principal remark — ${(0, utils_js_1.monthLabel)(m.month.slice(0, 7))}`,
+                title: `Principal remark — ${(0, utils_js_1.monthLabel)(g.ym)}`,
                 size: "sm",
                 body: `<label class="field"><span>${(0, utils_js_1.esc)(student.full_name)}</span>
-          <textarea name="pr" rows="4" maxlength="1000" placeholder="Write the principal's remark for this month">${(0, utils_js_1.esc)(m.principal_remark || "")}</textarea>
+          <textarea name="pr" rows="4" maxlength="1000" placeholder="Write the principal's remark for this month">${(0, utils_js_1.esc)(cur)}</textarea>
           <span class="muted small">Parents see this on the student record, reports and WhatsApp. Leave empty to remove it.</span></label>`,
                 footer: `<button class="btn" data-act="cancel">Cancel</button><button class="btn btn-primary" data-act="save">${(0, utils_js_1.icon)("check", 16)} Save</button>`,
             });
@@ -3396,12 +3540,12 @@ async function showRecord(box, id, { parent }) {
             const sv = md.el.querySelector("[data-act=save]");
             sv.onclick = () => (0, utils_js_1.withBusy)(sv, async () => {
                 const val = md.el.querySelector("textarea[name=pr]").value.trim();
-                if (val === (m.principal_remark || "")) {
+                if (val === cur) {
                     md.close();
                     return;
                 }
                 try {
-                    await api.savePrincipalRemarks([{ id: m.id, remark: val }]);
+                    await api.savePrincipalRemark(id, g.ym, val);
                     (0, utils_js_1.toast)(val ? "Principal remark saved" : "Principal remark removed", "success");
                     md.close();
                     showRecord(box, id, { parent });
@@ -3412,9 +3556,9 @@ async function showRecord(box, id, { parent }) {
             }, "Saving…");
         });
         (0, utils_js_1.$$)("[data-wa]", (0, utils_js_1.$)("#mp", box)).forEach((b) => b.onclick = () => {
-            const m = months().find((x) => String(x.id) === b.dataset.wa);
-            if (m)
-                (0, whatsapp_js_1.sendMonthlyWhatsApp)(m, () => showRecord(box, id, { parent }));
+            const g = mg.find((x) => x.ym === b.dataset.wa);
+            if (g)
+                (0, whatsapp_js_1.sendMonthlyWhatsApp)({ studentId: id, month: g.ym, entries: g.entries, summary: g.sum }, () => showRecord(box, id, { parent }));
         });
         const list = view();
         tl.innerHTML = all.length
@@ -3443,7 +3587,7 @@ async function showRecord(box, id, { parent }) {
             render();
         };
     const report = () => (0, exporter_js_1.buildStudentReport)(student, records(), {
-        periodLabel: ui.session ? `Academic session ${ui.session}` : "All academic sessions", monthly: months()
+        periodLabel: ui.session ? `Academic session ${ui.session}` : "All academic sessions", monthly: months(), summaries
     });
     const audit = (action) => api.logAudit(action, "student", student.admission_no, { mode: parent ? "parent_visit" : "search", session: ui.session || "all", records: records().length });
     (0, utils_js_1.$)("#b-print", box).onclick = async () => { await audit("PRINT_STUDENT_REPORT"); (0, exporter_js_1.printReport)(report()); };
@@ -4513,7 +4657,7 @@ __defs["js/utils.js"] = function (module, exports, require) {
 "use strict";
 // Shared helpers: escaping, dates, toasts, modals, small UI pieces.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.subjList = exports.catList = exports.isGood = exports.$$ = exports.$ = exports.ROLE_LABEL = exports.STATUSES = exports.RATINGS = exports.SUBJECTS = exports.GOOD_CATEGORIES = exports.CATEGORIES = void 0;
+exports.subjList = exports.catList = exports.isGood = exports.$$ = exports.$ = exports.ROLE_LABEL = exports.STATUSES = exports.RATINGS = exports.bySubject = exports.subjectLabel = exports.MONTHLY_SUBJECTS = exports.CLASS_TEACHER = exports.SUBJECTS = exports.GOOD_CATEGORIES = exports.CATEGORIES = void 0;
 exports.esc = esc;
 exports.fmtDate = fmtDate;
 exports.fmtTime = fmtTime;
@@ -4557,6 +4701,14 @@ exports.GOOD_CATEGORIES = [
     "Helping Others", "Sports / Cultural Achievement", "Leadership", "Neat & Clean", "Other Good Work",
 ];
 exports.SUBJECTS = ["Hindi", "English", "Maths", "EVS", "Science", "Social Science", "Computer", "GK", "Sanskrit"];
+// Monthly progress: the class teacher's entry carries attendance; subject teachers add their own entry.
+exports.CLASS_TEACHER = "Class Teacher";
+exports.MONTHLY_SUBJECTS = [exports.CLASS_TEACHER, ...exports.SUBJECTS];
+const subjectLabel = (s) => (s === exports.CLASS_TEACHER ? "Class Teacher (Attendance)" : s);
+exports.subjectLabel = subjectLabel;
+const SUBJECT_ORDER = new Map(exports.MONTHLY_SUBJECTS.map((s, i) => [s, i]));
+const bySubject = (a, b) => (SUBJECT_ORDER.get(a.subject) ?? 99) - (SUBJECT_ORDER.get(b.subject) ?? 99);
+exports.bySubject = bySubject;
 exports.RATINGS = ["Excellent", "Good", "Average", "Needs Improvement"];
 exports.STATUSES = ["Pending", "Under Review", "Action Taken", "Resolved"];
 exports.ROLE_LABEL = { admin: "Admin", office_staff: "Office Staff", teacher: "Teacher" };
@@ -4855,21 +5007,41 @@ function complaintMessage(c, f) {
     t += good ? `\nकृपया बच्चे को शाबाशी दें! 👏\n\n` : `\nकृपया बच्चे से इस बारे में बात करें। किसी भी जानकारी के लिए स्कूल से संपर्क करें।\n\n`;
     return t + signOff();
 }
-function monthlyMessage(m, student, f) {
-    const cls = clsHi(m.class_name, m.section);
+const SUBJECT_HI = { "Hindi": "हिंदी", "English": "अंग्रेज़ी", "Maths": "गणित", "EVS": "पर्यावरण अध्ययन (EVS)", "Science": "विज्ञान",
+    "Social Science": "सामाजिक विज्ञान", "Computer": "कंप्यूटर", "GK": "सामान्य ज्ञान", "Sanskrit": "संस्कृत" };
+const rateHi = (r) => RATING_HI[r] || r || "";
+/** g = { month: "YYYY-MM", entries: [...all subject entries of that student-month] } */
+function monthlyMessage(g, student, f) {
+    const ents = [...g.entries].sort(utils_js_1.bySubject);
+    const ct = ents.find((e) => e.subject === utils_js_1.CLASS_TEACHER);
+    const any = ct || ents[0];
+    const cls = clsHi(any.class_name, any.section);
     let att = "";
-    if (m.present_days != null) {
-        att = m.working_days
-            ? `${m.present_days} / ${m.working_days} दिन (${Math.round(m.present_days / m.working_days * 100)}%)${m.present_days / m.working_days < 0.75 ? " ⚠️" : ""}`
-            : `${m.present_days} दिन`;
+    if (ct?.present_days != null) {
+        att = ct.working_days
+            ? `${ct.present_days} / ${ct.working_days} दिन (${Math.round(ct.present_days / ct.working_days * 100)}%)${ct.present_days / ct.working_days < 0.75 ? " ⚠️" : ""}`
+            : `${ct.present_days} दिन`;
     }
-    let t = `*${school()}*\n*${(0, utils_js_1.monthLabel)(m.month.slice(0, 7))} – मासिक प्रगति रिपोर्ट*\n\nआदरणीय अभिभावक,\n`;
+    let t = `*${school()}*\n*${(0, utils_js_1.monthLabel)(g.month)} – मासिक प्रगति रिपोर्ट*\n\nआदरणीय अभिभावक,\n`;
     t += `छात्र: *${student.full_name}* (कक्षा ${cls})\n\n`;
     t += line("🗓️ उपस्थिति:", att);
-    t += line("🙂 व्यवहार:", RATING_HI[m.behaviour] || m.behaviour);
-    t += line("📖 पढ़ाई:", RATING_HI[m.studies] || m.studies);
-    t += line("📝 कक्षा टिप्पणी:", f.obs);
-    t += line("⭐ प्रधानाचार्य की टिप्पणी:", f.pr);
+    if (ct) {
+        t += line("🙂 व्यवहार:", rateHi(ct.behaviour));
+        t += line("📖 पढ़ाई:", rateHi(ct.studies));
+        t += line("📝 कक्षा अध्यापक की टिप्पणी:", f["obs_" + ct.id]);
+    }
+    const subs = ents.filter((e) => e.subject !== utils_js_1.CLASS_TEACHER);
+    if (subs.length) {
+        t += `${t.endsWith("\n\n") ? "" : "\n"}📚 *विषयवार प्रगति:*\n`;
+        for (const e of subs) {
+            const parts = [e.behaviour && `व्यवहार ${rateHi(e.behaviour)}`, e.studies && `पढ़ाई ${rateHi(e.studies)}`].filter(Boolean).join(", ");
+            t += `• *${SUBJECT_HI[e.subject] || e.subject}*${parts ? ` – ${parts}` : ""}\n`;
+            const o = (f["obs_" + e.id] || "").trim();
+            if (o)
+                t += `   ${o}\n`;
+        }
+    }
+    t += "\n" + line("⭐ प्रधानाचार्य की टिप्पणी:", f.pr);
     return t + "\n" + signOff();
 }
 function sentChip(rec, { short = false } = {}) {
@@ -4902,21 +5074,30 @@ async function sendComplaintWhatsApp(c, onSent) {
     });
 }
 /** Monthly progress row (monthly_progress record). */
-async function sendMonthlyWhatsApp(m, onSent) {
+/** All subjects of one student's month in ONE message. g = { studentId, month: "YYYY-MM", entries, summary } */
+async function sendMonthlyWhatsApp(g, onSent) {
     if (!canSend())
         return;
-    if (m.parent_notified_at) {
+    if (g.summary?.parent_notified_at) {
         (0, utils_js_1.toast)("This month's message has already been sent to the parent.", "error");
         return;
     }
+    if (!g.entries?.length) {
+        (0, utils_js_1.toast)("Nothing entered for this month yet.", "error");
+        return;
+    }
+    const ents = [...g.entries].sort(utils_js_1.bySubject);
     openDialog({
         title: `Monthly progress — WhatsApp to parent`,
-        kind: "monthly", id: m.id, studentId: m.student_id,
+        kind: "monthly", id: ents[0].id, studentId: g.studentId,
         fields: [
-            { key: "obs", label: "Class observation (in Hindi)", value: m.observation || "", ai: "observation", rows: 2 },
-            { key: "pr", label: "Principal remark (in Hindi)", value: m.principal_remark || "", ai: "principal", rows: 2 },
+            ...ents.filter((e) => e.observation).map((e) => ({
+                key: "obs_" + e.id, label: `${e.subject === utils_js_1.CLASS_TEACHER ? "Class teacher" : e.subject} observation (in Hindi)`,
+                value: e.observation, ai: "observation", rows: 2
+            })),
+            { key: "pr", label: "Principal remark (in Hindi)", value: g.summary?.principal_remark || "", ai: "principal", rows: 2 },
         ],
-        build: (s, f) => monthlyMessage(m, s, f),
+        build: (s, f) => monthlyMessage(g, s, f),
         onSent,
     });
 }
