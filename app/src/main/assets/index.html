@@ -562,6 +562,13 @@ a.sname:hover{text-decoration:underline}
 .subj-obs { flex-basis: 100%; color: var(--grey-700, #374151); font-size: .9rem; }
 .subj-by { flex-basis: 100%; }
 @media (max-width: 760px) { .subj-cell { min-width: 0; } .subj-name { min-width: 0; } }
+.subj-strip { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--grey-200, #e5e7eb); background: var(--navy-50, #f3f6fb); }
+.subj-chip { cursor: pointer; border: 1px solid var(--grey-300, #d1d5db); background: #fff; }
+.subj-chip.on { background: var(--navy-800); color: #fff; border-color: var(--navy-800); }
+.chip-new { background: #fff7e6; color: #8a5a00; border-color: #f3d9a4; }
+.t-name { color: var(--navy-700, #1e3a8a); }
+tr.locked td { background: #fafafa; }
+tr.locked input, tr.locked select { opacity: .7; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -2754,7 +2761,7 @@ async function monthlyPage(el, params, query) {
     </div>`;
     const form = (0, utils_js_1.$)("#mp-f", el), out = (0, utils_js_1.$)("#mp-out", el);
     const F = form.elements;
-    let students = [], entries = new Map(), summaries = new Map(), lastView = null;
+    let students = [], entries = new Map(), summaries = new Map(), lastView = null, classEntries = [], loadSeq = 0, entryArgs = null;
     function setBlank(select, text) { const o = select.querySelector('option[value=""]'); if (o)
         o.textContent = text; }
     let initial = true;
@@ -2790,6 +2797,7 @@ async function monthlyPage(el, params, query) {
     const syncWorking = () => { (0, utils_js_1.$)("#wd-field", el).hidden = !(mode === "entry" && F.subject.value === utils_js_1.CLASS_TEACHER); };
     (0, utils_js_1.$$)(".seg button", el).forEach((b) => b.onclick = () => setMode(b.dataset.m));
     async function load() {
+        const seq = ++loadSeq; // ignore answers that arrive after a newer selection
         const month = F.month.value, classId = F.classId.value, subject = F.subject.value;
         const cls = api_js_1.state.classes.find((c) => String(c.id) === classId);
         if (!month) {
@@ -2805,34 +2813,57 @@ async function monthlyPage(el, params, query) {
             if (mode === "entry") {
                 const [st, ent, sum] = await Promise.all([
                     api.classStudents(classId),
-                    api.listMonthly({ month, className: cls?.name, subject }),
+                    api.listMonthly({ month, className: cls?.name }),
                     role === "admin" || role === "office_staff" ? api.listMonthlySummary({ month }) : Promise.resolve([]),
                 ]);
+                if (seq !== loadSeq)
+                    return;
                 students = st;
-                entries = new Map(ent.map((e) => [e.student_id, e]));
+                classEntries = ent;
+                entries = new Map(ent.filter((e) => e.subject === subject).map((e) => [e.student_id, e]));
                 summaries = new Map(sum.map((x) => [x.student_id, x]));
-                renderEntry(month, cls, subject);
+                entryArgs = [month, cls, subject];
+                renderEntry(...entryArgs);
             }
             else {
                 const [ent, sum] = await Promise.all([
                     api.listMonthly({ month, className: cls?.name }),
                     api.listMonthlySummary({ month }),
                 ]);
+                if (seq !== loadSeq)
+                    return;
                 summaries = new Map(sum.map((x) => [x.student_id, x]));
                 const ids = [...new Set(ent.map((e) => e.student_id))];
                 const st = cls ? await api.classStudents(classId) : ids.length ? await api.studentsByIds(ids) : [];
+                if (seq !== loadSeq)
+                    return;
                 lastView = [month, cls, ent, new Map(st.map((s) => [s.id, s]))];
                 renderView(...lastView);
             }
         }
         catch (e) {
-            out.innerHTML = (0, utils_js_1.errorBlock)(e);
+            if (seq === loadSeq)
+                out.innerHTML = (0, utils_js_1.errorBlock)(e);
         }
     }
     // ---------------- ENTER ----------------
     function renderEntry(month, cls, subject) {
         const ct = subject === utils_js_1.CLASS_TEACHER;
         const canPR = isOff;
+        const me = (pickTeacher ? F.teacher.value : api_js_1.state.profile.full_name || "").toLowerCase();
+        // someone else's entry for this subject: only that teacher (or admin) may change it
+        const lockedFor = (e) => !!(e?.id && role !== "admin" && me && (e.teacher_name || "").toLowerCase() !== me);
+        const done = new Map();
+        for (const e of classEntries) {
+            const d = done.get(e.subject) || { n: 0, t: new Set() };
+            d.n++;
+            d.t.add(e.teacher_name);
+            done.set(e.subject, d);
+        }
+        const strip = utils_js_1.MONTHLY_SUBJECTS.filter((x) => done.has(x)).map((x) => {
+            const d = done.get(x);
+            return `<button type="button" class="chip subj-chip ${x === subject ? "on" : ""}" data-subj="${(0, utils_js_1.esc)(x)}">${(0, utils_js_1.esc)(x)} · ${d.n} · ${(0, utils_js_1.esc)([...d.t].join(", "))}</button>`;
+        }).join(" ");
         const first = [...entries.values()].find((e) => e.working_days != null);
         if (ct && first && !F.working.value)
             F.working.value = first.working_days;
@@ -2841,19 +2872,22 @@ async function monthlyPage(el, params, query) {
             return;
         }
         out.innerHTML = `<div class="card">
-      <div class="card-head"><h3>${(0, utils_js_1.esc)(cls.name)} · ${(0, utils_js_1.esc)((0, utils_js_1.subjectLabel)(subject))} · ${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(month))} <span class="muted small">(${students.length} students, ${entries.size} saved)</span></h3>
+      <div class="card-head"><h3>${(0, utils_js_1.esc)(cls.name)} · ${(0, utils_js_1.esc)((0, utils_js_1.subjectLabel)(subject))} · ${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(month))}${pickTeacher && F.teacher.value ? ` · <span class="t-name">${(0, utils_js_1.esc)(F.teacher.value)}</span>` : ""} <span class="muted small">(${students.length} students, ${entries.size} saved in this subject)</span></h3>
         ${ct ? `<button type="button" class="btn btn-sm" id="fill">${(0, utils_js_1.icon)("check", 14)} Mark all present</button>` : ""}</div>
+      <div class="subj-strip">${strip ? `<span class="muted small">Already filled in ${(0, utils_js_1.esc)(cls.name)} this month:</span> ${strip}` : `<span class="muted small">No subject filled yet for ${(0, utils_js_1.esc)(cls.name)} this month.</span>`}
+        ${entries.size ? "" : `<span class="chip chip-new">${(0, utils_js_1.esc)(subject)}: new — the form is empty</span>`}</div>
       <div class="table-wrap"><table class="table responsive mp-table">
         <thead><tr><th>Student</th>${ct ? "<th>Days present</th>" : ""}<th>Behaviour</th><th>Studies</th><th>Observation (short)</th>${canPR ? "<th>Principal Remark</th>" : ""}</tr></thead>
         <tbody>${students.map((s) => {
             const e = entries.get(s.id) || {};
             const pr = summaries.get(s.id)?.principal_remark || "";
-            return `<tr data-id="${(0, utils_js_1.esc)(s.id)}" class="${e.id ? "saved" : ""}">
-            <td data-label="Student"><span class="cell-strong">${(0, utils_js_1.esc)(s.full_name)}</span><div class="muted small">${(0, utils_js_1.esc)(s.admission_no)}${s.section ? " · " + (0, utils_js_1.esc)(s.section) : ""}${e.teacher_name ? ` · saved by ${(0, utils_js_1.esc)(e.teacher_name)}` : ""}</div></td>
-            ${ct ? `<td data-label="Days present"><input type="number" min="0" max="31" inputmode="numeric" name="present" value="${(0, utils_js_1.esc)(e.present_days ?? "")}"></td>` : ""}
-            <td data-label="Behaviour"><select name="behaviour">${(0, utils_js_1.options)(utils_js_1.RATINGS, e.behaviour || "", { blank: "—" })}</select></td>
-            <td data-label="Studies"><select name="studies">${(0, utils_js_1.options)(utils_js_1.RATINGS, e.studies || "", { blank: "—" })}</select></td>
-            <td data-label="Observation"><input name="observation" maxlength="1000" value="${(0, utils_js_1.esc)(e.observation || "")}" placeholder="${ct ? "e.g. Regular, needs to improve handwriting" : `e.g. Good progress in ${(0, utils_js_1.esc)(subject)}`}"></td>
+            const lk = lockedFor(e), dis = lk ? " disabled" : "";
+            return `<tr data-id="${(0, utils_js_1.esc)(s.id)}" class="${e.id ? "saved" : ""}${lk ? " locked" : ""}">
+            <td data-label="Student"><span class="cell-strong">${(0, utils_js_1.esc)(s.full_name)}</span><div class="muted small">${(0, utils_js_1.esc)(s.admission_no)}${s.section ? " · " + (0, utils_js_1.esc)(s.section) : ""}${e.teacher_name ? ` · saved by ${(0, utils_js_1.esc)(e.teacher_name)}` : ""}${lk ? ` <span class="chip chip-warn">🔒 ${(0, utils_js_1.esc)(e.teacher_name)}'s entry</span>` : ""}</div></td>
+            ${ct ? `<td data-label="Days present"><input type="number" min="0" max="31" inputmode="numeric" name="present" value="${(0, utils_js_1.esc)(e.present_days ?? "")}"${dis}></td>` : ""}
+            <td data-label="Behaviour"><select name="behaviour"${dis}>${(0, utils_js_1.options)(utils_js_1.RATINGS, e.behaviour || "", { blank: "—" })}</select></td>
+            <td data-label="Studies"><select name="studies"${dis}>${(0, utils_js_1.options)(utils_js_1.RATINGS, e.studies || "", { blank: "—" })}</select></td>
+            <td data-label="Observation"><input name="observation" maxlength="1000"${dis} value="${(0, utils_js_1.esc)(e.observation || "")}" placeholder="${ct ? "e.g. Regular, needs to improve handwriting" : `e.g. Good progress in ${(0, utils_js_1.esc)(subject)}`}"></td>
             ${canPR ? `<td data-label="Principal Remark" class="pr-cell"><input name="pr" maxlength="1000" value="${(0, utils_js_1.esc)(pr)}" data-orig="${(0, utils_js_1.esc)(pr)}" placeholder="Principal remark (for the whole month)"></td>` : ""}
           </tr>`;
         }).join("")}</tbody></table></div>
@@ -2861,6 +2895,11 @@ async function monthlyPage(el, params, query) {
         <button class="btn btn-primary" id="save">${(0, utils_js_1.icon)("check", 16)} Save</button></div>
       <div id="save-msg" style="padding:0 16px 16px"></div>
     </div>`;
+        (0, utils_js_1.$$)("[data-subj]", out).forEach((b) => b.onclick = () => { if (F.subject.value !== b.dataset.subj) {
+            F.subject.value = b.dataset.subj;
+            syncWorking();
+            load();
+        } });
         (0, utils_js_1.$)("#fill", out)?.addEventListener("click", () => {
             const w = F.working.value;
             if (!w) {
@@ -2868,7 +2907,7 @@ async function monthlyPage(el, params, query) {
                 F.working.focus();
                 return;
             }
-            (0, utils_js_1.$$)("tr[data-id] input[name=present]", out).forEach((i) => { if (i.value === "")
+            (0, utils_js_1.$$)("tr[data-id]:not(.locked) input[name=present]", out).forEach((i) => { if (i.value === "")
                 i.value = w; });
         });
         const btn = (0, utils_js_1.$)("#save", out);
@@ -2892,6 +2931,8 @@ async function monthlyPage(el, params, query) {
                 const pr = tr.querySelector("[name=pr]");
                 if (pr && pr.value.trim() !== pr.dataset.orig)
                     remarks.push({ student_id: tr.dataset.id, remark: pr.value.trim() });
+                if (tr.classList.contains("locked"))
+                    return;
                 const r = {
                     student_id: tr.dataset.id,
                     present_days: ct ? tr.querySelector("[name=present]").value : "",
@@ -3077,6 +3118,8 @@ async function monthlyPage(el, params, query) {
             F.working.value = "";
         if (["month", "classId"].includes(n) || (mode === "entry" && n === "subject"))
             load();
+        else if (mode === "entry" && n === "teacher" && entryArgs)
+            renderEntry(...entryArgs);
         else if (mode === "view" && (n === "subject" || n === "teacher"))
             (lastView ? renderView(...lastView) : load());
     });
