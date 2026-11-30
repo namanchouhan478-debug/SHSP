@@ -569,6 +569,10 @@ a.sname:hover{text-decoration:underline}
 .t-name { color: var(--navy-700, #1e3a8a); }
 tr.locked td { background: #fafafa; }
 tr.locked input, tr.locked select { opacity: .7; }
+.ct-check { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 6px 10px; border: 1px solid var(--grey-300, #d1d5db); border-radius: 10px; background: #fff; cursor: pointer; }
+.ct-check input { width: 20px; height: 20px; flex: none; }
+.ct-check:has(input:checked) { border-color: var(--navy-800); background: var(--navy-50, #f3f6fb); }
+.att-chip { background: #e6f6ec; color: #13703a; border-color: #bfe8cd; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -1095,10 +1099,10 @@ async function aiRewrite(text, kind) {
 async function savePrincipalRemarks(rows) {
     return ok(await exports.sb.rpc("save_principal_remarks", { p_rows: rows }));
 }
-async function saveMonthly(month, workingDays, rows, reporterName, subject) {
+async function saveMonthly(month, workingDays, rows, reporterName, subject, classTeacher = false) {
     return ok(await exports.sb.rpc("save_monthly_progress", {
         p_month: `${month}-01`, p_working_days: workingDays === "" || workingDays === null ? null : Number(workingDays),
-        p_rows: rows, p_reporter_name: reporterName || null, p_subject: subject || "Class Teacher",
+        p_rows: rows, p_reporter_name: reporterName || null, p_subject: subject, p_class_teacher: !!classTeacher,
     }));
 }
 // ---------- staff ----------
@@ -2473,7 +2477,7 @@ function buildStudentReport(student, records, { periodLabel = "All sessions", mo
     const good = sorted.filter((c) => c.record_type === "appreciation");
     const first = complaints[0], last = complaints[complaints.length - 1];
     const remarksOf = (c) => (c.admin_remarks || []).filter((r) => !r.is_confidential).map((r) => r.remark).join(" | ") || "—";
-    const mm = monthly.filter((m) => m.present_days != null && m.working_days);
+    const mm = summaries.filter((m) => m.present_days != null && m.working_days);
     const att = mm.length ? Math.round((mm.reduce((a, m) => a + m.present_days, 0) / mm.reduce((a, m) => a + m.working_days, 0)) * 100) : null;
     const monthName = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
     return {
@@ -2493,21 +2497,24 @@ function buildStudentReport(student, records, { periodLabel = "All sessions", mo
             ["Good remarks", good.length], ["Overall", complaints.length ? "Needs attention" : "Good record"]],
         sections: [
             { heading: "Monthly progress & attendance", sheet: "Monthly progress",
-                columns: [{ key: "m", label: "Month", w: "11%", xw: 16, pdfW: 26 }, { key: "sub", label: "Subject", w: "10%", xw: 16, pdfW: 24 },
-                    { key: "a", label: "Attendance", w: "11%", xw: 16, pdfW: 26 },
+                columns: [{ key: "m", label: "Month", w: "11%", xw: 16, pdfW: 26 }, { key: "a", label: "Attendance", w: "11%", xw: 16, pdfW: 26 },
+                    { key: "sub", label: "Subject", w: "10%", xw: 16, pdfW: 24 },
                     { key: "b", label: "Behaviour", w: "12%", xw: 16, pdfW: 28 }, { key: "s", label: "Studies", w: "12%", xw: 16, pdfW: 28 },
                     { key: "o", label: "Observation", xw: 40 }, { key: "t", label: "Teacher", w: "12%", xw: 18, pdfW: 30 }, { key: "p", label: "Principal Remark", xw: 40 }],
                 rows: (() => {
-                    const prOf = new Map(summaries.map((x) => [x.month.slice(0, 7), x.principal_remark]));
-                    const sorted = [...monthly].sort((a, b) => a.month.localeCompare(b.month) || (0, utils_js_1.bySubject)(a, b));
-                    return sorted.map((m, i) => {
-                        const firstOfMonth = i === 0 || sorted[i - 1].month !== m.month;
-                        return {
-                            m: firstOfMonth ? monthName(m.month) : "", sub: m.subject || "Class Teacher",
-                            a: m.present_days == null ? "—" : m.working_days ? `${m.present_days}/${m.working_days} (${Math.round(m.present_days / m.working_days * 100)}%)` : `${m.present_days} days`,
-                            b: m.behaviour || "—", s: m.studies || "—", o: m.observation || "—", t: m.teacher_name,
-                            p: firstOfMonth ? (prOf.get(m.month.slice(0, 7)) || m.principal_remark || "—") : ""
-                        };
+                    const sumOf = new Map(summaries.map((x) => [x.month.slice(0, 7), x]));
+                    const yms = [...new Set([...monthly.map((m) => m.month.slice(0, 7)),
+                            ...summaries.filter((x) => x.present_days != null || x.principal_remark).map((x) => x.month.slice(0, 7))])].sort();
+                    const att = (x) => (x?.present_days == null ? "—" : x.working_days ? `${x.present_days}/${x.working_days} (${Math.round(x.present_days / x.working_days * 100)}%)` : `${x.present_days} days`);
+                    return yms.flatMap((ym) => {
+                        const ents = monthly.filter((m) => m.month.slice(0, 7) === ym).sort(utils_js_1.bySubject);
+                        const sm = sumOf.get(ym);
+                        return (ents.length ? ents : [null]).map((m, i) => ({
+                            m: i ? "" : monthName(`${ym}-01`), a: i ? "" : att(sm),
+                            sub: m ? (m.subject === "Class Teacher" ? "Class Teacher (general)" : m.subject) : "—",
+                            b: m?.behaviour || "—", s: m?.studies || "—", o: m?.observation || "—", t: m?.teacher_name || "",
+                            p: i ? "" : (sm?.principal_remark || "—")
+                        }));
                     });
                 })() },
             { heading: "Good remarks (green)", sheet: "Good remarks", tone: "good",
@@ -2687,16 +2694,19 @@ async function teacherDashboard(el, greeting) {
 __defs["js/pages/monthly.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.rateHTML = void 0;
+exports.subjectName = exports.rateHTML = void 0;
 exports.attHTML = attHTML;
+exports.attCell = attCell;
 exports.subjectLineHTML = subjectLineHTML;
 exports.default = monthlyPage;
-// Monthly Progress & Attendance — one entry per student, per month, per SUBJECT.
-//  * "Class Teacher (Attendance)" entry: days present + behaviour/studies/observation.
-//  * Subject entries (Hindi, Maths, …): behaviour/studies/observation by that subject's teacher.
+// Monthly Progress & Attendance
+//  * Subject entry: one per student, per month, per SUBJECT, by that subject's teacher.
+//  * Attendance: one per student per month, by the CLASS TEACHER — they tick
+//    "I am the class teacher" and still choose their own subject, so one form
+//    saves attendance + that subject's progress.
 //  * Principal remark + WhatsApp: once per student per month (monthly_summary).
-// Enter: pick Month, Class, Subject and Teacher at the top, then fill the class.
-// View: the same controls act as filters (+ search); one row per student with every subject.
+// Enter: pick Month, Class, Subject, Teacher (+ class-teacher tick) at the top.
+// View / Search: the same controls act as filters; one row per student.
 const api = require("../api.js");
 const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
@@ -2712,21 +2722,29 @@ function attHTML(present, working) {
     const p = (0, utils_js_1.pct)(present, working);
     return `<span class="att ${p >= 75 ? "ok" : "low"}">${present}/${working} · ${p}%</span>`;
 }
-const LAST_TEACHER = "shs-last-teacher";
-const remember = (k, v) => { try {
-    localStorage.setItem(k, v);
+/** Attendance cell from a monthly_summary row. */
+function attCell(sum) {
+    if (sum?.present_days == null)
+        return `<span class="muted small">Not entered</span>`;
+    return `${attHTML(sum.present_days, sum.working_days)}${sum.attendance_by ? `<div class="muted small">by ${(0, utils_js_1.esc)(sum.attendance_by)}</div>` : ""}`;
+}
+const subjectName = (s) => (s === utils_js_1.CLASS_TEACHER ? "Class Teacher (general)" : s);
+exports.subjectName = subjectName;
+const LAST = "shs-monthly-last";
+const remember = (v) => { try {
+    localStorage.setItem(LAST, JSON.stringify(v));
 }
 catch { /* ignore */ } };
-const recall = (k) => { try {
-    return localStorage.getItem(k) || "";
+const recall = () => { try {
+    return JSON.parse(localStorage.getItem(LAST) || "{}");
 }
 catch {
-    return "";
+    return {};
 } };
 /** One subject line (used here and on the student record). */
 function subjectLineHTML(e) {
     return `<div class="subj-line">
-    <span class="subj-name">${(0, utils_js_1.esc)(e.subject)}</span>
+    <span class="subj-name">${(0, utils_js_1.esc)((0, exports.subjectName)(e.subject))}</span>
     <span class="subj-rates"><span class="muted small">Behaviour</span> ${(0, exports.rateHTML)(e.behaviour)} <span class="muted small">Studies</span> ${(0, exports.rateHTML)(e.studies)}</span>
     ${e.observation ? `<span class="subj-obs">${(0, utils_js_1.esc)(e.observation)}</span>` : ""}
     <span class="muted small subj-by">— ${(0, utils_js_1.esc)(e.teacher_name)}</span>
@@ -2738,6 +2756,7 @@ async function monthlyPage(el, params, query) {
     const pickTeacher = !!api_js_1.state.profile.is_shared || isOff; // choose the teacher's name
     const teacherList = await api.listTeacherDirectory().then((r) => r.map((n) => n.name)).catch(() => []);
     const thisMonth = (0, utils_js_1.monthOf)();
+    const last = recall();
     let mode = query.mode === "view" || role === "office_staff" ? "view" : "entry";
     el.innerHTML = `
     <div class="stack">
@@ -2750,8 +2769,9 @@ async function monthlyPage(el, params, query) {
           <form id="mp-f" class="grid-4" novalidate>
             <label class="field"><span class="req">Month</span><input type="month" name="month" value="${(0, utils_js_1.esc)(query.month || thisMonth)}" max="${(0, utils_js_1.esc)(thisMonth)}"></label>
             <label class="field"><span id="cls-label">Class</span><select name="classId">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), query.class || "", { blank: "All classes" })}</select></label>
-            <label class="field"><span id="subj-label">Subject</span><select name="subject">${(0, utils_js_1.options)(utils_js_1.MONTHLY_SUBJECTS.map((s) => ({ value: s, label: (0, utils_js_1.subjectLabel)(s) })), query.subject || "", { blank: "All subjects" })}</select></label>
-            <label class="field" id="t-field"><span id="t-label">Teacher</span><select name="teacher">${(0, utils_js_1.options)(teacherList, query.teacher || "", { blank: "All teachers" })}</select></label>
+            <label class="field" id="t-field"><span id="t-label">Teacher</span><select name="teacher">${(0, utils_js_1.options)(teacherList, "", { blank: "All teachers" })}</select></label>
+            <label class="field"><span id="subj-label">Subject</span><select name="subject">${(0, utils_js_1.options)(utils_js_1.SUBJECTS, "", { blank: "All subjects" })}</select></label>
+            <label class="field ct-field" id="ct-field"><span>&nbsp;</span><span class="check ct-check"><input type="checkbox" name="ct"> <span><b>I am the class teacher</b><br><span class="muted small">Tick to also enter attendance</span></span></span></label>
             <label class="field" id="wd-field"><span class="req">School open (working days)</span><input type="number" name="working" min="0" max="31" inputmode="numeric" placeholder="e.g. 24"></label>
             <label class="field" id="q-field"><span>Search student</span><input type="search" name="q" placeholder="Name or admission no." autocomplete="off"></label>
           </form>
@@ -2761,10 +2781,9 @@ async function monthlyPage(el, params, query) {
     </div>`;
     const form = (0, utils_js_1.$)("#mp-f", el), out = (0, utils_js_1.$)("#mp-out", el);
     const F = form.elements;
-    let students = [], entries = new Map(), summaries = new Map(), lastView = null, classEntries = [], loadSeq = 0, entryArgs = null;
+    let students = [], entries = new Map(), summaries = new Map(), classEntries = [], lastView = null, entryArgs = null, loadSeq = 0, initial = true;
     function setBlank(select, text) { const o = select.querySelector('option[value=""]'); if (o)
         o.textContent = text; }
-    let initial = true;
     const setMode = (m) => {
         if (m === mode && !initial)
             return;
@@ -2772,7 +2791,7 @@ async function monthlyPage(el, params, query) {
         (0, utils_js_1.$$)(".seg button", el).forEach((b) => b.classList.toggle("on", b.dataset.m === m));
         const entry = m === "entry";
         (0, utils_js_1.$)("#mp-help", el).innerHTML = entry
-            ? `Choose the <b>month, class, subject</b> and <b>teacher</b>, then fill in each student. <b>Class Teacher (Attendance)</b> also records how many days the student came. Each subject teacher makes their own entry.`
+            ? `Choose the <b>month, class, teacher</b> and <b>subject</b>, then fill in each student. If you are the <b>class teacher</b>, tick the box to also enter attendance (how many days each student came).`
             : `Search and filter by month, class, subject and teacher. Each student shows attendance, every subject's progress and the principal remark in one place.`;
         (0, utils_js_1.$)("#cls-label", el).textContent = entry ? "Class *" : "Class";
         (0, utils_js_1.$)("#subj-label", el).textContent = entry ? "Subject *" : "Subject";
@@ -2781,20 +2800,24 @@ async function monthlyPage(el, params, query) {
         setBlank(F.subject, entry ? "Select subject" : "All subjects");
         setBlank(F.teacher, entry ? "Select teacher" : "All teachers");
         (0, utils_js_1.$)("#t-field", el).hidden = entry && !pickTeacher;
-        if (entry && pickTeacher && !F.teacher.value && api_js_1.state.profile.is_shared)
-            F.teacher.value = recall(LAST_TEACHER);
-        if (entry && !F.subject.value)
-            F.subject.value = utils_js_1.CLASS_TEACHER;
+        (0, utils_js_1.$)("#ct-field", el).hidden = !entry;
+        (0, utils_js_1.$)("#q-field", el).hidden = entry;
+        if (entry && initial) { // remember this device's last choice
+            if (pickTeacher && last.teacher && teacherList.includes(last.teacher))
+                F.teacher.value = last.teacher;
+            if (last.subject && utils_js_1.SUBJECTS.includes(last.subject))
+                F.subject.value = last.subject;
+            F.ct.checked = !!last.ct;
+        }
         if (!entry && !initial) {
             F.subject.value = "";
             F.teacher.value = "";
         } // view starts with everything
         initial = false;
-        (0, utils_js_1.$)("#q-field", el).hidden = entry;
         syncWorking();
         load();
     };
-    const syncWorking = () => { (0, utils_js_1.$)("#wd-field", el).hidden = !(mode === "entry" && F.subject.value === utils_js_1.CLASS_TEACHER); };
+    const syncWorking = () => { (0, utils_js_1.$)("#wd-field", el).hidden = !(mode === "entry" && F.ct.checked); };
     (0, utils_js_1.$$)(".seg button", el).forEach((b) => b.onclick = () => setMode(b.dataset.m));
     async function load() {
         const seq = ++loadSeq; // ignore answers that arrive after a newer selection
@@ -2805,36 +2828,32 @@ async function monthlyPage(el, params, query) {
             return;
         }
         if (mode === "entry" && (!classId || !subject)) {
-            out.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("Select class and subject", "Choose the month, class and subject at the top to start.", "calendar")}</div>`;
+            out.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("Select class and subject", "Choose the month, class, teacher and subject at the top to start.", "calendar")}</div>`;
             return;
         }
         out.innerHTML = `<div class="card">${(0, utils_js_1.loadingBlock)()}</div>`;
         try {
+            const [ent, sum] = await Promise.all([api.listMonthly({ month, className: cls?.name }), api.listMonthlySummary({ month })]);
+            if (seq !== loadSeq)
+                return;
+            summaries = new Map(sum.map((x) => [x.student_id, x]));
             if (mode === "entry") {
-                const [st, ent, sum] = await Promise.all([
-                    api.classStudents(classId),
-                    api.listMonthly({ month, className: cls?.name }),
-                    role === "admin" || role === "office_staff" ? api.listMonthlySummary({ month }) : Promise.resolve([]),
-                ]);
+                const st = await api.classStudents(classId);
                 if (seq !== loadSeq)
                     return;
                 students = st;
                 classEntries = ent;
-                entries = new Map(ent.filter((e) => e.subject === subject).map((e) => [e.student_id, e]));
-                summaries = new Map(sum.map((x) => [x.student_id, x]));
-                entryArgs = [month, cls, subject];
+                entryArgs = [month, cls];
                 renderEntry(...entryArgs);
             }
             else {
-                const [ent, sum] = await Promise.all([
-                    api.listMonthly({ month, className: cls?.name }),
-                    api.listMonthlySummary({ month }),
-                ]);
-                if (seq !== loadSeq)
-                    return;
-                summaries = new Map(sum.map((x) => [x.student_id, x]));
-                const ids = [...new Set(ent.map((e) => e.student_id))];
-                const st = cls ? await api.classStudents(classId) : ids.length ? await api.studentsByIds(ids) : [];
+                let st;
+                if (cls)
+                    st = await api.classStudents(classId);
+                else {
+                    const ids = [...new Set([...ent.map((e) => e.student_id), ...sum.filter((x) => x.present_days != null).map((x) => x.student_id)])];
+                    st = ids.length ? await api.studentsByIds(ids) : [];
+                }
                 if (seq !== loadSeq)
                     return;
                 lastView = [month, cls, ent, new Map(st.map((s) => [s.id, s]))];
@@ -2847,12 +2866,29 @@ async function monthlyPage(el, params, query) {
         }
     }
     // ---------------- ENTER ----------------
-    function renderEntry(month, cls, subject) {
-        const ct = subject === utils_js_1.CLASS_TEACHER;
+    function renderEntry(month, cls) {
+        const subject = F.subject.value;
+        if (!subject) {
+            load();
+            return;
+        }
+        const ct = F.ct.checked;
         const canPR = isOff;
+        entries = new Map(classEntries.filter((e) => e.subject === subject).map((e) => [e.student_id, e]));
+        const inClass = new Set(students.map((s) => s.id));
+        const classSums = [...summaries.values()].filter((x) => inClass.has(x.student_id));
         const me = (pickTeacher ? F.teacher.value : api_js_1.state.profile.full_name || "").toLowerCase();
-        // someone else's entry for this subject: only that teacher (or admin) may change it
-        const lockedFor = (e) => !!(e?.id && role !== "admin" && me && (e.teacher_name || "").toLowerCase() !== me);
+        const notMine = (by) => !!(by && role !== "admin" && me && by.toLowerCase() !== me);
+        if (ct && !F.working.value) {
+            const w = classSums.find((x) => x.working_days != null);
+            if (w)
+                F.working.value = w.working_days;
+        }
+        if (!students.length) {
+            out.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("No students in this class")}</div>`;
+            return;
+        }
+        // what is already filled in this class this month
         const done = new Map();
         for (const e of classEntries) {
             const d = done.get(e.subject) || { n: 0, t: new Set() };
@@ -2860,35 +2896,35 @@ async function monthlyPage(el, params, query) {
             d.t.add(e.teacher_name);
             done.set(e.subject, d);
         }
-        const strip = utils_js_1.MONTHLY_SUBJECTS.filter((x) => done.has(x)).map((x) => {
-            const d = done.get(x);
-            return `<button type="button" class="chip subj-chip ${x === subject ? "on" : ""}" data-subj="${(0, utils_js_1.esc)(x)}">${(0, utils_js_1.esc)(x)} · ${d.n} · ${(0, utils_js_1.esc)([...d.t].join(", "))}</button>`;
-        }).join(" ");
-        const first = [...entries.values()].find((e) => e.working_days != null);
-        if (ct && first && !F.working.value)
-            F.working.value = first.working_days;
-        if (!students.length) {
-            out.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("No students in this class")}</div>`;
-            return;
-        }
+        const att = classSums.filter((x) => x.present_days != null);
+        const chips = [
+            att.length ? `<span class="chip subj-chip att-chip">Attendance · ${att.length} · ${(0, utils_js_1.esc)([...new Set(att.map((x) => x.attendance_by))].join(", "))}</span>` : "",
+            ...[...utils_js_1.SUBJECTS, utils_js_1.CLASS_TEACHER].filter((x) => done.has(x)).map((x) => {
+                const d = done.get(x);
+                return `<button type="button" class="chip subj-chip ${x === subject ? "on" : ""}" ${utils_js_1.SUBJECTS.includes(x) ? `data-subj="${(0, utils_js_1.esc)(x)}"` : "disabled"}>${(0, utils_js_1.esc)((0, exports.subjectName)(x))} · ${d.n} · ${(0, utils_js_1.esc)([...d.t].join(", "))}</button>`;
+            }),
+        ].filter(Boolean).join(" ");
         out.innerHTML = `<div class="card">
-      <div class="card-head"><h3>${(0, utils_js_1.esc)(cls.name)} · ${(0, utils_js_1.esc)((0, utils_js_1.subjectLabel)(subject))} · ${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(month))}${pickTeacher && F.teacher.value ? ` · <span class="t-name">${(0, utils_js_1.esc)(F.teacher.value)}</span>` : ""} <span class="muted small">(${students.length} students, ${entries.size} saved in this subject)</span></h3>
+      <div class="card-head"><h3>${(0, utils_js_1.esc)(cls.name)} · ${(0, utils_js_1.esc)(subject)}${ct ? " + Attendance" : ""} · ${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(month))}${pickTeacher && F.teacher.value ? ` · <span class="t-name">${(0, utils_js_1.esc)(F.teacher.value)}</span>` : ""} <span class="muted small">(${students.length} students)</span></h3>
         ${ct ? `<button type="button" class="btn btn-sm" id="fill">${(0, utils_js_1.icon)("check", 14)} Mark all present</button>` : ""}</div>
-      <div class="subj-strip">${strip ? `<span class="muted small">Already filled in ${(0, utils_js_1.esc)(cls.name)} this month:</span> ${strip}` : `<span class="muted small">No subject filled yet for ${(0, utils_js_1.esc)(cls.name)} this month.</span>`}
+      <div class="subj-strip">${chips ? `<span class="muted small">Already filled in ${(0, utils_js_1.esc)(cls.name)} this month:</span> ${chips}` : `<span class="muted small">Nothing filled yet for ${(0, utils_js_1.esc)(cls.name)} this month.</span>`}
         ${entries.size ? "" : `<span class="chip chip-new">${(0, utils_js_1.esc)(subject)}: new — the form is empty</span>`}</div>
       <div class="table-wrap"><table class="table responsive mp-table">
-        <thead><tr><th>Student</th>${ct ? "<th>Days present</th>" : ""}<th>Behaviour</th><th>Studies</th><th>Observation (short)</th>${canPR ? "<th>Principal Remark</th>" : ""}</tr></thead>
+        <thead><tr><th>Student</th>${ct ? "<th>Days present</th>" : ""}<th>Behaviour (${(0, utils_js_1.esc)(subject)})</th><th>Studies (${(0, utils_js_1.esc)(subject)})</th><th>Observation (${(0, utils_js_1.esc)(subject)})</th>${canPR ? "<th>Principal Remark</th>" : ""}</tr></thead>
         <tbody>${students.map((s) => {
             const e = entries.get(s.id) || {};
-            const pr = summaries.get(s.id)?.principal_remark || "";
-            const lk = lockedFor(e), dis = lk ? " disabled" : "";
-            return `<tr data-id="${(0, utils_js_1.esc)(s.id)}" class="${e.id ? "saved" : ""}${lk ? " locked" : ""}">
-            <td data-label="Student"><span class="cell-strong">${(0, utils_js_1.esc)(s.full_name)}</span><div class="muted small">${(0, utils_js_1.esc)(s.admission_no)}${s.section ? " · " + (0, utils_js_1.esc)(s.section) : ""}${e.teacher_name ? ` · saved by ${(0, utils_js_1.esc)(e.teacher_name)}` : ""}${lk ? ` <span class="chip chip-warn">🔒 ${(0, utils_js_1.esc)(e.teacher_name)}'s entry</span>` : ""}</div></td>
-            ${ct ? `<td data-label="Days present"><input type="number" min="0" max="31" inputmode="numeric" name="present" value="${(0, utils_js_1.esc)(e.present_days ?? "")}"${dis}></td>` : ""}
-            <td data-label="Behaviour"><select name="behaviour"${dis}>${(0, utils_js_1.options)(utils_js_1.RATINGS, e.behaviour || "", { blank: "—" })}</select></td>
-            <td data-label="Studies"><select name="studies"${dis}>${(0, utils_js_1.options)(utils_js_1.RATINGS, e.studies || "", { blank: "—" })}</select></td>
-            <td data-label="Observation"><input name="observation" maxlength="1000"${dis} value="${(0, utils_js_1.esc)(e.observation || "")}" placeholder="${ct ? "e.g. Regular, needs to improve handwriting" : `e.g. Good progress in ${(0, utils_js_1.esc)(subject)}`}"></td>
-            ${canPR ? `<td data-label="Principal Remark" class="pr-cell"><input name="pr" maxlength="1000" value="${(0, utils_js_1.esc)(pr)}" data-orig="${(0, utils_js_1.esc)(pr)}" placeholder="Principal remark (for the whole month)"></td>` : ""}
+            const sm = summaries.get(s.id) || {};
+            const lkSub = !!e.id && notMine(e.teacher_name);
+            const lkAtt = sm.present_days != null && notMine(sm.attendance_by);
+            const ds = lkSub ? " disabled" : "", da = lkAtt ? " disabled" : "";
+            const pr = sm.principal_remark || "";
+            return `<tr data-id="${(0, utils_js_1.esc)(s.id)}" class="${e.id ? "saved" : ""}${lkSub ? " locked" : ""}" ${lkSub ? 'data-lk-sub="1"' : ""} ${lkAtt ? 'data-lk-att="1"' : ""}>
+            <td data-label="Student"><span class="cell-strong">${(0, utils_js_1.esc)(s.full_name)}</span><div class="muted small">${(0, utils_js_1.esc)(s.admission_no)}${s.section ? " · " + (0, utils_js_1.esc)(s.section) : ""}${e.teacher_name ? ` · ${(0, utils_js_1.esc)(subject)} by ${(0, utils_js_1.esc)(e.teacher_name)}` : ""}${lkSub ? ` <span class="chip chip-warn">🔒 ${(0, utils_js_1.esc)(e.teacher_name)}'s entry</span>` : ""}</div></td>
+            ${ct ? `<td data-label="Days present"><input type="number" min="0" max="31" inputmode="numeric" name="present" value="${(0, utils_js_1.esc)(sm.present_days ?? "")}"${da}>${lkAtt ? `<div class="muted small">🔒 by ${(0, utils_js_1.esc)(sm.attendance_by)}</div>` : ""}</td>` : ""}
+            <td data-label="Behaviour"><select name="behaviour"${ds}>${(0, utils_js_1.options)(utils_js_1.RATINGS, e.behaviour || "", { blank: "—" })}</select></td>
+            <td data-label="Studies"><select name="studies"${ds}>${(0, utils_js_1.options)(utils_js_1.RATINGS, e.studies || "", { blank: "—" })}</select></td>
+            <td data-label="Observation"><input name="observation" maxlength="1000"${ds} value="${(0, utils_js_1.esc)(e.observation || "")}" placeholder="e.g. Good progress in ${(0, utils_js_1.esc)(subject)}"></td>
+            ${canPR ? `<td data-label="Principal Remark" class="pr-cell"><input name="pr" maxlength="1000" value="${(0, utils_js_1.esc)(pr)}" data-orig="${(0, utils_js_1.esc)(pr)}" placeholder="Principal remark (whole month)"></td>` : ""}
           </tr>`;
         }).join("")}</tbody></table></div>
       <div class="table-foot"><span class="muted small">Only rows with something filled in are saved.${canPR ? " The principal remark is one per student per month and is saved with the same button." : ""}</span>
@@ -2897,8 +2933,7 @@ async function monthlyPage(el, params, query) {
     </div>`;
         (0, utils_js_1.$$)("[data-subj]", out).forEach((b) => b.onclick = () => { if (F.subject.value !== b.dataset.subj) {
             F.subject.value = b.dataset.subj;
-            syncWorking();
-            load();
+            renderEntry(...entryArgs);
         } });
         (0, utils_js_1.$)("#fill", out)?.addEventListener("click", () => {
             const w = F.working.value;
@@ -2907,7 +2942,7 @@ async function monthlyPage(el, params, query) {
                 F.working.focus();
                 return;
             }
-            (0, utils_js_1.$$)("tr[data-id]:not(.locked) input[name=present]", out).forEach((i) => { if (i.value === "")
+            (0, utils_js_1.$$)("tr[data-id]:not([data-lk-att]) input[name=present]", out).forEach((i) => { if (i.value === "")
                 i.value = w; });
         });
         const btn = (0, utils_js_1.$)("#save", out);
@@ -2928,29 +2963,32 @@ async function monthlyPage(el, params, query) {
             const rows = [], remarks = [];
             let bad = null;
             (0, utils_js_1.$$)("tr[data-id]", out).forEach((tr) => {
+                const sid = tr.dataset.id;
                 const pr = tr.querySelector("[name=pr]");
                 if (pr && pr.value.trim() !== pr.dataset.orig)
-                    remarks.push({ student_id: tr.dataset.id, remark: pr.value.trim() });
-                if (tr.classList.contains("locked"))
-                    return;
-                const r = {
-                    student_id: tr.dataset.id,
-                    present_days: ct ? tr.querySelector("[name=present]").value : "",
-                    behaviour: tr.querySelector("[name=behaviour]").value,
-                    studies: tr.querySelector("[name=studies]").value,
-                    observation: tr.querySelector("[name=observation]").value.trim(),
-                };
-                if (!r.present_days && !r.behaviour && !r.studies && !r.observation)
-                    return;
-                const e = entries.get(r.student_id);
-                const same = e && String(e.present_days ?? "") === r.present_days && (e.behaviour || "") === r.behaviour
-                    && (e.studies || "") === r.studies && (e.observation || "") === r.observation
-                    && (r.present_days === "" || String(e.working_days ?? "") === String(working));
-                if (same)
-                    return; // unchanged — keep the teacher's name on it
-                if (r.present_days && working && Number(r.present_days) > Number(working))
-                    bad = tr.querySelector(".cell-strong").textContent;
-                rows.push(r);
+                    remarks.push({ student_id: sid, remark: pr.value.trim() });
+                const e = entries.get(sid), sm = summaries.get(sid) || {};
+                const r = { student_id: sid, present_days: "", behaviour: "", studies: "", observation: "" };
+                let changed = false;
+                if (ct && !tr.dataset.lkAtt) {
+                    const v = tr.querySelector("[name=present]").value;
+                    if (v !== "" && (String(sm.present_days ?? "") !== v || String(sm.working_days ?? "") !== String(working))) {
+                        r.present_days = v;
+                        changed = true;
+                        if (working && Number(v) > Number(working))
+                            bad = tr.querySelector(".cell-strong").textContent;
+                    }
+                }
+                if (!tr.dataset.lkSub) {
+                    const b = tr.querySelector("[name=behaviour]").value, st = tr.querySelector("[name=studies]").value;
+                    const o = tr.querySelector("[name=observation]").value.trim();
+                    if ((b || st || o) && !(e && (e.behaviour || "") === b && (e.studies || "") === st && (e.observation || "") === o)) {
+                        Object.assign(r, { behaviour: b, studies: st, observation: o });
+                        changed = true;
+                    }
+                }
+                if (changed)
+                    rows.push(r);
             });
             if (ct && !working && rows.some((r) => r.present_days !== "")) {
                 msg.innerHTML = `<div class="alert alert-error">Please fill in <b>"School open (working days)"</b> at the top — how many days the school was open this month.</div>`;
@@ -2968,11 +3006,10 @@ async function monthlyPage(el, params, query) {
             try {
                 let errs = [], saved = 0, prSaved = 0;
                 if (rows.length) {
-                    const res = await api.saveMonthly(F.month.value, working, rows, teacher, subject);
+                    const res = await api.saveMonthly(F.month.value, working, rows, teacher, subject, ct);
                     errs = res.errors || [];
                     saved = res.saved || 0;
-                    if (teacher)
-                        remember(LAST_TEACHER, teacher);
+                    remember({ teacher: teacher || last.teacher, subject, ct });
                 }
                 for (const r of remarks) {
                     try {
@@ -2997,35 +3034,39 @@ async function monthlyPage(el, params, query) {
     function renderView(month, cls, ent, names) {
         const fSubj = F.subject.value, fTeach = F.teacher.value.toLowerCase();
         const q = F.q.value.trim().toLowerCase();
-        // group per student
         const groups = new Map();
-        for (const e of ent) {
-            if (!groups.has(e.student_id))
-                groups.set(e.student_id, { sid: e.student_id, all: [], s: names.get(e.student_id) });
-            groups.get(e.student_id).all.push(e);
-        }
+        const group = (sid) => {
+            if (!groups.has(sid))
+                groups.set(sid, { sid, all: [], s: names.get(sid), sum: summaries.get(sid) || null });
+            return groups.get(sid);
+        };
+        for (const e of ent)
+            group(e.student_id).all.push(e);
+        for (const [sid, x] of summaries)
+            if (x.present_days != null && names.has(sid))
+                group(sid);
         let list = [...groups.values()].map((g) => {
             g.all.sort(utils_js_1.bySubject);
-            g.ct = g.all.find((e) => e.subject === utils_js_1.CLASS_TEACHER);
             g.shown = g.all.filter((e) => (!fSubj || e.subject === fSubj) && (!fTeach || (e.teacher_name || "").toLowerCase() === fTeach));
-            g.sum = summaries.get(g.sid) || null;
+            g.cls = g.all[0]?.class_name || g.s?.classes?.name || cls?.name || "";
+            g.sec = g.all[0]?.section || g.s?.section || "";
             return g;
-        }).filter((g) => g.shown.length);
+        }).filter((g) => g.shown.length || (!fSubj && g.sum?.present_days != null && (!fTeach || (g.sum.attendance_by || "").toLowerCase() === fTeach)));
         if (q)
             list = list.filter((g) => `${g.s?.full_name || ""} ${g.s?.admission_no || ""} ${g.s?.father_name || ""}`.toLowerCase().includes(q));
-        list.sort((a, b) => (a.all[0].class_name || "").localeCompare(b.all[0].class_name || "") || (a.s?.full_name || "").localeCompare(b.s?.full_name || ""));
-        const filt = [cls?.name, fSubj && (0, utils_js_1.subjectLabel)(fSubj), F.teacher.value, q && `"${F.q.value.trim()}"`].filter(Boolean).join(" · ");
+        list.sort((a, b) => a.cls.localeCompare(b.cls) || (a.s?.full_name || "").localeCompare(b.s?.full_name || ""));
+        const filt = [cls?.name, fSubj, F.teacher.value, q && `"${F.q.value.trim()}"`].filter(Boolean).join(" · ");
         if (!list.length) {
             out.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("Nothing found", `No monthly progress for ${(0, utils_js_1.monthLabel)(month)}${filt ? " · " + filt : ""}.`, "calendar")}</div>`;
             return;
         }
-        const withAtt = list.filter((g) => g.ct && g.ct.present_days != null && g.ct.working_days);
-        const avg = withAtt.length ? Math.round(withAtt.reduce((a, g) => a + (0, utils_js_1.pct)(g.ct.present_days, g.ct.working_days), 0) / withAtt.length) : null;
-        const low = withAtt.filter((g) => (0, utils_js_1.pct)(g.ct.present_days, g.ct.working_days) < 75).length;
+        const withAtt = list.filter((g) => g.sum?.present_days != null && g.sum.working_days);
+        const avg = withAtt.length ? Math.round(withAtt.reduce((a, g) => a + (0, utils_js_1.pct)(g.sum.present_days, g.sum.working_days), 0) / withAtt.length) : null;
+        const low = withAtt.filter((g) => (0, utils_js_1.pct)(g.sum.present_days, g.sum.working_days) < 75).length;
         const shownEntries = list.flatMap((g) => g.shown);
         const canPR = isOff;
         out.innerHTML = `<div class="card">
-      <div class="card-head"><h3>${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(month))}${filt ? " · " + (0, utils_js_1.esc)(filt) : " · All classes"} <span class="muted small">(${list.length} students, ${shownEntries.length} entries)</span></h3>
+      <div class="card-head"><h3>${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(month))}${filt ? " · " + (0, utils_js_1.esc)(filt) : " · All classes"} <span class="muted small">(${list.length} students, ${shownEntries.length} subject entries)</span></h3>
         <div class="btn-row"><button class="btn btn-sm" id="v-print">${(0, utils_js_1.icon)("print", 15)} Print</button>
           <button class="btn btn-sm" id="v-pdf">${(0, utils_js_1.icon)("pdf", 15)} PDF</button><button class="btn btn-sm" id="v-xls">${(0, utils_js_1.icon)("excel", 15)} Excel</button></div></div>
       <div class="profile-stats">
@@ -3038,9 +3079,9 @@ async function monthlyPage(el, params, query) {
         <thead><tr><th>Student</th><th>Attendance</th><th>Subjects (behaviour · studies · observation)</th><th>Principal Remark</th>${canPR ? "<th>WhatsApp</th>" : ""}</tr></thead>
         <tbody>${list.map((g) => `<tr data-sid="${(0, utils_js_1.esc)(g.sid)}">
           <td data-label="Student" class="cell-strong"><a href="#/search/${(0, utils_js_1.esc)(g.sid)}" class="sname">${(0, utils_js_1.esc)(g.s?.full_name || "Student")}</a>
-            <div class="muted small">${(0, utils_js_1.esc)(g.s?.admission_no || "")} · ${(0, utils_js_1.esc)(g.all[0].class_name)}${g.all[0].section ? " – " + (0, utils_js_1.esc)(g.all[0].section) : ""}</div></td>
-          <td data-label="Attendance">${g.ct ? attHTML(g.ct.present_days, g.ct.working_days) : `<span class="muted small">Not entered</span>`}</td>
-          <td data-label="Subjects" class="subj-cell">${g.shown.map(subjectLineHTML).join("")}</td>
+            <div class="muted small">${(0, utils_js_1.esc)(g.s?.admission_no || "")} · ${(0, utils_js_1.esc)(g.cls)}${g.sec ? " – " + (0, utils_js_1.esc)(g.sec) : ""}</div></td>
+          <td data-label="Attendance">${attCell(g.sum)}</td>
+          <td data-label="Subjects" class="subj-cell">${g.shown.length ? g.shown.map(subjectLineHTML).join("") : `<span class="muted small">No subject entry yet</span>`}</td>
           <td data-label="Principal Remark" class="pr-cell">${canPR
             ? `<input name="pr" maxlength="1000" value="${(0, utils_js_1.esc)(g.sum?.principal_remark || "")}" data-orig="${(0, utils_js_1.esc)(g.sum?.principal_remark || "")}" placeholder="Principal remark">`
             : (0, utils_js_1.esc)(g.sum?.principal_remark || "—")}</td>
@@ -3073,21 +3114,21 @@ async function monthlyPage(el, params, query) {
                     (0, utils_js_1.toast)(e.message, "error");
                 }
             }, "Saving…");
+        const attTxt = (x) => (x?.present_days == null ? "" : x.working_days ? `${x.present_days}/${x.working_days} (${(0, utils_js_1.pct)(x.present_days, x.working_days)}%)` : `${x.present_days} days`);
         const report = () => ({
             title: "Monthly Progress & Attendance", subtitle: `${(0, utils_js_1.monthLabel)(month)}${filt ? " · " + filt : " · All classes"}`,
             filename: `Monthly_Progress_${month}_${cls ? cls.name : "All"}${fSubj ? "_" + fSubj : ""}`, landscape: true,
-            summary: [["Students", list.length], ["Entries", shownEntries.length], ["Average attendance", avg == null ? "—" : avg + "%"], ["Below 75%", low]],
+            summary: [["Students", list.length], ["Subject entries", shownEntries.length], ["Average attendance", avg == null ? "—" : avg + "%"], ["Below 75%", low]],
             sections: [{ heading: "Students", sheet: "Monthly progress", columns: [
                         { key: "name", label: "Student", xw: 24 }, { key: "adm", label: "Adm. No.", xw: 10 }, { key: "cls", label: "Class", xw: 12 },
-                        { key: "subj", label: "Subject", xw: 16 }, { key: "att", label: "Attendance", xw: 14 },
+                        { key: "att", label: "Attendance", xw: 16 }, { key: "subj", label: "Subject", xw: 16 },
                         { key: "beh", label: "Behaviour", xw: 16 }, { key: "stu", label: "Studies", xw: 16 },
                         { key: "obs", label: "Observation", xw: 40 }, { key: "t", label: "Teacher", xw: 18 }, { key: "pr", label: "Principal Remark", xw: 36 }
                     ],
-                    rows: list.flatMap((g) => g.shown.map((e, i) => ({
-                        name: i ? "" : g.s?.full_name || "", adm: i ? "" : g.s?.admission_no || "", cls: i ? "" : e.class_name,
-                        subj: e.subject,
-                        att: e.present_days != null ? (e.working_days ? `${e.present_days}/${e.working_days} (${(0, utils_js_1.pct)(e.present_days, e.working_days)}%)` : `${e.present_days} days`) : "",
-                        beh: e.behaviour || "", stu: e.studies || "", obs: e.observation || "", t: e.teacher_name,
+                    rows: list.flatMap((g) => (g.shown.length ? g.shown : [null]).map((e, i) => ({
+                        name: i ? "" : g.s?.full_name || "", adm: i ? "" : g.s?.admission_no || "", cls: i ? "" : g.cls,
+                        att: i ? "" : attTxt(g.sum), subj: e ? (0, exports.subjectName)(e.subject) : "—",
+                        beh: e?.behaviour || "", stu: e?.studies || "", obs: e?.observation || "", t: e?.teacher_name || "",
                         pr: i ? "" : g.sum?.principal_remark || ""
                     }))) }],
         });
@@ -3112,15 +3153,25 @@ async function monthlyPage(el, params, query) {
     }
     form.addEventListener("change", (e) => {
         const n = e.target.name;
-        if (n === "subject")
+        if (n === "ct")
             syncWorking();
-        if (n === "month" || n === "classId")
+        if (n === "month" || n === "classId") {
             F.working.value = "";
-        if (["month", "classId"].includes(n) || (mode === "entry" && n === "subject"))
             load();
-        else if (mode === "entry" && n === "teacher" && entryArgs)
-            renderEntry(...entryArgs);
-        else if (mode === "view" && (n === "subject" || n === "teacher"))
+            return;
+        }
+        if (mode === "entry") {
+            const same = entryArgs && entryArgs[0] === F.month.value && String(entryArgs[1]?.id) === F.classId.value;
+            if (n === "subject") {
+                if (same && F.subject.value && students.length)
+                    renderEntry(...entryArgs);
+                else
+                    load();
+            }
+            else if ((n === "teacher" || n === "ct") && same && F.subject.value)
+                renderEntry(...entryArgs);
+        }
+        else if (n === "subject" || n === "teacher")
             (lastView ? renderView(...lastView) : load());
     });
     F.q.addEventListener("input", (0, utils_js_1.debounce)(() => { if (mode === "view")
@@ -3455,7 +3506,8 @@ async function showRecord(box, id, { parent }) {
     student.class_name = student.classes?.name;
     api.logAudit(parent ? "PARENT_VISIT_VIEW" : "VIEW_STUDENT_HISTORY", "student", student.admission_no, { student: student.full_name, records: all.length });
     const isAdmin = api_js_1.state.profile.role === "admin";
-    const sessions = [...new Set([...all.map((c) => c.academic_session), ...monthly.map((m) => m.academic_session)])].sort().reverse();
+    const sessions = [...new Set([...all.map((c) => c.academic_session), ...monthly.map((m) => m.academic_session),
+            ...summaries.map((x) => (0, utils_js_1.sessionOfYm)(x.month.slice(0, 7)))])].sort().reverse();
     const ui = { order: "desc", session: "", type: "all", showInternal: !parent };
     box.innerHTML = `
     <div class="stack">
@@ -3520,18 +3572,19 @@ async function showRecord(box, id, { parent }) {
     };
     const months = () => monthly.filter(inSession);
     const sumOf = new Map(summaries.map((x) => [x.month.slice(0, 7), x]));
-    // one group per month: { ym, entries (all subjects), ct (class teacher entry), sum }
+    const sums = () => summaries.filter((x) => !ui.session || (0, utils_js_1.sessionOfYm)(x.month.slice(0, 7)) === ui.session);
+    // one group per month: { ym, entries (all subjects), sum (attendance + principal remark) }
     const monthGroups = () => {
         const g = new Map();
-        for (const m of months()) {
-            const ym = m.month.slice(0, 7);
-            if (!g.has(ym))
-                g.set(ym, { ym, entries: [] });
-            g.get(ym).entries.push(m);
-        }
+        const get = (ym) => { if (!g.has(ym))
+            g.set(ym, { ym, entries: [] }); return g.get(ym); };
+        for (const m of months())
+            get(m.month.slice(0, 7)).entries.push(m);
+        for (const x of sums())
+            if (x.present_days != null || x.principal_remark)
+                get(x.month.slice(0, 7));
         return [...g.values()].sort((a, b) => b.ym.localeCompare(a.ym)).map((x) => {
             x.entries.sort(utils_js_1.bySubject);
-            x.ct = x.entries.find((e) => e.subject === utils_js_1.CLASS_TEACHER);
             x.sum = sumOf.get(x.ym) || null;
             return x;
         });
@@ -3540,9 +3593,9 @@ async function showRecord(box, id, { parent }) {
         const recs = records();
         const bad = recs.filter((c) => !(0, utils_js_1.isGood)(c)), good = recs.filter(utils_js_1.isGood);
         const open = bad.filter((c) => c.status !== "Resolved").length;
-        const mm = months().filter((m) => m.present_days != null && m.working_days);
+        const mm = sums().filter((m) => m.present_days != null && m.working_days);
         const att = mm.length ? Math.round((mm.reduce((a, m) => a + m.present_days, 0) / mm.reduce((a, m) => a + m.working_days, 0)) * 100) : null;
-        const daysOnly = months().reduce((a, m) => a + (m.present_days || 0), 0);
+        const daysOnly = sums().reduce((a, m) => a + (m.present_days || 0), 0);
         const latestBad = [...bad].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
         (0, utils_js_1.$)("#flag", box).innerHTML = bad.length
             ? `<div class="record-flag bad">${(0, utils_js_1.icon)("alert", 20)} <span>${bad.length} complaint${bad.length === 1 ? "" : "s"}${open ? ` · ${open} not yet resolved` : ""}</span>
@@ -3560,8 +3613,8 @@ async function showRecord(box, id, { parent }) {
         (0, utils_js_1.$)("#mp", box).innerHTML = mg.length ? `<div class="table-wrap"><table class="table responsive mp-view">
       <thead><tr><th>Month</th><th>Attendance</th><th>Subjects (behaviour · studies · observation)</th><th>Principal Remark</th>${canWA ? "<th>WhatsApp</th>" : ""}</tr></thead>
       <tbody>${mg.map((g) => `<tr><td data-label="Month" class="cell-strong nowrap">${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(g.ym))}</td>
-        <td data-label="Attendance">${g.ct ? (0, monthly_js_1.attHTML)(g.ct.present_days, g.ct.working_days) : `<span class="muted small">Not entered</span>`}</td>
-        <td data-label="Subjects" class="subj-cell">${g.entries.map(monthly_js_1.subjectLineHTML).join("")}</td>
+        <td data-label="Attendance">${(0, monthly_js_1.attCell)(g.sum)}</td>
+        <td data-label="Subjects" class="subj-cell">${g.entries.length ? g.entries.map(monthly_js_1.subjectLineHTML).join("") : `<span class="muted small">No subject entry yet</span>`}</td>
         <td data-label="Principal Remark"><div class="pr-view">${g.sum?.principal_remark ? `<b>${(0, utils_js_1.esc)(g.sum.principal_remark)}</b>` : `<span class="muted">—</span>`}
           ${canWA ? `<button type="button" class="btn btn-sm" data-pr="${(0, utils_js_1.esc)(g.ym)}" title="Add / edit principal remark">${(0, utils_js_1.icon)("edit", 14)} ${g.sum?.principal_remark ? "Edit" : "Add"}</button>` : ""}</div></td>
         ${canWA ? `<td data-label="WhatsApp" class="nowrap">${g.sum?.parent_notified_at ? (0, whatsapp_js_1.sentChip)(g.sum, { short: true }) : (0, whatsapp_js_1.waButton)(`data-wa="${(0, utils_js_1.esc)(g.ym)}"`, "Send")}</td>` : ""}</tr>`).join("")}</tbody></table></div>`
@@ -3630,7 +3683,7 @@ async function showRecord(box, id, { parent }) {
             render();
         };
     const report = () => (0, exporter_js_1.buildStudentReport)(student, records(), {
-        periodLabel: ui.session ? `Academic session ${ui.session}` : "All academic sessions", monthly: months(), summaries
+        periodLabel: ui.session ? `Academic session ${ui.session}` : "All academic sessions", monthly: months(), summaries: sums()
     });
     const audit = (action) => api.logAudit(action, "student", student.admission_no, { mode: parent ? "parent_visit" : "search", session: ui.session || "all", records: records().length });
     (0, utils_js_1.$)("#b-print", box).onclick = async () => { await audit("PRINT_STUDENT_REPORT"); (0, exporter_js_1.printReport)(report()); };
@@ -4708,6 +4761,7 @@ exports.fmtDateTime = fmtDateTime;
 exports.fmtDay = fmtDay;
 exports.todayIST = todayIST;
 exports.currentSession = currentSession;
+exports.sessionOfYm = sessionOfYm;
 exports.sessionList = sessionList;
 exports.sessionRange = sessionRange;
 exports.monthRange = monthRange;
@@ -4801,6 +4855,12 @@ function todayIST() {
 function currentSession(date = new Date()) {
     const [y, m] = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit" })
         .format(date).split("-").map(Number);
+    const start = m >= 4 ? y : y - 1;
+    return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
+}
+/** "2026-11" → "2026-27" (session runs April–March) */
+function sessionOfYm(ym) {
+    const [y, m] = ym.split("-").map(Number);
     const start = m >= 4 ? y : y - 1;
     return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
 }
@@ -5056,14 +5116,15 @@ const rateHi = (r) => RATING_HI[r] || r || "";
 /** g = { month: "YYYY-MM", entries: [...all subject entries of that student-month] } */
 function monthlyMessage(g, student, f) {
     const ents = [...g.entries].sort(utils_js_1.bySubject);
-    const ct = ents.find((e) => e.subject === utils_js_1.CLASS_TEACHER);
-    const any = ct || ents[0];
-    const cls = clsHi(any.class_name, any.section);
+    const ct = ents.find((e) => e.subject === utils_js_1.CLASS_TEACHER); // older "class teacher (general)" remarks
+    const any = ents[0];
+    const cls = clsHi(any?.class_name || student.classes?.name || student.class_name || "", any?.section || student.section);
+    const sm = g.summary || {};
     let att = "";
-    if (ct?.present_days != null) {
-        att = ct.working_days
-            ? `${ct.present_days} / ${ct.working_days} दिन (${Math.round(ct.present_days / ct.working_days * 100)}%)${ct.present_days / ct.working_days < 0.75 ? " ⚠️" : ""}`
-            : `${ct.present_days} दिन`;
+    if (sm.present_days != null) {
+        att = sm.working_days
+            ? `${sm.present_days} / ${sm.working_days} दिन (${Math.round(sm.present_days / sm.working_days * 100)}%)${sm.present_days / sm.working_days < 0.75 ? " ⚠️" : ""}`
+            : `${sm.present_days} दिन`;
     }
     let t = `*${school()}*\n*${(0, utils_js_1.monthLabel)(g.month)} – मासिक प्रगति रिपोर्ट*\n\nआदरणीय अभिभावक,\n`;
     t += `छात्र: *${student.full_name}* (कक्षा ${cls})\n\n`;
@@ -5125,14 +5186,14 @@ async function sendMonthlyWhatsApp(g, onSent) {
         (0, utils_js_1.toast)("This month's message has already been sent to the parent.", "error");
         return;
     }
-    if (!g.entries?.length) {
+    const ents = [...(g.entries || [])].sort(utils_js_1.bySubject);
+    if (!ents.length && !g.summary?.id) {
         (0, utils_js_1.toast)("Nothing entered for this month yet.", "error");
         return;
     }
-    const ents = [...g.entries].sort(utils_js_1.bySubject);
     openDialog({
         title: `Monthly progress — WhatsApp to parent`,
-        kind: "monthly", id: ents[0].id, studentId: g.studentId,
+        kind: ents.length ? "monthly" : "summary", id: ents.length ? ents[0].id : g.summary.id, studentId: g.studentId,
         fields: [
             ...ents.filter((e) => e.observation).map((e) => ({
                 key: "obs_" + e.id, label: `${e.subject === utils_js_1.CLASS_TEACHER ? "Class teacher" : e.subject} observation (in Hindi)`,
