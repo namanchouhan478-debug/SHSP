@@ -850,6 +850,9 @@ exports.setStaffActive = setStaffActive;
 exports.logAudit = logAudit;
 exports.listAuditLogs = listAuditLogs;
 exports.onNewComplaint = onNewComplaint;
+exports.waApi = waApi;
+exports.listWaLog = listWaLog;
+exports.waStatuses = waStatuses;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
 exports.isConfigured = !!window.supabase && config_js_1.SUPABASE_URL.startsWith("https://") && !config_js_1.SUPABASE_URL.includes("YOUR-PROJECT") &&
@@ -1339,6 +1342,29 @@ function onNewComplaint(cb) {
         exports.sb.removeChannel(ch);
     }
     catch { /* ignore */ } };
+}
+/* ---------- Official WhatsApp API (edge function "whatsapp") ---------- */
+async function waApi(action, payload = {}) {
+    const { data, error } = await exports.sb.functions.invoke("whatsapp", { body: { action, ...payload } });
+    if (error) {
+        let msg = "";
+        try {
+            msg = (await error.context?.json?.())?.error || "";
+        }
+        catch { /* ignore */ }
+        throw new Error(msg || "WhatsApp service is not reachable right now.");
+    }
+    if (data?.error)
+        throw new Error(data.error);
+    return data;
+}
+async function listWaLog(limit = 60) {
+    return ok(await exports.sb.from("wa_messages").select("*").order("created_at", { ascending: false }).limit(limit));
+}
+async function waStatuses(wamids) {
+    if (!wamids.length)
+        return [];
+    return ok(await exports.sb.from("wa_messages").select("wamid, status, error").in("wamid", wamids));
 }
 
 };
@@ -4386,11 +4412,13 @@ const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
 const branding_js_1 = require("../branding.js");
 const exporter_js_1 = require("../exporter.js");
+const whatsapp_js_1 = require("../whatsapp.js");
 async function settingsPage(el, params) {
     const admin = api_js_1.state.profile.role === "admin";
     const tabs = [
         { id: "account", label: "My Account" },
         { id: "school", label: "School Profile & Logo" },
+        ...(["admin", "office_staff"].includes(api_js_1.state.profile.role) ? [{ id: "whatsapp", label: "WhatsApp API" }] : []),
         ...(admin ? [{ id: "audit", label: "Audit Log" }] : []),
     ];
     let tab = tabs.find((t) => t.id === params[0])?.id || (admin ? "school" : "account");
@@ -4398,7 +4426,7 @@ async function settingsPage(el, params) {
     <div class="tabs">${tabs.map((t) => `<button type="button" data-t="${t.id}" class="${t.id === tab ? "on" : ""}">${(0, utils_js_1.esc)(t.label)}</button>`).join("")}</div>
     <div id="tab"></div></div></div>`;
     const box = (0, utils_js_1.$)("#tab", el);
-    const show = () => ({ account, school, audit }[tab])(box, admin);
+    const show = () => ({ account, school, audit, whatsapp }[tab])(box, admin);
     (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.onclick = () => {
         tab = b.dataset.t;
         (0, utils_js_1.$$)(".tabs button", el).forEach((x) => x.classList.toggle("on", x === b));
@@ -4607,6 +4635,87 @@ function detailText(d) {
     if (!d || typeof d !== "object")
         return "";
     return Object.entries(d).filter(([, v]) => v !== null && v !== "").map(([k, v]) => `${k.replace(/_/g, " ")}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(" · ");
+}
+/* ---------- Official WhatsApp API: status, templates, message log ---------- */
+const TPL_LABEL = { shs_complaint_v1: "Complaint message", shs_good_v1: "Good remark message", shs_monthly_v1: "Monthly progress message" };
+const TPL_STATUS = { APPROVED: ["Approved", "chip-sent"], PENDING: ["Waiting for Meta approval", ""], IN_APPEAL: ["In appeal", ""],
+    REJECTED: ["Rejected", "chip-warn"], PAUSED: ["Paused", "chip-warn"], DISABLED: ["Disabled", "chip-warn"], MISSING: ["Not created yet", "chip-warn"] };
+const MSG_STATUS = { accepted: "Sent", sent: "Sent", delivered: "Delivered", read: "Read ✓✓", failed: "Not delivered" };
+async function whatsapp(box, admin) {
+    box.innerHTML = (0, utils_js_1.loadingBlock)();
+    let st;
+    try {
+        st = await (0, whatsapp_js_1.waApiStatus)(true);
+    }
+    catch (e) {
+        box.innerHTML = (0, utils_js_1.errorBlock)(e.message);
+        return;
+    }
+    if (!st?.configured) {
+        box.innerHTML = `<div class="stack">
+      <div class="alert alert-info"><b>Automatic WhatsApp is not set up yet.</b><br>
+        Until it is, messages go the 2-tap way (WhatsApp opens, you press Send).</div>
+      <p class="muted small" style="margin:0">To switch it on, the school's WhatsApp Business number (Meta Cloud API) is connected and these secrets are added in
+        Supabase → Edge Functions → Secrets: <span class="mono">WA_TOKEN</span>, <span class="mono">WA_PHONE_ID</span>, <span class="mono">WA_WABA_ID</span>
+        (and for delivery reports <span class="mono">WA_VERIFY_TOKEN</span>, <span class="mono">WA_APP_SECRET</span>).</p></div>`;
+        return;
+    }
+    const tpls = st.templates || {};
+    const missing = Object.values(tpls).some((t) => t.status === "MISSING" || t.status === "REJECTED");
+    box.innerHTML = `<div class="stack">
+    ${st.error ? `<div class="alert alert-error">${(0, utils_js_1.esc)(st.error)}</div>` : ""}
+    <div class="kv">
+      <div class="k">School number</div><div class="v">${(0, utils_js_1.esc)(st.number?.display || "—")}${st.number?.name ? ` · ${(0, utils_js_1.esc)(st.number.name)}` : ""}</div>
+      <div class="k">Quality</div><div class="v">${(0, utils_js_1.esc)(st.number?.quality || "—")}</div>
+      <div class="k">Daily limit</div><div class="v">${(0, utils_js_1.esc)(st.number?.tier || "—")}</div>
+    </div>
+    <h3 style="margin:8px 0 0">Message templates (Hindi)</h3>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Template</th><th>Status</th></tr></thead><tbody>
+      ${Object.entries(TPL_LABEL).map(([k, l]) => {
+        const t = tpls[k] || { status: "MISSING" };
+        const [txt, cls] = TPL_STATUS[t.status] || [t.status, ""];
+        return `<tr><td data-label="Template">${(0, utils_js_1.esc)(l)} <span class="muted small mono">${(0, utils_js_1.esc)(k)}</span></td>
+          <td data-label="Status"><span class="chip ${cls}">${(0, utils_js_1.esc)(txt)}</span>${t.reason && t.reason !== "NONE" ? ` <span class="small ai-warn">${(0, utils_js_1.esc)(t.reason)}</span>` : ""}</td></tr>`;
+    }).join("")}
+    </tbody></table></div>
+    <div class="btn-row">
+      ${admin && missing ? `<button class="btn btn-primary" id="wa-setup">Create message templates</button>` : ""}
+      <button class="btn" id="wa-ref">${(0, utils_js_1.icon)("refresh", 14)} Refresh</button></div>
+    <p class="muted small" style="margin:0">Meta checks each template once (usually a few minutes to 1 day). When all are <b>Approved</b>,
+      the <b>Send automatically</b> buttons appear in the WhatsApp windows.</p>
+    <h3 style="margin:8px 0 0">Recent automatic messages</h3>
+    <div id="wa-log">${(0, utils_js_1.loadingBlock)()}</div></div>`;
+    (0, utils_js_1.$)("#wa-ref", box).onclick = () => whatsapp(box, admin);
+    const su = (0, utils_js_1.$)("#wa-setup", box);
+    if (su)
+        su.onclick = () => (0, utils_js_1.withBusy)(su, async () => {
+            try {
+                const r = await api.waApi("setup");
+                const errs = Object.entries(r.result || {}).filter(([, v]) => String(v).startsWith("error"));
+                if (errs.length)
+                    (0, utils_js_1.toast)(errs.map(([k, v]) => `${TPL_LABEL[k] || k}: ${v}`).join(" · "), "error");
+                else
+                    (0, utils_js_1.toast)("Templates sent to Meta for approval ✓", "success");
+                whatsapp(box, admin);
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+        }, "Creating…");
+    try {
+        const rows = await api.listWaLog(60);
+        (0, utils_js_1.$)("#wa-log", box).innerHTML = rows.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Time</th><th>Student</th><th>Type</th><th>Status</th><th>By</th></tr></thead><tbody>
+      ${rows.map((w) => `<tr><td data-label="Time">${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(w.created_at))}</td>
+        <td data-label="Student">${(0, utils_js_1.esc)(w.student_name || "—")} <span class="muted small">…${(0, utils_js_1.esc)(w.phone_last4 || "")}</span></td>
+        <td data-label="Type">${w.kind === "complaint" ? (w.template === "shs_good_v1" ? "Good remark" : "Complaint") : "Monthly progress"}</td>
+        <td data-label="Status"><span class="chip ${w.status === "failed" ? "chip-warn" : "chip-sent"}">${(0, utils_js_1.esc)(MSG_STATUS[w.status] || w.status)}</span>
+          ${w.error ? `<div class="small ai-warn">${(0, utils_js_1.esc)(w.error)}</div>` : ""}</td>
+        <td data-label="By">${(0, utils_js_1.esc)(w.sent_by || "")}</td></tr>`).join("")}</tbody></table></div>`
+            : (0, utils_js_1.emptyState)("No automatic messages yet.");
+    }
+    catch (e) {
+        (0, utils_js_1.$)("#wa-log", box).innerHTML = (0, utils_js_1.errorBlock)(e.message);
+    }
 }
 
 };
@@ -5736,6 +5845,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.waPhone = waPhone;
 exports.complaintMessage = complaintMessage;
 exports.monthlyMessage = monthlyMessage;
+exports.complaintParams = complaintParams;
+exports.monthlyParams = monthlyParams;
+exports.waApiStatus = waApiStatus;
 exports.sentChip = sentChip;
 exports.waButton = waButton;
 exports.sendComplaintWhatsApp = sendComplaintWhatsApp;
@@ -5815,6 +5927,48 @@ function monthlyMessage(g, student, f) {
     t += "\n" + line("⭐ प्रधानाचार्य की टिप्पणी:", f.pr);
     return t + "\n" + signOff();
 }
+/* ---------- Official WhatsApp API: template parameters ---------- */
+// The template text lives in the "whatsapp" edge function; here we only fill the blanks.
+const one = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
+function complaintParams(c, f) {
+    const good = (0, utils_js_1.isGood)(c);
+    const subj = (0, utils_js_1.subjList)(c).join(", ");
+    return {
+        template: good ? "shs_good_v1" : "shs_complaint_v1",
+        params: [c.student_name, clsHi(c.class_name, c.section), (0, utils_js_1.catList)(c).join(", ") + (subj ? ` (विषय: ${subj})` : ""),
+            (0, utils_js_1.fmtDay)(c.complaint_date || c.created_at), one(f.desc) || "—"].map(one),
+    };
+}
+function monthlyParams(g, student, f) {
+    const ents = [...g.entries].sort(utils_js_1.bySubject);
+    const any = ents[0];
+    const cls = clsHi(any?.class_name || student.classes?.name || student.class_name || "", any?.section || student.section);
+    const sm = g.summary || {};
+    const att = sm.present_days == null ? "—" : sm.working_days
+        ? `${sm.present_days} / ${sm.working_days} दिन (${Math.round(sm.present_days / sm.working_days * 100)}%)` : `${sm.present_days} दिन`;
+    const subs = ents.map((e) => {
+        const name = e.subject === utils_js_1.CLASS_TEACHER ? "कक्षा अध्यापक" : (SUBJECT_HI[e.subject] || e.subject);
+        const parts = [e.behaviour && `व्यवहार ${rateHi(e.behaviour)}`, e.studies && `पढ़ाई ${rateHi(e.studies)}`].filter(Boolean).join(", ");
+        const o = one(f["obs_" + e.id]);
+        return `${name}${parts ? ` – ${parts}` : ""}${o ? ` (${o.replace(/[।.]\s*$/, "")})` : ""}`;
+    }).join("। ");
+    return { template: "shs_monthly_v1", params: [(0, utils_js_1.monthLabel)(g.month), student.full_name, cls, att, subs || "—", one(f.pr) || "—"].map(one) };
+}
+let _waStatus = null;
+/** { configured, templates: { name: { status } } } — cached for 5 minutes. */
+function waApiStatus(force = false) {
+    if (!canSend())
+        return Promise.resolve({ configured: false });
+    if (force || !_waStatus || Date.now() - _waStatus.at > 300000) {
+        const pr = api.waApi("status").catch(() => ({ configured: false }));
+        _waStatus = { at: Date.now(), pr };
+    }
+    return _waStatus.pr;
+}
+const tplOK = (st, name) => !!(st?.configured && st.templates?.[name]?.status === "APPROVED");
+async function apiSendOne({ kind, markId, tpl, phone }) {
+    return api.waApi("send", { kind, markId, template: tpl.template, params: tpl.params, phone });
+}
 function sentChip(rec, { short = false } = {}) {
     if (!rec?.parent_notified_at)
         return "";
@@ -5841,6 +5995,7 @@ async function sendComplaintWhatsApp(c, onSent) {
             { key: "desc", label: "Details (in Hindi)", value: c.description, ai: good ? "good" : "complaint", rows: 3 },
         ],
         build: (_s, f) => complaintMessage(c, f),
+        apiParams: (_s, f) => complaintParams(c, f),
         onSent,
     });
 }
@@ -5869,10 +6024,12 @@ async function sendMonthlyWhatsApp(g, onSent) {
             { key: "pr", label: "Principal remark (in Hindi)", value: g.summary?.principal_remark || "", ai: "principal", rows: 2 },
         ],
         build: (s, f) => monthlyMessage(g, s, f),
+        apiParams: (s, f) => monthlyParams({ ...g, entries: ents }, s, f),
         onSent,
     });
 }
-function openDialog({ title, kind, id, studentId, fields, build, onSent }) {
+function openDialog({ title, kind, id, studentId, fields, build, apiParams, onSent }) {
+    const stP = apiParams ? waApiStatus() : Promise.resolve(null);
     const m = (0, utils_js_1.openModal)({ title, size: "lg", body: `<div class="loading-block">Loading…</div>` });
     (async () => {
         let student;
@@ -5958,11 +6115,51 @@ function openDialog({ title, kind, id, studentId, fields, build, onSent }) {
             }
         }
         m.body.querySelectorAll("[data-ai]").forEach((b) => b.onclick = () => toHindi(b.dataset.ai));
+        const curVals = () => Object.fromEntries(fields.map((f) => [f.key, $(`[name="${f.key}"]`).value]));
         function stepSend() {
             foot.innerHTML = `<button class="btn" data-act="cancel">Cancel</button>
-        <a class="btn btn-wa" id="wa-open" href="#" target="_blank" rel="noopener">${(0, utils_js_1.icon)("whatsapp", 16)} Open WhatsApp</a>`;
+        <a class="btn ${apiParams ? "" : "btn-wa"}" id="wa-open" href="#" target="_blank" rel="noopener">${(0, utils_js_1.icon)("whatsapp", 16)} Open WhatsApp</a>
+        <span id="wa-auto-slot"></span>`;
             setOpenState();
             foot.querySelector("[data-act=cancel]").onclick = () => m.close();
+            stP.then((st) => {
+                const tpl = apiParams?.(student, curVals());
+                const slot = foot.querySelector("#wa-auto-slot");
+                if (!slot)
+                    return;
+                if (!tpl || !tplOK(st, tpl.template)) {
+                    foot.querySelector("#wa-open")?.classList.add("btn-wa");
+                    return;
+                }
+                slot.outerHTML = `<button type="button" class="btn btn-wa" id="wa-auto">${(0, utils_js_1.icon)("whatsapp", 16)} Send automatically</button>`;
+                const b = foot.querySelector("#wa-auto");
+                b.onclick = () => (0, utils_js_1.withBusy)(b, async () => {
+                    if (pending > 0) {
+                        (0, utils_js_1.toast)("Please wait — the Hindi text is still being prepared.", "error");
+                        return;
+                    }
+                    const ph = waPhone($("[name=phone]").value);
+                    if (!ph) {
+                        $("#wa-msg").innerHTML = `<div class="alert alert-error">This mobile number does not look right. Please enter a 10-digit number.</div>`;
+                        return;
+                    }
+                    try {
+                        const r = await apiSendOne({ kind, markId: id, tpl: apiParams(student, curVals()), phone: ph });
+                        (0, utils_js_1.toast)(r.resolved ? "Sent on WhatsApp ✓ — complaint marked Resolved" : "Sent on WhatsApp ✓", "success");
+                        if (r.warning)
+                            (0, utils_js_1.toast)(r.warning, "error");
+                        m.close();
+                        onSent?.();
+                    }
+                    catch (e) {
+                        $("#wa-msg").innerHTML = `<div class="alert alert-error">${(0, utils_js_1.esc)(e.message)}</div>`;
+                        if (/already sent/i.test(e.message)) {
+                            m.close();
+                            onSent?.();
+                        }
+                    }
+                }, "Sending…");
+            });
             foot.querySelector("#wa-open").onclick = (e) => {
                 if (pending > 0) {
                     e.preventDefault();
@@ -6027,17 +6224,16 @@ async function openWhatsAppQueue(items, { title = "WhatsApp to parents", onDone 
         return;
     }
     const Q = items.map((it, i) => ({ ...it, i, status: "prep", text: "", phone: "", student: null, aiNote: "" }));
-    let changed = false, cur = -1, awaiting = false;
-    const m = (0, utils_js_1.openModal)({ title: `${title} — ${Q.length}`, size: "lg", body: `<div class="loading-block">Preparing…</div>` });
+    let changed = false, cur = -1, awaiting = false, autoRun = false, waSt = null;
+    const m = (0, utils_js_1.openModal)({ title: `${title} — ${Q.length}`, size: "lg", dismissible: false, body: `<div class="loading-block">Preparing…</div>`,
+        onClose: () => { autoRun = false; if (changed)
+            onDone?.(); } });
     const foot = document.createElement("div");
     foot.className = "modal-foot q-foot";
     m.el.querySelector(".modal").appendChild(foot);
-    const origClose = m.close;
-    m.close = () => { origClose(); if (changed)
-        onDone?.(); };
     const nextReady = (from) => Q.find((q) => q.i > from && q.status === "ready") || null;
     const url = (q) => `https://wa.me/${q.phone}?text=${encodeURIComponent(q.text)}`;
-    const label = { ready: "Ready", sent: "✓ Sent", skipped: "Skipped", badphone: "No valid number", error: "Error" };
+    const label = { ready: "Ready", sending: "Sending…", sent: "✓ Sent", skipped: "Skipped", badphone: "No valid number", error: "Error", failed: "✗ Not delivered" };
     // ---- prepare ----
     let students = new Map();
     try {
@@ -6088,7 +6284,9 @@ async function openWhatsAppQueue(items, { title = "WhatsApp to parents", onDone 
         await Promise.all([worker(), worker()]);
     }
     m.body.innerHTML = `<div class="stack"><div class="alert alert-info" id="q-prog">Preparing…</div></div>`;
+    const stPromise = waApiStatus();
     await convertAll();
+    waSt = await stPromise;
     for (const q of Q) {
         if (q.student)
             build(q);
@@ -6097,7 +6295,7 @@ async function openWhatsAppQueue(items, { title = "WhatsApp to parents", onDone 
     }
     render();
     function counts() {
-        const c = { ready: 0, sent: 0, skipped: 0, badphone: 0, error: 0 };
+        const c = { ready: 0, sending: 0, sent: 0, skipped: 0, badphone: 0, error: 0, failed: 0 };
         for (const q of Q)
             c[q.status] = (c[q.status] || 0) + 1;
         return c;
@@ -6111,8 +6309,10 @@ async function openWhatsAppQueue(items, { title = "WhatsApp to parents", onDone 
         ${c.badphone ? `<span class="chip chip-warn">No number ${c.badphone}</span>` : ""}
         ${c.skipped ? `<span class="chip">Skipped ${c.skipped}</span>` : ""}
         ${c.error ? `<span class="chip chip-warn">Error ${c.error}</span>` : ""}
+        ${c.failed ? `<span class="chip chip-warn">Not delivered ${c.failed}</span>` : ""}
       </div>
-      <p class="muted small" style="margin:0">Press the green button → WhatsApp opens with the message → press <b>Send</b> there → come back and press <b>“Sent — next”</b>.
+      ${autoItems().length ? `<p class="small" style="margin:0"><b>Send all automatically</b> sends every message by itself through the school's WhatsApp number — no need to open WhatsApp.</p>` : ""}
+      <p class="muted small" style="margin:0">Or press the green button → WhatsApp opens with the message → press <b>Send</b> there → come back and press <b>“Sent — next”</b>.
         Complaints are marked <b>Resolved</b> when sent. You can close this any time; sent ones are saved.</p>
       <div class="q-list">${Q.map((q) => `
         <div class="q-row ${q.status}${q.i === cur ? " cur" : ""}" data-i="${q.i}">
@@ -6126,12 +6326,72 @@ async function openWhatsAppQueue(items, { title = "WhatsApp to parents", onDone 
         </div>`).join("")}</div></div>`;
         m.body.querySelectorAll("[data-view]").forEach((b) => b.onclick = () => { const el = m.body.querySelector(`#q-msg-${b.dataset.view}`); el.hidden = !el.hidden; });
         m.body.querySelectorAll("[data-edit]").forEach((t) => t.oninput = () => { const q = Q[Number(t.dataset.edit)]; q.custom = t.value; q.text = t.value; renderFoot(); });
+        // (a message whose text was edited by hand can only go the 2-tap way)
         renderFoot();
         m.body.querySelector(".q-row.cur")?.scrollIntoView({ block: "nearest" });
+    }
+    function autoItems() {
+        return Q.filter((q) => q.status === "ready" && q.api && q.custom == null && tplOK(waSt, q.api(q.student, q.vals).template));
+    }
+    async function runAuto() {
+        autoRun = true;
+        renderFoot();
+        const list = autoItems(), wamids = new Map();
+        for (const q of list) {
+            if (!autoRun)
+                break;
+            q.status = "sending";
+            cur = q.i;
+            render();
+            try {
+                const r = await apiSendOne({ kind: q.kind, markId: q.markId, tpl: q.api(q.student, q.vals), phone: q.phone });
+                q.status = "sent";
+                changed = true;
+                if (r.wamid)
+                    wamids.set(r.wamid, q);
+                if (r.warning)
+                    q.aiNote = r.warning;
+            }
+            catch (e) {
+                if (/already sent/i.test(e.message)) {
+                    q.status = "sent";
+                    changed = true;
+                }
+                else {
+                    q.status = "error";
+                    q.aiNote = e.message;
+                }
+            }
+        }
+        autoRun = false;
+        cur = -1;
+        render();
+        // a few seconds later WhatsApp tells us if any number could not get the message
+        if (wamids.size)
+            setTimeout(async () => {
+                try {
+                    for (const w of await api.waStatuses([...wamids.keys()])) {
+                        if (w.status === "failed") {
+                            const q = wamids.get(w.wamid);
+                            q.status = "failed";
+                            q.aiNote = `Not delivered: ${w.error || "WhatsApp could not deliver"} — you can send it the 2-tap way later.`;
+                        }
+                    }
+                    if (m.el.isConnected)
+                        render();
+                }
+                catch { /* ignore */ }
+            }, 8000);
     }
     function renderFoot() {
         const c = counts();
         const now = cur >= 0 ? Q[cur] : null;
+        if (autoRun) {
+            foot.innerHTML = `<div class="q-ask">Sending automatically… ${c.sent} sent, ${c.ready + c.sending} left. Please keep this window open.</div>
+        <button class="btn" data-act="stop">Stop</button>`;
+            foot.querySelector("[data-act=stop]").onclick = () => { autoRun = false; };
+            return;
+        }
         if (!awaiting) {
             const first = Q.find((q) => q.status === "ready");
             if (!first) {
@@ -6140,9 +6400,12 @@ async function openWhatsAppQueue(items, { title = "WhatsApp to parents", onDone 
                 foot.querySelector("[data-act=close]").onclick = () => m.close();
                 return;
             }
+            const auto = autoItems();
             foot.innerHTML = `<button class="btn" data-act="close">Close</button>
-        <a class="btn btn-wa btn-lg" id="q-open" href="${url(first)}" target="_blank" rel="noopener">${(0, utils_js_1.icon)("whatsapp", 18)} Open WhatsApp: ${(0, utils_js_1.esc)(first.student.full_name)} (${first.i + 1}/${Q.length})</a>`;
+        ${auto.length ? `<button class="btn btn-wa btn-lg" id="q-auto">${(0, utils_js_1.icon)("whatsapp", 18)} Send all automatically (${auto.length})</button>` : ""}
+        <a class="btn ${auto.length ? "" : "btn-wa btn-lg"}" id="q-open" href="${url(first)}" target="_blank" rel="noopener">${(0, utils_js_1.icon)("whatsapp", 18)} Open WhatsApp: ${(0, utils_js_1.esc)(first.student.full_name)} (${first.i + 1}/${Q.length})</a>`;
             foot.querySelector("[data-act=close]").onclick = () => m.close();
+            foot.querySelector("#q-auto")?.addEventListener("click", runAuto);
             foot.querySelector("#q-open").onclick = (e) => { e.currentTarget.href = url(first); cur = first.i; awaiting = true; setTimeout(render, 200); };
             return;
         }
@@ -6181,6 +6444,7 @@ function complaintQueueItems(rows) {
         title: `${c.student_name} · ${c.complaint_no}${(0, utils_js_1.isGood)(c) ? " · Good" : ""}`,
         fields: [{ key: "desc", value: c.description, ai: (0, utils_js_1.isGood)(c) ? "good" : "complaint" }],
         build: (s, f) => complaintMessage(c, f),
+        api: (s, f) => complaintParams(c, f),
     }));
 }
 /** Queue items for monthly groups: [{ studentId, month, entries, summary, name }] */
@@ -6193,6 +6457,7 @@ function monthlyQueueItems(groups) {
             fields: [...ents.filter((e) => e.observation).map((e) => ({ key: "obs_" + e.id, value: e.observation, ai: "observation" })),
                 { key: "pr", value: g.summary?.principal_remark || "", ai: "principal" }],
             build: (s, f) => monthlyMessage({ ...g, entries: ents }, s, f),
+            api: (s, f) => monthlyParams({ ...g, entries: ents }, s, f),
         };
     });
 }
