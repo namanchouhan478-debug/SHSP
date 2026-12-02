@@ -2750,11 +2750,12 @@ async function activityPage(el, params, query) {
             else {
                 monthIn.value = month;
                 (0, utils_js_1.$)("#next", el).disabled = month >= thisMonth;
-                const [dir, asg, counts, ent] = await Promise.all([
+                const [dir, asg, counts, ent, sums] = await Promise.all([
                     api.listTeacherDirectory({ all: true }), api.listAssignments(), api.studentCountsByClass(), api.listMonthly({ month }),
+                    api.listMonthlySummary({ month }),
                 ]);
                 teachers = dir.filter((t) => t.is_active);
-                renderMonthly(asg, counts, ent);
+                renderMonthly(asg, counts, ent, sums);
             }
         }
         catch (e) {
@@ -2838,7 +2839,7 @@ async function activityPage(el, params, query) {
         wireManage();
     }
     // ===================== MONTHLY PROGRESS =====================
-    function renderMonthly(asg, counts, ent) {
+    function renderMonthly(asg, counts, ent, sums) {
         const tracked = teachers.filter((t) => t.track_activity !== false);
         const clsById = new Map(api_js_1.state.classes.map((c) => [c.id, c]));
         const order = (a, b) => (clsById.get(a.class_id)?.sort_order ?? a.class_id) - (clsById.get(b.class_id)?.sort_order ?? b.class_id) || utils_js_1.SUBJECTS.indexOf(a.subject) - utils_js_1.SUBJECTS.indexOf(b.subject);
@@ -2859,9 +2860,16 @@ async function activityPage(el, params, query) {
             });
             const missing = items.filter((i) => !i.ok);
             const tot = items.reduce((s, i) => s + i.total, 0), got = items.reduce((s, i) => s + i.n, 0);
-            return { t, items, missing, pct: tot ? Math.round((got / tot) * 100) : 0, status: !items.length ? "none" : missing.length ? "bad" : "good" };
+            if (!items.length) {
+                // no class/subject fixed for this teacher: one entry in the month is enough
+                const mine = ent.filter((e) => key(e.teacher_name) === key(t.name));
+                const att = sums.filter((x) => x.present_days != null && key(x.attendance_by) === key(t.name)).length;
+                const where = [...new Set(mine.map((e) => `${e.class_name} · ${e.subject === "Class Teacher" ? "Class Teacher" : e.subject}`))];
+                return { t, items, missing, any: true, anyN: mine.length, anyAtt: att, where, pct: mine.length || att ? 100 : 0, status: mine.length || att ? "good" : "bad" };
+            }
+            return { t, items, missing, pct: tot ? Math.round((got / tot) * 100) : 0, status: missing.length ? "bad" : "good" };
         });
-        const green = list.filter((x) => x.status === "good"), red = list.filter((x) => x.status === "bad"), none = list.filter((x) => x.status === "none");
+        const green = list.filter((x) => x.status === "good"), red = list.filter((x) => x.status === "bad");
         const allItems = list.flatMap((x) => x.items);
         const doneItems = allItems.filter((i) => i.ok).length;
         (0, utils_js_1.$)("#act-stats", el).innerHTML = `
@@ -2877,7 +2885,10 @@ async function activityPage(el, params, query) {
         <div class="act-top"><span class="act-name">${(0, utils_js_1.esc)(x.t.name)}</span>
           <span class="act-tools">${isAdmin ? `<button type="button" class="btn-link" data-edit="${(0, utils_js_1.esc)(x.t.name)}">${(0, utils_js_1.icon)("edit", 13)} Subjects</button>` : ""}
           <span class="act-badge">${x.status === "good" ? (0, utils_js_1.icon)("check", 14) : x.status === "bad" ? (0, utils_js_1.icon)("x", 14) : "–"}</span></span></div>
-        ${x.status === "none" ? `<div class="act-sub">No class / subject assigned${isAdmin ? " — use “Subjects” to add" : ""}.</div>` : `
+        ${x.any ? `
+        <div class="act-count">${x.status === "good" ? `<b>Entered</b> · ${[x.anyN ? `${plural(x.anyN, "student")} entered` : "", x.anyAtt ? `attendance of ${x.anyAtt}` : ""].filter(Boolean).join(" + ")}` : `<b>No entry yet</b> this month`}</div>
+        <div class="mp-bar"><span style="width:${x.pct}%"></span></div>
+        <div class="act-sub">One entry in the month is enough for this teacher (no fixed class/subject).${x.where.length ? `<br>${(0, utils_js_1.esc)(x.where.join(", "))}` : ""}</div>` : `
         <div class="act-count">${x.status === "good" ? `<b>All done</b> · ${plural(x.items.length, "class-subject")}` : `<b>${x.missing.length}</b> of ${x.items.length} incomplete`}</div>
         <div class="mp-bar"><span style="width:${x.pct}%"></span></div>
         <div class="mp-items">${(x.status === "bad" ? [...x.missing, ...x.items.filter((i) => i.ok)] : x.items).map(itemHTML).join("")}</div>`}
@@ -2888,7 +2899,6 @@ async function activityPage(el, params, query) {
         <div class="card-body">
           ${red.length ? `<h4 class="act-h bad">${(0, utils_js_1.icon)("x", 15)} Incomplete (${red.length})</h4><div class="act-grid mp-grid">${red.sort((a, b) => a.pct - b.pct).map(card).join("")}</div>` : ""}
           ${green.length ? `<h4 class="act-h good">${(0, utils_js_1.icon)("check", 15)} Complete (${green.length})</h4><div class="act-grid mp-grid">${green.map(card).join("")}</div>` : ""}
-          ${none.length ? `<h4 class="act-h">No subjects assigned (${none.length})</h4><div class="act-grid mp-grid">${none.map(card).join("")}</div>` : ""}
           <p class="muted small" style="margin:4px 0 0">Classes and subjects are taken from the Teachers Timetable 2026-27. Reading, Drawing and Games are not part of monthly progress. Click a class to open it in Monthly Progress.</p>
         </div>
       </div>
