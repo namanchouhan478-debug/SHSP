@@ -2861,11 +2861,13 @@ async function activityPage(el, params, query) {
             const missing = items.filter((i) => !i.ok);
             const tot = items.reduce((s, i) => s + i.total, 0), got = items.reduce((s, i) => s + i.n, 0);
             if (!items.length) {
-                // no class/subject fixed for this teacher: one entry in the month is enough
-                const mine = ent.filter((e) => key(e.teacher_name) === key(t.name));
-                const att = sums.filter((x) => x.present_days != null && key(x.attendance_by) === key(t.name)).length;
+                // no subject list for this teacher: one entry in the month is enough —
+                // in their own class (home_class_id, e.g. Nursery) if one is set, otherwise anywhere
+                const home = t.home_class_id != null ? clsById.get(t.home_class_id) : null;
+                const mine = ent.filter((e) => key(e.teacher_name) === key(t.name) && (!home || e.class_name === home.name));
+                const att = home ? 0 : sums.filter((x) => x.present_days != null && key(x.attendance_by) === key(t.name)).length;
                 const where = [...new Set(mine.map((e) => `${e.class_name} · ${e.subject === "Class Teacher" ? "Class Teacher" : e.subject}`))];
-                return { t, items, missing, any: true, anyN: mine.length, anyAtt: att, where, pct: mine.length || att ? 100 : 0, status: mine.length || att ? "good" : "bad" };
+                return { t, items, missing, any: true, home, anyN: new Set(mine.map((e) => e.student_id)).size, anyAtt: att, where, pct: mine.length || att ? 100 : 0, status: mine.length || att ? "good" : "bad" };
             }
             return { t, items, missing, pct: tot ? Math.round((got / tot) * 100) : 0, status: missing.length ? "bad" : "good" };
         });
@@ -2886,9 +2888,9 @@ async function activityPage(el, params, query) {
           <span class="act-tools">${isAdmin ? `<button type="button" class="btn-link" data-edit="${(0, utils_js_1.esc)(x.t.name)}">${(0, utils_js_1.icon)("edit", 13)} Subjects</button>` : ""}
           <span class="act-badge">${x.status === "good" ? (0, utils_js_1.icon)("check", 14) : x.status === "bad" ? (0, utils_js_1.icon)("x", 14) : "–"}</span></span></div>
         ${x.any ? `
-        <div class="act-count">${x.status === "good" ? `<b>Entered</b> · ${[x.anyN ? `${plural(x.anyN, "student")} entered` : "", x.anyAtt ? `attendance of ${x.anyAtt}` : ""].filter(Boolean).join(" + ")}` : `<b>No entry yet</b> this month`}</div>
+        <div class="act-count">${x.status === "good" ? `<b>Done</b> · ${[x.anyN ? `${plural(x.anyN, "student")} entered` : "", x.anyAtt ? `attendance of ${x.anyAtt}` : ""].filter(Boolean).join(" + ")}` : `<b>No entry yet</b> this month`}</div>
         <div class="mp-bar"><span style="width:${x.pct}%"></span></div>
-        <div class="act-sub">One entry in the month is enough for this teacher (no fixed class/subject).${x.where.length ? `<br>${(0, utils_js_1.esc)(x.where.join(", "))}` : ""}</div>` : `
+        <div class="act-sub">${x.home ? `<b>${(0, utils_js_1.esc)(x.home.name)}</b> — one entry in any subject is enough.` : "One entry in the month is enough (no fixed class/subject)."}${x.where.length ? `<br>Entered: ${(0, utils_js_1.esc)(x.where.join(", "))}` : ""}</div>` : `
         <div class="act-count">${x.status === "good" ? `<b>All done</b> · ${plural(x.items.length, "class-subject")}` : `<b>${x.missing.length}</b> of ${x.items.length} incomplete`}</div>
         <div class="mp-bar"><span style="width:${x.pct}%"></span></div>
         <div class="mp-items">${(x.status === "bad" ? [...x.missing, ...x.items.filter((i) => i.ok)] : x.items).map(itemHTML).join("")}</div>`}
@@ -2910,10 +2912,14 @@ async function activityPage(el, params, query) {
         const mine = asg.filter((a) => key(a.teacher_name) === key(name));
         const has = new Map(mine.map((a) => [`${a.class_id}|${a.subject}`, a.id]));
         const classes = [...api_js_1.state.classes].sort((a, b) => (a.sort_order ?? a.id) - (b.sort_order ?? b.id));
+        const teacher = teachers.find((t) => key(t.name) === key(name));
         const md = (0, utils_js_1.openModal)({
             title: `${name} — classes & subjects`,
             size: "lg",
-            body: `<p class="muted small" style="margin-top:0">Tick every class and subject this teacher teaches. Monthly progress is checked for these.</p>
+            body: `<label class="field" style="max-width:420px"><span>Own class (one entry is enough)</span>
+          <select name="home"><option value="">— none —</option>${classes.map((c) => `<option value="${c.id}" ${String(teacher?.home_class_id ?? "") === String(c.id) ? "selected" : ""}>${(0, utils_js_1.esc)(c.name)}</option>`).join("")}</select>
+          <span class="muted small">For pre-primary teachers: if no subjects are ticked below, one monthly entry in this class (any subject) makes them green.</span></label>
+        <p class="muted small" style="margin:14px 0 6px">Or tick every class and subject this teacher teaches — then each one must be complete.</p>
         <div class="table-wrap"><table class="table asg-grid"><thead><tr><th>Class</th>${utils_js_1.SUBJECTS.map((s) => `<th>${(0, utils_js_1.esc)(s)}</th>`).join("")}</tr></thead>
         <tbody>${classes.map((c) => `<tr><td class="cell-strong nowrap">${(0, utils_js_1.esc)(c.name)}</td>${utils_js_1.SUBJECTS.map((s) => `<td><input type="checkbox" data-c="${c.id}" data-s="${(0, utils_js_1.esc)(s)}" ${has.has(`${c.id}|${s}`) ? "checked" : ""} aria-label="${(0, utils_js_1.esc)(c.name)} ${(0, utils_js_1.esc)(s)}"></td>`).join("")}</tr>`).join("")}</tbody></table></div>`,
             footer: `<button class="btn" data-act="cancel">Cancel</button><button class="btn btn-primary" data-act="save">${(0, utils_js_1.icon)("check", 16)} Save</button>`,
@@ -2929,11 +2935,15 @@ async function activityPage(el, params, query) {
                 if (!i.checked && has.has(k))
                     del.push(has.get(k));
             });
-            if (!add.length && !del.length) {
+            const homeVal = md.el.querySelector("select[name=home]").value;
+            const homeChanged = String(teacher?.home_class_id ?? "") !== homeVal;
+            if (!add.length && !del.length && !homeChanged) {
                 md.close();
                 return;
             }
             try {
+                if (homeChanged && teacher)
+                    await api.updateTeacherName(teacher.id, { home_class_id: homeVal ? Number(homeVal) : null });
                 await api.deleteAssignments(del, name);
                 await api.addAssignments(add);
                 (0, utils_js_1.toast)(`Saved — ${name}`, "success");
