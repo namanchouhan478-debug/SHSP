@@ -620,6 +620,29 @@ tr.locked input, tr.locked select { opacity: .7; }
 }
 @media (max-width: 420px) { .act-grid { grid-template-columns: 1fr; } }
 .act-card, .act-card:hover, .act-card * { text-decoration: none !important; }
+/* Teacher Activity — monthly */
+.act-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.act-date input[hidden] { display: none; }
+.mp-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.act-card.mp { cursor: default; }
+.act-card.mp:hover { transform: none; box-shadow: none; }
+.act-tools { display: inline-flex; align-items: center; gap: 8px; }
+.btn-link { background: none; border: 0; padding: 2px 4px; color: var(--navy-700, #1e3a8a); font-size: .78rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; }
+.btn-link:hover { text-decoration: underline; }
+.mp-bar { height: 6px; border-radius: 4px; background: rgba(15, 23, 42, .08); margin: 8px 0 6px; overflow: hidden; }
+.mp-bar span { display: block; height: 100%; background: #16a34a; }
+.act-card.bad .mp-bar span { background: #f59e0b; }
+.mp-items { display: flex; flex-direction: column; gap: 4px; }
+.mp-item { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; border-radius: 8px; font-size: .84rem; text-decoration: none !important; color: inherit; background: rgba(255, 255, 255, .7); }
+.mp-item:hover { background: #fff; }
+.mp-item.ok .mp-num { color: #127a3c; font-weight: 700; }
+.mp-item.part { border-left: 3px solid #f59e0b; } .mp-item.part .mp-num { color: #b45309; font-weight: 700; }
+.mp-item.none { border-left: 3px solid #dc2626; } .mp-item.none .mp-num { color: #b42318; font-weight: 700; }
+.mp-num em { font-style: normal; font-weight: 600; font-size: .78rem; }
+.mp-what { font-weight: 600; color: var(--navy-800); }
+.asg-grid th, .asg-grid td { text-align: center; padding: 6px 4px; font-size: .82rem; }
+.asg-grid td:first-child, .asg-grid th:first-child { text-align: left; }
+.asg-grid input { width: 18px; height: 18px; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -783,6 +806,10 @@ exports.listTeacherDirectory = listTeacherDirectory;
 exports.addTeacherName = addTeacherName;
 exports.updateTeacherName = updateTeacherName;
 exports.listActivity = listActivity;
+exports.listAssignments = listAssignments;
+exports.addAssignments = addAssignments;
+exports.deleteAssignments = deleteAssignments;
+exports.studentCountsByClass = studentCountsByClass;
 exports.listTeachers = listTeachers;
 exports.listStaff = listStaff;
 exports.createStaff = createStaff;
@@ -1180,6 +1207,31 @@ async function updateTeacherName(id, patch) {
 async function listActivity(from, to) {
     return ok(await exports.sb.from("complaints").select("complaint_date, record_type, reporter_name, teacher_name")
         .eq("is_archived", false).gte("complaint_date", from).lte("complaint_date", to).limit(20000));
+}
+/** Teacher ↔ class ↔ subject (from the timetable). */
+async function listAssignments() {
+    return ok(await exports.sb.from("teaching_assignments").select("id, teacher_name, class_id, subject").limit(5000));
+}
+async function addAssignments(rows) {
+    if (!rows.length)
+        return [];
+    const r = ok(await exports.sb.from("teaching_assignments").insert(rows).select());
+    await logAudit("TEACHING_ASSIGNMENTS_ADDED", "teaching_assignments", rows[0].teacher_name, { count: rows.length });
+    return r;
+}
+async function deleteAssignments(ids, teacherName) {
+    if (!ids.length)
+        return;
+    ok(await exports.sb.from("teaching_assignments").delete().in("id", ids));
+    await logAudit("TEACHING_ASSIGNMENTS_REMOVED", "teaching_assignments", teacherName, { count: ids.length });
+}
+/** Active students per class id. */
+async function studentCountsByClass() {
+    const rows = ok(await exports.sb.from("students").select("class_id").eq("is_active", true).limit(5000));
+    const m = new Map();
+    for (const r of rows)
+        m.set(r.class_id, (m.get(r.class_id) || 0) + 1);
+    return m;
 }
 async function listTeachers() {
     return ok(await exports.sb.from("profiles").select("id, full_name, is_active").eq("role", "teacher").order("full_name"));
@@ -2619,9 +2671,12 @@ __defs["js/pages/activity.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = activityPage;
-// Teacher Activity (admin / office): did each teacher enter complaints today?
-// Green = at least one complaint on that day, red = none. Shows the count, a
-// 7-day view and when each teacher last entered something. Sundays are grey.
+// Teacher Activity (admin / office)
+//  * Daily complaints: did each teacher enter at least one complaint on the day?
+//    Green = yes (with count), red = no, Sundays grey; last 7 days table.
+//  * Monthly progress: has each teacher entered monthly progress for every
+//    class-subject they teach (teaching_assignments, from the timetable)?
+//    Green = all complete, red = shows exactly which class/subject is missing.
 // Which teachers are listed: teacher_directory.track_activity (admin can change).
 const api = require("../api.js");
 const api_js_1 = require("../api.js");
@@ -2632,49 +2687,83 @@ const dow = (ymd) => new Date(ymd + "T00:00:00Z").getUTCDay(); // 0 = Sunday
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const short = (ymd) => `${WEEKDAY[dow(ymd)]} ${Number(ymd.slice(8, 10))}`;
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const key = (s) => (s || "").trim().toLowerCase();
+const prevMonth = (ym) => { const [y, m] = ym.split("-").map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`; };
 async function activityPage(el, params, query) {
     const isAdmin = api_js_1.state.profile.role === "admin";
     const today = (0, utils_js_1.todayIST)();
+    const thisMonth = (0, utils_js_1.monthOf)();
+    let tab = query.tab === "monthly" ? "monthly" : "daily";
     let day = /^\d{4}-\d{2}-\d{2}$/.test(query.date || "") && query.date <= today ? query.date : today;
+    // monthly progress is usually filled at the start of the next month
+    let month = /^\d{4}-\d{2}$/.test(query.month || "") && query.month <= thisMonth ? query.month
+        : Number(today.slice(8, 10)) <= 10 ? prevMonth(thisMonth) : thisMonth;
     let teachers = [];
     el.innerHTML = `
     <div class="stack">
       <div class="card">
         <div class="card-head"><h2>${(0, utils_js_1.icon)("activity", 18)} Teacher Activity</h2>
-          <div class="act-date">
-            <button type="button" class="btn btn-sm" id="prev" title="Previous day">${(0, utils_js_1.icon)("chevL", 16)}</button>
-            <input type="date" id="day" max="${today}">
-            <button type="button" class="btn btn-sm" id="next" title="Next day">${(0, utils_js_1.icon)("chevR", 16)}</button>
-            <button type="button" class="btn btn-sm" id="today">Today</button>
-          </div>
+          <div class="seg" role="group"><button type="button" data-tab="daily">Daily complaints</button><button type="button" data-tab="monthly">Monthly progress</button></div>
         </div>
         <div class="card-body" style="padding-top:8px">
-          <p class="muted small" style="margin:0 0 10px">Did each teacher enter at least one complaint on this day? <span class="legend-dot good"></span> entered &nbsp; <span class="legend-dot bad"></span> no complaint &nbsp; <span class="legend-dot off"></span> Sunday</p>
-          <div id="act-stats" class="act-stats"></div>
+          <div class="act-bar">
+            <p class="muted small" id="act-help" style="margin:0"></p>
+            <div class="act-date" id="d-ctl">
+              <button type="button" class="btn btn-sm" id="prev" title="Previous">${(0, utils_js_1.icon)("chevL", 16)}</button>
+              <input type="date" id="day" max="${today}">
+              <input type="month" id="month" max="${thisMonth}">
+              <button type="button" class="btn btn-sm" id="next" title="Next">${(0, utils_js_1.icon)("chevR", 16)}</button>
+              <button type="button" class="btn btn-sm" id="today">Today</button>
+            </div>
+          </div>
+          <div id="act-stats" class="act-stats" style="margin-top:10px"></div>
         </div>
       </div>
       <div id="act-out"></div>
     </div>`;
-    const out = (0, utils_js_1.$)("#act-out", el), dayIn = (0, utils_js_1.$)("#day", el);
+    const out = (0, utils_js_1.$)("#act-out", el), dayIn = (0, utils_js_1.$)("#day", el), monthIn = (0, utils_js_1.$)("#month", el);
+    const setUrl = () => history.replaceState(null, "", tab === "daily" ? `#/activity?date=${day}` : `#/activity?tab=monthly&month=${month}`);
+    function setTab(t) {
+        tab = t;
+        (0, utils_js_1.$$)(".seg button", el).forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
+        dayIn.hidden = t !== "daily";
+        monthIn.hidden = t !== "monthly";
+        (0, utils_js_1.$)("#today", el).textContent = t === "daily" ? "Today" : "This month";
+        (0, utils_js_1.$)("#act-help", el).innerHTML = t === "daily"
+            ? `Did each teacher enter at least one complaint on this day? <span class="legend-dot good"></span> entered &nbsp; <span class="legend-dot bad"></span> no complaint &nbsp; <span class="legend-dot off"></span> Sunday`
+            : `Has each teacher entered monthly progress for <b>every class and subject</b> they teach (as per the timetable)? <span class="legend-dot good"></span> complete &nbsp; <span class="legend-dot bad"></span> incomplete — shows what is missing`;
+        setUrl();
+        load();
+    }
+    (0, utils_js_1.$$)(".seg button", el).forEach((b) => b.onclick = () => tab !== b.dataset.tab && setTab(b.dataset.tab));
     async function load() {
-        dayIn.value = day;
-        (0, utils_js_1.$)("#next", el).disabled = day >= today;
-        out.innerHTML = `<div class="card">${(0, utils_js_1.loadingBlock)()}</div>`;
         (0, utils_js_1.$)("#act-stats", el).innerHTML = "";
+        out.innerHTML = `<div class="card">${(0, utils_js_1.loadingBlock)()}</div>`;
         try {
-            const from30 = addDays(day, -30);
-            const [dir, rows] = await Promise.all([api.listTeacherDirectory({ all: true }), api.listActivity(from30, day)]);
-            teachers = dir.filter((t) => t.is_active);
-            render(rows);
+            if (tab === "daily") {
+                dayIn.value = day;
+                (0, utils_js_1.$)("#next", el).disabled = day >= today;
+                const [dir, rows] = await Promise.all([api.listTeacherDirectory({ all: true }), api.listActivity(addDays(day, -30), day)]);
+                teachers = dir.filter((t) => t.is_active);
+                renderDaily(rows);
+            }
+            else {
+                monthIn.value = month;
+                (0, utils_js_1.$)("#next", el).disabled = month >= thisMonth;
+                const [dir, asg, counts, ent] = await Promise.all([
+                    api.listTeacherDirectory({ all: true }), api.listAssignments(), api.studentCountsByClass(), api.listMonthly({ month }),
+                ]);
+                teachers = dir.filter((t) => t.is_active);
+                renderMonthly(asg, counts, ent);
+            }
         }
         catch (e) {
             out.innerHTML = (0, utils_js_1.errorBlock)(e);
         }
     }
-    function render(rows) {
+    // ===================== DAILY COMPLAINTS =====================
+    function renderDaily(rows) {
         const tracked = teachers.filter((t) => t.track_activity !== false);
-        const key = (s) => (s || "").trim().toLowerCase();
-        // counts[name][date] = { c: complaints, g: good remarks }
         const counts = new Map(tracked.map((t) => [key(t.name), new Map()]));
         for (const r of rows) {
             const m = counts.get(key(r.reporter_name || r.teacher_name));
@@ -2748,11 +2837,110 @@ async function activityPage(el, params, query) {
       ${isAdmin ? manageHTML() : ""}`;
         wireManage();
     }
+    // ===================== MONTHLY PROGRESS =====================
+    function renderMonthly(asg, counts, ent) {
+        const tracked = teachers.filter((t) => t.track_activity !== false);
+        const clsById = new Map(api_js_1.state.classes.map((c) => [c.id, c]));
+        const order = (a, b) => (clsById.get(a.class_id)?.sort_order ?? a.class_id) - (clsById.get(b.class_id)?.sort_order ?? b.class_id) || utils_js_1.SUBJECTS.indexOf(a.subject) - utils_js_1.SUBJECTS.indexOf(b.subject);
+        // entered students per class name + subject
+        const done = new Map();
+        for (const e of ent) {
+            const k = `${e.class_name}|${e.subject}`;
+            if (!done.has(k))
+                done.set(k, new Set());
+            done.get(k).add(e.student_id);
+        }
+        const list = tracked.map((t) => {
+            const items = asg.filter((a) => key(a.teacher_name) === key(t.name)).sort(order).map((a) => {
+                const cname = clsById.get(a.class_id)?.name || `Class #${a.class_id}`;
+                const total = counts.get(a.class_id) || 0;
+                const n = Math.min(done.get(`${cname}|${a.subject}`)?.size || 0, total);
+                return { ...a, cname, total, n, ok: n >= total };
+            });
+            const missing = items.filter((i) => !i.ok);
+            const tot = items.reduce((s, i) => s + i.total, 0), got = items.reduce((s, i) => s + i.n, 0);
+            return { t, items, missing, pct: tot ? Math.round((got / tot) * 100) : 0, status: !items.length ? "none" : missing.length ? "bad" : "good" };
+        });
+        const green = list.filter((x) => x.status === "good"), red = list.filter((x) => x.status === "bad"), none = list.filter((x) => x.status === "none");
+        const allItems = list.flatMap((x) => x.items);
+        const doneItems = allItems.filter((i) => i.ok).length;
+        (0, utils_js_1.$)("#act-stats", el).innerHTML = `
+      <div class="act-stat good"><div class="k">Complete</div><div class="v">${green.length}<span>/${green.length + red.length}</span></div></div>
+      <div class="act-stat bad"><div class="k">Incomplete</div><div class="v">${red.length}</div></div>
+      <div class="act-stat"><div class="k">Class-subjects done</div><div class="v">${doneItems}<span>/${allItems.length}</span></div></div>
+      <div class="act-stat"><div class="k">Overall</div><div class="v">${allItems.length ? Math.round((allItems.reduce((s, i) => s + i.n, 0) / Math.max(1, allItems.reduce((s, i) => s + i.total, 0))) * 100) : 0}<span>%</span></div></div>`;
+        const mlink = (i) => `#/monthly?mode=view&class=${i.class_id}&month=${month}`;
+        const itemHTML = (i) => `<a class="mp-item ${i.ok ? "ok" : i.n ? "part" : "none"}" href="${mlink(i)}">
+        <span class="mp-what">${(0, utils_js_1.esc)(i.cname)} · ${(0, utils_js_1.esc)(i.subject)}</span>
+        <span class="mp-num">${i.ok ? (0, utils_js_1.icon)("check", 13) : ""} ${i.n}/${i.total}${!i.ok ? ` <em>${i.n ? `${i.total - i.n} left` : "not started"}</em>` : ""}</span></a>`;
+        const card = (x) => `<div class="act-card mp ${x.status === "none" ? "off" : x.status}">
+        <div class="act-top"><span class="act-name">${(0, utils_js_1.esc)(x.t.name)}</span>
+          <span class="act-tools">${isAdmin ? `<button type="button" class="btn-link" data-edit="${(0, utils_js_1.esc)(x.t.name)}">${(0, utils_js_1.icon)("edit", 13)} Subjects</button>` : ""}
+          <span class="act-badge">${x.status === "good" ? (0, utils_js_1.icon)("check", 14) : x.status === "bad" ? (0, utils_js_1.icon)("x", 14) : "–"}</span></span></div>
+        ${x.status === "none" ? `<div class="act-sub">No class / subject assigned${isAdmin ? " — use “Subjects” to add" : ""}.</div>` : `
+        <div class="act-count">${x.status === "good" ? `<b>All done</b> · ${plural(x.items.length, "class-subject")}` : `<b>${x.missing.length}</b> of ${x.items.length} incomplete`}</div>
+        <div class="mp-bar"><span style="width:${x.pct}%"></span></div>
+        <div class="mp-items">${(x.status === "bad" ? [...x.missing, ...x.items.filter((i) => i.ok)] : x.items).map(itemHTML).join("")}</div>`}
+      </div>`;
+        out.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h3>${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(month))} · Monthly progress <span class="muted small">(${list.length} teachers)</span></h3></div>
+        <div class="card-body">
+          ${red.length ? `<h4 class="act-h bad">${(0, utils_js_1.icon)("x", 15)} Incomplete (${red.length})</h4><div class="act-grid mp-grid">${red.sort((a, b) => a.pct - b.pct).map(card).join("")}</div>` : ""}
+          ${green.length ? `<h4 class="act-h good">${(0, utils_js_1.icon)("check", 15)} Complete (${green.length})</h4><div class="act-grid mp-grid">${green.map(card).join("")}</div>` : ""}
+          ${none.length ? `<h4 class="act-h">No subjects assigned (${none.length})</h4><div class="act-grid mp-grid">${none.map(card).join("")}</div>` : ""}
+          <p class="muted small" style="margin:4px 0 0">Classes and subjects are taken from the Teachers Timetable 2026-27. Reading, Drawing and Games are not part of monthly progress. Click a class to open it in Monthly Progress.</p>
+        </div>
+      </div>
+      ${isAdmin ? manageHTML() : ""}`;
+        (0, utils_js_1.$$)("[data-edit]", out).forEach((b) => b.onclick = () => editSubjects(b.dataset.edit, asg));
+        wireManage();
+    }
+    function editSubjects(name, asg) {
+        const mine = asg.filter((a) => key(a.teacher_name) === key(name));
+        const has = new Map(mine.map((a) => [`${a.class_id}|${a.subject}`, a.id]));
+        const classes = [...api_js_1.state.classes].sort((a, b) => (a.sort_order ?? a.id) - (b.sort_order ?? b.id));
+        const md = (0, utils_js_1.openModal)({
+            title: `${name} — classes & subjects`,
+            size: "lg",
+            body: `<p class="muted small" style="margin-top:0">Tick every class and subject this teacher teaches. Monthly progress is checked for these.</p>
+        <div class="table-wrap"><table class="table asg-grid"><thead><tr><th>Class</th>${utils_js_1.SUBJECTS.map((s) => `<th>${(0, utils_js_1.esc)(s)}</th>`).join("")}</tr></thead>
+        <tbody>${classes.map((c) => `<tr><td class="cell-strong nowrap">${(0, utils_js_1.esc)(c.name)}</td>${utils_js_1.SUBJECTS.map((s) => `<td><input type="checkbox" data-c="${c.id}" data-s="${(0, utils_js_1.esc)(s)}" ${has.has(`${c.id}|${s}`) ? "checked" : ""} aria-label="${(0, utils_js_1.esc)(c.name)} ${(0, utils_js_1.esc)(s)}"></td>`).join("")}</tr>`).join("")}</tbody></table></div>`,
+            footer: `<button class="btn" data-act="cancel">Cancel</button><button class="btn btn-primary" data-act="save">${(0, utils_js_1.icon)("check", 16)} Save</button>`,
+        });
+        md.el.querySelector("[data-act=cancel]").onclick = () => md.close();
+        const sv = md.el.querySelector("[data-act=save]");
+        sv.onclick = () => (0, utils_js_1.withBusy)(sv, async () => {
+            const add = [], del = [];
+            md.el.querySelectorAll("input[data-c]").forEach((i) => {
+                const k = `${i.dataset.c}|${i.dataset.s}`;
+                if (i.checked && !has.has(k))
+                    add.push({ teacher_name: name, class_id: Number(i.dataset.c), subject: i.dataset.s });
+                if (!i.checked && has.has(k))
+                    del.push(has.get(k));
+            });
+            if (!add.length && !del.length) {
+                md.close();
+                return;
+            }
+            try {
+                await api.deleteAssignments(del, name);
+                await api.addAssignments(add);
+                (0, utils_js_1.toast)(`Saved — ${name}`, "success");
+                md.close();
+                load();
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+        }, "Saving…");
+    }
+    // ===================== WHO IS TRACKED (admin) =====================
     function manageHTML() {
         return `<div class="card">
       <div class="card-head"><h3>Teachers on this list</h3></div>
       <div class="card-body">
-        <p class="muted small" style="margin-top:0">Untick teachers who don't need to enter complaints (they will not show above).</p>
+        <p class="muted small" style="margin-top:0">Untick teachers who don't need to be checked (they will not show above).</p>
         <div class="act-manage">${teachers.map((t) => `<label class="check"><input type="checkbox" data-tid="${t.id}" ${t.track_activity !== false ? "checked" : ""}> ${(0, utils_js_1.esc)(t.name)}</label>`).join("")}</div>
         <div style="margin-top:12px"><button class="btn btn-primary" id="save-list">${(0, utils_js_1.icon)("check", 16)} Save list</button></div>
       </div></div>`;
@@ -2781,12 +2969,27 @@ async function activityPage(el, params, query) {
             }
         }, "Saving…");
     }
-    const go = (d) => { day = d > today ? today : d; history.replaceState(null, "", `#/activity?date=${day}`); load(); };
+    const shiftMonth = (ym, n) => { let [y, m] = ym.split("-").map(Number); m += n; while (m < 1) {
+        m += 12;
+        y--;
+    } while (m > 12) {
+        m -= 12;
+        y++;
+    } return `${y}-${String(m).padStart(2, "0")}`; };
+    const go = (v) => {
+        if (tab === "daily")
+            day = v > today ? today : v;
+        else
+            month = v > thisMonth ? thisMonth : v;
+        setUrl();
+        load();
+    };
     dayIn.onchange = () => dayIn.value && go(dayIn.value);
-    (0, utils_js_1.$)("#prev", el).onclick = () => go(addDays(day, -1));
-    (0, utils_js_1.$)("#next", el).onclick = () => go(addDays(day, 1));
-    (0, utils_js_1.$)("#today", el).onclick = () => go(today);
-    load();
+    monthIn.onchange = () => monthIn.value && go(monthIn.value);
+    (0, utils_js_1.$)("#prev", el).onclick = () => go(tab === "daily" ? addDays(day, -1) : shiftMonth(month, -1));
+    (0, utils_js_1.$)("#next", el).onclick = () => go(tab === "daily" ? addDays(day, 1) : shiftMonth(month, 1));
+    (0, utils_js_1.$)("#today", el).onclick = () => go(tab === "daily" ? today : thisMonth);
+    setTab(tab);
 }
 
 };
