@@ -643,6 +643,8 @@ tr.locked input, tr.locked select { opacity: .7; }
 .asg-grid th, .asg-grid td { text-align: center; padding: 6px 4px; font-size: .82rem; }
 .asg-grid td:first-child, .asg-grid th:first-child { text-align: left; }
 .asg-grid input { width: 18px; height: 18px; }
+.pending-img { max-height: 65vh; overflow: auto; border: 1px solid var(--grey-200, #e5e7eb); border-radius: 12px; background: #f8fafc; }
+.pending-img img { display: block; width: 100%; height: auto; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -2681,6 +2683,7 @@ exports.default = activityPage;
 const api = require("../api.js");
 const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
+const pending_image_js_1 = require("../pending-image.js");
 const DAY = 86400000;
 const addDays = (ymd, n) => new Date(Date.parse(ymd + "T00:00:00Z") + n * DAY).toISOString().slice(0, 10);
 const dow = (ymd) => new Date(ymd + "T00:00:00Z").getUTCDay(); // 0 = Sunday
@@ -2699,6 +2702,7 @@ async function activityPage(el, params, query) {
     let month = /^\d{4}-\d{2}$/.test(query.month || "") && query.month <= thisMonth ? query.month
         : Number(today.slice(8, 10)) <= 10 ? prevMonth(thisMonth) : thisMonth;
     let teachers = [];
+    let pending = null; // what the "Pending image" button draws for the current tab
     el.innerHTML = `
     <div class="stack">
       <div class="card">
@@ -2714,6 +2718,7 @@ async function activityPage(el, params, query) {
               <input type="month" id="month" max="${thisMonth}">
               <button type="button" class="btn btn-sm" id="next" title="Next">${(0, utils_js_1.icon)("chevR", 16)}</button>
               <button type="button" class="btn btn-sm" id="today">Today</button>
+              <button type="button" class="btn btn-sm btn-primary" id="pending-img" title="Make an image of who is pending">${(0, utils_js_1.icon)("image", 15)} Pending image</button>
             </div>
           </div>
           <div id="act-stats" class="act-stats" style="margin-top:10px"></div>
@@ -2737,6 +2742,7 @@ async function activityPage(el, params, query) {
     }
     (0, utils_js_1.$$)(".seg button", el).forEach((b) => b.onclick = () => tab !== b.dataset.tab && setTab(b.dataset.tab));
     async function load() {
+        pending = null;
         (0, utils_js_1.$)("#act-stats", el).innerHTML = "";
         out.innerHTML = `<div class="card">${(0, utils_js_1.loadingBlock)()}</div>`;
         try {
@@ -2790,6 +2796,20 @@ async function activityPage(el, params, query) {
             return { t, td, lastDay, wk, active, workDays: workDays.length, weekTotal: wk.reduce((a, x) => a + x.c, 0) };
         });
         const green = list.filter((x) => x.td.c > 0), red = list.filter((x) => x.td.c === 0);
+        pending = {
+            file: `Pending_complaints_${day}`,
+            opts: {
+                title: "Daily complaints — pending",
+                subtitle: `${(0, utils_js_1.fmtDay)(day)} (${WEEKDAY[dow(day)]})${day === today ? " · today" : ""}`,
+                summary: `${red.length} of ${list.length} teachers have not entered any complaint`,
+                allDone: sunday ? "Sunday — no entry needed" : `All ${list.length} teachers entered complaints`,
+                rows: sunday ? [] : red.map((x) => ({
+                    name: x.t.name, badge: "No complaint",
+                    note: x.lastDay ? `Last complaint: ${(0, utils_js_1.fmtDay)(x.lastDay)}` : "No complaint in the last 30 days",
+                    items: []
+                })),
+            },
+        };
         const totalC = list.reduce((a, x) => a + x.td.c, 0), totalG = list.reduce((a, x) => a + x.td.g, 0);
         (0, utils_js_1.$)("#act-stats", el).innerHTML = `
       <div class="act-stat good"><div class="k">Entered complaints</div><div class="v">${green.length}<span>/${list.length}</span></div></div>
@@ -2872,6 +2892,21 @@ async function activityPage(el, params, query) {
             return { t, items, missing, pct: tot ? Math.round((got / tot) * 100) : 0, status: missing.length ? "bad" : "good" };
         });
         const green = list.filter((x) => x.status === "good"), red = list.filter((x) => x.status === "bad");
+        pending = {
+            file: `Pending_monthly_progress_${month}`,
+            opts: {
+                title: "Monthly progress — pending",
+                subtitle: (0, utils_js_1.monthLabel)(month),
+                summary: `${red.length} of ${list.length} teachers have not completed monthly progress`,
+                allDone: `All ${list.length} teachers have completed monthly progress`,
+                rows: [...red].sort((a, b) => a.pct - b.pct).map((x) => x.any
+                    ? { name: x.t.name, badge: "No entry", note: x.home ? `${x.home.name}: one entry in any subject is needed` : "One monthly entry is needed", items: [] }
+                    : { name: x.t.name, badge: `${x.missing.length} of ${x.items.length} pending`, items: x.missing.map((i) => ({
+                            text: `${i.cname} · ${i.subject} — ${i.n ? `${i.total - i.n} of ${i.total} students left` : `not started (${i.total} students)`}`,
+                            tone: i.n ? "amber" : "red"
+                        })) }),
+            },
+        };
         const allItems = list.flatMap((x) => x.items);
         const doneItems = allItems.filter((i) => i.ok).length;
         (0, utils_js_1.$)("#act-stats", el).innerHTML = `
@@ -3009,6 +3044,13 @@ async function activityPage(el, params, query) {
     (0, utils_js_1.$)("#prev", el).onclick = () => go(tab === "daily" ? addDays(day, -1) : shiftMonth(month, -1));
     (0, utils_js_1.$)("#next", el).onclick = () => go(tab === "daily" ? addDays(day, 1) : shiftMonth(month, 1));
     (0, utils_js_1.$)("#today", el).onclick = () => go(tab === "daily" ? today : thisMonth);
+    (0, utils_js_1.$)("#pending-img", el).onclick = () => {
+        if (!pending) {
+            (0, utils_js_1.toast)("Please wait — still loading.", "error");
+            return;
+        }
+        (0, pending_image_js_1.showPendingImage)(pending.opts, pending.file);
+    };
     setTab(tab);
 }
 
@@ -5203,6 +5245,209 @@ function passwordDialog(u) {
 
 };
 
+__defs["js/pending-image.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.drawPending = drawPending;
+exports.showPendingImage = showPendingImage;
+// Draws a shareable PNG of the teachers who still have something pending
+// (Teacher Activity → "Pending image"), then shows it with Share / Download.
+const api_js_1 = require("./api.js");
+const utils_js_1 = require("./utils.js");
+const logo_js_1 = require("./logo.js");
+const W = 1080, PAD = 48;
+const FONT = `"Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif`;
+const C = { navy: "#0f2a5c", navy2: "#1e3a8a", red: "#dc2626", redBg: "#fef2f2", redLine: "#fecaca", green: "#16a34a", greenBg: "#ecfdf3",
+    amber: "#b45309", grey: "#475569", light: "#f1f5f9", text: "#0f172a" };
+function loadImg(src) {
+    return new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+}
+function wrap(ctx, text, maxW) {
+    const words = String(text).split(/\s+/), lines = [];
+    let cur = "";
+    for (const w of words) {
+        const t = cur ? cur + " " + w : w;
+        if (ctx.measureText(t).width > maxW && cur) {
+            lines.push(cur);
+            cur = w;
+        }
+        else
+            cur = t;
+    }
+    if (cur)
+        lines.push(cur);
+    return lines;
+}
+function rrect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+}
+/**
+ * opts = { title, subtitle, summary: "6 of 15 teachers pending",
+ *          rows: [{ name, note, items: [{ text, tone: "red"|"amber" }] }], allDone: "text when nobody is pending" }
+ */
+async function drawPending(opts) {
+    const school = api_js_1.state.settings?.school_name || "SARASWATI HIGH SCHOOL PIRJHALAR";
+    const cv = document.createElement("canvas");
+    const ctx = cv.getContext("2d");
+    const inner = W - PAD * 2;
+    // ---- measure ----
+    ctx.font = `600 26px ${FONT}`;
+    const rowsLaid = opts.rows.map((r) => {
+        ctx.font = `600 24px ${FONT}`;
+        const itemLines = (r.items || []).map((it) => ({ ...it, lines: wrap(ctx, it.text, inner - 120) }));
+        ctx.font = `400 22px ${FONT}`;
+        const noteLines = r.note ? wrap(ctx, r.note, inner - 80) : [];
+        const h = 30 + 40 + noteLines.length * 30 + itemLines.reduce((a, it) => a + it.lines.length * 32 + 6, 0) + 24;
+        return { ...r, itemLines, noteLines, h };
+    });
+    const headH = 210, sumH = 90, footH = 80;
+    const bodyH = rowsLaid.length ? rowsLaid.reduce((a, r) => a + r.h + 16, 0) : 160;
+    cv.width = W;
+    cv.height = headH + sumH + bodyH + footH + 20;
+    // ---- background + header ----
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, cv.height);
+    const g = ctx.createLinearGradient(0, 0, W, headH);
+    g.addColorStop(0, C.navy);
+    g.addColorStop(1, C.navy2);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, headH);
+    const logo = await loadImg(logo_js_1.DEFAULT_LOGO);
+    if (logo) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(PAD + 60, 105, 60, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(logo, PAD, 45, 120, 120);
+        ctx.restore();
+    }
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `800 34px ${FONT}`;
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(school, PAD + 145, 90);
+    ctx.font = `700 30px ${FONT}`;
+    ctx.fillStyle = "#fde68a";
+    ctx.fillText(opts.title, PAD + 145, 135);
+    ctx.font = `400 24px ${FONT}`;
+    ctx.fillStyle = "#dbeafe";
+    ctx.fillText(opts.subtitle, PAD + 145, 172);
+    // ---- summary bar ----
+    let y = headH + 20;
+    const pending = rowsLaid.length > 0;
+    rrect(ctx, PAD, y, inner, 60, 14);
+    ctx.fillStyle = pending ? C.redBg : C.greenBg;
+    ctx.fill();
+    ctx.fillStyle = pending ? C.red : C.green;
+    ctx.font = `700 28px ${FONT}`;
+    ctx.fillText(pending ? `⚠  ${opts.summary}` : `✓  ${opts.allDone}`, PAD + 22, y + 40);
+    y += sumH;
+    // ---- rows ----
+    for (const r of rowsLaid) {
+        rrect(ctx, PAD, y, inner, r.h, 16);
+        ctx.fillStyle = C.redBg;
+        ctx.fill();
+        ctx.strokeStyle = C.redLine;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = C.red;
+        ctx.fillRect(PAD, y + 8, 8, r.h - 16);
+        let yy = y + 50;
+        ctx.fillStyle = C.text;
+        ctx.font = `800 30px ${FONT}`;
+        ctx.fillText(r.name, PAD + 32, yy);
+        if (r.badge) {
+            ctx.font = `700 22px ${FONT}`;
+            const bw = ctx.measureText(r.badge).width + 28;
+            rrect(ctx, W - PAD - bw - 20, yy - 30, bw, 38, 19);
+            ctx.fillStyle = C.red;
+            ctx.fill();
+            ctx.fillStyle = "#fff";
+            ctx.fillText(r.badge, W - PAD - bw - 6, yy - 4);
+        }
+        yy += 10;
+        ctx.font = `400 22px ${FONT}`;
+        ctx.fillStyle = C.grey;
+        for (const l of r.noteLines) {
+            yy += 30;
+            ctx.fillText(l, PAD + 32, yy);
+        }
+        for (const it of r.itemLines) {
+            ctx.font = `600 24px ${FONT}`;
+            it.lines.forEach((l, i) => {
+                yy += 32;
+                if (i === 0) {
+                    ctx.fillStyle = it.tone === "amber" ? "#f59e0b" : C.red;
+                    ctx.beginPath();
+                    ctx.arc(PAD + 44, yy - 8, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.fillStyle = it.tone === "amber" ? C.amber : C.text;
+                ctx.fillText(l, PAD + 62, yy);
+            });
+            yy += 6;
+        }
+        y += r.h + 16;
+    }
+    if (!rowsLaid.length) {
+        ctx.fillStyle = C.green;
+        ctx.font = `700 34px ${FONT}`;
+        ctx.fillText("Everyone is up to date.", PAD + 10, y + 70);
+        y += 160;
+    }
+    // ---- footer ----
+    ctx.fillStyle = C.light;
+    ctx.fillRect(0, cv.height - footH, W, footH);
+    ctx.fillStyle = C.grey;
+    ctx.font = `400 22px ${FONT}`;
+    const stamp = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date());
+    ctx.fillText(`Teacher Activity · generated ${stamp}`, PAD, cv.height - 32);
+    return cv;
+}
+/** Show the image with Share / Download buttons. */
+async function showPendingImage(opts, filename) {
+    let cv;
+    try {
+        cv = await drawPending(opts);
+    }
+    catch (e) {
+        (0, utils_js_1.toast)("Could not make the image: " + e.message, "error");
+        return;
+    }
+    const url = cv.toDataURL("image/png");
+    const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
+    const file = blob ? new File([blob], `${filename}.png`, { type: "image/png" }) : null;
+    const canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+    const md = (0, utils_js_1.openModal)({
+        title: "Pending image",
+        size: "lg",
+        body: `<p class="muted small" style="margin-top:0">${canShare ? "Press <b>Share</b> to send it on WhatsApp, or download it." : "Download the image and send it on WhatsApp. (You can also press and hold the image to save it.)"}</p>
+      <div class="pending-img"><img src="${url}" alt="${(0, utils_js_1.esc)(opts.title)}"></div>`,
+        footer: `<button class="btn" data-act="close">Close</button>
+      <a class="btn" href="${url}" download="${(0, utils_js_1.esc)(filename)}.png">${(0, utils_js_1.icon)("download", 16)} Download</a>
+      ${canShare ? `<button class="btn btn-wa" data-act="share">${(0, utils_js_1.icon)("whatsapp", 16)} Share</button>` : ""}`,
+    });
+    md.el.querySelector("[data-act=close]").onclick = () => md.close();
+    const sh = md.el.querySelector("[data-act=share]");
+    if (sh)
+        sh.onclick = async () => {
+            try {
+                await navigator.share({ files: [file], title: opts.title, text: `${opts.title} — ${opts.subtitle}` });
+            }
+            catch (e) {
+                if (e?.name !== "AbortError")
+                    (0, utils_js_1.toast)("Sharing did not work — please use Download.", "error");
+            }
+        };
+}
+
+};
+
 __defs["js/utils.js"] = function (module, exports, require) {
 "use strict";
 // Shared helpers: escaping, dates, toasts, modals, small UI pieces.
@@ -5412,6 +5657,8 @@ const P = {
     activity: '<path d="M3 12h4l3 8 4-16 3 8h4"/>',
     chevL: '<path d="M15 18l-6-6 6-6"/>',
     chevR: '<path d="M9 6l6 6-6 6"/>',
+    download: '<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>',
+    image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/>',
     refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
 };
 function icon(name, size = 18) {
