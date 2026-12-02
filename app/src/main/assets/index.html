@@ -646,6 +646,34 @@ tr.locked input, tr.locked select { opacity: .7; }
 .pending-img { max-height: 65vh; overflow: auto; border: 1px solid var(--grey-200, #e5e7eb); border-radius: 12px; background: #f8fafc; }
 .pending-img img { display: block; width: 100%; height: auto; }
 
+/* WhatsApp queue + selection */
+.sel-col { width: 38px; text-align: center; }
+.sel-col input { width: 20px; height: 20px; cursor: pointer; }
+.sel-bar { position: fixed; bottom: 0; left: var(--sidebar-w); right: 0; z-index: 32; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: #ecfdf3; border-top: 1px solid #b7ebc8; box-shadow: 0 -4px 16px rgba(16,24,40,.08); }
+.sel-bar[hidden] { display: none; }
+body:has(.sel-bar:not([hidden])) .main { padding-bottom: 76px; }
+@media (max-width: 860px) { .sel-bar { left: 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); gap: 4px 10px; } .sel-bar .btn-wa { flex: 1 1 100%; justify-content: center; margin-left: 0; } body:has(.sel-bar:not([hidden])) .main { padding-bottom: 120px; } }
+.sel-bar .btn-wa { margin-left: auto; }
+.q-sum { display: flex; gap: 6px; flex-wrap: wrap; }
+.q-list { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow: auto; }
+.q-row { border: 1px solid var(--grey-200, #e5e7eb); border-radius: 10px; padding: 8px 10px; background: #fff; }
+.q-row.cur { border-color: #1fae54; box-shadow: 0 0 0 2px #bbf7d0; }
+.q-row.sent { background: #f0fdf4; } .q-row.badphone, .q-row.error { background: #fef2f2; } .q-row.skipped { opacity: .6; }
+.q-main { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.q-n { font-weight: 700; color: var(--grey-500, #6b7280); min-width: 22px; }
+.q-title { font-weight: 600; color: var(--navy-800); }
+.q-st { margin-left: auto; font-size: .8rem; font-weight: 700; }
+.q-row.sent .q-st { color: #127a3c; } .q-row.badphone .q-st, .q-row.error .q-st { color: #b42318; }
+.q-msg textarea { width: 100%; margin-top: 6px; font-size: .88rem; }
+.q-foot { flex-wrap: wrap; gap: 8px; }
+.q-ask, .q-done { flex: 1 1 100%; color: var(--navy-800); }
+.btn-lg { padding: 12px 18px; font-size: 1rem; }
+@media (max-width: 760px) {
+  .q-foot .btn-lg { flex: 1 1 100%; justify-content: center; }
+  td.sel-col { display: flex !important; justify-content: flex-start; }
+  td.sel-col::before { content: "Select"; font-weight: 600; margin-right: 10px; color: var(--grey-600, #4b5563); }
+}
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -738,8 +766,8 @@ tr.locked input, tr.locked select { opacity: .7; }
    If you leave them empty, the system shows a one-time setup screen.
    ===================================================================== */
 window.SHS_CONFIG = {
-  SUPABASE_URL: "https://ujnzzusksdaecruoazvc.supabase.co",
-  SUPABASE_ANON_KEY: "sb_publishable_bXqJkc16byCmiTCZyZbNfw_kuKOUXg7"
+  SUPABASE_URL: "",
+  SUPABASE_ANON_KEY: ""
 };
 </script>
 <script>
@@ -785,6 +813,7 @@ exports.createStudent = createStudent;
 exports.updateStudent = updateStudent;
 exports.importStudents = importStudents;
 exports.listComplaints = listComplaints;
+exports.complaintsByIds = complaintsByIds;
 exports.fetchAllComplaints = fetchAllComplaints;
 exports.getComplaint = getComplaint;
 exports.getStudentHistory = getStudentHistory;
@@ -1057,6 +1086,13 @@ async function listComplaints(f = {}, { page = 0, pageSize = 20, ascending = fal
     return { rows: res.data, count: res.count };
 }
 // For reports/exports: fetch every matching row in batches of 1000.
+/** Full complaint rows by id (WhatsApp queue). */
+async function complaintsByIds(ids) {
+    const out = [];
+    for (let i = 0; i < ids.length; i += 150)
+        out.push(...ok(await exports.sb.from("complaints").select("*").in("id", ids.slice(i, i + 150))));
+    return out;
+}
 async function fetchAllComplaints(f = {}, { ascending = true, details = false } = {}) {
     const cols = details ? "*, admin_remarks(*)" : LIST_COLS + ",supporting_notes";
     const out = [];
@@ -1710,6 +1746,8 @@ function mountComplaintList(container, { pageSize = 20, showFilters = true, titl
     const f = { ...initial };
     let page = 0;
     let total = 0;
+    const canSel = isOffice() && !compact; // WhatsApp queue: admin / office, on the All Complaints page
+    const sel = new Set(); // selected complaint ids (kept across pages)
     const id = `cl${Math.random().toString(36).slice(2, 8)}`;
     container.innerHTML = `
     <div class="card">
@@ -1735,6 +1773,10 @@ function mountComplaintList(container, { pageSize = 20, showFilters = true, titl
         ${isAdmin() ? `<label class="field"><span>Records</span><select name="archived">${(0, utils_js_1.options)([{ value: "", label: "Active" }, { value: "1", label: "Archived only" }], f.archived ? "1" : "")}</select></label>` : ""}
         <div class="filters-actions"><button type="reset" class="btn btn-sm">Clear</button></div>
       </form>` : ""}
+      ${canSel ? `<div class="sel-bar" id="${id}-sel" hidden><span id="${id}-seln"></span>
+        <button type="button" class="btn-link" id="${id}-selall">Select all not-sent (all pages)</button>
+        <button type="button" class="btn-link" id="${id}-selclr">Clear</button>
+        <button type="button" class="btn btn-wa" id="${id}-selgo">${(0, utils_js_1.icon)("whatsapp", 16)} WhatsApp selected</button></div>` : ""}
       <div id="${id}-body">${(0, utils_js_1.loadingBlock)()}</div>
       <div class="table-foot" id="${id}-foot" hidden>
         <span id="${id}-range"></span>
@@ -1806,9 +1848,11 @@ function mountComplaintList(container, { pageSize = 20, showFilters = true, titl
                 return;
             }
             body.innerHTML = `<div class="table-wrap"><table class="table responsive">
-        <thead><tr><th>Record ID</th><th>Date</th><th>Student Name</th><th>Class</th><th>Teacher Name</th><th>Category</th><th>Status</th></tr></thead>
+        <thead><tr>${canSel ? `<th class="sel-col"><input type="checkbox" id="${id}-pg" title="Select all on this page" aria-label="Select all on this page"></th>` : ""}<th>Record ID</th><th>Date</th><th>Student Name</th><th>Class</th><th>Teacher Name</th><th>Category</th><th>Status</th></tr></thead>
         <tbody>${rows.map((c) => `
           <tr class="clickable ${(0, utils_js_1.isGood)(c) ? "row-good" : "row-bad"}" data-id="${(0, utils_js_1.esc)(c.id)}" tabindex="0">
+            ${canSel ? `<td class="sel-col" data-label="Select">${c.parent_notified_at || c.is_archived
+                ? `<input type="checkbox" disabled title="Already sent">` : `<input type="checkbox" data-sel="${(0, utils_js_1.esc)(c.id)}" ${sel.has(c.id) ? "checked" : ""} aria-label="Select ${(0, utils_js_1.esc)(c.student_name)}">`}</td>` : ""}
             <td data-label="Record ID" class="cell-strong mono nowrap">${(0, utils_js_1.typeTag)(c)}${(0, utils_js_1.esc)(c.complaint_no)}</td>
             <td data-label="Date" class="nowrap">${(0, utils_js_1.esc)((0, utils_js_1.fmtDate)(c.created_at))}<div class="muted small">${(0, utils_js_1.esc)((0, utils_js_1.fmtTime)(c.created_at))}</div></td>
             <td data-label="Student Name"><span class="cell-strong">${(0, utils_js_1.esc)(c.student_name)}</span><div class="muted small">${(0, utils_js_1.esc)(c.admission_no)}</div></td>
@@ -1817,6 +1861,25 @@ function mountComplaintList(container, { pageSize = 20, showFilters = true, titl
             <td data-label="Category">${(0, utils_js_1.esc)((0, utils_js_1.catList)(c).join(", "))}${(0, utils_js_1.subjList)(c).map((x) => ` <span class="chip">${(0, utils_js_1.esc)(x)}</span>`).join("")}${c.follow_up_required && c.status !== "Resolved" ? ` <span class="chip chip-warn">Follow-up</span>` : ""}</td>
             <td data-label="Status">${c.is_archived ? `<span class="badge badge-archived">Archived</span>` : (0, utils_js_1.statusBadge)(c.status)}${isOffice() ? " " + (0, whatsapp_js_1.sentChip)(c, { short: true }) : ""}</td>
           </tr>`).join("")}</tbody></table></div>`;
+            if (canSel) {
+                (0, utils_js_1.$$)("[data-sel]", body).forEach((cb) => {
+                    cb.onclick = (e) => e.stopPropagation();
+                    cb.onchange = () => { cb.checked ? sel.add(cb.dataset.sel) : sel.delete(cb.dataset.sel); selBar(); };
+                    cb.closest("td").onclick = (e) => { e.stopPropagation(); if (e.target !== cb) {
+                        cb.checked = !cb.checked;
+                        cb.onchange();
+                    } };
+                });
+                (0, utils_js_1.$$)("td.sel-col", body).forEach((td) => { if (!td.onclick)
+                    td.onclick = (e) => e.stopPropagation(); });
+                const pg = (0, utils_js_1.$)(`#${id}-pg`, body);
+                if (pg) {
+                    const boxes = (0, utils_js_1.$$)("[data-sel]", body);
+                    pg.checked = boxes.length > 0 && boxes.every((b) => b.checked);
+                    pg.onchange = () => { boxes.forEach((b) => { b.checked = pg.checked; pg.checked ? sel.add(b.dataset.sel) : sel.delete(b.dataset.sel); }); selBar(); };
+                }
+                selBar();
+            }
             (0, utils_js_1.$$)("tr[data-id]", body).forEach((tr) => {
                 const open = () => openComplaintModal(tr.dataset.id, { onChanged: () => { load(); onChange?.(); } });
                 tr.onclick = open;
@@ -1827,6 +1890,44 @@ function mountComplaintList(container, { pageSize = 20, showFilters = true, titl
         catch (e) {
             body.innerHTML = `<div class="card-body">${(0, utils_js_1.errorBlock)(e)}</div>`;
         }
+    }
+    function selBar() {
+        const bar = (0, utils_js_1.$)(`#${id}-sel`, container);
+        if (!bar)
+            return;
+        bar.hidden = sel.size === 0;
+        (0, utils_js_1.$)(`#${id}-seln`, container).innerHTML = `<b>${sel.size}</b> selected`;
+    }
+    if (canSel) {
+        (0, utils_js_1.$)(`#${id}-selclr`, container).onclick = () => { sel.clear(); (0, utils_js_1.$$)("[data-sel]", body).forEach((b) => { b.checked = false; }); const pg = (0, utils_js_1.$)(`#${id}-pg`, body); if (pg)
+            pg.checked = false; selBar(); };
+        const all = (0, utils_js_1.$)(`#${id}-selall`, container);
+        all.onclick = () => (0, utils_js_1.withBusy)(all, async () => {
+            try {
+                const rows = await api.fetchAllComplaints(f);
+                rows.filter((c) => !c.parent_notified_at && !c.is_archived).forEach((c) => sel.add(c.id));
+                (0, utils_js_1.$$)("[data-sel]", body).forEach((b) => { b.checked = sel.has(b.dataset.sel); });
+                selBar();
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+        }, "Selecting…");
+        const go = (0, utils_js_1.$)(`#${id}-selgo`, container);
+        go.onclick = () => (0, utils_js_1.withBusy)(go, async () => {
+            try {
+                const rows = await api.complaintsByIds([...sel]);
+                const order = new Map([...sel].map((x, i) => [x, i]));
+                rows.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+                await (0, whatsapp_js_1.openWhatsAppQueue)((0, whatsapp_js_1.complaintQueueItems)(rows), {
+                    title: "WhatsApp complaints",
+                    onDone: () => { sel.clear(); selBar(); load(); onChange?.(); },
+                });
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+        }, "Preparing…");
     }
     load();
     return { reload: load, filters: f };
@@ -3308,6 +3409,7 @@ async function monthlyPage(el, params, query) {
     const form = (0, utils_js_1.$)("#mp-f", el), out = (0, utils_js_1.$)("#mp-out", el);
     const F = form.elements;
     let students = [], entries = new Map(), summaries = new Map(), classEntries = [], lastView = null, entryArgs = null, loadSeq = 0, initial = true;
+    const msel = new Set(); // students selected for the WhatsApp queue (view mode)
     function setBlank(select, text) { const o = select.querySelector('option[value=""]'); if (o)
         o.textContent = text; }
     const setMode = (m) => {
@@ -3602,8 +3704,10 @@ async function monthlyPage(el, params, query) {
         <div><div class="k">Needs improvement</div><div class="v">${shownEntries.filter((e) => e.behaviour === "Needs Improvement" || e.studies === "Needs Improvement").length}</div></div>
       </div>
       <div class="table-wrap"><table class="table responsive mp-view">
-        <thead><tr><th>Student</th><th>Attendance</th><th>Subjects (behaviour · studies · observation)</th><th>Principal Remark</th>${canPR ? "<th>WhatsApp</th>" : ""}</tr></thead>
+        <thead><tr>${canPR ? `<th class="sel-col"><input type="checkbox" id="m-all" title="Select all not sent" aria-label="Select all not sent"></th>` : ""}<th>Student</th><th>Attendance</th><th>Subjects (behaviour · studies · observation)</th><th>Principal Remark</th>${canPR ? "<th>WhatsApp</th>" : ""}</tr></thead>
         <tbody>${list.map((g) => `<tr data-sid="${(0, utils_js_1.esc)(g.sid)}">
+          ${canPR ? `<td class="sel-col" data-label="Select">${g.sum?.parent_notified_at ? `<input type="checkbox" disabled title="Already sent">`
+            : `<input type="checkbox" data-msel="${(0, utils_js_1.esc)(g.sid)}" ${msel.has(g.sid) ? "checked" : ""} aria-label="Select ${(0, utils_js_1.esc)(g.s?.full_name || "")}">`}</td>` : ""}
           <td data-label="Student" class="cell-strong"><a href="#/search/${(0, utils_js_1.esc)(g.sid)}" class="sname">${(0, utils_js_1.esc)(g.s?.full_name || "Student")}</a>
             <div class="muted small">${(0, utils_js_1.esc)(g.s?.admission_no || "")} · ${(0, utils_js_1.esc)(g.cls)}${g.sec ? " – " + (0, utils_js_1.esc)(g.sec) : ""}</div></td>
           <td data-label="Attendance">${attCell(g.sum)}</td>
@@ -3612,8 +3716,37 @@ async function monthlyPage(el, params, query) {
             ? `<input name="pr" maxlength="1000" value="${(0, utils_js_1.esc)(g.sum?.principal_remark || "")}" data-orig="${(0, utils_js_1.esc)(g.sum?.principal_remark || "")}" placeholder="Principal remark">`
             : (0, utils_js_1.esc)(g.sum?.principal_remark || "—")}</td>
           ${canPR ? `<td data-label="WhatsApp" class="nowrap">${g.sum?.parent_notified_at ? (0, whatsapp_js_1.sentChip)(g.sum, { short: true }) : (0, whatsapp_js_1.waButton)(`data-wa="${(0, utils_js_1.esc)(g.sid)}"`, "Send")}</td>` : ""}</tr>`).join("")}</tbody></table></div>
+      ${canPR ? `<div class="sel-bar" id="m-sel" hidden><span id="m-seln"></span>
+        <button type="button" class="btn-link" id="m-clr">Clear</button>
+        <button type="button" class="btn btn-wa" id="m-go">${(0, utils_js_1.icon)("whatsapp", 16)} WhatsApp selected</button></div>` : ""}
       ${canPR ? `<div class="table-foot"><span class="muted small">Type the principal remark and press <b>Save remarks</b>. Parents see it on the student record, in reports and on WhatsApp.</span>
         <button class="btn btn-primary" id="pr-save">${(0, utils_js_1.icon)("check", 16)} Save remarks</button></div>` : ""}</div>`;
+        // ---- WhatsApp queue selection ----
+        const selBar = () => {
+            const bar = (0, utils_js_1.$)("#m-sel", out);
+            if (!bar)
+                return;
+            const n = list.filter((g) => msel.has(g.sid)).length;
+            bar.hidden = n === 0;
+            (0, utils_js_1.$)("#m-seln", out).innerHTML = `<b>${n}</b> selected`;
+            const boxes = (0, utils_js_1.$$)("[data-msel]", out);
+            const all = (0, utils_js_1.$)("#m-all", out);
+            if (all)
+                all.checked = boxes.length > 0 && boxes.every((b) => b.checked);
+        };
+        (0, utils_js_1.$$)("[data-msel]", out).forEach((cb) => cb.onchange = () => { cb.checked ? msel.add(cb.dataset.msel) : msel.delete(cb.dataset.msel); selBar(); });
+        (0, utils_js_1.$)("#m-all", out)?.addEventListener("change", (e) => { (0, utils_js_1.$$)("[data-msel]", out).forEach((b) => { b.checked = e.target.checked; e.target.checked ? msel.add(b.dataset.msel) : msel.delete(b.dataset.msel); }); selBar(); });
+        (0, utils_js_1.$)("#m-clr", out)?.addEventListener("click", () => { msel.clear(); (0, utils_js_1.$$)("[data-msel]", out).forEach((b) => { b.checked = false; }); selBar(); });
+        const mgo = (0, utils_js_1.$)("#m-go", out);
+        if (mgo)
+            mgo.onclick = () => (0, utils_js_1.withBusy)(mgo, async () => {
+                const chosen = list.filter((g) => msel.has(g.sid));
+                await (0, whatsapp_js_1.openWhatsAppQueue)((0, whatsapp_js_1.monthlyQueueItems)(chosen.map((g) => ({ studentId: g.sid, month, entries: g.all, summary: g.sum, name: g.s?.full_name }))), {
+                    title: `WhatsApp monthly progress · ${(0, utils_js_1.monthLabel)(month)}`,
+                    onDone: () => { msel.clear(); load(); },
+                });
+            }, "Preparing…");
+        selBar();
         (0, utils_js_1.$$)("[data-wa]", out).forEach((b) => b.onclick = () => {
             const g = list.find((x) => x.sid === b.dataset.wa);
             if (g)
@@ -5607,6 +5740,9 @@ exports.sentChip = sentChip;
 exports.waButton = waButton;
 exports.sendComplaintWhatsApp = sendComplaintWhatsApp;
 exports.sendMonthlyWhatsApp = sendMonthlyWhatsApp;
+exports.openWhatsAppQueue = openWhatsAppQueue;
+exports.complaintQueueItems = complaintQueueItems;
+exports.monthlyQueueItems = monthlyQueueItems;
 const api = require("./api.js");
 const api_js_1 = require("./api.js");
 const utils_js_1 = require("./utils.js");
@@ -5848,15 +5984,15 @@ function openDialog({ title, kind, id, studentId, fields, build, onSent }) {
         function stepConfirm() {
             $("#wa-msg").innerHTML = "";
             foot.innerHTML = `<div class="wa-confirm"><b>Was the message sent on WhatsApp?</b>
-        <span class="small">After you press "Yes, sent", this record cannot be sent again.</span></div>
+        <span class="small">After you press "Yes, sent", this record cannot be sent again${kind === "complaint" ? " and a complaint is marked Resolved" : ""}.</span></div>
         <button class="btn" data-act="no">Not sent</button>
         <button class="btn btn-primary" data-act="yes">${(0, utils_js_1.icon)("check", 16)} Yes, sent</button>`;
             foot.querySelector("[data-act=no]").onclick = () => { $("#wa-msg").innerHTML = ""; stepSend(); };
             const yes = foot.querySelector("[data-act=yes]");
             yes.onclick = () => (0, utils_js_1.withBusy)(yes, async () => {
                 try {
-                    await api.markParentNotified(kind, id);
-                    (0, utils_js_1.toast)("Marked as sent to parent ✓", "success");
+                    const r = await api.markParentNotified(kind, id);
+                    (0, utils_js_1.toast)(r?.resolved ? "Sent to parent ✓ — complaint marked Resolved" : "Marked as sent to parent ✓", "success");
                     m.close();
                     onSent?.();
                 }
@@ -5875,6 +6011,190 @@ function openDialog({ title, kind, id, studentId, fields, build, onSent }) {
             toHindi(f.key, { auto: true }); });
     })();
     return m;
+}
+/* =====================================================================
+   WhatsApp QUEUE — many parents, one after another (free; 2 taps each).
+   items: [{ key, kind: "complaint"|"monthly"|"summary", markId, studentId, title,
+             fields: [{ key, value, ai }], build: (student, fieldValues) => text }]
+   Flow: prepare (numbers + Hindi via AI) → "Open WhatsApp: A" → back in the app
+   "Sent — next: B" marks A as sent (complaints are resolved) and opens B.
+   ===================================================================== */
+async function openWhatsAppQueue(items, { title = "WhatsApp to parents", onDone } = {}) {
+    if (!canSend())
+        return;
+    if (!items.length) {
+        (0, utils_js_1.toast)("Nothing to send — the selected records were already sent.", "error");
+        return;
+    }
+    const Q = items.map((it, i) => ({ ...it, i, status: "prep", text: "", phone: "", student: null, aiNote: "" }));
+    let changed = false, cur = -1, awaiting = false;
+    const m = (0, utils_js_1.openModal)({ title: `${title} — ${Q.length}`, size: "lg", body: `<div class="loading-block">Preparing…</div>` });
+    const foot = document.createElement("div");
+    foot.className = "modal-foot q-foot";
+    m.el.querySelector(".modal").appendChild(foot);
+    const origClose = m.close;
+    m.close = () => { origClose(); if (changed)
+        onDone?.(); };
+    const nextReady = (from) => Q.find((q) => q.i > from && q.status === "ready") || null;
+    const url = (q) => `https://wa.me/${q.phone}?text=${encodeURIComponent(q.text)}`;
+    const label = { ready: "Ready", sent: "✓ Sent", skipped: "Skipped", badphone: "No valid number", error: "Error" };
+    // ---- prepare ----
+    let students = new Map();
+    try {
+        students = new Map((await api.studentsByIds([...new Set(Q.map((q) => q.studentId))])).map((s) => [s.id, s]));
+    }
+    catch (e) {
+        m.body.innerHTML = `<div class="alert alert-error">${(0, utils_js_1.esc)(e.message)}</div>`;
+        return;
+    }
+    for (const q of Q) {
+        q.student = students.get(q.studentId) || null;
+        q.phone = waPhone(q.student?.parent_phone);
+        q.vals = Object.fromEntries(q.fields.map((f) => [f.key, f.value || ""]));
+        if (!q.student)
+            q.status = "error";
+        else if (!q.phone)
+            q.status = "badphone";
+    }
+    const build = (q) => { q.text = q.custom ?? q.build(q.student, q.vals); };
+    async function convertAll() {
+        const jobs = [];
+        for (const q of Q)
+            if (q.status === "prep")
+                for (const f of q.fields)
+                    if (f.ai && (q.vals[f.key] || "").trim())
+                        jobs.push({ q, f });
+        let done = 0;
+        const total = jobs.length;
+        const tick = () => { const el = m.body.querySelector("#q-prog"); if (el)
+            el.textContent = `Converting to Hindi… ${done}/${total}`; };
+        tick();
+        const worker = async () => {
+            while (jobs.length) {
+                const { q, f } = jobs.shift();
+                try {
+                    q.vals[f.key] = await api.aiRewrite(f.value, f.ai);
+                }
+                catch (e) {
+                    q.aiNote = "AI could not convert — original text kept";
+                    if (/limit/i.test(e.message)) {
+                        await new Promise((r) => setTimeout(r, 4000));
+                    }
+                }
+                done++;
+                tick();
+            }
+        };
+        await Promise.all([worker(), worker()]);
+    }
+    m.body.innerHTML = `<div class="stack"><div class="alert alert-info" id="q-prog">Preparing…</div></div>`;
+    await convertAll();
+    for (const q of Q) {
+        if (q.student)
+            build(q);
+        if (q.status === "prep")
+            q.status = "ready";
+    }
+    render();
+    function counts() {
+        const c = { ready: 0, sent: 0, skipped: 0, badphone: 0, error: 0 };
+        for (const q of Q)
+            c[q.status] = (c[q.status] || 0) + 1;
+        return c;
+    }
+    function render() {
+        const c = counts();
+        m.body.innerHTML = `<div class="stack">
+      <div class="q-sum">
+        <span class="chip chip-sent">✓ Sent ${c.sent}</span>
+        <span class="chip">Left ${c.ready}</span>
+        ${c.badphone ? `<span class="chip chip-warn">No number ${c.badphone}</span>` : ""}
+        ${c.skipped ? `<span class="chip">Skipped ${c.skipped}</span>` : ""}
+        ${c.error ? `<span class="chip chip-warn">Error ${c.error}</span>` : ""}
+      </div>
+      <p class="muted small" style="margin:0">Press the green button → WhatsApp opens with the message → press <b>Send</b> there → come back and press <b>“Sent — next”</b>.
+        Complaints are marked <b>Resolved</b> when sent. You can close this any time; sent ones are saved.</p>
+      <div class="q-list">${Q.map((q) => `
+        <div class="q-row ${q.status}${q.i === cur ? " cur" : ""}" data-i="${q.i}">
+          <div class="q-main"><span class="q-n">${q.i + 1}</span>
+            <span class="q-title">${(0, utils_js_1.esc)(q.title)}</span>
+            <span class="muted small">${q.phone ? "+" + (0, utils_js_1.esc)(q.phone) : (0, utils_js_1.esc)(q.student?.parent_phone || "no number")}</span>
+            <span class="q-st">${label[q.status] || ""}</span>
+            ${q.student ? `<button type="button" class="btn-link" data-view="${q.i}">View</button>` : ""}</div>
+          ${q.aiNote ? `<div class="small ai-warn">${(0, utils_js_1.esc)(q.aiNote)}</div>` : ""}
+          <div class="q-msg" id="q-msg-${q.i}" hidden><textarea rows="9" data-edit="${q.i}">${(0, utils_js_1.esc)(q.text)}</textarea></div>
+        </div>`).join("")}</div></div>`;
+        m.body.querySelectorAll("[data-view]").forEach((b) => b.onclick = () => { const el = m.body.querySelector(`#q-msg-${b.dataset.view}`); el.hidden = !el.hidden; });
+        m.body.querySelectorAll("[data-edit]").forEach((t) => t.oninput = () => { const q = Q[Number(t.dataset.edit)]; q.custom = t.value; q.text = t.value; renderFoot(); });
+        renderFoot();
+        m.body.querySelector(".q-row.cur")?.scrollIntoView({ block: "nearest" });
+    }
+    function renderFoot() {
+        const c = counts();
+        const now = cur >= 0 ? Q[cur] : null;
+        if (!awaiting) {
+            const first = Q.find((q) => q.status === "ready");
+            if (!first) {
+                foot.innerHTML = `<div class="q-done"><b>Finished.</b> Sent ${c.sent}${c.skipped ? ` · skipped ${c.skipped}` : ""}${c.badphone ? ` · no number ${c.badphone}` : ""}.</div>
+          <button class="btn btn-primary" data-act="close">Close</button>`;
+                foot.querySelector("[data-act=close]").onclick = () => m.close();
+                return;
+            }
+            foot.innerHTML = `<button class="btn" data-act="close">Close</button>
+        <a class="btn btn-wa btn-lg" id="q-open" href="${url(first)}" target="_blank" rel="noopener">${(0, utils_js_1.icon)("whatsapp", 18)} Open WhatsApp: ${(0, utils_js_1.esc)(first.student.full_name)} (${first.i + 1}/${Q.length})</a>`;
+            foot.querySelector("[data-act=close]").onclick = () => m.close();
+            foot.querySelector("#q-open").onclick = (e) => { e.currentTarget.href = url(first); cur = first.i; awaiting = true; setTimeout(render, 200); };
+            return;
+        }
+        const after = nextReady(cur);
+        foot.innerHTML = `<div class="q-ask">Did <b>${(0, utils_js_1.esc)(now.student.full_name)}</b>'s message go on WhatsApp?</div>
+      <button class="btn" data-act="no">Not sent</button>
+      <button class="btn" data-act="skip">Skip</button>
+      ${after ? `<a class="btn btn-wa btn-lg" id="q-next" href="${url(after)}" target="_blank" rel="noopener">${(0, utils_js_1.icon)("check", 18)} Sent — next: ${(0, utils_js_1.esc)(after.student.full_name)} (${after.i + 1}/${Q.length})</a>`
+            : `<button class="btn btn-primary btn-lg" id="q-last">${(0, utils_js_1.icon)("check", 18)} Sent — finish</button>`}`;
+        foot.querySelector("[data-act=no]").onclick = () => { awaiting = false; render(); };
+        foot.querySelector("[data-act=skip]").onclick = () => { now.status = "skipped"; awaiting = false; render(); };
+        const mark = (q) => {
+            q.status = "sent";
+            changed = true;
+            api.markParentNotified(q.kind, q.markId).catch((e) => {
+                if (/already sent/i.test(e.message))
+                    return; // fine — it is sent
+                q.status = "error";
+                q.aiNote = e.message;
+                (0, utils_js_1.toast)(`${q.student.full_name}: ${e.message}`, "error");
+                render();
+            });
+        };
+        const nx = foot.querySelector("#q-next");
+        if (nx)
+            nx.onclick = (e) => { e.currentTarget.href = url(after); mark(now); cur = after.i; awaiting = true; setTimeout(render, 200); };
+        const ls = foot.querySelector("#q-last");
+        if (ls)
+            ls.onclick = () => { mark(now); awaiting = false; cur = -1; render(); };
+    }
+}
+/** Queue items for complaint / good-remark rows (full rows). */
+function complaintQueueItems(rows) {
+    return rows.filter((c) => !c.parent_notified_at && !c.is_archived).map((c) => ({
+        key: c.id, kind: "complaint", markId: c.id, studentId: c.student_id,
+        title: `${c.student_name} · ${c.complaint_no}${(0, utils_js_1.isGood)(c) ? " · Good" : ""}`,
+        fields: [{ key: "desc", value: c.description, ai: (0, utils_js_1.isGood)(c) ? "good" : "complaint" }],
+        build: (s, f) => complaintMessage(c, f),
+    }));
+}
+/** Queue items for monthly groups: [{ studentId, month, entries, summary, name }] */
+function monthlyQueueItems(groups) {
+    return groups.filter((g) => !g.summary?.parent_notified_at && (g.entries.length || g.summary?.id)).map((g) => {
+        const ents = [...g.entries].sort(utils_js_1.bySubject);
+        return {
+            key: g.studentId, kind: ents.length ? "monthly" : "summary", markId: ents.length ? ents[0].id : g.summary.id,
+            studentId: g.studentId, title: `${g.name || "Student"} · ${(0, utils_js_1.monthLabel)(g.month)}`,
+            fields: [...ents.filter((e) => e.observation).map((e) => ({ key: "obs_" + e.id, value: e.observation, ai: "observation" })),
+                { key: "pr", value: g.summary?.principal_remark || "", ai: "principal" }],
+            build: (s, f) => monthlyMessage({ ...g, entries: ents }, s, f),
+        };
+    });
 }
 
 };
