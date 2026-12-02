@@ -1898,7 +1898,7 @@ async function openComplaintModal(id, { onChanged } = {}) {
             if (wa)
                 wa.onclick = () => (0, whatsapp_js_1.sendComplaintWhatsApp)(c, async () => { await render(); onChanged?.(); });
             if (isAdmin())
-                wireAdminActions(m, c, async () => { await render(); onChanged?.(); });
+                wireAdminActions(m, c, async () => { await render(); onChanged?.(); }, () => { m.close(); onChanged?.(); });
         }
         catch (e) {
             m.body.innerHTML = (0, utils_js_1.errorBlock)(e);
@@ -1927,9 +1927,10 @@ function statusFormHTML(c) {
     <div class="card-head" style="background:var(--navy-50)"><h3>${(0, utils_js_1.icon)("edit", 16)} Update status &amp; action</h3></div>
     <div class="card-body form">
       <div class="grid-2">
-        <label class="field"><span class="req">Status</span><select name="status">${(0, utils_js_1.options)(utils_js_1.STATUSES, c.status)}</select></label>
+        <label class="field"><span class="req">Status</span><select name="status">${(0, utils_js_1.options)(utils_js_1.STATUSES, "Resolved")}</select>
+          <span class="hint">Now: ${(0, utils_js_1.esc)(c.status)}</span></label>
         <label class="field"><span>Resolution date <span class="hint">(auto-filled when Resolved)</span></span>
-          <input type="date" name="resolution_date" value="${(0, utils_js_1.esc)(c.resolution_date || "")}" min="${(0, utils_js_1.esc)(c.complaint_date)}"></label>
+          <input type="date" name="resolution_date" value="${(0, utils_js_1.esc)(c.resolution_date || (0, utils_js_1.todayIST)())}" min="${(0, utils_js_1.esc)(c.complaint_date)}"></label>
       </div>
       <label class="field"><span>Action taken by school <span class="hint">(shown to parents)</span></span>
         <textarea name="action_taken" maxlength="3000" rows="3" placeholder="e.g. Parent meeting held, student counselled…">${(0, utils_js_1.esc)(c.action_taken || "")}</textarea></label>
@@ -1958,7 +1959,7 @@ function goodFormHTML() {
         <button type="submit" class="btn btn-success">${(0, utils_js_1.icon)("check", 16)} Add remark</button>
       </div></div></form>`;
 }
-function wireAdminActions(m, c, refresh) {
+function wireAdminActions(m, c, refresh, done) {
     const gform = m.body.querySelector("#good-form");
     if (gform) {
         gform.onsubmit = (e) => {
@@ -2013,6 +2014,8 @@ function wireAdminActions(m, c, refresh) {
         const rd = form.querySelector('[name="resolution_date"]');
         if (e.target.value === "Resolved" && !rd.value)
             rd.value = (0, utils_js_1.todayIST)();
+        if (e.target.value !== "Resolved" && !c.resolution_date)
+            rd.value = ""; // only resolved complaints get a date
     };
     form.onsubmit = async (e) => {
         e.preventDefault();
@@ -2027,8 +2030,8 @@ function wireAdminActions(m, c, refresh) {
                     follow_up_required: !!d.follow_up_required, follow_up_date: d.follow_up_date,
                     remark: d.remark?.trim(), remark_confidential: !!d.remark_confidential,
                 });
-                (0, utils_js_1.toast)(`${c.complaint_no} updated`, "success");
-                await refresh();
+                (0, utils_js_1.toast)(`${c.complaint_no} saved — ${d.status}`, "success");
+                done(); // close the window and refresh the list
             }
             catch (ex) {
                 err.textContent = ex.message;
