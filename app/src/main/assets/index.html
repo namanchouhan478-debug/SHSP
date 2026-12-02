@@ -2467,7 +2467,7 @@ async function exportReportPDF(r) {
             startY: y, margin: { left: 12, right: 12, bottom: 16 }, theme: "grid",
             head: [s.columns.map((c) => c.label)],
             body: s.rows.length ? s.rows.map((row) => s.columns.map((c) => String(row[c.key] ?? ""))) : [[{ content: "No records found.", colSpan: s.columns.length }]],
-            styles: { fontSize: 7.8, cellPadding: 1.6, valign: "top", overflow: "linebreak", lineColor: 190, textColor: 20 },
+            styles: { fontSize: r.fontSize || 7.8, cellPadding: r.fontSize ? 2.4 : 1.6, valign: "top", overflow: "linebreak", lineColor: 190, textColor: 20 },
             headStyles: { fillColor: s.tone === "good" ? [4, 120, 87] : s.tone === "bad" ? [185, 28, 28] : navy, textColor: 255, fontStyle: "bold" },
             alternateRowStyles: { fillColor: [246, 248, 251] },
             columnStyles: Object.fromEntries(s.columns.map((c, i) => [i, c.pdfW ? { cellWidth: c.pdfW } : {}])),
@@ -2683,7 +2683,7 @@ exports.default = activityPage;
 const api = require("../api.js");
 const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
-const pending_image_js_1 = require("../pending-image.js");
+const exporter_js_1 = require("../exporter.js");
 const DAY = 86400000;
 const addDays = (ymd, n) => new Date(Date.parse(ymd + "T00:00:00Z") + n * DAY).toISOString().slice(0, 10);
 const dow = (ymd) => new Date(ymd + "T00:00:00Z").getUTCDay(); // 0 = Sunday
@@ -2702,7 +2702,7 @@ async function activityPage(el, params, query) {
     let month = /^\d{4}-\d{2}$/.test(query.month || "") && query.month <= thisMonth ? query.month
         : Number(today.slice(8, 10)) <= 10 ? prevMonth(thisMonth) : thisMonth;
     let teachers = [];
-    let pending = null; // what the "Pending image" button draws for the current tab
+    let pending = null; // the "Pending PDF" report for the current tab
     el.innerHTML = `
     <div class="stack">
       <div class="card">
@@ -2718,7 +2718,7 @@ async function activityPage(el, params, query) {
               <input type="month" id="month" max="${thisMonth}">
               <button type="button" class="btn btn-sm" id="next" title="Next">${(0, utils_js_1.icon)("chevR", 16)}</button>
               <button type="button" class="btn btn-sm" id="today">Today</button>
-              <button type="button" class="btn btn-sm btn-primary" id="pending-img" title="Make an image of who is pending">${(0, utils_js_1.icon)("image", 15)} Pending image</button>
+              <button type="button" class="btn btn-sm btn-primary" id="pending-img" title="PDF of who is pending">${(0, utils_js_1.icon)("pdf", 15)} Pending PDF</button>
             </div>
           </div>
           <div id="act-stats" class="act-stats" style="margin-top:10px"></div>
@@ -2796,20 +2796,25 @@ async function activityPage(el, params, query) {
             return { t, td, lastDay, wk, active, workDays: workDays.length, weekTotal: wk.reduce((a, x) => a + x.c, 0) };
         });
         const green = list.filter((x) => x.td.c > 0), red = list.filter((x) => x.td.c === 0);
-        pending = {
-            file: `Pending_complaints_${day}`,
-            opts: {
-                title: "Daily complaints — pending",
-                subtitle: `${(0, utils_js_1.fmtDay)(day)} (${WEEKDAY[dow(day)]})${day === today ? " · today" : ""}`,
-                summary: `${red.length} of ${list.length} teachers have not entered any complaint`,
-                allDone: sunday ? "Sunday — no entry needed" : `All ${list.length} teachers entered complaints`,
-                rows: sunday ? [] : red.map((x) => ({
-                    name: x.t.name, badge: "No complaint",
-                    note: x.lastDay ? `Last complaint: ${(0, utils_js_1.fmtDay)(x.lastDay)}` : "No complaint in the last 30 days",
-                    items: []
-                })),
-            },
-        };
+        {
+            const tc = list.reduce((a, x) => a + x.td.c, 0);
+            pending = {
+                title: "Teacher Activity - Daily Complaints",
+                subtitle: `${(0, utils_js_1.fmtDay)(day)} (${WEEKDAY[dow(day)]})${sunday ? " - Sunday" : ""}`,
+                filename: `Pending_complaints_${day}`, fontSize: 10.5,
+                summary: [["Teachers", list.length], ["Entered", green.length], ["Not entered", sunday ? "-" : red.length], ["Complaints", tc]],
+                sections: [
+                    sunday
+                        ? { heading: "Sunday - no entry needed", columns: [{ key: "n", label: "No.", pdfW: 14 }, { key: "t", label: "Teacher" }], rows: [] }
+                        : { heading: `NOT ENTERED - ${red.length} teacher${red.length === 1 ? "" : "s"} (pending)`, tone: "bad",
+                            columns: [{ key: "n", label: "No.", pdfW: 14 }, { key: "t", label: "Teacher", pdfW: 70 }, { key: "s", label: "Status", pdfW: 40 }, { key: "l", label: "Last complaint" }],
+                            rows: red.map((x, i) => ({ n: i + 1, t: x.t.name, s: "No complaint", l: x.lastDay ? (0, utils_js_1.fmtDay)(x.lastDay) : "None in last 30 days" })) },
+                    { heading: `ENTERED - ${green.length} teacher${green.length === 1 ? "" : "s"}`, tone: "good",
+                        columns: [{ key: "n", label: "No.", pdfW: 14 }, { key: "t", label: "Teacher", pdfW: 70 }, { key: "c", label: "Complaints", pdfW: 40 }, { key: "g", label: "Good remarks" }],
+                        rows: [...green].sort((a, b) => b.td.c - a.td.c).map((x, i) => ({ n: i + 1, t: x.t.name, c: x.td.c, g: x.td.g || "" })) },
+                ],
+            };
+        }
         const totalC = list.reduce((a, x) => a + x.td.c, 0), totalG = list.reduce((a, x) => a + x.td.g, 0);
         (0, utils_js_1.$)("#act-stats", el).innerHTML = `
       <div class="act-stat good"><div class="k">Entered complaints</div><div class="v">${green.length}<span>/${list.length}</span></div></div>
@@ -2892,21 +2897,36 @@ async function activityPage(el, params, query) {
             return { t, items, missing, pct: tot ? Math.round((got / tot) * 100) : 0, status: missing.length ? "bad" : "good" };
         });
         const green = list.filter((x) => x.status === "good"), red = list.filter((x) => x.status === "bad");
-        pending = {
-            file: `Pending_monthly_progress_${month}`,
-            opts: {
-                title: "Monthly progress — pending",
+        {
+            const rows = [];
+            [...red].sort((a, b) => a.pct - b.pct).forEach((x, ti) => {
+                if (x.any) {
+                    rows.push({ n: ti + 1, t: x.t.name, cs: x.home ? `${x.home.name} (any one subject)` : "Any class / subject", e: "0", p: "1 entry needed" });
+                }
+                else {
+                    x.missing.forEach((i, k) => rows.push({ n: k ? "" : ti + 1, t: k ? "" : x.t.name, cs: `${i.cname} - ${i.subject}`,
+                        e: `${i.n} / ${i.total}`, p: i.n ? `${i.total - i.n} students left` : "Not started" }));
+                }
+            });
+            pending = {
+                title: "Teacher Activity - Monthly Progress",
                 subtitle: (0, utils_js_1.monthLabel)(month),
-                summary: `${red.length} of ${list.length} teachers have not completed monthly progress`,
-                allDone: `All ${list.length} teachers have completed monthly progress`,
-                rows: [...red].sort((a, b) => a.pct - b.pct).map((x) => x.any
-                    ? { name: x.t.name, badge: "No entry", note: x.home ? `${x.home.name}: one entry in any subject is needed` : "One monthly entry is needed", items: [] }
-                    : { name: x.t.name, badge: `${x.missing.length} of ${x.items.length} pending`, items: x.missing.map((i) => ({
-                            text: `${i.cname} · ${i.subject} — ${i.n ? `${i.total - i.n} of ${i.total} students left` : `not started (${i.total} students)`}`,
-                            tone: i.n ? "amber" : "red"
-                        })) }),
-            },
-        };
+                filename: `Pending_monthly_progress_${month}`, fontSize: 10.5,
+                summary: [["Teachers", list.length], ["Complete", green.length], ["Pending", red.length],
+                    ["Class-subjects done", `${list.flatMap((x) => x.items).filter((i) => i.ok).length} / ${list.flatMap((x) => x.items).length}`]],
+                sections: [
+                    { heading: `PENDING - ${red.length} teacher${red.length === 1 ? "" : "s"} (what is still to be entered)`, tone: "bad",
+                        columns: [{ key: "n", label: "No.", pdfW: 12 }, { key: "t", label: "Teacher", pdfW: 46 }, { key: "cs", label: "Class - Subject", pdfW: 58 },
+                            { key: "e", label: "Entered", pdfW: 24 }, { key: "p", label: "Pending" }],
+                        rows },
+                    { heading: `COMPLETE - ${green.length} teacher${green.length === 1 ? "" : "s"}`, tone: "good",
+                        columns: [{ key: "n", label: "No.", pdfW: 12 }, { key: "t", label: "Teacher", pdfW: 46 }, { key: "d", label: "Done" }],
+                        rows: green.map((x, i) => ({ n: i + 1, t: x.t.name,
+                            d: x.any ? (x.where.join(", ") || "Entered") : x.items.map((it) => `${it.cname} - ${it.subject}`).join(", ") })) },
+                ],
+                note: "Classes and subjects are as per the Teachers Timetable 2026-27. Pre-primary teachers need one entry in any subject of their own class.",
+            };
+        }
         const allItems = list.flatMap((x) => x.items);
         const doneItems = allItems.filter((i) => i.ok).length;
         (0, utils_js_1.$)("#act-stats", el).innerHTML = `
@@ -3044,13 +3064,20 @@ async function activityPage(el, params, query) {
     (0, utils_js_1.$)("#prev", el).onclick = () => go(tab === "daily" ? addDays(day, -1) : shiftMonth(month, -1));
     (0, utils_js_1.$)("#next", el).onclick = () => go(tab === "daily" ? addDays(day, 1) : shiftMonth(month, 1));
     (0, utils_js_1.$)("#today", el).onclick = () => go(tab === "daily" ? today : thisMonth);
-    (0, utils_js_1.$)("#pending-img", el).onclick = () => {
+    const pb = (0, utils_js_1.$)("#pending-img", el);
+    pb.onclick = () => (0, utils_js_1.withBusy)(pb, async () => {
         if (!pending) {
             (0, utils_js_1.toast)("Please wait — still loading.", "error");
             return;
         }
-        (0, pending_image_js_1.showPendingImage)(pending.opts, pending.file);
-    };
+        try {
+            await (0, exporter_js_1.exportReportPDF)(pending);
+            api.logAudit("TEACHER_ACTIVITY_PDF", "teacher_activity", tab === "daily" ? day : month, {});
+        }
+        catch (e) {
+            (0, utils_js_1.toast)(e.message, "error");
+        }
+    }, "PDF…");
     setTab(tab);
 }
 
@@ -5241,209 +5268,6 @@ function passwordDialog(u) {
             err.hidden = false;
         }
     }, "Saving…");
-}
-
-};
-
-__defs["js/pending-image.js"] = function (module, exports, require) {
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.drawPending = drawPending;
-exports.showPendingImage = showPendingImage;
-// Draws a shareable PNG of the teachers who still have something pending
-// (Teacher Activity → "Pending image"), then shows it with Share / Download.
-const api_js_1 = require("./api.js");
-const utils_js_1 = require("./utils.js");
-const logo_js_1 = require("./logo.js");
-const W = 1080, PAD = 48;
-const FONT = `"Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif`;
-const C = { navy: "#0f2a5c", navy2: "#1e3a8a", red: "#dc2626", redBg: "#fef2f2", redLine: "#fecaca", green: "#16a34a", greenBg: "#ecfdf3",
-    amber: "#b45309", grey: "#475569", light: "#f1f5f9", text: "#0f172a" };
-function loadImg(src) {
-    return new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
-}
-function wrap(ctx, text, maxW) {
-    const words = String(text).split(/\s+/), lines = [];
-    let cur = "";
-    for (const w of words) {
-        const t = cur ? cur + " " + w : w;
-        if (ctx.measureText(t).width > maxW && cur) {
-            lines.push(cur);
-            cur = w;
-        }
-        else
-            cur = t;
-    }
-    if (cur)
-        lines.push(cur);
-    return lines;
-}
-function rrect(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-}
-/**
- * opts = { title, subtitle, summary: "6 of 15 teachers pending",
- *          rows: [{ name, note, items: [{ text, tone: "red"|"amber" }] }], allDone: "text when nobody is pending" }
- */
-async function drawPending(opts) {
-    const school = api_js_1.state.settings?.school_name || "SARASWATI HIGH SCHOOL PIRJHALAR";
-    const cv = document.createElement("canvas");
-    const ctx = cv.getContext("2d");
-    const inner = W - PAD * 2;
-    // ---- measure ----
-    ctx.font = `600 26px ${FONT}`;
-    const rowsLaid = opts.rows.map((r) => {
-        ctx.font = `600 24px ${FONT}`;
-        const itemLines = (r.items || []).map((it) => ({ ...it, lines: wrap(ctx, it.text, inner - 120) }));
-        ctx.font = `400 22px ${FONT}`;
-        const noteLines = r.note ? wrap(ctx, r.note, inner - 80) : [];
-        const h = 30 + 40 + noteLines.length * 30 + itemLines.reduce((a, it) => a + it.lines.length * 32 + 6, 0) + 24;
-        return { ...r, itemLines, noteLines, h };
-    });
-    const headH = 210, sumH = 90, footH = 80;
-    const bodyH = rowsLaid.length ? rowsLaid.reduce((a, r) => a + r.h + 16, 0) : 160;
-    cv.width = W;
-    cv.height = headH + sumH + bodyH + footH + 20;
-    // ---- background + header ----
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, W, cv.height);
-    const g = ctx.createLinearGradient(0, 0, W, headH);
-    g.addColorStop(0, C.navy);
-    g.addColorStop(1, C.navy2);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, headH);
-    const logo = await loadImg(logo_js_1.DEFAULT_LOGO);
-    if (logo) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(PAD + 60, 105, 60, 0, Math.PI * 2);
-        ctx.clip();
-        ctx.drawImage(logo, PAD, 45, 120, 120);
-        ctx.restore();
-    }
-    ctx.fillStyle = "#ffffff";
-    ctx.font = `800 34px ${FONT}`;
-    ctx.textBaseline = "alphabetic";
-    ctx.fillText(school, PAD + 145, 90);
-    ctx.font = `700 30px ${FONT}`;
-    ctx.fillStyle = "#fde68a";
-    ctx.fillText(opts.title, PAD + 145, 135);
-    ctx.font = `400 24px ${FONT}`;
-    ctx.fillStyle = "#dbeafe";
-    ctx.fillText(opts.subtitle, PAD + 145, 172);
-    // ---- summary bar ----
-    let y = headH + 20;
-    const pending = rowsLaid.length > 0;
-    rrect(ctx, PAD, y, inner, 60, 14);
-    ctx.fillStyle = pending ? C.redBg : C.greenBg;
-    ctx.fill();
-    ctx.fillStyle = pending ? C.red : C.green;
-    ctx.font = `700 28px ${FONT}`;
-    ctx.fillText(pending ? `⚠  ${opts.summary}` : `✓  ${opts.allDone}`, PAD + 22, y + 40);
-    y += sumH;
-    // ---- rows ----
-    for (const r of rowsLaid) {
-        rrect(ctx, PAD, y, inner, r.h, 16);
-        ctx.fillStyle = C.redBg;
-        ctx.fill();
-        ctx.strokeStyle = C.redLine;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = C.red;
-        ctx.fillRect(PAD, y + 8, 8, r.h - 16);
-        let yy = y + 50;
-        ctx.fillStyle = C.text;
-        ctx.font = `800 30px ${FONT}`;
-        ctx.fillText(r.name, PAD + 32, yy);
-        if (r.badge) {
-            ctx.font = `700 22px ${FONT}`;
-            const bw = ctx.measureText(r.badge).width + 28;
-            rrect(ctx, W - PAD - bw - 20, yy - 30, bw, 38, 19);
-            ctx.fillStyle = C.red;
-            ctx.fill();
-            ctx.fillStyle = "#fff";
-            ctx.fillText(r.badge, W - PAD - bw - 6, yy - 4);
-        }
-        yy += 10;
-        ctx.font = `400 22px ${FONT}`;
-        ctx.fillStyle = C.grey;
-        for (const l of r.noteLines) {
-            yy += 30;
-            ctx.fillText(l, PAD + 32, yy);
-        }
-        for (const it of r.itemLines) {
-            ctx.font = `600 24px ${FONT}`;
-            it.lines.forEach((l, i) => {
-                yy += 32;
-                if (i === 0) {
-                    ctx.fillStyle = it.tone === "amber" ? "#f59e0b" : C.red;
-                    ctx.beginPath();
-                    ctx.arc(PAD + 44, yy - 8, 6, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-                ctx.fillStyle = it.tone === "amber" ? C.amber : C.text;
-                ctx.fillText(l, PAD + 62, yy);
-            });
-            yy += 6;
-        }
-        y += r.h + 16;
-    }
-    if (!rowsLaid.length) {
-        ctx.fillStyle = C.green;
-        ctx.font = `700 34px ${FONT}`;
-        ctx.fillText("Everyone is up to date.", PAD + 10, y + 70);
-        y += 160;
-    }
-    // ---- footer ----
-    ctx.fillStyle = C.light;
-    ctx.fillRect(0, cv.height - footH, W, footH);
-    ctx.fillStyle = C.grey;
-    ctx.font = `400 22px ${FONT}`;
-    const stamp = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date());
-    ctx.fillText(`Teacher Activity · generated ${stamp}`, PAD, cv.height - 32);
-    return cv;
-}
-/** Show the image with Share / Download buttons. */
-async function showPendingImage(opts, filename) {
-    let cv;
-    try {
-        cv = await drawPending(opts);
-    }
-    catch (e) {
-        (0, utils_js_1.toast)("Could not make the image: " + e.message, "error");
-        return;
-    }
-    const url = cv.toDataURL("image/png");
-    const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
-    const file = blob ? new File([blob], `${filename}.png`, { type: "image/png" }) : null;
-    const canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
-    const md = (0, utils_js_1.openModal)({
-        title: "Pending image",
-        size: "lg",
-        body: `<p class="muted small" style="margin-top:0">${canShare ? "Press <b>Share</b> to send it on WhatsApp, or download it." : "Download the image and send it on WhatsApp. (You can also press and hold the image to save it.)"}</p>
-      <div class="pending-img"><img src="${url}" alt="${(0, utils_js_1.esc)(opts.title)}"></div>`,
-        footer: `<button class="btn" data-act="close">Close</button>
-      <a class="btn" href="${url}" download="${(0, utils_js_1.esc)(filename)}.png">${(0, utils_js_1.icon)("download", 16)} Download</a>
-      ${canShare ? `<button class="btn btn-wa" data-act="share">${(0, utils_js_1.icon)("whatsapp", 16)} Share</button>` : ""}`,
-    });
-    md.el.querySelector("[data-act=close]").onclick = () => md.close();
-    const sh = md.el.querySelector("[data-act=share]");
-    if (sh)
-        sh.onclick = async () => {
-            try {
-                await navigator.share({ files: [file], title: opts.title, text: `${opts.title} — ${opts.subtitle}` });
-            }
-            catch (e) {
-                if (e?.name !== "AbortError")
-                    (0, utils_js_1.toast)("Sharing did not work — please use Download.", "error");
-            }
-        };
 }
 
 };
