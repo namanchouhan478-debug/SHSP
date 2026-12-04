@@ -709,6 +709,26 @@ body:has(.sel-bar:not([hidden])) .main { padding-bottom: 76px; }
 .voice-cands { display: flex; flex-wrap: wrap; gap: 6px; }
 .ok-text { color: #127a3c; }
 
+/* AI student summary */
+.ais-card .card-head { gap: 10px; flex-wrap: wrap; }
+.ais-tools { display: flex; gap: 8px; align-items: center; }
+.ais-loading { display: flex; gap: 10px; align-items: center; color: var(--grey-600, #4b5563); }
+.ais { display: grid; gap: 10px; }
+.ais-top { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ais-badge { font-weight: 700; padding: 4px 12px; border-radius: 999px; font-size: .9rem; }
+.ais-good { background: #dcfce7; color: #14532d; } .ais-mixed { background: #fef9c3; color: #713f12; } .ais-bad { background: #fee2e2; color: #7f1d1d; }
+.ais-trend { font-size: .85rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--grey-100, #f3f4f6); }
+.ais-t-improving { color: #127a3c; } .ais-t-worse { color: #b42318; }
+.ais-head { font-size: 1.05rem; font-weight: 600; color: var(--navy-800, #0f2a5c); margin: 0; line-height: 1.5; }
+.ais-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.ais-box { border-radius: 12px; padding: 10px 12px; }
+.ais-box ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.ais-plus { background: #f0fdf4; border: 1px solid #bbf7d0; } .ais-minus { background: #fef2f2; border: 1px solid #fecaca; }
+.ais-lbl { font-weight: 700; font-size: .9rem; }
+.ais-line { margin: 0; line-height: 1.55; }
+.ais-foot { border-top: 1px dashed var(--grey-200, #e5e7eb); padding-top: 8px; }
+#ai-sum-m .ais-card { box-shadow: none; border: 1px solid #ddd6fe; }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -824,6 +844,93 @@ function __load(id) {
   return module.exports;
 }
 
+__defs["js/aisummary.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.mountAiSummary = mountAiSummary;
+// AI summary of one student (last 12 months of daily records + monthly progress).
+// Admin / office only. Saved on the server and reused until the records change.
+const api = require("./api.js");
+const utils_js_1 = require("./utils.js");
+const OVERALL = {
+    good: ["Doing well", "ais-good", "🟢"],
+    mixed: ["Mixed", "ais-mixed", "🟡"],
+    concern: ["Needs attention", "ais-bad", "🔴"],
+};
+const TREND = { improving: "↗ Improving", steady: "→ Steady", worse: "↘ Getting worse", unknown: "" };
+const LANG_KEY = "shs.aiSummaryLang";
+const getLang = () => { try {
+    return localStorage.getItem(LANG_KEY) || "hi";
+}
+catch {
+    return "hi";
+} };
+const setLang = (l) => { try {
+    localStorage.setItem(LANG_KEY, l);
+}
+catch { /* ignore */ } };
+/** Draw the summary card into box. */
+function mountAiSummary(box, studentId, { title = "AI Summary", parent = false } = {}) {
+    let lang = getLang(), seq = 0;
+    box.innerHTML = `<section class="card ais-card">
+    <div class="card-head"><h2>✨ ${(0, utils_js_1.esc)(title)}</h2>
+      <div class="ais-tools">
+        <div class="seg" role="group" aria-label="Language"><button type="button" data-l="hi">हिंदी</button><button type="button" data-l="en">English</button></div>
+        <button type="button" class="btn btn-sm" data-refresh title="Make a fresh summary">${(0, utils_js_1.icon)("refresh", 14)}</button>
+      </div></div>
+    <div class="card-body" data-out></div></section>`;
+    const out = box.querySelector("[data-out]");
+    const segs = () => box.querySelectorAll("[data-l]").forEach((b) => b.classList.toggle("on", b.dataset.l === lang));
+    box.querySelectorAll("[data-l]").forEach((b) => b.onclick = () => { if (b.dataset.l !== lang) {
+        lang = b.dataset.l;
+        setLang(lang);
+        segs();
+        load(false);
+    } });
+    box.querySelector("[data-refresh]").onclick = () => load(true);
+    segs();
+    async function load(force) {
+        const my = ++seq;
+        out.innerHTML = `<div class="ais-loading"><span class="spinner"></span> AI is reading this student's records…</div>`;
+        try {
+            const r = await api.aiSummary(studentId, lang, force);
+            if (my !== seq)
+                return;
+            if (r.empty) {
+                out.innerHTML = `<p class="muted" style="margin:0">Not enough records yet for a summary. It appears after the first complaint, good remark or monthly progress.</p>`;
+                return;
+            }
+            out.innerHTML = render(r.summary, r, { parent });
+        }
+        catch (e) {
+            if (my !== seq)
+                return;
+            out.innerHTML = `<div class="alert alert-error">${(0, utils_js_1.esc)(e.message)}</div><button type="button" class="btn btn-sm" data-retry>Try again</button>`;
+            out.querySelector("[data-retry]").onclick = () => load(false);
+        }
+    }
+    load(false);
+}
+function render(s, meta, { parent }) {
+    const [label, cls, dot] = OVERALL[s.overall] || OVERALL.mixed;
+    const li = (arr) => arr.map((x) => `<li>${(0, utils_js_1.esc)(x)}</li>`).join("");
+    return `<div class="ais">
+    <div class="ais-top"><span class="ais-badge ${cls}">${dot} ${label}</span>
+      ${TREND[s.trend] ? `<span class="ais-trend ais-t-${(0, utils_js_1.esc)(s.trend)}">${TREND[s.trend]}</span>` : ""}</div>
+    <p class="ais-head">${(0, utils_js_1.esc)(s.headline)}</p>
+    <div class="ais-cols">
+      ${s.strengths?.length ? `<div class="ais-box ais-plus"><div class="ais-lbl">👍 Good points</div><ul>${li(s.strengths)}</ul></div>` : ""}
+      ${s.concerns?.length ? `<div class="ais-box ais-minus"><div class="ais-lbl">⚠️ Needs attention</div><ul>${li(s.concerns)}</ul></div>` : ""}
+    </div>
+    ${s.trend_note ? `<p class="ais-line"><b>Trend:</b> ${(0, utils_js_1.esc)(s.trend_note)}</p>` : ""}
+    ${!parent && s.suggestion ? `<p class="ais-line"><b>What the school can do:</b> ${(0, utils_js_1.esc)(s.suggestion)}</p>` : ""}
+    ${s.parent_tip ? `<p class="ais-line"><b>${parent ? "Tip for home" : "Tell the parents"}:</b> ${(0, utils_js_1.esc)(s.parent_tip)}</p>` : ""}
+    <div class="ais-foot muted small">Made by AI from the last 12 months of records · ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(meta.created_at))}. AI can make mistakes — check the records below.</div>
+  </div>`;
+}
+
+};
+
 __defs["js/api.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -865,6 +972,7 @@ exports.studentsByIds = studentsByIds;
 exports.classStudents = classStudents;
 exports.markParentNotified = markParentNotified;
 exports.aiRewrite = aiRewrite;
+exports.aiSummary = aiSummary;
 exports.aiVoice = aiVoice;
 exports.savePrincipalRemarks = savePrincipalRemarks;
 exports.saveMonthly = saveMonthly;
@@ -1271,6 +1379,21 @@ async function aiRewrite(text, kind) {
     if (!data?.text)
         throw new Error(data?.error || "No answer from AI.");
     return data.text;
+}
+/** AI summary of one student; cached on the server until the records change. */
+async function aiSummary(studentId, lang = "hi", force = false) {
+    const { data, error } = await exports.sb.functions.invoke("ai-summary", { body: { student_id: studentId, lang, force } });
+    if (error) {
+        let msg = "";
+        try {
+            msg = (await error.context?.json?.())?.error || "";
+        }
+        catch { /* ignore */ }
+        throw new Error(msg || "AI summary is not reachable right now.");
+    }
+    if (data?.error)
+        throw new Error(data.error);
+    return data;
 }
 /** "Speak to fill": recording (base64 WAV) → form fields. Nothing is saved. */
 async function aiVoice(payload) {
@@ -1847,6 +1970,7 @@ const api = require("./api.js");
 const api_js_1 = require("./api.js");
 const utils_js_1 = require("./utils.js");
 const exporter_js_1 = require("./exporter.js");
+const aisummary_js_1 = require("./aisummary.js");
 const whatsapp_js_1 = require("./whatsapp.js");
 const role = () => api_js_1.state.profile?.role;
 const isAdmin = () => role() === "admin";
@@ -2115,11 +2239,15 @@ async function openComplaintModal(id, { onChanged } = {}) {
             <div class="k">Resolution date</div><div class="v">${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(c.resolution_date))}</div>`}
             ${c.is_archived ? `<div class="k">Archived</div><div class="v">${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(c.archived_at))} — ${(0, utils_js_1.esc)(c.archive_reason)}</div>` : ""}
           </div>
+          ${isOffice() ? `<div id="ai-sum-m"><button type="button" class="btn btn-ai" id="ai-sum-btn">✨ AI summary of this student (daily + monthly)</button></div>` : ""}
           ${remarksHTML(c.admin_remarks, true)}
           ${good ? "" : `<div><div class="field-label" style="margin-bottom:6px">Status history</div>${historyHTML(c.complaint_status_history)}</div>`}
           ${isAdmin() && !c.is_archived ? (good ? goodFormHTML() : statusFormHTML(c)) : ""}
         </div>`;
             m.body.querySelector("[data-close]")?.addEventListener("click", () => m.close());
+            const aib = m.body.querySelector("#ai-sum-btn");
+            if (aib)
+                aib.onclick = () => (0, aisummary_js_1.mountAiSummary)(m.body.querySelector("#ai-sum-m"), c.student_id, { title: `AI Summary — ${c.student_name}` });
             const wa = m.body.querySelector("#wa-send");
             if (wa)
                 wa.onclick = () => (0, whatsapp_js_1.sendComplaintWhatsApp)(c, async () => { await render(); onChanged?.(); });
@@ -4562,6 +4690,7 @@ const monthly_js_1 = require("./monthly.js");
 const whatsapp_js_1 = require("../whatsapp.js");
 const components_js_1 = require("../components.js");
 const exporter_js_1 = require("../exporter.js");
+const aisummary_js_1 = require("../aisummary.js");
 const rate = (r) => (r ? `<span class="rate rate-${(0, utils_js_1.esc)(r.split(" ")[0])}">${(0, utils_js_1.esc)(r)}</span>` : `<span class="muted">—</span>`);
 function searchPage(el, params, query) { return studentRecords(el, params, query, { parent: false }); }
 function parentVisitPage(el, params, query) { return studentRecords(el, params, query, { parent: true }); }
@@ -4668,6 +4797,8 @@ async function showRecord(box, id, { parent }) {
         <div class="profile-stats" id="pstats"></div>
       </section>
 
+      <div id="ai-sum"></div>
+
       <div class="toolbar">
         <div class="toolbar-left">
           <select id="sess" style="width:auto;min-height:38px">${(0, utils_js_1.options)(sessions.map((x) => ({ value: x, label: `Session ${x}` })), "", { blank: "All academic years" })}</select>
@@ -4698,6 +4829,7 @@ async function showRecord(box, id, { parent }) {
       </div>
       <div id="tl"></div>
     </div>`;
+    (0, aisummary_js_1.mountAiSummary)((0, utils_js_1.$)("#ai-sum", box), id, { parent });
     const tl = (0, utils_js_1.$)("#tl", box);
     const inSession = (x) => !ui.session || x.academic_session === ui.session;
     const records = () => all.filter(inSession);
