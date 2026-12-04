@@ -1018,7 +1018,7 @@ async function listStudents({ q, classId, active = "active", page = 0, pageSize 
 async function complaintCountsFor(studentIds) {
     if (!studentIds.length)
         return {};
-    const rows = ok(await exports.sb.from("complaints").select("student_id").in("student_id", studentIds).eq("is_archived", false).limit(10000));
+    const rows = await allRows(() => exports.sb.from("complaints").select("id, student_id").in("student_id", studentIds).eq("is_archived", false).order("id"));
     const m = {};
     rows.forEach((r) => (m[r.student_id] = (m[r.student_id] || 0) + 1));
     return m;
@@ -1155,28 +1155,46 @@ async function restoreComplaint(id) { return ok(await exports.sb.rpc("restore_co
 async function getStudentMonthly(studentId) {
     return ok(await exports.sb.from("monthly_progress").select("*").eq("student_id", studentId).order("month", { ascending: false }).limit(240));
 }
+/**
+ * The server gives at most 1000 rows per request, so lists that can grow
+ * (monthly progress, summaries, students...) are read page by page.
+ * make() must return a NEW query each time, with a stable order.
+ */
+async function allRows(make) {
+    const out = [];
+    for (let from = 0;; from += 1000) {
+        const rows = ok(await make().range(from, from + 999));
+        out.push(...rows);
+        if (rows.length < 1000)
+            return out;
+    }
+}
 async function listMonthly({ month, className, session, subject, teacherName } = {}) {
-    let q = exports.sb.from("monthly_progress").select("*");
-    if (month)
-        q = q.eq("month", `${month}-01`);
-    if (className)
-        q = q.eq("class_name", className);
-    if (session)
-        q = q.eq("academic_session", session);
-    if (subject)
-        q = q.eq("subject", subject);
-    if (teacherName)
-        q = q.ilike("teacher_name", teacherName);
-    return ok(await q.order("class_name").order("month").limit(5000));
+    return allRows(() => {
+        let q = exports.sb.from("monthly_progress").select("*");
+        if (month)
+            q = q.eq("month", `${month}-01`);
+        if (className)
+            q = q.eq("class_name", className);
+        if (session)
+            q = q.eq("academic_session", session);
+        if (subject)
+            q = q.eq("subject", subject);
+        if (teacherName)
+            q = q.ilike("teacher_name", teacherName);
+        return q.order("class_name").order("month").order("id");
+    });
 }
 /** Principal remark + WhatsApp lock, one row per student per month. */
 async function listMonthlySummary({ month, studentId } = {}) {
-    let q = exports.sb.from("monthly_summary").select("*");
-    if (month)
-        q = q.eq("month", `${month}-01`);
-    if (studentId)
-        q = q.eq("student_id", studentId);
-    return ok(await q.limit(5000));
+    return allRows(() => {
+        let q = exports.sb.from("monthly_summary").select("*");
+        if (month)
+            q = q.eq("month", `${month}-01`);
+        if (studentId)
+            q = q.eq("student_id", studentId);
+        return q.order("id");
+    });
 }
 async function savePrincipalRemark(studentId, month, remark) {
     return ok(await exports.sb.rpc("save_principal_remark", { p_student_id: studentId, p_month: month.length === 7 ? `${month}-01` : month, p_remark: remark || null }));
@@ -1246,12 +1264,12 @@ async function updateTeacherName(id, patch) {
 }
 /** Complaints + good remarks per teacher per day (Teacher Activity page). */
 async function listActivity(from, to) {
-    return ok(await exports.sb.from("complaints").select("complaint_date, record_type, reporter_name, teacher_name")
-        .eq("is_archived", false).gte("complaint_date", from).lte("complaint_date", to).limit(20000));
+    return allRows(() => exports.sb.from("complaints").select("id, complaint_date, record_type, reporter_name, teacher_name")
+        .eq("is_archived", false).gte("complaint_date", from).lte("complaint_date", to).order("id"));
 }
 /** Teacher ↔ class ↔ subject (from the timetable). */
 async function listAssignments() {
-    return ok(await exports.sb.from("teaching_assignments").select("id, teacher_name, class_id, subject").limit(5000));
+    return allRows(() => exports.sb.from("teaching_assignments").select("id, teacher_name, class_id, subject").order("id"));
 }
 async function addAssignments(rows) {
     if (!rows.length)
@@ -1268,7 +1286,7 @@ async function deleteAssignments(ids, teacherName) {
 }
 /** Active students per class id. */
 async function studentCountsByClass() {
-    const rows = ok(await exports.sb.from("students").select("class_id").eq("is_active", true).limit(5000));
+    const rows = await allRows(() => exports.sb.from("students").select("id, class_id").eq("is_active", true).order("id"));
     const m = new Map();
     for (const r of rows)
         m.set(r.class_id, (m.get(r.class_id) || 0) + 1);
@@ -3409,6 +3427,10 @@ async function monthlyPage(el, params, query) {
     const pickTeacher = !!api_js_1.state.profile.is_shared || isOff; // choose the teacher's name
     const teacherList = await api.listTeacherDirectory().then((r) => r.map((n) => n.name)).catch(() => []);
     const thisMonth = (0, utils_js_1.monthOf)();
+    // the report of a month is filled in the first days of the next month,
+    // so until the 10th the form opens on the previous month
+    const defMonth = Number((0, utils_js_1.todayIST)().slice(8, 10)) <= 10
+        ? (([y, m]) => (m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`))(thisMonth.split("-").map(Number)) : thisMonth;
     const last = recall();
     let mode = query.mode === "view" || role === "office_staff" ? "view" : "entry";
     el.innerHTML = `
@@ -3420,7 +3442,7 @@ async function monthlyPage(el, params, query) {
         <div class="card-body">
           <p class="muted small" style="margin-top:0" id="mp-help"></p>
           <form id="mp-f" class="grid-4" novalidate>
-            <label class="field"><span class="req">Month</span><input type="month" name="month" value="${(0, utils_js_1.esc)(query.month || thisMonth)}" max="${(0, utils_js_1.esc)(thisMonth)}"></label>
+            <label class="field"><span class="req">Month</span><input type="month" name="month" value="${(0, utils_js_1.esc)(query.month || defMonth)}" max="${(0, utils_js_1.esc)(thisMonth)}"></label>
             <label class="field"><span id="cls-label">Class</span><select name="classId">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), query.class || "", { blank: "All classes" })}</select></label>
             <label class="field" id="t-field"><span id="t-label">Teacher</span><select name="teacher">${(0, utils_js_1.options)(teacherList, "", { blank: "All teachers" })}</select></label>
             <label class="field"><span id="subj-label">Subject</span><select name="subject">${(0, utils_js_1.options)(utils_js_1.SUBJECTS, "", { blank: "All subjects" })}</select></label>
