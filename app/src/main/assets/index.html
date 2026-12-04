@@ -670,8 +670,28 @@ body:has(.sel-bar:not([hidden])) .main { padding-bottom: 76px; }
 .btn-lg { padding: 12px 18px; font-size: 1rem; }
 @media (max-width: 760px) {
   .q-foot .btn-lg { flex: 1 1 100%; justify-content: center; }
-  td.sel-col { display: flex !important; justify-content: flex-start; }
-  td.sel-col::before { content: "Select"; font-weight: 600; margin-right: 10px; color: var(--grey-600, #4b5563); }
+  table.responsive td.sel-col { display: flex !important; justify-content: flex-start; }
+  table.responsive td.sel-col::before { content: "Select"; margin-right: 10px; }
+}
+
+/* Pending documents */
+.chip-doc { background: #fff4e5; color: #9a3412; border: 1px solid #fed7aa; margin: 2px 2px 2px 0; }
+.doc-editor { border: 1px solid var(--grey-200, #e5e7eb); border-radius: 12px; padding: 14px; background: var(--grey-50, #f9fafb); }
+.doc-ed-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.doc-opt { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--grey-200, #e5e7eb); border-radius: 10px; background: #fff; cursor: pointer; }
+.doc-opt input { width: 20px; height: 20px; flex: 0 0 auto; }
+.doc-opt.on { border-color: #f59e0b; background: #fffbeb; box-shadow: 0 0 0 1px #fcd34d; }
+.doc-other { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.doc-other input { flex: 1 1 200px; }
+.doc-act { white-space: nowrap; }
+.doc-act .btn { margin: 2px 0; }
+@media (max-width: 760px) { .doc-grid { grid-template-columns: 1fr; } .doc-act { white-space: normal; } }
+.doc-chips { min-width: 0; }
+@media (max-width: 760px) {
+  .doc-table td > div { min-width: 0; max-width: 78%; }
+  .doc-table td.doc-act > div { max-width: none; width: 100%; display: flex; gap: 8px; justify-content: flex-end; }
+  .doc-table td.doc-act::before { display: none; }
 }
 
 </style>
@@ -853,6 +873,12 @@ exports.onNewComplaint = onNewComplaint;
 exports.waApi = waApi;
 exports.listWaLog = listWaLog;
 exports.waStatuses = waStatuses;
+exports.listDocTypes = listDocTypes;
+exports.addDocType = addDocType;
+exports.updateDocType = updateDocType;
+exports.studentDocs = studentDocs;
+exports.listPendingDocs = listPendingDocs;
+exports.saveStudentDocs = saveStudentDocs;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
 exports.isConfigured = !!window.supabase && config_js_1.SUPABASE_URL.startsWith("https://") && !config_js_1.SUPABASE_URL.includes("YOUR-PROJECT") &&
@@ -1384,6 +1410,28 @@ async function waStatuses(wamids) {
         return [];
     return ok(await exports.sb.from("wa_messages").select("wamid, status, error").in("wamid", wamids));
 }
+/* ---------- Pending documents (admin / office) ---------- */
+async function listDocTypes() {
+    return ok(await exports.sb.from("document_types").select("*").order("sort_order").order("name"));
+}
+async function addDocType(name, nameHi) {
+    return ok(await exports.sb.from("document_types").insert({ name: name.trim(), name_hi: (nameHi || "").trim() || null, sort_order: 500 }).select().single());
+}
+async function updateDocType(id, patch) {
+    return ok(await exports.sb.from("document_types").update(patch).eq("id", id).select().single());
+}
+async function studentDocs(studentId) {
+    return ok(await exports.sb.from("student_documents").select("*").eq("student_id", studentId).order("doc_name"));
+}
+/** All pending documents with the student (for the list page). */
+async function listPendingDocs() {
+    return allRows(() => exports.sb.from("student_documents")
+        .select("*, students(id, admission_no, full_name, section, father_name, parent_phone, class_id, is_active, classes(name, sort_order))")
+        .eq("status", "pending").order("id"));
+}
+async function saveStudentDocs(studentId, pending, note) {
+    return ok(await exports.sb.rpc("save_student_documents", { p_student_id: studentId, p_pending: pending, p_note: note || null }));
+}
 
 };
 
@@ -1406,6 +1454,7 @@ const teachers_js_1 = require("./pages/teachers.js");
 const settings_js_1 = require("./pages/settings.js");
 const monthly_js_1 = require("./pages/monthly.js");
 const activity_js_1 = require("./pages/activity.js");
+const documents_js_1 = require("./pages/documents.js");
 const ALL = ["admin", "office_staff", "teacher"];
 const OFFICE = ["admin", "office_staff"];
 const MENU = [
@@ -1413,6 +1462,7 @@ const MENU = [
     { path: "submit", label: "Complaint / Good Work", icon: "plus", roles: ["admin", "teacher"], page: submit_js_1.default },
     { path: "complaints", label: (r) => (r === "teacher" ? "My Records" : "All Complaints"), icon: "list", roles: ALL, page: complaints_js_1.default },
     { path: "activity", label: "Teacher Activity", icon: "activity", roles: OFFICE, page: activity_js_1.default },
+    { path: "documents", label: "Pending Documents", icon: "doc", roles: OFFICE, page: documents_js_1.default },
     { path: "monthly", label: "Monthly Progress", icon: "calendar", roles: ALL, page: monthly_js_1.default },
     { path: "search", label: "Search Student", icon: "search", roles: OFFICE, page: search_js_1.searchPage },
     { path: "parent-visit", label: "Parent Visit Mode", icon: "parent", roles: OFFICE, page: search_js_1.parentVisitPage },
@@ -3362,6 +3412,354 @@ async function teacherDashboard(el, greeting) {
 
 };
 
+__defs["js/pages/documents.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = documentsPage;
+// Pending Documents (admin / office)
+//  * Search a student → tick the documents NOT yet submitted → Save.
+//    Unticking a document marks it "received".
+//  * List of every student with pending documents (filter by class / document),
+//    WhatsApp reminder to one parent or to many selected parents at once.
+//    Reminders can be sent again later; the last reminder date is shown.
+const api = require("../api.js");
+const api_js_1 = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const components_js_1 = require("../components.js");
+const whatsapp_js_1 = require("../whatsapp.js");
+const exporter_js_1 = require("../exporter.js");
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const ymd = (ts) => (ts ? new Date(ts).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) : "");
+async function documentsPage(el, params, query) {
+    const isAdmin = api_js_1.state.profile.role === "admin";
+    let types = [], hi = new Map(), groups = [], picked = null, pickedDocs = [];
+    const sel = new Set();
+    const F = { cls: query.class || "", doc: "", q: "" };
+    el.innerHTML = `
+    <div class="stack">
+      <div class="card">
+        <div class="card-head"><h2>${(0, utils_js_1.icon)("doc", 18)} Pending Documents</h2>
+          ${isAdmin ? `<button type="button" class="btn btn-sm" id="types">${(0, utils_js_1.icon)("list", 15)} Document list</button>` : ""}</div>
+        <div class="card-body stack">
+          <p class="muted small" style="margin:0">Search a student, tick the documents that are <b>not submitted yet</b> and press Save.
+            When a document comes in, open the student again and untick it.</p>
+          <div class="search-row">
+            <div class="big-search"><span class="search-ico">${(0, utils_js_1.icon)("search", 22)}</span>
+              <input id="sq" type="search" autocomplete="off" placeholder="Student name or admission no." aria-label="Search student"></div>
+            <select id="scls" aria-label="Class">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), "", { blank: "All classes" })}</select>
+          </div>
+          <div id="editor"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Students with pending documents</h2>
+          <button type="button" class="btn btn-sm" id="pdf">${(0, utils_js_1.icon)("pdf", 15)} PDF</button></div>
+        <div class="filters">
+          <select id="fcls" aria-label="Class">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), F.cls, { blank: "All classes" })}</select>
+          <select id="fdoc" aria-label="Document"><option value="">All documents</option></select>
+          <input id="fq" type="search" placeholder="Filter by name / adm. no. / father" aria-label="Filter">
+        </div>
+        <div id="dstats" class="small" style="padding:10px 20px 4px"></div>
+        <div id="dlist">${(0, utils_js_1.loadingBlock)()}</div>
+        <div class="sel-bar" id="dsel" hidden><span id="dseln"></span>
+          <button type="button" class="btn-link" id="dclr">Clear</button>
+          <button type="button" class="btn btn-wa" id="dgo">${(0, utils_js_1.icon)("whatsapp", 16)} WhatsApp selected</button></div>
+      </div>
+    </div>`;
+    const editor = (0, utils_js_1.$)("#editor", el), list = (0, utils_js_1.$)("#dlist", el);
+    /* ---------- data ---------- */
+    async function loadTypes() {
+        types = await api.listDocTypes();
+        hi = new Map(types.map((t) => [t.name, t.name_hi || t.name]));
+        docFilter();
+    }
+    /** document filter: the list's documents + any custom names in use */
+    function docFilter() {
+        const cur = (0, utils_js_1.$)("#fdoc", el).value;
+        const names = [...new Set([...types.map((t) => t.name), ...groups.flatMap((g) => g.docs.map((d) => d.doc_name))])];
+        (0, utils_js_1.$)("#fdoc", el).innerHTML = `<option value="">All documents</option>` +
+            names.map((n) => `<option ${n === cur ? "selected" : ""}>${(0, utils_js_1.esc)(n)}</option>`).join("");
+    }
+    async function loadList() {
+        list.innerHTML = (0, utils_js_1.loadingBlock)();
+        try {
+            const rows = await api.listPendingDocs();
+            const by = new Map();
+            for (const r of rows) {
+                if (!r.students)
+                    continue;
+                if (!by.has(r.student_id))
+                    by.set(r.student_id, { student: r.students, docs: [] });
+                by.get(r.student_id).docs.push(r);
+            }
+            groups = [...by.values()];
+            for (const g of groups) {
+                g.docs.sort((a, b) => order(a.doc_name) - order(b.doc_name) || a.doc_name.localeCompare(b.doc_name));
+                g.since = g.docs.reduce((m, d) => (!m || d.added_at < m ? d.added_at : m), null);
+                g.last = g.docs.reduce((m, d) => (d.parent_notified_at && (!m || d.parent_notified_at > m) ? d.parent_notified_at : m), null);
+                g.times = Math.max(0, ...g.docs.map((d) => d.notify_count || 0));
+            }
+            groups.sort((a, b) => (a.student.classes?.sort_order ?? 99) - (b.student.classes?.sort_order ?? 99)
+                || String(a.student.section || "").localeCompare(String(b.student.section || "")) || a.student.full_name.localeCompare(b.student.full_name));
+            for (const id of [...sel])
+                if (!by.has(id))
+                    sel.delete(id);
+            docFilter();
+            render();
+        }
+        catch (e) {
+            list.innerHTML = (0, utils_js_1.errorBlock)(e.message);
+        }
+    }
+    const order = (name) => { const t = types.find((x) => x.name === name); return t ? t.sort_order : 999; };
+    /* ---------- list ---------- */
+    function shown() {
+        const q = F.q.trim().toLowerCase();
+        return groups.filter((g) => (!F.cls || String(g.student.class_id) === String(F.cls))
+            && (!F.doc || g.docs.some((d) => d.doc_name === F.doc))
+            && (!q || [g.student.full_name, g.student.admission_no, g.student.father_name].some((v) => String(v || "").toLowerCase().includes(q))));
+    }
+    function render() {
+        const rows = shown();
+        const nDocs = rows.reduce((n, g) => n + g.docs.length, 0);
+        (0, utils_js_1.$)("#dstats", el).innerHTML = `<b>${plural(rows.length, "student")}</b> · ${plural(nDocs, "document")} pending` +
+            (rows.length !== groups.length ? ` <span class="muted">(of ${groups.length} students)</span>` : "");
+        if (!rows.length) {
+            list.innerHTML = (0, utils_js_1.emptyState)(groups.length ? "No student matches these filters." : "No pending documents", groups.length ? "" : "Search a student above to add the documents that are not submitted yet.", "doc");
+            selBar();
+            return;
+        }
+        list.innerHTML = `<div class="table-wrap"><table class="table responsive doc-table">
+      <thead><tr><th class="sel-col"><input type="checkbox" id="dall" aria-label="Select all shown"></th><th>Student</th><th>Class</th><th>Pending documents</th><th>Since</th><th>Last reminder</th><th></th></tr></thead>
+      <tbody>${rows.map((g) => `<tr data-sid="${(0, utils_js_1.esc)(g.student.id)}">
+        <td class="sel-col" data-label="Select"><input type="checkbox" data-dsel="${(0, utils_js_1.esc)(g.student.id)}" ${sel.has(g.student.id) ? "checked" : ""} aria-label="Select ${(0, utils_js_1.esc)(g.student.full_name)}"></td>
+        <td data-label="Student"><div><b>${(0, utils_js_1.esc)(g.student.full_name)}</b><div class="muted small">Adm. ${(0, utils_js_1.esc)(g.student.admission_no)}${g.student.father_name ? ` · ${(0, utils_js_1.esc)(g.student.father_name)}` : ""}</div></div></td>
+        <td data-label="Class">${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(g.student.classes?.name, g.student.section))}</td>
+        <td data-label="Pending"><div class="doc-chips">${g.docs.map((d) => `<span class="chip chip-doc">${(0, utils_js_1.esc)(d.doc_name)}</span>`).join(" ")}
+          ${g.docs.find((d) => d.note) ? `<div class="muted small">📝 ${(0, utils_js_1.esc)(g.docs.find((d) => d.note).note)}</div>` : ""}</div></td>
+        <td data-label="Since">${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(ymd(g.since)))}</td>
+        <td data-label="Last reminder">${g.last ? `<span class="chip chip-sent" title="${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(g.last))}">${(0, utils_js_1.icon)("check", 12)} ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(ymd(g.last)))}${g.times > 1 ? ` · ${g.times}×` : ""}</span>` : `<span class="muted small">Not sent</span>`}</td>
+        <td data-label="" class="doc-act"><div><button type="button" class="btn btn-sm" data-edit="${(0, utils_js_1.esc)(g.student.id)}">Edit</button>
+          ${(0, whatsapp_js_1.waButton)(`data-wa="${(0, utils_js_1.esc)(g.student.id)}"`)}</div></td></tr>`).join("")}</tbody></table></div>`;
+        (0, utils_js_1.$$)("[data-dsel]", list).forEach((cb) => cb.onchange = () => { cb.checked ? sel.add(cb.dataset.dsel) : sel.delete(cb.dataset.dsel); selBar(); });
+        (0, utils_js_1.$)("#dall", list).onchange = (e) => { (0, utils_js_1.$$)("[data-dsel]", list).forEach((b) => { b.checked = e.target.checked; e.target.checked ? sel.add(b.dataset.dsel) : sel.delete(b.dataset.dsel); }); selBar(); };
+        (0, utils_js_1.$$)("[data-edit]", list).forEach((b) => b.onclick = () => { const g = groups.find((x) => x.student.id === b.dataset.edit); if (g)
+            openEditor(g.student); });
+        (0, utils_js_1.$$)("[data-wa]", list).forEach((b) => b.onclick = () => {
+            const g = groups.find((x) => x.student.id === b.dataset.wa);
+            if (g)
+                (0, whatsapp_js_1.sendDocumentsWhatsApp)(g.student, g.docs, hi, () => loadList());
+        });
+        selBar();
+    }
+    function selBar() {
+        const n = groups.filter((g) => sel.has(g.student.id)).length;
+        (0, utils_js_1.$)("#dsel", el).hidden = n === 0;
+        (0, utils_js_1.$)("#dseln", el).innerHTML = `<b>${n}</b> selected`;
+        const boxes = (0, utils_js_1.$$)("[data-dsel]", list), all = (0, utils_js_1.$)("#dall", list);
+        if (all)
+            all.checked = boxes.length > 0 && boxes.every((b) => b.checked);
+    }
+    (0, utils_js_1.$)("#dclr", el).onclick = () => { sel.clear(); (0, utils_js_1.$$)("[data-dsel]", list).forEach((b) => { b.checked = false; }); selBar(); };
+    const go = (0, utils_js_1.$)("#dgo", el);
+    go.onclick = () => (0, utils_js_1.withBusy)(go, async () => {
+        const chosen = groups.filter((g) => sel.has(g.student.id));
+        await (0, whatsapp_js_1.openWhatsAppQueue)((0, whatsapp_js_1.documentsQueueItems)(chosen, hi), {
+            title: "WhatsApp pending documents",
+            onDone: () => { sel.clear(); loadList(); },
+        });
+    }, "Preparing…");
+    // changing a filter clears the selection, so only students you can see get a message
+    (0, utils_js_1.$)("#fcls", el).onchange = (e) => { F.cls = e.target.value; sel.clear(); render(); };
+    (0, utils_js_1.$)("#fdoc", el).onchange = (e) => { F.doc = e.target.value; sel.clear(); render(); };
+    (0, utils_js_1.$)("#fq", el).oninput = (0, utils_js_1.debounce)((e) => { F.q = e.target.value; sel.clear(); render(); }, 200);
+    (0, utils_js_1.$)("#pdf", el).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+        const rows = shown();
+        const clsName = F.cls ? api_js_1.state.classes.find((c) => String(c.id) === String(F.cls))?.name : "";
+        try {
+            await (0, exporter_js_1.exportReportPDF)({
+                title: "Pending Documents",
+                subtitle: [clsName || "All classes", F.doc || "", `as on ${(0, utils_js_1.fmtDay)(ymd(new Date().toISOString()))}`].filter(Boolean).join(" · "),
+                filename: `Pending_documents${clsName ? "_" + clsName.replace(/\s+/g, "_") : ""}`, fontSize: 9.5,
+                summary: [["Students", rows.length], ["Documents pending", rows.reduce((n, g) => n + g.docs.length, 0)]],
+                sections: [{
+                        heading: "", tone: "bad",
+                        columns: [{ key: "n", label: "No.", pdfW: 11 }, { key: "s", label: "Student", pdfW: 44 }, { key: "c", label: "Class", pdfW: 20 },
+                            { key: "p", label: "Father / Phone", pdfW: 36 }, { key: "d", label: "Pending documents" }],
+                        rows: rows.map((g, i) => ({
+                            n: i + 1, s: `${g.student.full_name}\nAdm. ${g.student.admission_no}`, c: (0, utils_js_1.classLabel)(g.student.classes?.name, g.student.section),
+                            p: [g.student.father_name, g.student.parent_phone].filter(Boolean).join("\n"), d: g.docs.map((d) => d.doc_name).join(", "),
+                        })),
+                    }],
+                signatures: ["Class Teacher", "Office", "Principal"],
+            });
+            api.logAudit("PENDING_DOCUMENTS_PDF", "documents", clsName || "all", {});
+        }
+        catch (er) {
+            (0, utils_js_1.toast)(er.message, "error");
+        }
+    }, "PDF…");
+    /* ---------- editor (one student) ---------- */
+    (0, components_js_1.attachStudentAutocomplete)((0, utils_js_1.$)("#sq", el), { classSelect: (0, utils_js_1.$)("#scls", el), onPick: (s) => openEditor(s) });
+    async function openEditor(s) {
+        editor.innerHTML = (0, utils_js_1.loadingBlock)();
+        editor.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        try {
+            const [st, docs] = await Promise.all([api.getStudent(s.id), api.studentDocs(s.id)]);
+            picked = st;
+            pickedDocs = docs;
+        }
+        catch (e) {
+            editor.innerHTML = (0, utils_js_1.errorBlock)(e.message);
+            return;
+        }
+        const pend = new Set(pickedDocs.filter((d) => d.status === "pending").map((d) => d.doc_name));
+        const recv = new Map(pickedDocs.filter((d) => d.status === "received").map((d) => [d.doc_name, d]));
+        const extra = [...pend].filter((n) => !types.some((t) => t.name === n && t.is_active));
+        const names = [...types.filter((t) => t.is_active).map((t) => t.name), ...extra];
+        const note = pickedDocs.find((d) => d.status === "pending" && d.note)?.note || "";
+        editor.innerHTML = `<div class="doc-editor">
+      <div class="doc-ed-head"><div><b>${(0, utils_js_1.esc)(picked.full_name)}</b> · ${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(picked.classes?.name, picked.section))}
+        <div class="muted small">Adm. ${(0, utils_js_1.esc)(picked.admission_no)}${picked.father_name ? ` · Father: ${(0, utils_js_1.esc)(picked.father_name)}` : ""}${picked.parent_phone ? ` · 📞 ${(0, utils_js_1.esc)(picked.parent_phone)}` : " · <span class='ai-warn'>No phone number</span>"}</div></div>
+        <button type="button" class="btn btn-sm" id="ed-close" aria-label="Close">✕</button></div>
+      <p class="small" style="margin:8px 0 6px">Tick the documents that are <b>NOT submitted yet</b>:</p>
+      <div class="doc-grid">${names.map((n) => `<label class="doc-opt ${pend.has(n) ? "on" : ""}"><input type="checkbox" value="${(0, utils_js_1.esc)(n)}" ${pend.has(n) ? "checked" : ""}>
+        <span>${(0, utils_js_1.esc)(n)}${recv.has(n) ? `<span class="muted small"> · received ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(ymd(recv.get(n).received_at)))}</span>` : ""}</span></label>`).join("")}</div>
+      <div class="doc-other"><input id="ed-other" maxlength="80" placeholder="Other document (type the name)"><button type="button" class="btn btn-sm" id="ed-add">+ Add</button></div>
+      <label class="field" style="margin-top:8px"><span>Note for parents (optional)</span>
+        <input id="ed-note" maxlength="300" value="${(0, utils_js_1.esc)(note)}" placeholder="e.g. Please submit by 15 December"></label>
+      <div class="btn-row" style="margin-top:10px">
+        <button type="button" class="btn btn-primary" id="ed-save">Save</button>
+        <button type="button" class="btn btn-wa" id="ed-wa">${(0, utils_js_1.icon)("whatsapp", 16)} Save &amp; WhatsApp</button>
+        <span class="muted small" id="ed-count"></span></div></div>`;
+        const count = () => {
+            const n = (0, utils_js_1.$$)(".doc-grid input:checked", editor).length;
+            (0, utils_js_1.$)("#ed-count", editor).textContent = n ? `${plural(n, "document")} pending` : "Nothing pending — all submitted";
+            (0, utils_js_1.$$)(".doc-opt", editor).forEach((l) => l.classList.toggle("on", l.querySelector("input").checked));
+        };
+        (0, utils_js_1.$$)(".doc-grid input", editor).forEach((c) => c.onchange = count);
+        count();
+        (0, utils_js_1.$)("#ed-close", editor).onclick = () => { editor.innerHTML = ""; picked = null; };
+        const addOther = () => {
+            const v = (0, utils_js_1.$)("#ed-other", editor).value.trim().replace(/\s+/g, " ");
+            if (!v)
+                return;
+            const ex = (0, utils_js_1.$$)(".doc-grid input", editor).find((c) => c.value.toLowerCase() === v.toLowerCase());
+            if (ex) {
+                ex.checked = true;
+                count();
+                (0, utils_js_1.$)("#ed-other", editor).value = "";
+                return;
+            }
+            (0, utils_js_1.$)(".doc-grid", editor).insertAdjacentHTML("beforeend", `<label class="doc-opt on"><input type="checkbox" value="${(0, utils_js_1.esc)(v)}" checked><span>${(0, utils_js_1.esc)(v)}</span></label>`);
+            (0, utils_js_1.$$)(".doc-grid input", editor).at(-1).onchange = count;
+            (0, utils_js_1.$)("#ed-other", editor).value = "";
+            count();
+        };
+        (0, utils_js_1.$)("#ed-add", editor).onclick = addOther;
+        (0, utils_js_1.$)("#ed-other", editor).onkeydown = (e) => { if (e.key === "Enter") {
+            e.preventDefault();
+            addOther();
+        } };
+        const save = async () => {
+            const pending = (0, utils_js_1.$$)(".doc-grid input:checked", editor).map((c) => c.value);
+            const r = await api.saveStudentDocs(picked.id, pending, (0, utils_js_1.$)("#ed-note", editor).value);
+            (0, utils_js_1.toast)(pending.length ? `Saved — ${plural(pending.length, "document")} pending${r.received_now ? `, ${r.received_now} marked received` : ""}` : "Saved — all documents submitted ✓", "success");
+            await loadList();
+            return pending;
+        };
+        (0, utils_js_1.$)("#ed-save", editor).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            try {
+                await save();
+                editor.innerHTML = "";
+                (0, utils_js_1.$)("#sq", el).value = "";
+            }
+            catch (er) {
+                (0, utils_js_1.toast)(er.message, "error");
+            }
+        }, "Saving…");
+        (0, utils_js_1.$)("#ed-wa", editor).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            try {
+                const pending = await save();
+                if (!pending.length) {
+                    (0, utils_js_1.toast)("Nothing pending, so no message is needed.", "error");
+                    return;
+                }
+                const docs = await api.studentDocs(picked.id);
+                const st = picked;
+                editor.innerHTML = "";
+                (0, utils_js_1.$)("#sq", el).value = "";
+                (0, whatsapp_js_1.sendDocumentsWhatsApp)(st, docs.filter((d) => d.status === "pending"), hi, () => loadList());
+            }
+            catch (er) {
+                (0, utils_js_1.toast)(er.message, "error");
+            }
+        }, "Saving…");
+    }
+    /* ---------- admin: the document list ---------- */
+    (0, utils_js_1.$)("#types", el)?.addEventListener("click", () => {
+        const m = (0, utils_js_1.openModal)({ title: "Document list", size: "lg", body: (0, utils_js_1.loadingBlock)() });
+        const draw = () => {
+            m.body.innerHTML = `<div class="stack">
+        <p class="muted small" style="margin:0">The Hindi name is used in the WhatsApp message. Hidden documents are not shown for new entries.</p>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Document</th><th>Hindi name (WhatsApp)</th><th>Shown</th></tr></thead><tbody>
+        ${types.map((t) => `<tr><td data-label="Document">${(0, utils_js_1.esc)(t.name)}</td>
+          <td data-label="Hindi"><input data-hi="${t.id}" value="${(0, utils_js_1.esc)(t.name_hi || "")}" maxlength="80" placeholder="${(0, utils_js_1.esc)(t.name)}"></td>
+          <td data-label="Shown"><input type="checkbox" data-act="${t.id}" ${t.is_active ? "checked" : ""}></td></tr>`).join("")}
+        </tbody></table></div>
+        <div class="doc-other"><input id="nt-name" maxlength="80" placeholder="New document (English)"><input id="nt-hi" maxlength="80" placeholder="Hindi name">
+          <button type="button" class="btn btn-sm btn-primary" id="nt-add">+ Add</button></div></div>`;
+            (0, utils_js_1.$$)("[data-hi]", m.body).forEach((i) => i.onchange = async () => {
+                try {
+                    await api.updateDocType(Number(i.dataset.hi), { name_hi: i.value.trim() || null });
+                    await loadTypes();
+                    (0, utils_js_1.toast)("Saved ✓", "success");
+                }
+                catch (e) {
+                    (0, utils_js_1.toast)(e.message, "error");
+                }
+            });
+            (0, utils_js_1.$$)("[data-act]", m.body).forEach((c) => c.onchange = async () => {
+                try {
+                    await api.updateDocType(Number(c.dataset.act), { is_active: c.checked });
+                    await loadTypes();
+                }
+                catch (e) {
+                    (0, utils_js_1.toast)(e.message, "error");
+                    c.checked = !c.checked;
+                }
+            });
+            (0, utils_js_1.$)("#nt-add", m.body).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+                const n = (0, utils_js_1.$)("#nt-name", m.body).value.trim().replace(/\s+/g, " ");
+                if (!n) {
+                    (0, utils_js_1.toast)("Type the document name.", "error");
+                    return;
+                }
+                try {
+                    await api.addDocType(n, (0, utils_js_1.$)("#nt-hi", m.body).value);
+                    await loadTypes();
+                    draw();
+                    (0, utils_js_1.toast)("Added ✓", "success");
+                }
+                catch (er) {
+                    (0, utils_js_1.toast)(/duplicate|unique/i.test(er.message) ? "This document is already in the list." : er.message, "error");
+                }
+            }, "Adding…");
+        };
+        draw();
+    });
+    try {
+        await loadTypes();
+    }
+    catch (e) {
+        list.innerHTML = (0, utils_js_1.errorBlock)(e.message);
+        return;
+    }
+    await loadList();
+}
+
+};
+
 __defs["js/pages/monthly.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -4659,7 +5057,7 @@ function detailText(d) {
     return Object.entries(d).filter(([, v]) => v !== null && v !== "").map(([k, v]) => `${k.replace(/_/g, " ")}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(" · ");
 }
 /* ---------- Official WhatsApp API: status, templates, message log ---------- */
-const TPL_LABEL = { shs_complaint_v1: "Complaint message", shs_good_v1: "Good remark message", shs_monthly_v1: "Monthly progress message" };
+const TPL_LABEL = { shs_complaint_v1: "Complaint message", shs_good_v1: "Good remark message", shs_monthly_v1: "Monthly progress message", shs_documents_v1: "Pending documents message" };
 const TPL_STATUS = { APPROVED: ["Approved", "chip-sent"], PENDING: ["Waiting for Meta approval", ""], IN_APPEAL: ["In appeal", ""],
     REJECTED: ["Rejected", "chip-warn"], PAUSED: ["Paused", "chip-warn"], DISABLED: ["Disabled", "chip-warn"], MISSING: ["Not created yet", "chip-warn"] };
 const MSG_STATUS = { accepted: "Sent", sent: "Sent", delivered: "Delivered", read: "Read ✓✓", failed: "Not delivered" };
@@ -4729,7 +5127,7 @@ async function whatsapp(box, admin) {
         (0, utils_js_1.$)("#wa-log", box).innerHTML = rows.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Time</th><th>Student</th><th>Type</th><th>Status</th><th>By</th></tr></thead><tbody>
       ${rows.map((w) => `<tr><td data-label="Time">${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(w.created_at))}</td>
         <td data-label="Student">${(0, utils_js_1.esc)(w.student_name || "—")} <span class="muted small">…${(0, utils_js_1.esc)(w.phone_last4 || "")}</span></td>
-        <td data-label="Type">${w.kind === "complaint" ? (w.template === "shs_good_v1" ? "Good remark" : "Complaint") : "Monthly progress"}</td>
+        <td data-label="Type">${w.kind === "complaint" ? (w.template === "shs_good_v1" ? "Good remark" : "Complaint") : w.kind === "documents" ? "Pending documents" : "Monthly progress"}</td>
         <td data-label="Status"><span class="chip ${w.status === "failed" ? "chip-warn" : "chip-sent"}">${(0, utils_js_1.esc)(MSG_STATUS[w.status] || w.status)}</span>
           ${w.error ? `<div class="small ai-warn">${(0, utils_js_1.esc)(w.error)}</div>` : ""}</td>
         <td data-label="By">${(0, utils_js_1.esc)(w.sent_by || "")}</td></tr>`).join("")}</tbody></table></div>`
@@ -5730,6 +6128,7 @@ const P = {
     teachers: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     print: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
+    doc: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/>',
     pdf: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M9 15h6M12 12v6"/>',
     excel: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
     check: '<path d="M5 12l5 5L20 7"/>',
@@ -5867,6 +6266,10 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.waPhone = waPhone;
 exports.complaintMessage = complaintMessage;
 exports.monthlyMessage = monthlyMessage;
+exports.documentsMessage = documentsMessage;
+exports.documentsParams = documentsParams;
+exports.sendDocumentsWhatsApp = sendDocumentsWhatsApp;
+exports.documentsQueueItems = documentsQueueItems;
 exports.complaintParams = complaintParams;
 exports.monthlyParams = monthlyParams;
 exports.waApiStatus = waApiStatus;
@@ -5948,6 +6351,50 @@ function monthlyMessage(g, student, f) {
     }
     t += "\n" + line("⭐ प्रधानाचार्य की टिप्पणी:", f.pr);
     return t + "\n" + signOff();
+}
+/* ---------- Pending documents ---------- */
+/** docs = [{ doc_name }]; hi = Map(English name → Hindi name) */
+const docHi = (d, hi) => (hi?.get(d.doc_name) || d.doc_name);
+function documentsMessage(s, docs, hi, f) {
+    const note = String(f.note || "").trim();
+    return `*${school()}*\n\nआदरणीय अभिभावक,\nआपके बच्चे *${s.full_name}* (कक्षा ${clsHi(s.classes?.name || s.class_name || "", s.section)}) के निम्न दस्तावेज़ अभी तक स्कूल में जमा नहीं हुए हैं:\n\n` +
+        docs.map((d, i) => `${i + 1}. ${docHi(d, hi)}`).join("\n") +
+        `\n\n${note ? `📝 ${note}\n\n` : ""}कृपया ये दस्तावेज़ जल्द से जल्द स्कूल कार्यालय में जमा करें।\n\n${signOff()}`;
+}
+function documentsParams(s, docs, hi, f) {
+    return {
+        template: "shs_documents_v1",
+        params: [s.full_name, clsHi(s.classes?.name || s.class_name || "", s.section),
+            docs.map((d, i) => `${i + 1}. ${docHi(d, hi)}`).join("  "), String(f.note || "").trim() || "—"].map((v) => String(v ?? "").replace(/\s+/g, " ").trim()),
+    };
+}
+/** One student: s = student row, docs = pending rows */
+async function sendDocumentsWhatsApp(s, docs, hi, onSent) {
+    if (!canSend())
+        return;
+    if (!docs.length) {
+        (0, utils_js_1.toast)("No pending documents for this student.", "error");
+        return;
+    }
+    const note = docs.find((d) => d.note)?.note || "";
+    openDialog({
+        title: "Pending documents — WhatsApp to parent",
+        kind: "documents", id: s.id, studentId: s.id,
+        fields: [{ key: "note", label: "Note for parents (optional, in Hindi)", value: note, ai: "note", rows: 2 }],
+        build: (st, f) => documentsMessage(st, docs, hi, f),
+        apiParams: (st, f) => documentsParams(st, docs, hi, f),
+        onSent,
+    });
+}
+/** Queue items: groups = [{ student, docs }] */
+function documentsQueueItems(groups, hi) {
+    return groups.filter((g) => g.docs.length).map((g) => ({
+        key: g.student.id, kind: "documents", markId: g.student.id, studentId: g.student.id,
+        title: `${g.student.full_name} · ${g.docs.length} document${g.docs.length > 1 ? "s" : ""}`,
+        fields: [{ key: "note", value: g.docs.find((d) => d.note)?.note || "", ai: "note" }],
+        build: (st, f) => documentsMessage(st, g.docs, hi, f),
+        api: (st, f) => documentsParams(st, g.docs, hi, f),
+    }));
 }
 /* ---------- Official WhatsApp API: template parameters ---------- */
 // The template text lives in the "whatsapp" edge function; here we only fill the blanks.
@@ -6203,7 +6650,8 @@ function openDialog({ title, kind, id, studentId, fields, build, apiParams, onSe
         function stepConfirm() {
             $("#wa-msg").innerHTML = "";
             foot.innerHTML = `<div class="wa-confirm"><b>Was the message sent on WhatsApp?</b>
-        <span class="small">After you press "Yes, sent", this record cannot be sent again${kind === "complaint" ? " and a complaint is marked Resolved" : ""}.</span></div>
+        <span class="small">${kind === "documents" ? `After you press "Yes, sent", today's reminder date is saved (you can remind again later).`
+                : `After you press "Yes, sent", this record cannot be sent again${kind === "complaint" ? " and a complaint is marked Resolved" : ""}.`}</span></div>
         <button class="btn" data-act="no">Not sent</button>
         <button class="btn btn-primary" data-act="yes">${(0, utils_js_1.icon)("check", 16)} Yes, sent</button>`;
             foot.querySelector("[data-act=no]").onclick = () => { $("#wa-msg").innerHTML = ""; stepSend(); };
