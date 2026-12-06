@@ -729,6 +729,13 @@ body:has(.sel-bar:not([hidden])) .main { padding-bottom: 76px; }
 .ais-foot { border-top: 1px dashed var(--grey-200, #e5e7eb); padding-top: 8px; }
 #ai-sum-m .ais-card { box-shadow: none; border: 1px solid #ddd6fe; }
 
+/* OpenWA status */
+.owa-status { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 12px; border: 1px solid; }
+.owa-status.on { background: #f0fdf4; border-color: #bbf7d0; } .owa-status.off { background: #fff7ed; border-color: #fed7aa; }
+.owa-dot { width: 14px; height: 14px; border-radius: 50%; flex: 0 0 auto; }
+.owa-status.on .owa-dot { background: #22c55e; box-shadow: 0 0 0 4px #bbf7d0; } .owa-status.off .owa-dot { background: #f97316; box-shadow: 0 0 0 4px #fed7aa; }
+.owa-qr { width: 260px; height: 260px; image-rendering: pixelated; margin-top: 10px; border: 8px solid #fff; box-shadow: 0 2px 10px rgba(0,0,0,.12); border-radius: 8px; }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -973,7 +980,6 @@ exports.classStudents = classStudents;
 exports.markParentNotified = markParentNotified;
 exports.aiRewrite = aiRewrite;
 exports.aiSummary = aiSummary;
-exports.aiVoice = aiVoice;
 exports.savePrincipalRemarks = savePrincipalRemarks;
 exports.saveMonthly = saveMonthly;
 exports.teacherNames = teacherNames;
@@ -1390,21 +1396,6 @@ async function aiSummary(studentId, lang = "hi", force = false) {
         }
         catch { /* ignore */ }
         throw new Error(msg || "AI summary is not reachable right now.");
-    }
-    if (data?.error)
-        throw new Error(data.error);
-    return data;
-}
-/** "Speak to fill": recording (base64 WAV) → form fields. Nothing is saved. */
-async function aiVoice(payload) {
-    const { data, error } = await exports.sb.functions.invoke("ai-voice", { body: payload });
-    if (error) {
-        let msg = "";
-        try {
-            msg = (await error.context?.json?.())?.error || "";
-        }
-        catch { /* ignore */ }
-        throw new Error(msg || "Voice AI is not reachable right now. Please type instead.");
     }
     if (data?.error)
         throw new Error(data.error);
@@ -5234,6 +5225,8 @@ async function whatsapp(box, admin) {
         box.innerHTML = (0, utils_js_1.errorBlock)(e.message);
         return;
     }
+    if (st?.provider === "openwa")
+        return openwaPanel(box, admin, st);
     if (!st?.configured) {
         box.innerHTML = `<div class="stack">
       <div class="alert alert-info"><b>Automatic WhatsApp is not set up yet.</b><br>
@@ -5285,12 +5278,15 @@ async function whatsapp(box, admin) {
                 (0, utils_js_1.toast)(e.message, "error");
             }
         }, "Creating…");
+    waLog(box);
+}
+async function waLog(box) {
     try {
         const rows = await api.listWaLog(60);
         (0, utils_js_1.$)("#wa-log", box).innerHTML = rows.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Time</th><th>Student</th><th>Type</th><th>Status</th><th>By</th></tr></thead><tbody>
       ${rows.map((w) => `<tr><td data-label="Time">${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(w.created_at))}</td>
         <td data-label="Student">${(0, utils_js_1.esc)(w.student_name || "—")} <span class="muted small">…${(0, utils_js_1.esc)(w.phone_last4 || "")}</span></td>
-        <td data-label="Type">${w.kind === "complaint" ? (w.template === "shs_good_v1" ? "Good remark" : "Complaint") : w.kind === "documents" ? "Pending documents" : "Monthly progress"}</td>
+        <td data-label="Type">${w.kind === "complaint" ? (w.template === "shs_good_v1" ? "Good remark" : w.template === "openwa_text" ? "Complaint / remark" : "Complaint") : w.kind === "documents" ? "Pending documents" : "Monthly progress"}</td>
         <td data-label="Status"><span class="chip ${w.status === "failed" ? "chip-warn" : "chip-sent"}">${(0, utils_js_1.esc)(MSG_STATUS[w.status] || w.status)}</span>
           ${w.error ? `<div class="small ai-warn">${(0, utils_js_1.esc)(w.error)}</div>` : ""}</td>
         <td data-label="By">${(0, utils_js_1.esc)(w.sent_by || "")}</td></tr>`).join("")}</tbody></table></div>`
@@ -5299,6 +5295,63 @@ async function whatsapp(box, admin) {
     catch (e) {
         (0, utils_js_1.$)("#wa-log", box).innerHTML = (0, utils_js_1.errorBlock)(e.message);
     }
+}
+/* ---------- OpenWA: the school's own WhatsApp number ---------- */
+let qrTimer = null;
+function openwaPanel(box, admin, st) {
+    clearInterval(qrTimer);
+    const ok = st.connected;
+    box.innerHTML = `<div class="stack">
+    <div class="owa-status ${ok ? "on" : "off"}">
+      <span class="owa-dot"></span>
+      <div><b>${ok ? "WhatsApp connected ✓" : st.state === "unreachable" ? "WhatsApp server not reachable" : "WhatsApp not linked"}</b>
+        <div class="small">${ok ? `Messages go automatically from the school's own number${st.number ? ` (${(0, utils_js_1.esc)(String(st.number).split("@")[0].split(":")[0])})` : ""}.`
+        : st.state === "unreachable" ? (0, utils_js_1.esc)(st.error || "The server may be sleeping. Wait one minute and press Refresh.")
+            : "Link the school's WhatsApp number once by scanning the QR code."}</div></div>
+    </div>
+    ${!ok && admin && st.state !== "unreachable" ? `<div class="owa-qr-box">
+      <button class="btn btn-primary" id="owa-qr">Show QR to link</button>
+      <ol class="small" style="margin:8px 0 0;padding-left:18px">
+        <li>On the school phone open <b>WhatsApp → ⋮ → Linked devices → Link a device</b>.</li>
+        <li>Scan the QR code that appears here.</li></ol>
+      <div id="owa-qr-img"></div></div>` : ""}
+    <div class="btn-row"><button class="btn" id="wa-ref">${(0, utils_js_1.icon)("refresh", 14)} Refresh</button></div>
+    <p class="muted small" style="margin:0">With your own number there are no templates: the Hindi message you see is sent as it is.
+      Messages are sent with a gap of a few seconds each. Use this number only for school messages.</p>
+    <h3 style="margin:8px 0 0">Recent automatic messages</h3>
+    <div id="wa-log">${(0, utils_js_1.loadingBlock)()}</div></div>`;
+    (0, utils_js_1.$)("#wa-ref", box).onclick = () => { clearInterval(qrTimer); whatsapp(box, admin); };
+    const qb = (0, utils_js_1.$)("#owa-qr", box);
+    if (qb)
+        qb.onclick = () => (0, utils_js_1.withBusy)(qb, async () => {
+            const show = async () => {
+                if (!box.isConnected) {
+                    clearInterval(qrTimer);
+                    return;
+                }
+                try {
+                    const r = await api.waApi("qr");
+                    const img = (0, utils_js_1.$)("#owa-qr-img", box);
+                    if (r.qr && String(r.qr).startsWith("data:image"))
+                        img.innerHTML = `<img src="${(0, utils_js_1.esc)(r.qr)}" alt="WhatsApp QR code" class="owa-qr">`;
+                    else
+                        img.innerHTML = `<div class="alert alert-info">The QR could not be shown here. Open the OpenWA dashboard and scan it there.</div>`;
+                }
+                catch (e) {
+                    (0, utils_js_1.$)("#owa-qr-img", box).innerHTML = `<div class="alert alert-error">${(0, utils_js_1.esc)(e.message)}</div>`;
+                }
+                const s2 = await (0, whatsapp_js_1.waApiStatus)(true).catch(() => null);
+                if (s2?.connected) {
+                    clearInterval(qrTimer);
+                    (0, utils_js_1.toast)("WhatsApp linked ✓", "success");
+                    whatsapp(box, admin);
+                }
+            };
+            await show();
+            clearInterval(qrTimer);
+            qrTimer = setInterval(show, 15000);
+        }, "Loading QR…");
+    waLog(box);
 }
 
 };
@@ -5549,7 +5602,6 @@ const api = require("../api.js");
 const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
 const components_js_1 = require("../components.js");
-const voice_js_1 = require("../voice.js");
 async function submitPage(el, params, query = {}) {
     const p = api_js_1.state.profile;
     let type = query.type === "good" ? "appreciation" : "complaint";
@@ -5573,13 +5625,6 @@ async function submitPage(el, params, query = {}) {
           <button type="button" data-type="appreciation" class="good">${(0, utils_js_1.icon)("star", 18)} Good work</button>
         </div>
 
-        ${(0, voice_js_1.voiceSupported)() ? `<div class="voice-box" id="voice-box">
-          <button type="button" class="voice-btn" id="voice-btn" aria-label="Speak to fill the form">${(0, utils_js_1.icon)("mic", 30)}</button>
-          <div class="voice-text"><b id="voice-title">Speak to fill the form</b>
-            <div class="small" id="voice-sub">Tap the mic and say the student's name, class and what happened — e.g.
-              <i>"Class 5 ka Rahul Sharma aaj maths ka homework nahi laya"</i>. You check everything before submitting.</div></div>
-        </div>
-        <div id="voice-out"></div>` : ""}
 
         <div class="field">
           <span class="field-label req">Student (search by admission number or name)</span>
@@ -5750,109 +5795,7 @@ async function submitPage(el, params, query = {}) {
             }
         }, "Submitting…");
     });
-    /* ---------- Speak to fill ---------- */
-    let rec = null, recTimer = null, recStart = 0, busy = false;
-    const vbtn = (0, utils_js_1.$)("#voice-btn", el);
-    const vTitle = (t, sub) => { (0, utils_js_1.$)("#voice-title", el).textContent = t; if (sub !== undefined)
-        (0, utils_js_1.$)("#voice-sub", el).innerHTML = sub; };
-    const vState = (st) => { const b = (0, utils_js_1.$)("#voice-box", el); if (b)
-        b.dataset.state = st; };
-    async function voiceStart() {
-        (0, utils_js_1.$)("#voice-out", el).innerHTML = "";
-        try {
-            rec = await (0, voice_js_1.startRecording)();
-        }
-        catch (e) {
-            vState("");
-            (0, utils_js_1.$)("#voice-out", el).innerHTML = `<div class="alert alert-error">${/denied|NotAllowed|Permission/i.test(e?.name + e?.message)
-                ? "Microphone permission is off. Please allow the microphone for this app and try again."
-                : "The microphone could not be started on this device."}</div>`;
-            return;
-        }
-        recStart = Date.now();
-        vState("rec");
-        vbtn.innerHTML = (0, utils_js_1.icon)("stop", 28);
-        const tick = () => {
-            const sec = Math.floor((Date.now() - recStart) / 1000);
-            vTitle(`Listening… 0:${String(sec).padStart(2, "0")}`, "Speak now. Tap the button again when you finish (max 1 minute).");
-            if (sec >= 60)
-                voiceStop();
-        };
-        tick();
-        recTimer = setInterval(tick, 500);
-    }
-    async function voiceStop() {
-        clearInterval(recTimer);
-        if (!rec)
-            return;
-        const r = rec;
-        rec = null;
-        busy = true;
-        vState("busy");
-        vbtn.innerHTML = `<span class="spinner"></span>`;
-        vTitle("Understanding…", "Filling the form from your voice. This takes a few seconds.");
-        try {
-            const blob = await r.stop();
-            if (Date.now() - recStart < 1500)
-                throw new Error("That was too short. Tap the mic and speak the full sentence.");
-            const { b64 } = await (0, voice_js_1.toWavBase64)(blob);
-            const res = await api.aiVoice({ audio: b64, mime: "audio/wav", classes: api_js_1.state.classes.map((c) => c.name),
-                categories: utils_js_1.CATEGORIES, good_categories: utils_js_1.GOOD_CATEGORIES, subjects: utils_js_1.SUBJECTS });
-            await applyVoice(res);
-        }
-        catch (e) {
-            (0, utils_js_1.$)("#voice-out", el).innerHTML = `<div class="alert alert-error">${(0, utils_js_1.esc)(e.message || "Could not understand. Please try again or type.")}</div>`;
-        }
-        finally {
-            busy = false;
-            vState("");
-            vbtn.innerHTML = (0, utils_js_1.icon)("mic", 30);
-            vTitle("Speak to fill the form", "Tap the mic to speak again, or change anything by hand.");
-        }
-    }
-    async function applyVoice(v) {
-        // 1. type and categories (switching type redraws the category boxes)
-        const t = v.record_type === "good" ? "appreciation" : "complaint";
-        if (t !== type)
-            setType(t);
-        (0, utils_js_1.$$)('[name="category"]', form).forEach((c) => { c.checked = v.categories.includes(c.value); });
-        if (v.categories.length)
-            (0, utils_js_1.$)("#err-category", el).hidden = true;
-        // 2. subjects
-        if (v.subjects.length)
-            (0, utils_js_1.$$)('[name="subject"]', form).forEach((c) => { c.checked = v.subjects.includes(c.value); });
-        // 3. description
-        if (v.description) {
-            desc.value = v.description.slice(0, 5000);
-            desc.dispatchEvent(new Event("input"));
-        }
-        // 4. student
-        let msg = "";
-        const m = v.student_name ? await (0, voice_js_1.matchStudent)(v) : { best: null, candidates: [] };
-        if (m.best)
-            setStudent(m.best);
-        else if (!v.student_name)
-            msg = "I did not hear a student's name — please search the student below.";
-        const heard = `${(0, utils_js_1.esc)(v.student_name || "")}${v.class_name ? ` · ${(0, utils_js_1.esc)(v.class_name)}${v.section ? " " + (0, utils_js_1.esc)(v.section) : ""}` : ""}`;
-        (0, utils_js_1.$)("#voice-out", el).innerHTML = `<div class="voice-result">
-      <div class="small"><b>You said:</b> ${(0, utils_js_1.esc)(v.transcript || "—")}</div>
-      ${m.best ? `<div class="small ok-text">✓ Student found: <b>${(0, utils_js_1.esc)(m.best.full_name)}</b> (${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(m.best.class_name, m.best.section))}). Not right? Press <b>Change</b>.</div>`
-            : m.candidates.length ? `<div class="small"><b>Which student${heard ? ` (heard: ${heard})` : ""}?</b></div>
-          <div class="voice-cands">${m.candidates.map((s, i) => `<button type="button" class="btn btn-sm" data-cand="${i}">${(0, utils_js_1.esc)(s.full_name)} <span class="muted">· ${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(s.class_name, s.section))}</span></button>`).join("")}</div>`
-                : v.student_name ? `<div class="small ai-warn">No student matched "${heard}". Please search the student below.</div>` : ""}
-      ${msg ? `<div class="small ai-warn">${(0, utils_js_1.esc)(msg)}</div>` : ""}
-      <div class="small muted">Check the category, subject and description below, change anything if needed, then submit.</div></div>`;
-        (0, utils_js_1.$$)("[data-cand]", el).forEach((b) => b.onclick = () => {
-            setStudent(m.candidates[Number(b.dataset.cand)]);
-            b.closest(".voice-cands").innerHTML = `<span class="small ok-text">✓ ${(0, utils_js_1.esc)(m.candidates[Number(b.dataset.cand)].full_name)} selected</span>`;
-        });
-        if (!m.best && !m.candidates.length)
-            (0, utils_js_1.$)("#stu-q", el)?.focus();
-    }
-    if (vbtn)
-        vbtn.onclick = () => { if (busy)
-            return; rec ? voiceStop() : voiceStart(); };
-    return () => { clearInterval(clockTimer); clearInterval(recTimer); rec?.cancel(); };
+    return () => clearInterval(clockTimer);
 }
 function successDialog(c, reset) {
     const good = c.record_type === "appreciation";
@@ -6526,144 +6469,6 @@ function errorBlock(err) {
 
 };
 
-__defs["js/voice.js"] = function (module, exports, require) {
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.voiceSupported = void 0;
-exports.startRecording = startRecording;
-exports.toWavBase64 = toWavBase64;
-exports.nameScore = nameScore;
-exports.matchStudent = matchStudent;
-// "Speak to fill" — record the teacher's voice, send it to the ai-voice
-// function, and find the student she named in the school list.
-const api = require("./api.js");
-const api_js_1 = require("./api.js");
-const voiceSupported = () => !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder && (window.AudioContext || window.webkitAudioContext));
-exports.voiceSupported = voiceSupported;
-/** Start recording. Returns { stop(): Promise<Blob>, cancel() }. */
-async function startRecording() {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-    const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((t) => MediaRecorder.isTypeSupported?.(t)) || "";
-    const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
-    const chunks = [];
-    rec.ondataavailable = (e) => { if (e.data?.size)
-        chunks.push(e.data); };
-    rec.start(250);
-    const release = () => stream.getTracks().forEach((t) => t.stop());
-    return {
-        stop: () => new Promise((resolve, reject) => {
-            rec.onstop = () => { release(); resolve(new Blob(chunks, { type: rec.mimeType || type || "audio/webm" })); };
-            rec.onerror = (e) => { release(); reject(e.error || new Error("Recording failed")); };
-            try {
-                rec.stop();
-            }
-            catch (e) {
-                release();
-                reject(e);
-            }
-        }),
-        cancel: () => { try {
-            rec.stop();
-        }
-        catch { /* ignore */ } release(); },
-    };
-}
-/** Any recorded format → 16 kHz mono WAV (base64), which the AI always understands. */
-async function toWavBase64(blob) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    const ctx = new AC();
-    let decoded;
-    try {
-        decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
-    }
-    finally {
-        ctx.close?.();
-    }
-    const rate = 16000;
-    const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(decoded.duration * rate)), rate);
-    const src = off.createBufferSource();
-    src.buffer = decoded;
-    src.connect(off.destination);
-    src.start();
-    const pcm = (await off.startRendering()).getChannelData(0);
-    const buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf);
-    const w = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
-    w(0, "RIFF");
-    v.setUint32(4, 36 + pcm.length * 2, true);
-    w(8, "WAVE");
-    w(12, "fmt ");
-    v.setUint32(16, 16, true);
-    v.setUint16(20, 1, true);
-    v.setUint16(22, 1, true);
-    v.setUint32(24, rate, true);
-    v.setUint32(28, rate * 2, true);
-    v.setUint16(32, 2, true);
-    v.setUint16(34, 16, true);
-    w(36, "data");
-    v.setUint32(40, pcm.length * 2, true);
-    for (let i = 0; i < pcm.length; i++) {
-        const x = Math.max(-1, Math.min(1, pcm[i]));
-        v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true);
-    }
-    const bytes = new Uint8Array(buf);
-    let bin = "";
-    for (let i = 0; i < bytes.length; i += 0x8000)
-        bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    return { b64: btoa(bin), seconds: decoded.duration };
-}
-/* ---------- name matching ---------- */
-// Spoken Indian names are spelt many ways (Rahul / Raahul, Pooja / Puja, Vishal / Wishal)
-const simplify = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[^a-z ]/g, " ")
-    .replace(/aa/g, "a").replace(/ee|ii/g, "i").replace(/oo|uu/g, "u").replace(/w/g, "v").replace(/ph/g, "f")
-    .replace(/sh/g, "s").replace(/z/g, "j").replace(/([a-z])h/g, "$1").replace(/([a-z])\1+/g, "$1").replace(/\s+/g, " ").trim();
-function lev(a, b) {
-    if (a === b)
-        return 0;
-    const m = a.length, n = b.length;
-    if (!m || !n)
-        return m || n;
-    let prev = Array.from({ length: n + 1 }, (_, j) => j);
-    for (let i = 1; i <= m; i++) {
-        const cur = [i];
-        for (let j = 1; j <= n; j++)
-            cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-        prev = cur;
-    }
-    return prev[n];
-}
-const sim = (a, b) => (a || b ? 1 - lev(a, b) / Math.max(a.length, b.length) : 0);
-function nameScore(spoken, name) {
-    const a = simplify(spoken), b = simplify(name);
-    if (!a || !b)
-        return 0;
-    const at = a.split(" "), bt = b.split(" ");
-    const tok = at.reduce((s, t) => s + Math.max(...bt.map((u) => sim(t, u))), 0) / at.length;
-    return Math.max(tok, sim(a, b));
-}
-/** Find the student the teacher named. → { best, candidates } */
-async function matchStudent({ student_name, class_name, section }) {
-    const cls = class_name ? api_js_1.state.classes.find((c) => c.name.toLowerCase() === class_name.toLowerCase()) : null;
-    let pool = [];
-    if (cls)
-        pool = await api.searchStudents(null, cls.id, 200);
-    if (student_name) {
-        const tokens = student_name.split(/\s+/).filter((t) => t.length >= 3).slice(0, 3);
-        const extra = await Promise.all([student_name, ...tokens].map((t) => api.searchStudents(t, cls?.id || null, 30).catch(() => [])));
-        pool.push(...extra.flat());
-    }
-    const seen = new Set();
-    pool = pool.filter((s) => s.is_active !== false && !seen.has(s.id) && seen.add(s.id));
-    if (!student_name)
-        return { best: null, candidates: [] };
-    const ranked = pool.map((s) => ({ s, score: nameScore(student_name, s.full_name) + (section && s.section === section ? 0.04 : 0) }))
-        .sort((x, y) => y.score - x.score);
-    const [first, second] = ranked;
-    const best = first && first.score >= 0.78 && (!second || first.score - second.score >= 0.1) ? first.s : null;
-    return { best, candidates: ranked.filter((r) => r.score >= 0.45).slice(0, 6).map((r) => r.s) };
-}
-
-};
-
 __defs["js/whatsapp.js"] = function (module, exports, require) {
 "use strict";
 // WhatsApp to parents (admin / office only).
@@ -6848,9 +6653,12 @@ function waApiStatus(force = false) {
     }
     return _waStatus.pr;
 }
-const tplOK = (st, name) => !!(st?.configured && st.templates?.[name]?.status === "APPROVED");
-async function apiSendOne({ kind, markId, tpl, phone }) {
-    return api.waApi("send", { kind, markId, template: tpl.template, params: tpl.params, phone });
+// OpenWA (school's own WhatsApp number) sends the message text as it is;
+// the Meta Cloud API needs an approved template.
+const tplOK = (st, name) => (st?.provider === "openwa" ? !!st.connected
+    : !!(st?.configured && st.templates?.[name]?.status === "APPROVED"));
+async function apiSendOne({ kind, markId, tpl, phone, text }) {
+    return api.waApi("send", { kind, markId, template: tpl.template, params: tpl.params, phone, text });
 }
 function sentChip(rec, { short = false } = {}) {
     if (!rec?.parent_notified_at)
@@ -7027,7 +6835,7 @@ function openDialog({ title, kind, id, studentId, fields, build, apiParams, onSe
                         return;
                     }
                     try {
-                        const r = await apiSendOne({ kind, markId: id, tpl: apiParams(student, curVals()), phone: ph });
+                        const r = await apiSendOne({ kind, markId: id, tpl: apiParams(student, curVals()), phone: ph, text: text() });
                         (0, utils_js_1.toast)(r.resolved ? "Sent on WhatsApp ✓ — complaint marked Resolved" : "Sent on WhatsApp ✓", "success");
                         if (r.warning)
                             (0, utils_js_1.toast)(r.warning, "error");
@@ -7215,20 +7023,27 @@ async function openWhatsAppQueue(items, { title = "WhatsApp to parents", onDone 
         m.body.querySelector(".q-row.cur")?.scrollIntoView({ block: "nearest" });
     }
     function autoItems() {
-        return Q.filter((q) => q.status === "ready" && q.api && q.custom == null && tplOK(waSt, q.api(q.student, q.vals).template));
+        return Q.filter((q) => q.status === "ready" && q.api && (q.custom == null || waSt?.provider === "openwa")
+            && tplOK(waSt, q.api(q.student, q.vals).template));
     }
     async function runAuto() {
         autoRun = true;
         renderFoot();
         const list = autoItems(), wamids = new Map();
-        for (const q of list) {
+        for (const [n, q] of list.entries()) {
             if (!autoRun)
                 break;
+            // own number (OpenWA): a gap of a few seconds between parents, like a person typing
+            if (n > 0 && waSt?.provider === "openwa") {
+                await new Promise((ok) => setTimeout(ok, 5000 + Math.random() * 5000));
+                if (!autoRun)
+                    break;
+            }
             q.status = "sending";
             cur = q.i;
             render();
             try {
-                const r = await apiSendOne({ kind: q.kind, markId: q.markId, tpl: q.api(q.student, q.vals), phone: q.phone });
+                const r = await apiSendOne({ kind: q.kind, markId: q.markId, tpl: q.api(q.student, q.vals), phone: q.phone, text: q.text });
                 q.status = "sent";
                 changed = true;
                 if (r.wamid)

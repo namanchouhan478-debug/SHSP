@@ -1,11 +1,9 @@
 package com.shsp.app;
 
-import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ContentValues;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
@@ -18,7 +16,6 @@ import android.print.PrintManager;
 import android.util.Base64;
 import android.view.View;
 import android.webkit.JavascriptInterface;
-import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -44,8 +41,6 @@ public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String START_URL = "https://" + HOST + "/assets/index.html";
     private static final int REQ_FILE = 1001;
-    private static final int REQ_MIC = 1002;
-    private PermissionRequest pendingMic;
 
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
@@ -157,28 +152,6 @@ public class MainActivity extends Activity {
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
-            // Microphone for "Speak to fill" — only for the app's own page
-            @Override
-            public void onPermissionRequest(final PermissionRequest request) {
-                runOnUiThread(() -> {
-                    boolean audio = false;
-                    for (String res : request.getResources()) {
-                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) audio = true;
-                    }
-                    if (!audio || request.getOrigin() == null || !HOST.equals(request.getOrigin().getHost())) {
-                        request.deny();
-                        return;
-                    }
-                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                        request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-                    } else {
-                        if (pendingMic != null) pendingMic.deny();
-                        pendingMic = request;
-                        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
-                    }
-                });
-            }
-
             @Override
             public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> callback,
                                              FileChooserParams params) {
@@ -218,21 +191,6 @@ public class MainActivity extends Activity {
             return;
         }
         super.onActivityResult(requestCode, resultCode, data);
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        if (requestCode == REQ_MIC && pendingMic != null) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                pendingMic.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-            } else {
-                pendingMic.deny();
-                toast("Mic ki permission nahi mili. Settings > Apps > SHSP > Permissions me Microphone allow karein.");
-            }
-            pendingMic = null;
-            return;
-        }
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
     }
 
     @Override
