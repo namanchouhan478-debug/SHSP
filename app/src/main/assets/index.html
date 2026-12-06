@@ -1726,6 +1726,7 @@ const monthly_js_1 = require("./pages/monthly.js");
 const activity_js_1 = require("./pages/activity.js");
 const documents_js_1 = require("./pages/documents.js");
 const attendance_js_1 = require("./pages/attendance.js");
+const update_js_1 = require("./update.js");
 const ALL = ["admin", "office_staff", "teacher"];
 const OFFICE = ["admin", "office_staff"];
 const MENU = [
@@ -2034,6 +2035,7 @@ function openSidebar() { (0, utils_js_1.$)("#sidebar").classList.add("open"); (0
 function closeSidebar() { (0, utils_js_1.$)("#sidebar").classList.remove("open"); (0, utils_js_1.$)("#scrim").hidden = true; }
 (0, utils_js_1.$)("#menu-btn").onclick = openSidebar;
 (0, utils_js_1.$)("#scrim").onclick = closeSidebar;
+(0, update_js_1.startUpdateCheck)();
 boot().catch((e) => {
     console.error(e);
     (0, utils_js_1.$)("#boot").innerHTML = `<div class="login-card" style="color:var(--text)"><h2>Could not start</h2><p>${(0, utils_js_1.esc)(e.message)}</p></div>`;
@@ -6728,6 +6730,99 @@ function passwordDialog(u) {
             err.hidden = false;
         }
     }, "Saving…");
+}
+
+};
+
+__defs["js/update.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.startUpdateCheck = startUpdateCheck;
+// Forced update for the SHSP Android / Windows apps.
+// The build workflow replaces the marker below with e.g. "android-1765012345"
+// (platform + commit time) and publishes the new app on the GitHub release
+// "android-latest" / "windows-latest" with "build=<time>" in its notes.
+// When a newer build is published, this (older) app is locked with a screen
+// asking the teacher to install the new app. The website is never locked.
+const BUILD = "__SHSP_BUILD__";
+const REPO = "namanchouhan478-debug/SHSP";
+const KEY = "shsp.update.latest";
+const CHECKED = "shsp.update.checked";
+const m = /^(android|windows)-(\d+)$/.exec(BUILD);
+const platform = m?.[1] || null;
+const mine = m ? Number(m[2]) : 0;
+const download = platform === "android"
+    ? `https://github.com/${REPO}/releases/download/android-latest/SHSP.apk`
+    : `https://github.com/${REPO}/releases/download/windows-latest/SHSP-Setup.exe`;
+const ls = {
+    get(k) { try {
+        return localStorage.getItem(k);
+    }
+    catch {
+        return null;
+    } },
+    set(k, v) { try {
+        localStorage.setItem(k, v);
+    }
+    catch { /* ignore */ } },
+};
+const day = (t) => new Date(t * 1000).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+function lock(latest) {
+    if (document.getElementById("shsp-update"))
+        return;
+    const d = document.createElement("div");
+    d.id = "shsp-update";
+    d.setAttribute("role", "alertdialog");
+    d.style.cssText = "position:fixed;inset:0;z-index:99999;background:#0f1b2d;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;font-family:inherit;overflow:auto";
+    d.innerHTML = `<div style="max-width:440px;width:100%;background:#fff;color:#1b2533;border-radius:16px;padding:24px 22px;box-shadow:0 10px 40px rgba(0,0,0,.35)">
+    <div style="font-size:40px;line-height:1">⬆️</div>
+    <h2 style="margin:10px 0 6px;font-size:1.35rem">नया SHSP ऐप आ गया है</h2>
+    <p style="margin:0 0 14px;color:#4a5668">यह पुराना ऐप अब बंद कर दिया गया है। काम जारी रखने के लिए नया ऐप इंस्टॉल करें।<br><span style="font-size:.85em">A new SHSP app is available. This old app no longer works.</span></p>
+    <ol style="margin:0 0 16px;padding-left:20px;line-height:1.7">
+      <li>नीचे <b>Download new app</b> दबाएँ।</li>
+      ${platform === "android"
+        ? `<li>पुराना SHSP ऐप <b>Uninstall</b> करें (फ़ोन में ऐप को दबाकर रखें → Uninstall)।</li>
+      <li>डाउनलोड हुई <b>SHSP.apk</b> खोलकर <b>Install</b> करें।</li>
+      <li>नया ऐप खोलकर फिर से लॉगिन करें।</li>`
+        : `<li>डाउनलोड हुई <b>SHSP-Setup.exe</b> चलाएँ (पुराना ऐप अपने आप बदल जाएगा)।</li>
+      <li>नया ऐप खोलकर फिर से लॉगिन करें।</li>`}
+    </ol>
+    <a href="${download}" style="display:block;text-align:center;background:#1d3557;color:#fff;text-decoration:none;font-weight:700;padding:14px;border-radius:10px;font-size:1.05rem">⬇ Download new app</a>
+    <p style="margin:12px 0 0;font-size:.8rem;color:#7a8594">Your app: ${day(mine)} · New app: ${day(latest)}</p>
+  </div>`;
+    document.body.appendChild(d);
+}
+async function check(force = false) {
+    if (!platform)
+        return;
+    const last = Number(ls.get(CHECKED) || 0);
+    if (!force && Date.now() - last < 20 * 60 * 1000)
+        return;
+    ls.set(CHECKED, String(Date.now()));
+    try {
+        const r = await fetch(`https://api.github.com/repos/${REPO}/releases/tags/${platform}-latest`, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" });
+        if (!r.ok)
+            return; // offline / rate-limited: never lock by mistake
+        const rel = await r.json();
+        const latest = Number(/build=(\d+)/.exec(`${rel.body || ""} ${rel.name || ""}`)?.[1] || 0);
+        if (!latest)
+            return;
+        ls.set(KEY, String(latest));
+        if (latest > mine)
+            lock(latest);
+    }
+    catch { /* ignore */ }
+}
+function startUpdateCheck() {
+    if (!platform)
+        return;
+    const known = Number(ls.get(KEY) || 0);
+    if (known > mine)
+        lock(known); // already known to be old: lock even when offline
+    check(true);
+    setInterval(() => check(), 30 * 60 * 1000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden)
+        check(); });
 }
 
 };

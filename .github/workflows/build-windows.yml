@@ -5,6 +5,13 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+concurrency:
+  group: build-windows
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: windows-latest
@@ -19,7 +26,12 @@ jobs:
           node-version: '20'
 
       - name: Copy HTML into desktop app
-        run: cp app/src/main/assets/index.html desktop/index.html
+        run: |
+          cp app/src/main/assets/index.html desktop/index.html
+          BUILD=$(git log -1 --format=%ct)
+          echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+          sed -i "s/__SHSP_BUILD__/windows-$BUILD/" desktop/index.html
+          grep -q "windows-$BUILD" desktop/index.html
 
       - name: Install dependencies
         working-directory: desktop
@@ -38,3 +50,14 @@ jobs:
           path: |
             desktop/dist/SHSP-portable.exe
             desktop/dist/SHSP-Setup.exe
+
+      - name: Publish as the latest Windows app
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view windows-latest >/dev/null 2>&1 || gh release create windows-latest --title "SHSP Windows app" --notes "build=0" --latest=false
+          CUR=$(gh release view windows-latest --json body -q .body | grep -o 'build=[0-9]*' | cut -d= -f2)
+          if [ "${CUR:-0}" -gt "$BUILD" ]; then echo "A newer app is already published"; exit 0; fi
+          gh release upload windows-latest desktop/dist/SHSP-Setup.exe desktop/dist/SHSP-portable.exe --clobber
+          gh release edit windows-latest --notes "build=$BUILD"

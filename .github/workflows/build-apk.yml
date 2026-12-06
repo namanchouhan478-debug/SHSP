@@ -5,11 +5,26 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      # build number = commit time; the app compares it with the published one
+      - name: Stamp build number
+        run: |
+          BUILD=$(git log -1 --format=%ct)
+          echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+          sed -i "s/__SHSP_BUILD__/android-$BUILD/" app/src/main/assets/index.html
+          grep -q "android-$BUILD" app/src/main/assets/index.html
 
       - uses: actions/setup-java@v4
         with:
@@ -31,3 +46,16 @@ jobs:
         with:
           name: SHSP-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      # one fixed download link for teachers; publishing it locks older apps
+      - name: Publish as the latest Android app
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk SHSP.apk
+          gh release view android-latest >/dev/null 2>&1 || gh release create android-latest --title "SHSP Android app" --notes "build=0" --latest=false
+          CUR=$(gh release view android-latest --json body -q .body | grep -o 'build=[0-9]*' | cut -d= -f2)
+          if [ "${CUR:-0}" -gt "$BUILD" ]; then echo "A newer app is already published"; exit 0; fi
+          gh release upload android-latest SHSP.apk --clobber
+          gh release edit android-latest --notes "build=$BUILD"
