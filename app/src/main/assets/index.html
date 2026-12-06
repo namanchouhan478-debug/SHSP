@@ -795,6 +795,7 @@ body:has(.sel-bar:not([hidden])) .main { padding-bottom: 76px; }
 .att-tile .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .att-pending { color: #b03a2e; margin: 8px 0 0; }
 .att-alldone { color: #1e7b45; margin: 8px 0 0; }
+.att-ask { padding: 18px 14px; border: 1px dashed var(--border, #ccc); border-radius: 10px; text-align: center; color: var(--muted, #667); }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -1216,7 +1217,7 @@ async function loadClasses() {
 async function dashboardStats() { return ok(await exports.sb.rpc("dashboard_stats")); }
 // ---------- students ----------
 async function searchStudents(query, classId = null, limit = 25) {
-    return ok(await exports.sb.rpc("search_students", { p_query: query || null, p_class_id: classId ? Number(classId) : null, p_limit: limit }));
+    return ok(await exports.sb.rpc("search_students", { p_query: query || null, p_class_id: classId != null && classId !== "" ? Number(classId) : null, p_limit: limit }));
 }
 async function getStudent(id) {
     return ok(await exports.sb.from("students").select("*, classes(name, sort_order)").eq("id", id).maybeSingle());
@@ -1227,8 +1228,8 @@ async function listStudents({ q, classId, active = "active", page = 0, pageSize 
         const s = clean(q);
         query = query.or(`full_name.ilike.%${s}%,admission_no.ilike.%${s}%,father_name.ilike.%${s}%,address.ilike.%${s}%`);
     }
-    if (classId)
-        query = query.eq("class_id", Number(classId));
+    if (classId != null && classId !== "")
+        query = query.eq("class_id", Number(classId)); // Pre-Nursery is class 0
     if (active === "active")
         query = query.eq("is_active", true);
     if (active === "inactive")
@@ -3596,8 +3597,10 @@ async function attendancePage(el, params, query) {
             sel.scrollIntoView({ behavior: "smooth", block: "center" });
         }
     };
-    renderSchoolToday(school, pick);
-    box.addEventListener("att:saved", () => renderSchoolToday(school, pick));
+    if (office) {
+        renderSchoolToday(school, pick);
+        box.addEventListener("att:saved", () => renderSchoolToday(school, pick));
+    }
     const show = () => (tab === "mark" ? markTab(box) : statusTab(box));
     (0, utils_js_1.$$)("[data-tab]", el).forEach((b) => b.onclick = () => {
         tab = b.dataset.tab;
@@ -3611,21 +3614,21 @@ async function attendancePage(el, params, query) {
 async function markTab(box) {
     const today = (0, utils_js_1.todayIST)();
     const teacherRole = api_js_1.state.profile.role === "teacher";
-    const last = recall();
+    const last = teacherRole ? {} : recall();
     let teachers = [];
     try {
         teachers = teacherRole ? (await api.listTeacherDirectory()).map((t) => t.name) : [];
     }
     catch { /* ignore */ }
     const myClass = (name) => api_js_1.state.classes.find((c) => c.class_teacher && c.class_teacher === name)?.id;
-    const startClass = last.classId ?? (teacherRole ? myClass(last.teacher) : null) ?? api_js_1.state.classes[0]?.id;
+    const startClass = teacherRole ? null : (last.classId ?? api_js_1.state.classes[0]?.id);
     box.innerHTML = `<div class="card">
     <div class="card-head"><h2>${(0, utils_js_1.icon)("check", 18)} Daily Attendance</h2></div>
     <div class="card-body stack">
       <p class="muted small" style="margin:0">Everyone is <b>Present</b> by default. Select your name and class, then only tap the students who are <b>Absent</b> or on <b>Leave</b> and press Save.</p>
       <div class="att-bar">
         ${teacherRole ? `<label class="field"><span>Teacher (your name)</span><select id="a-teacher">${(0, utils_js_1.options)(teachers, last.teacher || "", { blank: "Select your name" })}</select></label>` : ""}
-        <label class="field"><span>Class</span><select id="a-class">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name + (c.class_teacher ? ` — ${c.class_teacher}` : "") })), String(startClass ?? ""))}</select></label>
+        <label class="field"><span>Class</span><select id="a-class">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), startClass == null ? "" : String(startClass), teacherRole ? { blank: "Select class" } : undefined)}</select></label>
         <label class="field"><span>Date</span><input type="date" id="a-date" value="${today}" max="${today}" ${teacherRole ? `min="${addDays(today, -3)}"` : ""}></label>
       </div>
       <div id="a-out">${(0, utils_js_1.loadingBlock)()}</div>
@@ -3637,6 +3640,13 @@ async function markTab(box) {
         const classId = Number((0, utils_js_1.$)("#a-class", box).value), date = (0, utils_js_1.$)("#a-date", box).value;
         if (!date)
             return;
+        if (teacherRole && (!(0, utils_js_1.$)("#a-teacher", box).value || !(0, utils_js_1.$)("#a-class", box).value)) {
+            students = [];
+            marks = new Map();
+            dirty = false;
+            out.innerHTML = `<div class="att-ask">${(0, utils_js_1.icon)("check", 18)} Select your name and class to see the students.</div>`;
+            return;
+        }
         out.innerHTML = (0, utils_js_1.loadingBlock)();
         try {
             const [st, at, la] = await Promise.all([
@@ -3748,13 +3758,10 @@ async function markTab(box) {
     const ts = (0, utils_js_1.$)("#a-teacher", box);
     if (ts)
         ts.onchange = () => {
-            remember({ teacher: ts.value });
             const c = myClass(ts.value);
-            if (c != null && !dirty) {
+            if (c != null && !dirty)
                 (0, utils_js_1.$)("#a-class", box).value = String(c);
-                remember({ classId: c });
-                load();
-            }
+            load();
         };
     load();
 }
