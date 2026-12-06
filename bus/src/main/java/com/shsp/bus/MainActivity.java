@@ -78,7 +78,7 @@ public class MainActivity extends Activity {
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, uri));
                 } catch (ActivityNotFoundException e) {
-                    Toast.makeText(MainActivity.this, "Ye link khul nahi saka", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "This link could not be opened", Toast.LENGTH_SHORT).show();
                 }
                 return true;
             }
