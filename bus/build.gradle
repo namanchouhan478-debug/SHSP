@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace "com.shsp.bus"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.shsp.bus"
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        shsp {
+            storeFile file("../app/shsp.keystore")
+            storePassword 'shsp2026'
+            keyAlias 'shsp'
+            keyPassword 'shsp2026'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.shsp
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.shsp
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.core:core:1.15.0'
+}

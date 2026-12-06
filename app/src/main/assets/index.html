@@ -809,6 +809,17 @@ body:has(.sel-bar:not([hidden])) .main { padding-bottom: 76px; }
 .att-hol-list { list-style: none; margin: 0; padding: 0; }
 .att-hol-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--border, #e5e7eb); }
 
+/* bus (admin) */
+.bus-route { border: 1px solid var(--border, #e5e7eb); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: var(--surface, #fff); }
+.bus-route.off { opacity: .65; }
+.bus-route > summary { cursor: pointer; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bus-route > summary .btn { margin-left: auto; }
+.bus-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.bus-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px dashed var(--border, #e5e7eb); flex-wrap: wrap; }
+.bus-li-act { display: flex; gap: 6px; align-items: center; }
+.bus-li-act select { max-width: 160px; }
+.bus-pick { border: 1px solid var(--border, #e5e7eb); border-radius: 10px; padding: 12px; display: grid; gap: 8px; }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -1554,7 +1565,7 @@ async function listTeachers() {
     return ok(await exports.sb.from("profiles").select("id, full_name, is_active").eq("role", "teacher").order("full_name"));
 }
 async function listStaff() {
-    const rows = ok(await exports.sb.from("profiles").select("*, teachers(*)").order("role").order("full_name"));
+    const rows = ok(await exports.sb.from("profiles").select("*, teachers(*)").neq("role", "bus_staff").order("role").order("full_name"));
     rows.forEach((r) => { if (Array.isArray(r.teachers))
         r.teachers = r.teachers[0] || null; });
     return rows;
@@ -1764,6 +1775,7 @@ const settings_js_1 = require("./pages/settings.js");
 const monthly_js_1 = require("./pages/monthly.js");
 const activity_js_1 = require("./pages/activity.js");
 const documents_js_1 = require("./pages/documents.js");
+const bus_js_1 = require("./pages/bus.js");
 const attendance_js_1 = require("./pages/attendance.js");
 const update_js_1 = require("./update.js");
 const ALL = ["admin", "office_staff", "teacher"];
@@ -1780,6 +1792,7 @@ const MENU = [
     { path: "parent-visit", label: "Parent Visit Mode", icon: "parent", roles: OFFICE, page: search_js_1.parentVisitPage },
     { path: "students", label: "Student Records", icon: "students", roles: OFFICE, page: students_js_1.default },
     { path: "reports", label: "Reports", icon: "reports", roles: OFFICE, page: reports_js_1.default },
+    { path: "bus", label: "Bus", icon: "bus", roles: ["admin"], page: bus_js_1.default },
     { path: "teachers", label: "Teacher Management", icon: "teachers", roles: ["admin"], page: teachers_js_1.default },
     { path: "settings", label: "Settings", icon: "settings", roles: ALL, page: settings_js_1.default },
 ];
@@ -1935,6 +1948,10 @@ async function enterApp(fresh = false) {
     if (!profile || !profile.is_active) {
         await api.signOut();
         throw new Error(profile ? "Your account is not active yet. Please contact the admin." : "No staff profile found for this login. Please contact the admin.");
+    }
+    if (profile.role === "bus_staff") {
+        await api.signOut();
+        throw new Error("This is a bus-head account. Please use the SHSP Bus app.");
     }
     await api.loadClasses();
     inApp = true;
@@ -4170,6 +4187,326 @@ async function renderLongAbsent(lBox) {
     catch (e) {
         lBox.innerHTML = (0, utils_js_1.errorBlock)(e.message);
     }
+}
+
+};
+
+__defs["js/pages/bus.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.BUS_APP_LINK = void 0;
+exports.default = busPage;
+// Bus (ADMIN only) — the SHSP Bus app's data:
+//  * Attendance: every route for a day, morning and evening — who took it,
+//    how many absent; open a route to see each child.
+//  * Routes & students: add / rename routes, bus number, put a student on a
+//    route, move or remove.
+//  * Bus heads: the logins for the SHSP Bus app (create, reset password, on/off).
+const api = require("../api.js");
+const api_js_1 = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const components_js_1 = require("../components.js");
+exports.BUS_APP_LINK = "https://github.com/namanchouhan478-debug/SHSP/releases/download/bus-latest/SHSP-Bus.apk";
+const TRIP = { morning: "Morning (to school)", evening: "Evening (going home)" };
+const ok = ({ data, error }) => { if (error)
+    throw new Error(error.message); return data; };
+const rpc = async (fn, args) => ok(await api_js_1.sb.rpc(fn, args));
+async function busPage(el, query = {}) {
+    let tab = ["att", "routes", "heads"].includes(query.tab) ? query.tab : "att";
+    el.innerHTML = `<div class="stack">
+    <div class="tabs">
+      <button type="button" data-tab="att">Bus attendance</button>
+      <button type="button" data-tab="routes">Routes &amp; students</button>
+      <button type="button" data-tab="heads">Bus heads &amp; app</button>
+    </div>
+    <div id="bus-box"></div></div>`;
+    const box = (0, utils_js_1.$)("#bus-box", el);
+    const show = () => {
+        (0, utils_js_1.$$)("[data-tab]", el).forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+        history.replaceState(null, "", `#/bus${tab === "att" ? "" : `?tab=${tab}`}`);
+        ({ att: attendanceTab, routes: routesTab, heads: headsTab }[tab])(box);
+    };
+    (0, utils_js_1.$$)("[data-tab]", el).forEach((b) => b.onclick = () => { tab = b.dataset.tab; show(); });
+    show();
+}
+/* ---------------- attendance ---------------- */
+async function attendanceTab(box) {
+    const today = (0, utils_js_1.todayIST)();
+    box.innerHTML = `<div class="card"><div class="card-head"><h2>🚌 Bus attendance</h2>
+      <label class="field" style="margin:0"><input type="date" id="b-date" value="${today}" max="${today}" aria-label="Date"></label></div>
+    <div class="card-body" id="b-out">${(0, utils_js_1.loadingBlock)()}</div></div>
+    <div id="b-sheet"></div>`;
+    const out = (0, utils_js_1.$)("#b-out", box), sheet = (0, utils_js_1.$)("#b-sheet", box);
+    const load = async () => {
+        const date = (0, utils_js_1.$)("#b-date", box).value || today;
+        out.innerHTML = (0, utils_js_1.loadingBlock)();
+        sheet.innerHTML = "";
+        try {
+            const [routes, days, counts] = await Promise.all([
+                ok(await api_js_1.sb.from("bus_routes").select("*").order("sort").order("name")),
+                ok(await api_js_1.sb.from("bus_attendance_days").select("*").eq("date", date)),
+                ok(await api_js_1.sb.from("bus_students").select("route_id")),
+            ]);
+            const n = (id) => counts.filter((c) => c.route_id === id).length;
+            const day = (id, trip) => days.find((d) => d.route_id === id && d.trip === trip);
+            const act = routes.filter((r) => r.is_active);
+            if (!act.length) {
+                out.innerHTML = (0, utils_js_1.emptyState)("No bus routes yet", "Add routes in Routes & students.");
+                return;
+            }
+            const cell = (d) => d
+                ? `<span class="chip chip-sent">✓ ${d.total - d.absent}/${d.total}</span>${d.absent ? ` <span class="chip chip-warn">${d.absent} absent</span>` : ""}
+           <div class="muted small">${(0, utils_js_1.esc)(d.marked_by_name || "")} · ${(0, utils_js_1.esc)((0, utils_js_1.fmtTime)(d.updated_at))}</div>`
+                : `<span class="chip">Not taken</span>`;
+            const doneM = act.filter((r) => day(r.id, "morning")).length, doneE = act.filter((r) => day(r.id, "evening")).length;
+            out.innerHTML = `
+        <div class="att-sum">
+          <span class="chip ${doneM === act.length ? "chip-sent" : "chip-warn"}">Morning taken <b>${doneM} / ${act.length}</b></span>
+          <span class="chip ${doneE === act.length ? "chip-sent" : ""}">Evening taken <b>${doneE} / ${act.length}</b></span>
+          <span class="chip">Bus students <b>${counts.length}</b></span>
+        </div>
+        <div class="table-wrap"><table class="table responsive bus-table">
+          <thead><tr><th>Route</th><th>Students</th><th>Morning</th><th>Evening</th><th></th></tr></thead>
+          <tbody>${act.map((r) => `<tr>
+            <td data-label="Route"><b>${(0, utils_js_1.esc)(r.name)}</b>${r.bus_no ? `<div class="muted small">Bus ${(0, utils_js_1.esc)(r.bus_no)}</div>` : ""}</td>
+            <td data-label="Students">${n(r.id)}</td>
+            <td data-label="Morning">${cell(day(r.id, "morning"))}</td>
+            <td data-label="Evening">${cell(day(r.id, "evening"))}</td>
+            <td><button type="button" class="btn btn-sm" data-open="${r.id}">View children</button></td></tr>`).join("")}</tbody>
+        </table></div>`;
+            (0, utils_js_1.$$)("[data-open]", out).forEach((b) => b.onclick = () => openSheet(Number(b.dataset.open), date));
+        }
+        catch (e) {
+            out.innerHTML = (0, utils_js_1.errorBlock)(e.message);
+        }
+    };
+    async function openSheet(routeId, date) {
+        sheet.innerHTML = `<div class="card">${(0, utils_js_1.loadingBlock)()}</div>`;
+        sheet.scrollIntoView({ behavior: "smooth", block: "start" });
+        try {
+            const [m, e] = await Promise.all([
+                rpc("bus_route_sheet", { p_route_id: routeId, p_date: date, p_trip: "morning" }),
+                rpc("bus_route_sheet", { p_route_id: routeId, p_date: date, p_trip: "evening" }),
+            ]);
+            const ab = (sh, id) => sh.day ? (sh.students.find((s) => s.id === id)?.absent ? `<span class="chip chip-warn">Absent</span>` : `<span class="chip chip-sent">Present</span>`) : `<span class="muted">—</span>`;
+            sheet.innerHTML = `<div class="card"><div class="card-head"><h2>${(0, utils_js_1.esc)(m.route.name)} · ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(date))}</h2>
+        <span class="muted small">${m.students.length} students${m.holiday ? ` · Holiday: ${(0, utils_js_1.esc)(m.holiday)}` : ""}</span></div>
+        <div class="card-body">${m.students.length ? `<div class="table-wrap"><table class="table responsive">
+          <thead><tr><th>#</th><th>Student</th><th>Class</th><th>Parent</th><th>Morning</th><th>Evening</th></tr></thead>
+          <tbody>${m.students.map((s, i) => `<tr>
+            <td data-label="#">${i + 1}</td>
+            <td data-label="Student"><b>${(0, utils_js_1.esc)(s.name)}</b><div class="muted small">Adm. ${(0, utils_js_1.esc)(s.adm || "")}</div></td>
+            <td data-label="Class">${(0, utils_js_1.esc)(s.class || "")}</td>
+            <td data-label="Parent">${(0, utils_js_1.esc)(s.father || "")}${s.phone ? `<div class="muted small">${(0, utils_js_1.esc)(s.phone)}</div>` : ""}</td>
+            <td data-label="Morning">${ab(m, s.id)}</td><td data-label="Evening">${ab(e, s.id)}</td></tr>`).join("")}</tbody>
+        </table></div>` : (0, utils_js_1.emptyState)("No students on this route")}</div></div>`;
+        }
+        catch (er) {
+            sheet.innerHTML = `<div class="card">${(0, utils_js_1.errorBlock)(er.message)}</div>`;
+        }
+    }
+    (0, utils_js_1.$)("#b-date", box).onchange = load;
+    load();
+}
+/* ---------------- routes & students ---------------- */
+async function routesTab(box) {
+    box.innerHTML = `<div class="card"><div class="card-head"><h2>Add a student to the bus</h2></div><div class="card-body stack">
+      <div class="search-row">
+        <div class="big-search"><span class="search-ico">${(0, utils_js_1.icon)("search", 22)}</span>
+          <input id="bq" type="search" autocomplete="off" placeholder="Student name or admission no." aria-label="Search student"></div>
+      </div>
+      <div id="b-pick"></div></div></div>
+    <div class="card"><div class="card-head"><h2>Routes</h2><button type="button" class="btn btn-primary btn-sm" id="r-add">${(0, utils_js_1.icon)("plus", 16)} New route</button></div>
+      <div class="card-body" id="r-out">${(0, utils_js_1.loadingBlock)()}</div></div>`;
+    const out = (0, utils_js_1.$)("#r-out", box), pick = (0, utils_js_1.$)("#b-pick", box);
+    let routes = [], members = [];
+    const load = async () => {
+        try {
+            [routes, members] = await Promise.all([
+                ok(await api_js_1.sb.from("bus_routes").select("*").order("sort").order("name")),
+                ok(await api_js_1.sb.from("bus_students").select("student_id, route_id, stop, fee, students(full_name, admission_no, class_id, father_name, is_active)")),
+            ]);
+            members.forEach((m) => { if (Array.isArray(m.students))
+                m.students = m.students[0]; });
+            const cls = (id) => api_js_1.state.classes.find((c) => c.id === id)?.name || "";
+            out.innerHTML = routes.length ? routes.map((r) => {
+                const list = members.filter((m) => m.route_id === r.id && m.students)
+                    .sort((a, b) => (a.students.class_id - b.students.class_id) || a.students.full_name.localeCompare(b.students.full_name));
+                return `<details class="bus-route ${r.is_active ? "" : "off"}">
+          <summary><b>${(0, utils_js_1.esc)(r.name)}</b>${r.bus_no ? ` · Bus ${(0, utils_js_1.esc)(r.bus_no)}` : ""} <span class="chip">${list.length} students</span>${r.is_active ? "" : ` <span class="chip chip-warn">Off</span>`}
+            <button type="button" class="btn btn-sm btn-ghost" data-edit="${r.id}">${(0, utils_js_1.icon)("edit", 15)} Edit</button></summary>
+          ${list.length ? `<ul class="bus-list">${list.map((m) => `<li>
+            <span><b>${(0, utils_js_1.esc)(m.students.full_name)}</b> <span class="muted small">${(0, utils_js_1.esc)(cls(m.students.class_id))} · Adm. ${(0, utils_js_1.esc)(m.students.admission_no || "")}${m.students.is_active ? "" : " · left school"}</span></span>
+            <span class="bus-li-act">
+              <select data-move="${m.student_id}" aria-label="Move ${(0, utils_js_1.esc)(m.students.full_name)} to route">${(0, utils_js_1.options)(routes.map((x) => ({ value: x.id, label: x.name })), String(r.id))}</select>
+              <button type="button" class="btn btn-sm btn-ghost" data-del="${m.student_id}" aria-label="Remove ${(0, utils_js_1.esc)(m.students.full_name)} from the bus">✕</button>
+            </span></li>`).join("")}</ul>` : `<p class="muted small">No students yet.</p>`}
+        </details>`;
+            }).join("") : (0, utils_js_1.emptyState)("No routes yet", "Press New route.");
+            (0, utils_js_1.$$)("[data-edit]", out).forEach((b) => b.onclick = (e) => { e.preventDefault(); editRoute(routes.find((r) => r.id === Number(b.dataset.edit))); });
+            (0, utils_js_1.$$)("[data-move]", out).forEach((s) => s.onchange = async () => {
+                try {
+                    await rpc("bus_assign", { p_student_id: s.dataset.move, p_route_id: Number(s.value), p_stop: null });
+                    (0, utils_js_1.toast)("Route changed", "success");
+                    keepOpen(load);
+                }
+                catch (er) {
+                    (0, utils_js_1.toast)(er.message, "error");
+                }
+            });
+            (0, utils_js_1.$$)("[data-del]", out).forEach((b) => b.onclick = async () => {
+                if (!(await (0, utils_js_1.confirmDialog)({ title: "Remove from bus?", message: "This student will no longer be in the bus list.", confirmText: "Remove", danger: true })))
+                    return;
+                try {
+                    await rpc("bus_assign", { p_student_id: b.dataset.del, p_route_id: null });
+                    (0, utils_js_1.toast)("Removed from the bus", "success");
+                    keepOpen(load);
+                }
+                catch (er) {
+                    (0, utils_js_1.toast)(er.message, "error");
+                }
+            });
+        }
+        catch (e) {
+            out.innerHTML = (0, utils_js_1.errorBlock)(e.message);
+        }
+    };
+    const keepOpen = async (fn) => {
+        const open = (0, utils_js_1.$$)("details.bus-route", out).map((d, i) => (d.open ? i : -1)).filter((i) => i >= 0);
+        await fn();
+        open.forEach((i) => { const d = (0, utils_js_1.$$)("details.bus-route", out)[i]; if (d)
+            d.open = true; });
+    };
+    function editRoute(r) {
+        const m = (0, utils_js_1.openModal)({
+            title: r ? `Edit route — ${r.name}` : "New bus route", size: "sm",
+            body: `<div class="stack">
+        <label class="field"><span class="req">Route name (village)</span><input id="rn" maxlength="60" value="${(0, utils_js_1.esc)(r?.name || "")}"></label>
+        <label class="field"><span>Bus number (optional)</span><input id="rb" maxlength="30" value="${(0, utils_js_1.esc)(r?.bus_no || "")}" placeholder="e.g. MP 13 P 1234"></label>
+        ${r ? `<label class="check"><input type="checkbox" id="ra" ${r.is_active ? "checked" : ""}> Route is in use</label>` : ""}</div>`,
+            footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" id="rs">Save</button>`,
+        });
+        m.foot.querySelector("[data-x]").onclick = m.close;
+        (0, utils_js_1.$)("#rs", m.el).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            try {
+                await rpc("bus_save_route", { p_id: r?.id ?? null, p_name: (0, utils_js_1.$)("#rn", m.el).value, p_bus_no: (0, utils_js_1.$)("#rb", m.el).value, p_active: r ? (0, utils_js_1.$)("#ra", m.el).checked : true });
+                m.close();
+                (0, utils_js_1.toast)("Route saved", "success");
+                keepOpen(load);
+            }
+            catch (er) {
+                (0, utils_js_1.toast)(er.message, "error");
+            }
+        }, "Saving…");
+    }
+    (0, utils_js_1.$)("#r-add", box).onclick = () => editRoute(null);
+    (0, components_js_1.attachStudentAutocomplete)((0, utils_js_1.$)("#bq", box), {
+        onPick: (s) => {
+            const cur = members.find((m) => m.student_id === s.id);
+            pick.innerHTML = `<div class="bus-pick">
+        <div><b>${(0, utils_js_1.esc)(s.full_name)}</b> <span class="muted small">${(0, utils_js_1.esc)(s.class_name || "")} · Adm. ${(0, utils_js_1.esc)(s.admission_no || "")}</span>
+          ${cur ? `<div class="small">Now on route <b>${(0, utils_js_1.esc)(routes.find((r) => r.id === cur.route_id)?.name || "")}</b></div>` : `<div class="small muted">Not on the bus yet</div>`}</div>
+        <div class="att-bar att-win-bar">
+          <label class="field"><span>Route</span><select id="bp-r">${(0, utils_js_1.options)(routes.filter((r) => r.is_active).map((r) => ({ value: r.id, label: r.name })), cur ? String(cur.route_id) : "", { blank: "Choose route" })}</select></label>
+          <button type="button" class="btn btn-primary" id="bp-save">${cur ? "Change route" : "Add to bus"}</button>
+        </div></div>`;
+            (0, utils_js_1.$)("#bp-save", pick).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+                const rid = (0, utils_js_1.$)("#bp-r", pick).value;
+                if (!rid) {
+                    (0, utils_js_1.toast)("Choose the route", "error");
+                    return;
+                }
+                try {
+                    await rpc("bus_assign", { p_student_id: s.id, p_route_id: Number(rid), p_stop: null });
+                    (0, utils_js_1.toast)(`${s.full_name} added to ${routes.find((r) => r.id === Number(rid))?.name}`, "success");
+                    pick.innerHTML = "";
+                    (0, utils_js_1.$)("#bq", box).value = "";
+                    keepOpen(load);
+                }
+                catch (er) {
+                    (0, utils_js_1.toast)(er.message, "error");
+                }
+            }, "Saving…");
+        },
+    });
+    load();
+}
+/* ---------------- bus heads + app link ---------------- */
+async function headsTab(box) {
+    box.innerHTML = `<div class="card"><div class="card-head"><h2>SHSP Bus app</h2></div><div class="card-body stack">
+      <p style="margin:0">Give this app to the bus head. He logs in with his bus-head username, chooses the route and marks the children who did not come. Everyone is present unless marked absent.</p>
+      <div class="kv"><div class="k">Download link</div><div class="v"><a href="${exports.BUS_APP_LINK}" target="_blank" rel="noopener" class="mono small">${(0, utils_js_1.esc)(exports.BUS_APP_LINK)}</a></div></div>
+      <p class="muted small" style="margin:0">A bus-head login works only in the SHSP Bus app. It cannot open the school app or see complaints, marks or any other data.</p>
+    </div></div>
+    <div class="card"><div class="card-head"><h2>Bus head logins</h2><button type="button" class="btn btn-primary btn-sm" id="h-add">${(0, utils_js_1.icon)("plus", 16)} New bus head</button></div>
+      <div class="card-body" id="h-out">${(0, utils_js_1.loadingBlock)()}</div></div>`;
+    const out = (0, utils_js_1.$)("#h-out", box);
+    const load = async () => {
+        try {
+            const rows = ok(await api_js_1.sb.from("profiles").select("id, username, full_name, phone, is_active").eq("role", "bus_staff").order("full_name"));
+            out.innerHTML = rows.length ? `<ul class="bus-list">${rows.map((u) => `<li>
+        <span><b>${(0, utils_js_1.esc)(u.full_name)}</b> <span class="muted small">username: <span class="mono">${(0, utils_js_1.esc)(u.username)}</span>${u.phone ? ` · ${(0, utils_js_1.esc)(u.phone)}` : ""}</span>
+          ${u.is_active ? "" : ` <span class="chip chip-warn">Off</span>`}</span>
+        <span class="bus-li-act">
+          <button type="button" class="btn btn-sm" data-pw="${u.id}" data-n="${(0, utils_js_1.esc)(u.full_name)}">${(0, utils_js_1.icon)("key", 15)} New password</button>
+          <button type="button" class="btn btn-sm ${u.is_active ? "btn-ghost" : "btn-primary"}" data-act="${u.id}" data-on="${u.is_active ? 0 : 1}">${u.is_active ? "Turn off" : "Turn on"}</button>
+        </span></li>`).join("")}</ul>` : (0, utils_js_1.emptyState)("No bus head yet", "Press New bus head to make a login for the SHSP Bus app.");
+            (0, utils_js_1.$$)("[data-pw]", out).forEach((b) => b.onclick = () => (0, utils_js_1.withBusy)(b, async () => {
+                const pw = (0, utils_js_1.randomPassword)();
+                try {
+                    await api.resetStaffPassword(b.dataset.pw, pw);
+                    showLogin(b.dataset.n, null, pw);
+                }
+                catch (er) {
+                    (0, utils_js_1.toast)(er.message, "error");
+                }
+            }, "…"));
+            (0, utils_js_1.$$)("[data-act]", out).forEach((b) => b.onclick = () => (0, utils_js_1.withBusy)(b, async () => {
+                try {
+                    await api.setStaffActive(b.dataset.act, b.dataset.on === "1");
+                    (0, utils_js_1.toast)(b.dataset.on === "1" ? "Turned on" : "Turned off", "success");
+                    load();
+                }
+                catch (er) {
+                    (0, utils_js_1.toast)(er.message, "error");
+                }
+            }, "…"));
+        }
+        catch (e) {
+            out.innerHTML = (0, utils_js_1.errorBlock)(e.message);
+        }
+    };
+    function showLogin(name, username, pw) {
+        (0, utils_js_1.openModal)({ title: "Bus head login", size: "sm",
+            body: `<p>Give these login details to <b>${(0, utils_js_1.esc)(name)}</b> for the SHSP Bus app. The password is shown only now.</p>
+        <div class="kv">${username ? `<div class="k">Username</div><div class="v mono">${(0, utils_js_1.esc)(username)}</div>` : ""}<div class="k">Password</div><div class="v mono">${(0, utils_js_1.esc)(pw)}</div></div>` });
+    }
+    (0, utils_js_1.$)("#h-add", box).onclick = () => {
+        const pw = (0, utils_js_1.randomPassword)();
+        const m = (0, utils_js_1.openModal)({
+            title: "New bus head", size: "sm",
+            body: `<div class="stack">
+        <label class="field"><span class="req">Full name</span><input id="hn" maxlength="100" placeholder="e.g. Ramesh (Bus 1)"></label>
+        <label class="field"><span class="req">Username</span><input id="hu" maxlength="30" placeholder="e.g. bus1" autocapitalize="off"></label>
+        <label class="field"><span>Mobile (optional)</span><input id="hp" maxlength="15" inputmode="tel"></label>
+        <label class="field"><span class="req">Password</span><input id="hw" value="${(0, utils_js_1.esc)(pw)}" minlength="8"></label></div>`,
+            footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" id="hs">Create login</button>`,
+        });
+        m.foot.querySelector("[data-x]").onclick = m.close;
+        (0, utils_js_1.$)("#hs", m.el).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            const d = { full_name: (0, utils_js_1.$)("#hn", m.el).value.trim(), username: (0, utils_js_1.$)("#hu", m.el).value.trim().toLowerCase(), phone: (0, utils_js_1.$)("#hp", m.el).value.trim(), password: (0, utils_js_1.$)("#hw", m.el).value, role: "bus_staff" };
+            try {
+                await api.createStaff(d);
+                m.close();
+                showLogin(d.full_name, d.username, d.password);
+                load();
+            }
+            catch (er) {
+                (0, utils_js_1.toast)(er.message, "error");
+            }
+        }, "Creating…");
+    };
+    load();
 }
 
 };
@@ -7210,7 +7547,7 @@ const bySubject = (a, b) => (SUBJECT_ORDER.get(a.subject) ?? 99) - (SUBJECT_ORDE
 exports.bySubject = bySubject;
 exports.RATINGS = ["Excellent", "Good", "Average", "Needs Improvement"];
 exports.STATUSES = ["Pending", "Under Review", "Action Taken", "Resolved"];
-exports.ROLE_LABEL = { admin: "Admin", office_staff: "Office Staff", teacher: "Teacher" };
+exports.ROLE_LABEL = { admin: "Admin", office_staff: "Office Staff", teacher: "Teacher" }; // bus heads are managed on the Bus page
 const TZ = "Asia/Kolkata";
 // ---------- escaping ----------
 function esc(v) {
@@ -7348,6 +7685,7 @@ const P = {
     pdf: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M9 15h6M12 12v6"/>',
     excel: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
     check: '<path d="M5 12l5 5L20 7"/>',
+    bus: '<rect x="4" y="3" width="16" height="14" rx="2"/><path d="M4 10h16M8 3v7M16 3v7"/><circle cx="8" cy="20" r="1.5"/><circle cx="16" cy="20" r="1.5"/><path d="M6 17v2M18 17v2"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
