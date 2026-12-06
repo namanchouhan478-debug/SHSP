@@ -3600,6 +3600,7 @@ const remember = (v) => { try {
 }
 catch { /* ignore */ } };
 const addDays = (ymd, n) => { const d = new Date(ymd + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const sessionStart = (ymd) => `${Number(ymd.slice(0, 4)) - (Number(ymd.slice(5, 7)) < 4 ? 1 : 0)}-04-01`;
 const dow = (ymd) => new Date(ymd + "T00:00:00Z").getUTCDay(); // 0 = Sunday
 const timeOf = (ts) => (ts ? new Date(ts).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }) : "");
 const isOffice = () => ["admin", "office_staff"].includes(api_js_1.state.profile?.role);
@@ -3646,7 +3647,7 @@ async function markTab(box) {
       <div class="att-bar">
         ${teacherRole ? `<label class="field"><span>Teacher (your name)</span><select id="a-teacher">${(0, utils_js_1.options)(teachers, last.teacher || "", { blank: "Select your name" })}</select></label>` : ""}
         <label class="field"><span>Class</span><select id="a-class">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), startClass == null ? "" : String(startClass), teacherRole ? { blank: "Select class" } : undefined)}</select></label>
-        <label class="field"><span>Date</span><input type="date" id="a-date" value="${today}" max="${today}" ${teacherRole ? `min="${addDays(today, -3)}"` : ""}></label>
+        <label class="field"><span>Date</span><input type="date" id="a-date" value="${today}" max="${today}" min="${sessionStart(today)}"></label>
       </div>
       <div id="a-out">${(0, utils_js_1.loadingBlock)()}</div>
     </div></div>`;
