@@ -3203,7 +3203,7 @@ async function activityPage(el, params, query) {
         out.innerHTML = `<div class="card">${(0, utils_js_1.loadingBlock)()}</div>`;
         try {
             if (tab === "attendance") {
-                await (0, attendance_js_1.renderAttendanceStatus)(out, { showLong: true });
+                await (0, attendance_js_1.renderAttendanceStatus)(out, { showLong: false });
                 return;
             }
             if (tab === "daily") {
@@ -3546,14 +3546,17 @@ async function activityPage(el, params, query) {
 __defs["js/pages/attendance.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.LONG_DAYS = void 0;
 exports.default = attendancePage;
 exports.renderSchoolToday = renderSchoolToday;
 exports.renderAttendanceStatus = renderAttendanceStatus;
+exports.renderLongAbsent = renderLongAbsent;
 // Daily Attendance — everyone is PRESENT by default; the teacher only taps
 // the students who are Absent, on Leave or Half day, then saves.
-//  * Mark tab: teacher / admin / office.
-//  * Daily status tab (admin / office): which class has marked today (and who),
-//    last 7 days grid, and students absent 3+ days in a row with WhatsApp.
+//  * Teachers: pick name + class, mark, save. Nothing else is shown to them.
+//  * Admin / office: whole-school summary for today, students absent LONG_DAYS+
+//    days in a row (WhatsApp to parents), then the same marking form.
+//  * Teacher Activity → Attendance: who marked each class + last 7 days.
 const api = require("../api.js");
 const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
@@ -3562,6 +3565,7 @@ const ST = { present: "Present", absent: "Absent", leave: "Leave", half: "Half d
 const SHORT = { present: "P", absent: "A", leave: "L", half: "H" };
 const MARK = ["present", "absent", "leave"]; // buttons shown to the teacher
 const LAST = "shs.attendance.last";
+exports.LONG_DAYS = 2; // absent this many school days in a row → red + WhatsApp
 const recall = () => { try {
     return JSON.parse(localStorage.getItem(LAST) || "{}");
 }
@@ -3578,18 +3582,13 @@ const timeOf = (ts) => (ts ? new Date(ts).toLocaleTimeString("en-IN", { timeZone
 const isOffice = () => ["admin", "office_staff"].includes(api_js_1.state.profile?.role);
 async function attendancePage(el, params, query) {
     const office = isOffice();
-    let tab = office && query.tab === "status" ? "status" : "mark";
     el.innerHTML = `<div class="stack">
-    ${office ? `<div class="tabs">
-      <button type="button" class="${tab === "mark" ? "on" : ""}" data-tab="mark">Mark attendance</button>
-      <button type="button" class="${tab === "status" ? "on" : ""}" data-tab="status">Daily status &amp; long absence</button></div>` : ""}
     <div id="att-school"></div>
+    ${office ? `<div class="card"><div class="card-head"><h2>⚠ Absent ${exports.LONG_DAYS}+ days in a row</h2></div><div id="att-long">${(0, utils_js_1.loadingBlock)()}</div></div>` : ""}
     <div id="att-box"></div></div>`;
     const box = (0, utils_js_1.$)("#att-box", el);
     const school = (0, utils_js_1.$)("#att-school", el);
     const pick = (classId) => {
-        if (tab !== "mark")
-            (0, utils_js_1.$$)("[data-tab]", el).find((b) => b.dataset.tab === "mark")?.click();
         const sel = (0, utils_js_1.$)("#a-class", box);
         if (sel) {
             sel.value = String(classId);
@@ -3598,17 +3597,12 @@ async function attendancePage(el, params, query) {
         }
     };
     if (office) {
+        const longBox = (0, utils_js_1.$)("#att-long", el);
         renderSchoolToday(school, pick);
-        box.addEventListener("att:saved", () => renderSchoolToday(school, pick));
+        renderLongAbsent(longBox);
+        box.addEventListener("att:saved", () => { renderSchoolToday(school, pick); renderLongAbsent(longBox); });
     }
-    const show = () => (tab === "mark" ? markTab(box) : statusTab(box));
-    (0, utils_js_1.$$)("[data-tab]", el).forEach((b) => b.onclick = () => {
-        tab = b.dataset.tab;
-        (0, utils_js_1.$$)("[data-tab]", el).forEach((x) => x.classList.toggle("on", x === b));
-        history.replaceState(null, "", `#/attendance${tab === "status" ? "?tab=status" : ""}`);
-        show();
-    });
-    show();
+    markTab(box);
 }
 /* =================== Mark attendance =================== */
 async function markTab(box) {
@@ -3652,7 +3646,7 @@ async function markTab(box) {
             const [st, at, la] = await Promise.all([
                 api.listStudents({ classId, active: true, pageSize: 400 }),
                 api.attendanceFor(classId, date),
-                date === today ? api.longAbsences(3).catch(() => []) : Promise.resolve([]),
+                date === today ? api.longAbsences(exports.LONG_DAYS).catch(() => []) : Promise.resolve([]),
             ]);
             if (my !== seq)
                 return;
@@ -3814,7 +3808,7 @@ async function renderAttendanceStatus(box, { showLong = true } = {}) {
       <label class="field" style="margin:0"><input type="date" id="s-date" value="${today}" max="${today}" aria-label="Date"></label></div>
       <div id="s-day">${(0, utils_js_1.loadingBlock)()}</div></div>
     <div class="card"><div class="card-head"><h2>Last 7 days</h2></div><div id="s-grid">${(0, utils_js_1.loadingBlock)()}</div></div>
-    ${showLong ? `<div class="card"><div class="card-head"><h2>⚠ Absent 3+ days in a row</h2></div><div id="s-long">${(0, utils_js_1.loadingBlock)()}</div></div>` : ""}
+    ${showLong ? `<div class="card"><div class="card-head"><h2>⚠ Absent ${exports.LONG_DAYS}+ days in a row</h2></div><div id="s-long">${(0, utils_js_1.loadingBlock)()}</div></div>` : ""}
   </div>`;
     const admin = api_js_1.state.profile.role === "admin";
     let teachers = [];
@@ -3883,44 +3877,44 @@ async function renderAttendanceStatus(box, { showLong = true } = {}) {
             gBox.innerHTML = (0, utils_js_1.errorBlock)(e.message);
         }
     }
-    async function long() {
-        const lBox = (0, utils_js_1.$)("#s-long", box);
-        if (!lBox)
-            return;
-        try {
-            const rows = await api.longAbsences(3);
-            if (!rows.length) {
-                lBox.innerHTML = (0, utils_js_1.emptyState)("No student is absent 3 or more days in a row. 👍");
-                return;
-            }
-            const sel = new Set();
-            lBox.innerHTML = `<div class="table-wrap"><table class="table responsive"><thead><tr><th class="sel-col"><input type="checkbox" id="l-all" aria-label="Select all"></th><th>Student</th><th>Class</th><th>Absent</th><th>Parent</th><th>Last WhatsApp</th><th></th></tr></thead><tbody>
-        ${rows.map((a) => `<tr class="row-bad">
-          <td class="sel-col" data-label="Select"><input type="checkbox" data-l="${(0, utils_js_1.esc)(a.student_id)}" aria-label="Select ${(0, utils_js_1.esc)(a.full_name)}"></td>
-          <td data-label="Student"><div><b>${(0, utils_js_1.esc)(a.full_name)}</b><div class="muted small">Adm. ${(0, utils_js_1.esc)(a.admission_no)}</div></div></td>
-          <td data-label="Class">${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(a.class_name, a.section))}</td>
-          <td data-label="Absent"><span class="chip chip-warn">${a.days} days</span><div class="muted small">since ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(a.from_date))}</div></td>
-          <td data-label="Parent">${(0, utils_js_1.esc)(a.father_name || "")}${a.parent_phone ? `<div class="muted small">📞 ${(0, utils_js_1.esc)(a.parent_phone)}</div>` : ""}</td>
-          <td data-label="Last WhatsApp">${a.last_alert_at ? `<span class="chip chip-sent">${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(a.last_alert_at))}</span>` : `<span class="muted small">Not sent</span>`}</td>
-          <td data-label="">${(0, whatsapp_js_1.waButton)(`data-wa="${(0, utils_js_1.esc)(a.student_id)}"`)}</td></tr>`).join("")}</tbody></table></div>
-        <div class="sel-bar" id="l-bar" hidden><span id="l-n"></span>
-          <button type="button" class="btn btn-wa" id="l-go">${(0, utils_js_1.icon)("whatsapp", 16)} WhatsApp selected</button></div>`;
-            const bar = () => { (0, utils_js_1.$)("#l-bar", lBox).hidden = !sel.size; (0, utils_js_1.$)("#l-n", lBox).innerHTML = `<b>${sel.size}</b> selected`; };
-            (0, utils_js_1.$$)("[data-l]", lBox).forEach((cb) => cb.onchange = () => { cb.checked ? sel.add(cb.dataset.l) : sel.delete(cb.dataset.l); bar(); });
-            (0, utils_js_1.$)("#l-all", lBox).onchange = (e) => { (0, utils_js_1.$$)("[data-l]", lBox).forEach((cb) => { cb.checked = e.target.checked; e.target.checked ? sel.add(cb.dataset.l) : sel.delete(cb.dataset.l); }); bar(); };
-            (0, utils_js_1.$$)("[data-wa]", lBox).forEach((b) => b.onclick = () => (0, whatsapp_js_1.sendAbsenceWhatsApp)(rows.find((a) => a.student_id === b.dataset.wa), long));
-            (0, utils_js_1.$)("#l-go", lBox).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
-                await (0, whatsapp_js_1.openWhatsAppQueue)((0, whatsapp_js_1.absenceQueueItems)(rows.filter((a) => sel.has(a.student_id))), { title: "WhatsApp — long absence", onDone: long });
-            }, "Preparing…");
-        }
-        catch (e) {
-            lBox.innerHTML = (0, utils_js_1.errorBlock)(e.message);
-        }
-    }
+    const long = () => (showLong ? renderLongAbsent((0, utils_js_1.$)("#s-long", box)) : null);
     (0, utils_js_1.$)("#s-date", box).onchange = day;
     await Promise.all([day(), grid(), long()]);
 }
-async function statusTab(box) { return renderAttendanceStatus(box); }
+async function renderLongAbsent(lBox) {
+    if (!lBox)
+        return;
+    const long = () => renderLongAbsent(lBox);
+    try {
+        const rows = await api.longAbsences(exports.LONG_DAYS);
+        if (!rows.length) {
+            lBox.innerHTML = (0, utils_js_1.emptyState)(`No student is absent ${exports.LONG_DAYS} or more days in a row. 👍`);
+            return;
+        }
+        const sel = new Set();
+        lBox.innerHTML = `<div class="table-wrap"><table class="table responsive"><thead><tr><th class="sel-col"><input type="checkbox" id="l-all" aria-label="Select all"></th><th>Student</th><th>Class</th><th>Absent</th><th>Parent</th><th>Last WhatsApp</th><th></th></tr></thead><tbody>
+      ${rows.map((a) => `<tr class="row-bad">
+        <td class="sel-col" data-label="Select"><input type="checkbox" data-l="${(0, utils_js_1.esc)(a.student_id)}" aria-label="Select ${(0, utils_js_1.esc)(a.full_name)}"></td>
+        <td data-label="Student"><div><b>${(0, utils_js_1.esc)(a.full_name)}</b><div class="muted small">Adm. ${(0, utils_js_1.esc)(a.admission_no)}</div></div></td>
+        <td data-label="Class">${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(a.class_name, a.section))}</td>
+        <td data-label="Absent"><span class="chip chip-warn">${a.days} days</span><div class="muted small">since ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(a.from_date))}</div></td>
+        <td data-label="Parent">${(0, utils_js_1.esc)(a.father_name || "")}${a.parent_phone ? `<div class="muted small">📞 ${(0, utils_js_1.esc)(a.parent_phone)}</div>` : ""}</td>
+        <td data-label="Last WhatsApp">${a.last_alert_at ? `<span class="chip chip-sent">${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(a.last_alert_at))}</span>` : `<span class="muted small">Not sent</span>`}</td>
+        <td data-label="">${(0, whatsapp_js_1.waButton)(`data-wa="${(0, utils_js_1.esc)(a.student_id)}"`)}</td></tr>`).join("")}</tbody></table></div>
+      <div class="sel-bar" id="l-bar" hidden><span id="l-n"></span>
+        <button type="button" class="btn btn-wa" id="l-go">${(0, utils_js_1.icon)("whatsapp", 16)} WhatsApp selected</button></div>`;
+        const bar = () => { (0, utils_js_1.$)("#l-bar", lBox).hidden = !sel.size; (0, utils_js_1.$)("#l-n", lBox).innerHTML = `<b>${sel.size}</b> selected`; };
+        (0, utils_js_1.$$)("[data-l]", lBox).forEach((cb) => cb.onchange = () => { cb.checked ? sel.add(cb.dataset.l) : sel.delete(cb.dataset.l); bar(); });
+        (0, utils_js_1.$)("#l-all", lBox).onchange = (e) => { (0, utils_js_1.$$)("[data-l]", lBox).forEach((cb) => { cb.checked = e.target.checked; e.target.checked ? sel.add(cb.dataset.l) : sel.delete(cb.dataset.l); }); bar(); };
+        (0, utils_js_1.$$)("[data-wa]", lBox).forEach((b) => b.onclick = () => (0, whatsapp_js_1.sendAbsenceWhatsApp)(rows.find((a) => a.student_id === b.dataset.wa), long));
+        (0, utils_js_1.$)("#l-go", lBox).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            await (0, whatsapp_js_1.openWhatsAppQueue)((0, whatsapp_js_1.absenceQueueItems)(rows.filter((a) => sel.has(a.student_id))), { title: "WhatsApp — long absence", onDone: long });
+        }, "Preparing…");
+    }
+    catch (e) {
+        lBox.innerHTML = (0, utils_js_1.errorBlock)(e.message);
+    }
+}
 
 };
 
@@ -5477,7 +5471,7 @@ async function attendanceCard(box, student) {
     try {
         const [{ days, marks }, longRows] = await Promise.all([
             api.studentAttendance(student.id, student.class_id, from),
-            api.longAbsences(3).catch(() => []),
+            api.longAbsences(2).catch(() => []),
         ]);
         if (!days.length) {
             out.innerHTML = `<p class="muted" style="margin:0">No daily attendance has been taken for this class yet.</p>`;
@@ -7149,7 +7143,7 @@ function documentsQueueItems(groups, hi) {
         api: (st, f) => documentsParams(st, g.docs, hi, f),
     }));
 }
-/* ---------- Long absence (3+ days absent in a row) ---------- */
+/* ---------- Long absence (2+ days absent in a row) ---------- */
 // a = row from long_absences(): { student_id, full_name, class_name, section, days, from_date, parent_phone }
 function absenceMessage(a, f) {
     const note = String(f.note || "").trim();
