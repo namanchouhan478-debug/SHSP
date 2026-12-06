@@ -736,6 +736,53 @@ body:has(.sel-bar:not([hidden])) .main { padding-bottom: 76px; }
 .owa-status.on .owa-dot { background: #22c55e; box-shadow: 0 0 0 4px #bbf7d0; } .owa-status.off .owa-dot { background: #f97316; box-shadow: 0 0 0 4px #fed7aa; }
 .owa-qr { width: 260px; height: 260px; image-rendering: pixelated; margin-top: 10px; border: 8px solid #fff; box-shadow: 0 2px 10px rgba(0,0,0,.12); border-radius: 8px; }
 
+/* Daily attendance */
+.att-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.att-state { padding: 10px 12px; border-radius: 10px; font-size: .92rem; }
+.att-state.done { background: #f0fdf4; border: 1px solid #bbf7d0; color: #14532d; }
+.att-state.todo { background: #fff7ed; border: 1px solid #fed7aa; color: #7c2d12; }
+.att-sum { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.att-tools { display: flex; gap: 8px; margin-bottom: 8px; }
+.att-tools input { flex: 1; }
+.att-list { display: flex; flex-direction: column; gap: 6px; }
+.att-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid var(--grey-200, #e5e7eb); background: #fff; }
+.att-row.att-absent { background: #fef2f2; border-color: #fecaca; }
+.att-row.att-leave { background: #eff6ff; border-color: #bfdbfe; }
+.att-row.att-half { background: #fefce8; border-color: #fde68a; }
+.att-row.att-long { border-left: 5px solid #dc2626; }
+.att-who { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+.att-n { min-width: 26px; color: var(--grey-500, #6b7280); font-weight: 700; padding-top: 2px; }
+.att-long-tag { color: #b42318; font-weight: 700; font-size: .82rem; margin-top: 4px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.att-seg { display: inline-flex; border: 1px solid var(--grey-300, #d1d5db); border-radius: 10px; overflow: hidden; flex: 0 0 auto; }
+.att-seg button { border: 0; background: #fff; padding: 9px 12px; font-weight: 600; cursor: pointer; color: var(--grey-600, #4b5563); min-width: 44px; }
+.att-seg button + button { border-left: 1px solid var(--grey-200, #e5e7eb); }
+.att-seg button[data-st="present"].on { background: #16a34a; color: #fff; }
+.att-seg button[data-st="absent"].on { background: #dc2626; color: #fff; }
+.att-seg button[data-st="leave"].on { background: #2563eb; color: #fff; }
+.att-seg button[data-st="half"].on { background: #ca8a04; color: #fff; }
+.att-short { display: none; }
+.att-save { position: sticky; bottom: 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 0 4px; background: linear-gradient(transparent, #fff 30%); }
+.att-chip-absent { background: #fee2e2; color: #991b1b; } .att-chip-leave { background: #dbeafe; color: #1e3a8a; } .att-chip-half { background: #fef9c3; color: #713f12; }
+.att-daysum { margin: 0 20px 10px; padding: 10px 12px; border-radius: 10px; }
+.att-daysum.ok { background: #f0fdf4; color: #14532d; } .att-daysum.bad { background: #fef2f2; color: #7f1d1d; }
+.att-grid td, .att-grid th { text-align: center; }
+.att-grid td:first-child, .att-grid th:first-child { text-align: left; }
+.att-grid .att-ok { color: #16a34a; font-weight: 800; background: #f0fdf4; }
+.att-grid .att-no { color: #dc2626; font-weight: 800; background: #fef2f2; }
+.att-grid .att-sun { color: var(--grey-400, #9ca3af); background: var(--grey-50, #f9fafb); }
+.att-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.att-stats > div { border: 1px solid var(--grey-200, #e5e7eb); border-radius: 12px; padding: 10px; text-align: center; }
+.att-stats b { display: block; font-size: 1.4rem; } .att-stats span { font-size: .8rem; color: var(--grey-600, #4b5563); }
+.att-dates { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.bad-text { color: #b42318; }
+@media (max-width: 760px) {
+  .att-full { display: none; } .att-short { display: inline; }
+  .att-seg button { padding: 10px 0; min-width: 40px; }
+  .att-row { padding: 8px; }
+  .att-daysum { margin: 0 12px 10px; }
+}
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -1009,6 +1056,13 @@ exports.updateDocType = updateDocType;
 exports.studentDocs = studentDocs;
 exports.listPendingDocs = listPendingDocs;
 exports.saveStudentDocs = saveStudentDocs;
+exports.attendanceFor = attendanceFor;
+exports.saveAttendance = saveAttendance;
+exports.attendanceDays = attendanceDays;
+exports.attendanceMarksOn = attendanceMarksOn;
+exports.longAbsences = longAbsences;
+exports.studentAttendance = studentAttendance;
+exports.setClassTeacher = setClassTeacher;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
 exports.isConfigured = !!window.supabase && config_js_1.SUPABASE_URL.startsWith("https://") && !config_js_1.SUPABASE_URL.includes("YOUR-PROJECT") &&
@@ -1577,6 +1631,40 @@ async function listPendingDocs() {
 async function saveStudentDocs(studentId, pending, note) {
     return ok(await exports.sb.rpc("save_student_documents", { p_student_id: studentId, p_pending: pending, p_note: note || null }));
 }
+/* ---------- Daily attendance (everyone present unless marked) ---------- */
+async function attendanceFor(classId, date) {
+    const [day, marks] = await Promise.all([
+        exports.sb.from("attendance_days").select("*").eq("class_id", classId).eq("date", date).maybeSingle(),
+        exports.sb.from("attendance_marks").select("*").eq("class_id", classId).eq("date", date),
+    ]);
+    return { day: ok(day), marks: ok(marks) };
+}
+async function saveAttendance(classId, date, marks, teacher) {
+    return ok(await exports.sb.rpc("save_attendance", { p_class_id: classId, p_date: date, p_marks: marks, p_teacher: teacher || null }));
+}
+async function attendanceDays(from, to) {
+    return allRows(() => exports.sb.from("attendance_days").select("*").gte("date", from).lte("date", to).order("date").order("class_id"));
+}
+async function attendanceMarksOn(date) {
+    return allRows(() => exports.sb.from("attendance_marks").select("*, students(full_name, admission_no)").eq("date", date).order("class_id").order("student_id"));
+}
+async function longAbsences(min = 3) {
+    const r = ok(await exports.sb.rpc("long_absences", { p_min: min }));
+    return Array.isArray(r) ? r : r ? [r] : [];
+}
+async function studentAttendance(studentId, classId, from) {
+    const [days, marks] = await Promise.all([
+        allRows(() => exports.sb.from("attendance_days").select("date").eq("class_id", classId).gte("date", from).order("date")),
+        allRows(() => exports.sb.from("attendance_marks").select("date, status, note").eq("student_id", studentId).gte("date", from).order("date")),
+    ]);
+    return { days, marks };
+}
+async function setClassTeacher(classId, name) {
+    ok(await exports.sb.from("classes").update({ class_teacher: name || null }).eq("id", classId));
+    const c = exports.state.classes.find((x) => x.id === classId);
+    if (c)
+        c.class_teacher = name || null;
+}
 
 };
 
@@ -1600,6 +1688,7 @@ const settings_js_1 = require("./pages/settings.js");
 const monthly_js_1 = require("./pages/monthly.js");
 const activity_js_1 = require("./pages/activity.js");
 const documents_js_1 = require("./pages/documents.js");
+const attendance_js_1 = require("./pages/attendance.js");
 const ALL = ["admin", "office_staff", "teacher"];
 const OFFICE = ["admin", "office_staff"];
 const MENU = [
@@ -1608,6 +1697,7 @@ const MENU = [
     { path: "complaints", label: (r) => (r === "teacher" ? "My Records" : "All Complaints"), icon: "list", roles: ALL, page: complaints_js_1.default },
     { path: "activity", label: "Teacher Activity", icon: "activity", roles: OFFICE, page: activity_js_1.default },
     { path: "documents", label: "Pending Documents", icon: "doc", roles: OFFICE, page: documents_js_1.default },
+    { path: "attendance", label: "Daily Attendance", icon: "check", roles: ALL, page: attendance_js_1.default },
     { path: "monthly", label: "Monthly Progress", icon: "calendar", roles: ALL, page: monthly_js_1.default },
     { path: "search", label: "Search Student", icon: "search", roles: OFFICE, page: search_js_1.searchPage },
     { path: "parent-visit", label: "Parent Visit Mode", icon: "parent", roles: OFFICE, page: search_js_1.parentVisitPage },
@@ -3029,6 +3119,7 @@ exports.default = activityPage;
 //    Green = all complete, red = shows exactly which class/subject is missing.
 // Which teachers are listed: teacher_directory.track_activity (admin can change).
 const api = require("../api.js");
+const attendance_js_1 = require("./attendance.js");
 const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
 const exporter_js_1 = require("../exporter.js");
@@ -3044,7 +3135,7 @@ async function activityPage(el, params, query) {
     const isAdmin = api_js_1.state.profile.role === "admin";
     const today = (0, utils_js_1.todayIST)();
     const thisMonth = (0, utils_js_1.monthOf)();
-    let tab = query.tab === "monthly" ? "monthly" : "daily";
+    let tab = ["monthly", "attendance"].includes(query.tab) ? query.tab : "daily";
     let day = /^\d{4}-\d{2}-\d{2}$/.test(query.date || "") && query.date <= today ? query.date : today;
     // monthly progress is usually filled at the start of the next month
     let month = /^\d{4}-\d{2}$/.test(query.month || "") && query.month <= thisMonth ? query.month
@@ -3055,7 +3146,7 @@ async function activityPage(el, params, query) {
     <div class="stack">
       <div class="card">
         <div class="card-head"><h2>${(0, utils_js_1.icon)("activity", 18)} Teacher Activity</h2>
-          <div class="seg" role="group"><button type="button" data-tab="daily">Daily complaints</button><button type="button" data-tab="monthly">Monthly progress</button></div>
+          <div class="seg" role="group"><button type="button" data-tab="daily">Daily complaints</button><button type="button" data-tab="monthly">Monthly progress</button><button type="button" data-tab="attendance">Attendance</button></div>
         </div>
         <div class="card-body" style="padding-top:8px">
           <div class="act-bar">
@@ -3075,16 +3166,19 @@ async function activityPage(el, params, query) {
       <div id="act-out"></div>
     </div>`;
     const out = (0, utils_js_1.$)("#act-out", el), dayIn = (0, utils_js_1.$)("#day", el), monthIn = (0, utils_js_1.$)("#month", el);
-    const setUrl = () => history.replaceState(null, "", tab === "daily" ? `#/activity?date=${day}` : `#/activity?tab=monthly&month=${month}`);
+    const setUrl = () => history.replaceState(null, "", tab === "daily" ? `#/activity?date=${day}` : tab === "attendance" ? "#/activity?tab=attendance" : `#/activity?tab=monthly&month=${month}`);
     function setTab(t) {
         tab = t;
         (0, utils_js_1.$$)(".seg button", el).forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
         dayIn.hidden = t !== "daily";
         monthIn.hidden = t !== "monthly";
         (0, utils_js_1.$)("#today", el).textContent = t === "daily" ? "Today" : "This month";
-        (0, utils_js_1.$)("#act-help", el).innerHTML = t === "daily"
-            ? `Did each teacher enter at least one complaint on this day? <span class="legend-dot good"></span> entered &nbsp; <span class="legend-dot bad"></span> no complaint &nbsp; <span class="legend-dot off"></span> Sunday`
-            : `Has each teacher entered monthly progress for <b>every class and subject</b> they teach (as per the timetable)? <span class="legend-dot good"></span> complete &nbsp; <span class="legend-dot bad"></span> incomplete — shows what is missing`;
+        (0, utils_js_1.$)("#d-ctl", el).hidden = t === "attendance";
+        (0, utils_js_1.$)("#act-help", el).innerHTML = t === "attendance"
+            ? `Has every class taken <b>daily attendance</b>? <span class="legend-dot good"></span> marked &nbsp; <span class="legend-dot bad"></span> not marked. The admin can set each class's class teacher here.`
+            : t === "daily"
+                ? `Did each teacher enter at least one complaint on this day? <span class="legend-dot good"></span> entered &nbsp; <span class="legend-dot bad"></span> no complaint &nbsp; <span class="legend-dot off"></span> Sunday`
+                : `Has each teacher entered monthly progress for <b>every class and subject</b> they teach (as per the timetable)? <span class="legend-dot good"></span> complete &nbsp; <span class="legend-dot bad"></span> incomplete — shows what is missing`;
         setUrl();
         load();
     }
@@ -3094,6 +3188,10 @@ async function activityPage(el, params, query) {
         (0, utils_js_1.$)("#act-stats", el).innerHTML = "";
         out.innerHTML = `<div class="card">${(0, utils_js_1.loadingBlock)()}</div>`;
         try {
+            if (tab === "attendance") {
+                await (0, attendance_js_1.renderAttendanceStatus)(out, { showLong: true });
+                return;
+            }
             if (tab === "daily") {
                 dayIn.value = day;
                 (0, utils_js_1.$)("#next", el).disabled = day >= today;
@@ -3428,6 +3526,323 @@ async function activityPage(el, params, query) {
     }, "PDF…");
     setTab(tab);
 }
+
+};
+
+__defs["js/pages/attendance.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = attendancePage;
+exports.renderAttendanceStatus = renderAttendanceStatus;
+// Daily Attendance — everyone is PRESENT by default; the teacher only taps
+// the students who are Absent, on Leave or Half day, then saves.
+//  * Mark tab: teacher / admin / office.
+//  * Daily status tab (admin / office): which class has marked today (and who),
+//    last 7 days grid, and students absent 3+ days in a row with WhatsApp.
+const api = require("../api.js");
+const api_js_1 = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const whatsapp_js_1 = require("../whatsapp.js");
+const ST = { present: "Present", absent: "Absent", leave: "Leave", half: "Half day" };
+const SHORT = { present: "P", absent: "A", leave: "L", half: "H" };
+const LAST = "shs.attendance.last";
+const recall = () => { try {
+    return JSON.parse(localStorage.getItem(LAST) || "{}");
+}
+catch {
+    return {};
+} };
+const remember = (v) => { try {
+    localStorage.setItem(LAST, JSON.stringify({ ...recall(), ...v }));
+}
+catch { /* ignore */ } };
+const addDays = (ymd, n) => { const d = new Date(ymd + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const dow = (ymd) => new Date(ymd + "T00:00:00Z").getUTCDay(); // 0 = Sunday
+const timeOf = (ts) => (ts ? new Date(ts).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }) : "");
+const isOffice = () => ["admin", "office_staff"].includes(api_js_1.state.profile?.role);
+async function attendancePage(el, params, query) {
+    const office = isOffice();
+    let tab = office && query.tab === "status" ? "status" : "mark";
+    el.innerHTML = `<div class="stack">
+    ${office ? `<div class="tabs">
+      <button type="button" class="${tab === "mark" ? "on" : ""}" data-tab="mark">Mark attendance</button>
+      <button type="button" class="${tab === "status" ? "on" : ""}" data-tab="status">Daily status &amp; long absence</button></div>` : ""}
+    <div id="att-box"></div></div>`;
+    const box = (0, utils_js_1.$)("#att-box", el);
+    const show = () => (tab === "mark" ? markTab(box) : statusTab(box));
+    (0, utils_js_1.$$)("[data-tab]", el).forEach((b) => b.onclick = () => {
+        tab = b.dataset.tab;
+        (0, utils_js_1.$$)("[data-tab]", el).forEach((x) => x.classList.toggle("on", x === b));
+        history.replaceState(null, "", `#/attendance${tab === "status" ? "?tab=status" : ""}`);
+        show();
+    });
+    show();
+}
+/* =================== Mark attendance =================== */
+async function markTab(box) {
+    const today = (0, utils_js_1.todayIST)();
+    const teacherRole = api_js_1.state.profile.role === "teacher";
+    const last = recall();
+    let teachers = [];
+    try {
+        teachers = teacherRole ? (await api.listTeacherDirectory()).map((t) => t.name) : [];
+    }
+    catch { /* ignore */ }
+    const myClass = (name) => api_js_1.state.classes.find((c) => c.class_teacher && c.class_teacher === name)?.id;
+    const startClass = last.classId ?? (teacherRole ? myClass(last.teacher) : null) ?? api_js_1.state.classes[0]?.id;
+    box.innerHTML = `<div class="card">
+    <div class="card-head"><h2>${(0, utils_js_1.icon)("check", 18)} Daily Attendance</h2></div>
+    <div class="card-body stack">
+      <p class="muted small" style="margin:0">Everyone is <b>Present</b> by default. Only tap the students who are <b>Absent</b>, on <b>Leave</b> or <b>Half day</b>, then press Save.</p>
+      <div class="att-bar">
+        <label class="field"><span>Date</span><input type="date" id="a-date" value="${today}" max="${today}" ${teacherRole ? `min="${addDays(today, -3)}"` : ""}></label>
+        <label class="field"><span>Class</span><select id="a-class">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), String(startClass ?? ""))}</select></label>
+        ${teacherRole ? `<label class="field"><span>Teacher</span><select id="a-teacher">${(0, utils_js_1.options)(teachers, last.teacher || "", { blank: "Select your name" })}</select></label>` : ""}
+      </div>
+      <div id="a-out">${(0, utils_js_1.loadingBlock)()}</div>
+    </div></div>`;
+    const out = (0, utils_js_1.$)("#a-out", box);
+    let students = [], marks = new Map(), day = null, longAbs = new Map(), seq = 0, dirty = false;
+    async function load() {
+        const my = ++seq;
+        const classId = Number((0, utils_js_1.$)("#a-class", box).value), date = (0, utils_js_1.$)("#a-date", box).value;
+        if (!date)
+            return;
+        out.innerHTML = (0, utils_js_1.loadingBlock)();
+        try {
+            const [st, at, la] = await Promise.all([
+                api.listStudents({ classId, active: true, pageSize: 400 }),
+                api.attendanceFor(classId, date),
+                date === today ? api.longAbsences(3).catch(() => []) : Promise.resolve([]),
+            ]);
+            if (my !== seq)
+                return;
+            students = (st.rows || st).filter((s) => s.is_active !== false).sort((a, b) => a.full_name.localeCompare(b.full_name));
+            day = at.day;
+            marks = new Map(at.marks.map((m) => [m.student_id, { status: m.status, note: m.note || "" }]));
+            longAbs = new Map(la.filter((a) => a.class_id === classId).map((a) => [a.student_id, a]));
+            dirty = false;
+            render();
+        }
+        catch (e) {
+            if (my === seq)
+                out.innerHTML = (0, utils_js_1.errorBlock)(e.message);
+        }
+    }
+    function counts() {
+        const c = { present: 0, absent: 0, leave: 0, half: 0 };
+        for (const s of students)
+            c[marks.get(s.id)?.status || "present"]++;
+        return c;
+    }
+    function summaryHTML() {
+        const c = counts();
+        return `<span class="chip">Total <b>${students.length}</b></span>
+      <span class="chip chip-sent">Present <b>${c.present + c.half}</b></span>
+      <span class="chip chip-warn">Absent <b>${c.absent}</b></span>
+      <span class="chip att-chip-leave">Leave <b>${c.leave}</b></span>
+      <span class="chip att-chip-half">Half day <b>${c.half}</b></span>`;
+    }
+    function render() {
+        if (!students.length) {
+            out.innerHTML = (0, utils_js_1.emptyState)("No students in this class.");
+            return;
+        }
+        out.innerHTML = `
+      <div class="att-state ${day ? "done" : "todo"}">${day
+            ? `${(0, utils_js_1.icon)("check", 16)} Attendance taken by <b>${(0, utils_js_1.esc)(day.marked_by_name || "—")}</b> at ${(0, utils_js_1.esc)(timeOf(day.updated_at || day.marked_at))}. You can change it and save again.`
+            : `Not marked yet for ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)((0, utils_js_1.$)("#a-date", box).value))}.`}</div>
+      <div class="att-sum" id="a-sum">${summaryHTML()}</div>
+      <div class="att-tools"><input type="search" id="a-q" placeholder="Find a student" aria-label="Find a student">
+        <button type="button" class="btn btn-sm" id="a-all">All present</button></div>
+      <div class="att-list">${students.map((s, i) => {
+            const m = marks.get(s.id)?.status || "present", la = longAbs.get(s.id);
+            return `<div class="att-row ${m !== "present" ? "att-" + m : ""} ${la ? "att-long" : ""}" data-sid="${(0, utils_js_1.esc)(s.id)}" data-name="${(0, utils_js_1.esc)((s.full_name + " " + s.admission_no).toLowerCase())}">
+          <div class="att-who"><span class="att-n">${i + 1}</span><div><b>${(0, utils_js_1.esc)(s.full_name)}</b>
+            <div class="muted small">Adm. ${(0, utils_js_1.esc)(s.admission_no)}${s.father_name ? ` · ${(0, utils_js_1.esc)(s.father_name)}` : ""}</div>
+            ${la ? `<div class="att-long-tag">⚠ Absent ${la.days} days in a row${isOffice() ? ` ${(0, whatsapp_js_1.waButton)(`data-wa="${(0, utils_js_1.esc)(s.id)}"`)}` : " — tell the office"}</div>` : ""}</div></div>
+          <div class="att-seg" role="group" aria-label="Attendance of ${(0, utils_js_1.esc)(s.full_name)}">
+            ${Object.keys(ST).map((k) => `<button type="button" data-st="${k}" class="${m === k ? "on" : ""}" title="${ST[k]}" aria-pressed="${m === k}">
+              <span class="att-full">${ST[k]}</span><span class="att-short">${SHORT[k]}</span></button>`).join("")}
+          </div></div>`;
+        }).join("")}</div>
+      <div class="att-save"><button type="button" class="btn btn-primary btn-lg" id="a-save">Save attendance</button>
+        <span class="small" id="a-save-note"></span></div>`;
+        (0, utils_js_1.$$)(".att-row", out).forEach((row) => {
+            (0, utils_js_1.$$)("[data-st]", row).forEach((b) => b.onclick = () => {
+                const st = b.dataset.st, sid = row.dataset.sid;
+                if (st === "present")
+                    marks.delete(sid);
+                else
+                    marks.set(sid, { status: st, note: marks.get(sid)?.note || "" });
+                (0, utils_js_1.$$)("[data-st]", row).forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
+                row.className = `att-row ${st !== "present" ? "att-" + st : ""} ${longAbs.has(sid) ? "att-long" : ""}`;
+                dirty = true;
+                refreshSum();
+            });
+        });
+        (0, utils_js_1.$$)("[data-wa]", out).forEach((b) => b.onclick = () => (0, whatsapp_js_1.sendAbsenceWhatsApp)(longAbs.get(b.dataset.wa), () => load()));
+        (0, utils_js_1.$)("#a-q", out).oninput = (0, utils_js_1.debounce)((e) => {
+            const q = e.target.value.trim().toLowerCase();
+            (0, utils_js_1.$$)(".att-row", out).forEach((r) => { r.hidden = !!q && !r.dataset.name.includes(q); });
+        }, 150);
+        (0, utils_js_1.$)("#a-all", out).onclick = () => { marks.clear(); dirty = true; render(); };
+        (0, utils_js_1.$)("#a-save", out).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, save, "Saving…");
+        refreshSum();
+    }
+    function refreshSum() {
+        (0, utils_js_1.$)("#a-sum", out).innerHTML = summaryHTML();
+        const c = counts();
+        (0, utils_js_1.$)("#a-save-note", out).textContent = `${c.absent} absent · ${c.leave} leave · ${c.half} half day${dirty ? " — not saved yet" : ""}`;
+    }
+    async function save() {
+        const teacher = teacherRole ? (0, utils_js_1.$)("#a-teacher", box).value : api_js_1.state.profile.full_name;
+        if (teacherRole && !teacher) {
+            (0, utils_js_1.toast)("Please select your name first.", "error");
+            (0, utils_js_1.$)("#a-teacher", box).focus();
+            return;
+        }
+        const classId = Number((0, utils_js_1.$)("#a-class", box).value), date = (0, utils_js_1.$)("#a-date", box).value;
+        try {
+            const r = await api.saveAttendance(classId, date, [...marks.entries()].map(([student_id, v]) => ({ student_id, status: v.status, note: v.note })), teacher);
+            (0, utils_js_1.toast)(`Attendance saved ✓ — ${r.present} present, ${r.absent} absent${r.leave ? `, ${r.leave} leave` : ""}${r.half ? `, ${r.half} half day` : ""}`, "success");
+            remember({ classId, teacher });
+            await load();
+        }
+        catch (e) {
+            (0, utils_js_1.toast)(e.message, "error");
+        }
+    }
+    (0, utils_js_1.$)("#a-class", box).onchange = () => { remember({ classId: Number((0, utils_js_1.$)("#a-class", box).value) }); load(); };
+    (0, utils_js_1.$)("#a-date", box).onchange = load;
+    const ts = (0, utils_js_1.$)("#a-teacher", box);
+    if (ts)
+        ts.onchange = () => {
+            remember({ teacher: ts.value });
+            const c = myClass(ts.value);
+            if (c != null && !dirty) {
+                (0, utils_js_1.$)("#a-class", box).value = String(c);
+                remember({ classId: c });
+                load();
+            }
+        };
+    load();
+}
+/* =================== Daily status (admin / office; also in Teacher Activity) =================== */
+async function renderAttendanceStatus(box, { showLong = true } = {}) {
+    const today = (0, utils_js_1.todayIST)();
+    box.innerHTML = `<div class="stack">
+    <div class="card"><div class="card-head"><h2>Who took attendance</h2>
+      <label class="field" style="margin:0"><input type="date" id="s-date" value="${today}" max="${today}" aria-label="Date"></label></div>
+      <div id="s-day">${(0, utils_js_1.loadingBlock)()}</div></div>
+    <div class="card"><div class="card-head"><h2>Last 7 days</h2></div><div id="s-grid">${(0, utils_js_1.loadingBlock)()}</div></div>
+    ${showLong ? `<div class="card"><div class="card-head"><h2>⚠ Absent 3+ days in a row</h2></div><div id="s-long">${(0, utils_js_1.loadingBlock)()}</div></div>` : ""}
+  </div>`;
+    const admin = api_js_1.state.profile.role === "admin";
+    let teachers = [];
+    try {
+        teachers = (await api.listTeacherDirectory()).map((t) => t.name);
+    }
+    catch { /* ignore */ }
+    async function day() {
+        const date = (0, utils_js_1.$)("#s-date", box).value, dBox = (0, utils_js_1.$)("#s-day", box);
+        dBox.innerHTML = (0, utils_js_1.loadingBlock)();
+        try {
+            const [days, marks] = await Promise.all([api.attendanceDays(date, date), api.attendanceMarksOn(date)]);
+            const byClass = new Map(days.map((d) => [d.class_id, d]));
+            const done = api_js_1.state.classes.filter((c) => byClass.has(c.id)).length;
+            const sunday = dow(date) === 0;
+            dBox.innerHTML = `<div class="att-daysum ${done === api_js_1.state.classes.length ? "ok" : "bad"}">
+          <b>${done} of ${api_js_1.state.classes.length}</b> classes have taken attendance on ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(date))}${sunday ? " (Sunday)" : ""}.</div>
+        <div class="table-wrap"><table class="table responsive"><thead><tr><th>Class</th><th>Class teacher</th><th>Status</th><th>Present</th><th>Not present</th></tr></thead><tbody>
+        ${api_js_1.state.classes.map((c) => {
+                const d = byClass.get(c.id);
+                const ms = marks.filter((m) => m.class_id === c.id);
+                return `<tr class="${d ? "row-good" : "row-bad"}">
+            <td data-label="Class"><b>${(0, utils_js_1.esc)(c.name)}</b></td>
+            <td data-label="Class teacher">${admin ? `<select data-ct="${c.id}" aria-label="Class teacher of ${(0, utils_js_1.esc)(c.name)}">${(0, utils_js_1.options)(teachers, c.class_teacher || "", { blank: "— not set —" })}</select>` : (0, utils_js_1.esc)(c.class_teacher || "—")}</td>
+            <td data-label="Status">${d ? `<span class="chip chip-sent">✓ ${(0, utils_js_1.esc)(d.marked_by_name || "")} · ${(0, utils_js_1.esc)(timeOf(d.updated_at || d.marked_at))}</span>` : `<span class="chip chip-warn">✗ Not marked</span>`}</td>
+            <td data-label="Present">${d ? `${d.total - d.absent - d.on_leave} / ${d.total}` : "—"}</td>
+            <td data-label="Not present">${ms.length ? ms.map((m) => `<span class="chip att-chip-${m.status}">${(0, utils_js_1.esc)(m.students?.full_name || "")} · ${ST[m.status]}</span>`).join(" ") : d ? `<span class="muted small">All present</span>` : ""}</td></tr>`;
+            }).join("")}</tbody></table></div>`;
+            (0, utils_js_1.$$)("[data-ct]", dBox).forEach((sel) => sel.onchange = async () => {
+                try {
+                    await api.setClassTeacher(Number(sel.dataset.ct), sel.value);
+                    (0, utils_js_1.toast)("Class teacher saved ✓", "success");
+                }
+                catch (e) {
+                    (0, utils_js_1.toast)(e.message, "error");
+                }
+            });
+        }
+        catch (e) {
+            dBox.innerHTML = (0, utils_js_1.errorBlock)(e.message);
+        }
+    }
+    async function grid() {
+        const gBox = (0, utils_js_1.$)("#s-grid", box);
+        const dates = Array.from({ length: 7 }, (_, i) => addDays(today, -6 + i));
+        try {
+            const days = await api.attendanceDays(dates[0], today);
+            const key = new Map(days.map((d) => [`${d.class_id}|${d.date}`, d]));
+            gBox.innerHTML = `<div class="table-wrap"><table class="table att-grid"><thead><tr><th>Class</th>${dates.map((d) => `<th class="${dow(d) === 0 ? "att-sun" : ""}">${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(d).slice(0, 6))}<div class="muted small">${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dow(d)]}</div></th>`).join("")}<th>Marked</th></tr></thead><tbody>
+        ${api_js_1.state.classes.map((c) => {
+                let n = 0, work = 0;
+                const cells = dates.map((d) => {
+                    const x = key.get(`${c.id}|${d}`);
+                    if (dow(d) !== 0)
+                        work++;
+                    if (x) {
+                        n++;
+                        return `<td class="att-ok" title="${(0, utils_js_1.esc)(x.marked_by_name || "")}">✓</td>`;
+                    }
+                    return dow(d) === 0 ? `<td class="att-sun">—</td>` : `<td class="att-no" title="Not marked">✗</td>`;
+                }).join("");
+                return `<tr><td><b>${(0, utils_js_1.esc)(c.name)}</b>${c.class_teacher ? `<div class="muted small">${(0, utils_js_1.esc)(c.class_teacher)}</div>` : ""}</td>${cells}<td><b>${n}</b>/${work}</td></tr>`;
+            }).join("")}</tbody></table></div>`;
+        }
+        catch (e) {
+            gBox.innerHTML = (0, utils_js_1.errorBlock)(e.message);
+        }
+    }
+    async function long() {
+        const lBox = (0, utils_js_1.$)("#s-long", box);
+        if (!lBox)
+            return;
+        try {
+            const rows = await api.longAbsences(3);
+            if (!rows.length) {
+                lBox.innerHTML = (0, utils_js_1.emptyState)("No student is absent 3 or more days in a row. 👍");
+                return;
+            }
+            const sel = new Set();
+            lBox.innerHTML = `<div class="table-wrap"><table class="table responsive"><thead><tr><th class="sel-col"><input type="checkbox" id="l-all" aria-label="Select all"></th><th>Student</th><th>Class</th><th>Absent</th><th>Parent</th><th>Last WhatsApp</th><th></th></tr></thead><tbody>
+        ${rows.map((a) => `<tr class="row-bad">
+          <td class="sel-col" data-label="Select"><input type="checkbox" data-l="${(0, utils_js_1.esc)(a.student_id)}" aria-label="Select ${(0, utils_js_1.esc)(a.full_name)}"></td>
+          <td data-label="Student"><div><b>${(0, utils_js_1.esc)(a.full_name)}</b><div class="muted small">Adm. ${(0, utils_js_1.esc)(a.admission_no)}</div></div></td>
+          <td data-label="Class">${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(a.class_name, a.section))}</td>
+          <td data-label="Absent"><span class="chip chip-warn">${a.days} days</span><div class="muted small">since ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(a.from_date))}</div></td>
+          <td data-label="Parent">${(0, utils_js_1.esc)(a.father_name || "")}${a.parent_phone ? `<div class="muted small">📞 ${(0, utils_js_1.esc)(a.parent_phone)}</div>` : ""}</td>
+          <td data-label="Last WhatsApp">${a.last_alert_at ? `<span class="chip chip-sent">${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(a.last_alert_at))}</span>` : `<span class="muted small">Not sent</span>`}</td>
+          <td data-label="">${(0, whatsapp_js_1.waButton)(`data-wa="${(0, utils_js_1.esc)(a.student_id)}"`)}</td></tr>`).join("")}</tbody></table></div>
+        <div class="sel-bar" id="l-bar" hidden><span id="l-n"></span>
+          <button type="button" class="btn btn-wa" id="l-go">${(0, utils_js_1.icon)("whatsapp", 16)} WhatsApp selected</button></div>`;
+            const bar = () => { (0, utils_js_1.$)("#l-bar", lBox).hidden = !sel.size; (0, utils_js_1.$)("#l-n", lBox).innerHTML = `<b>${sel.size}</b> selected`; };
+            (0, utils_js_1.$$)("[data-l]", lBox).forEach((cb) => cb.onchange = () => { cb.checked ? sel.add(cb.dataset.l) : sel.delete(cb.dataset.l); bar(); });
+            (0, utils_js_1.$)("#l-all", lBox).onchange = (e) => { (0, utils_js_1.$$)("[data-l]", lBox).forEach((cb) => { cb.checked = e.target.checked; e.target.checked ? sel.add(cb.dataset.l) : sel.delete(cb.dataset.l); }); bar(); };
+            (0, utils_js_1.$$)("[data-wa]", lBox).forEach((b) => b.onclick = () => (0, whatsapp_js_1.sendAbsenceWhatsApp)(rows.find((a) => a.student_id === b.dataset.wa), long));
+            (0, utils_js_1.$)("#l-go", lBox).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+                await (0, whatsapp_js_1.openWhatsAppQueue)((0, whatsapp_js_1.absenceQueueItems)(rows.filter((a) => sel.has(a.student_id))), { title: "WhatsApp — long absence", onDone: long });
+            }, "Preparing…");
+        }
+        catch (e) {
+            lBox.innerHTML = (0, utils_js_1.errorBlock)(e.message);
+        }
+    }
+    (0, utils_js_1.$)("#s-date", box).onchange = day;
+    await Promise.all([day(), grid(), long()]);
+}
+async function statusTab(box) { return renderAttendanceStatus(box); }
 
 };
 
@@ -4789,6 +5204,7 @@ async function showRecord(box, id, { parent }) {
       </section>
 
       <div id="ai-sum"></div>
+      <div id="att-card"></div>
 
       <div class="toolbar">
         <div class="toolbar-left">
@@ -4821,6 +5237,7 @@ async function showRecord(box, id, { parent }) {
       <div id="tl"></div>
     </div>`;
     (0, aisummary_js_1.mountAiSummary)((0, utils_js_1.$)("#ai-sum", box), id, { parent });
+    attendanceCard((0, utils_js_1.$)("#att-card", box), student);
     const tl = (0, utils_js_1.$)("#tl", box);
     const inSession = (x) => !ui.session || x.academic_session === ui.session;
     const records = () => all.filter(inSession);
@@ -4971,6 +5388,42 @@ async function showRecord(box, id, { parent }) {
     if (results)
         results.innerHTML = "";
     box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+/* ---------- Daily attendance of this student (this session) ---------- */
+async function attendanceCard(box, student) {
+    const cs = (0, utils_js_1.currentSession)();
+    const from = `${cs.slice(0, 4)}-04-01`;
+    box.innerHTML = `<section class="card"><div class="card-head"><h2>${(0, utils_js_1.icon)("check", 18)} Daily Attendance <span class="muted small">(${(0, utils_js_1.esc)(cs)})</span></h2></div>
+    <div class="card-body" data-out>${(0, utils_js_1.loadingBlock)()}</div></section>`;
+    const out = box.querySelector("[data-out]");
+    try {
+        const [{ days, marks }, longRows] = await Promise.all([
+            api.studentAttendance(student.id, student.class_id, from),
+            api.longAbsences(3).catch(() => []),
+        ]);
+        if (!days.length) {
+            out.innerHTML = `<p class="muted" style="margin:0">No daily attendance has been taken for this class yet.</p>`;
+            return;
+        }
+        const n = (st) => marks.filter((m) => m.status === st).length;
+        const ab = n("absent"), lv = n("leave"), hf = n("half"), total = days.length;
+        const present = total - ab - lv - hf * 0.5;
+        const pct = Math.round((present / total) * 100);
+        const long = longRows.find((x) => x.student_id === student.id);
+        const L = { absent: "Absent", leave: "Leave", half: "Half day" };
+        out.innerHTML = `
+      ${long ? `<div class="alert alert-error" style="margin-bottom:10px">⚠ Absent <b>${long.days} days in a row</b> (since ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(long.from_date))}).</div>` : ""}
+      <div class="att-stats">
+        <div><b class="${pct < 75 ? "bad-text" : "ok-text"}">${pct}%</b><span>Attendance</span></div>
+        <div><b>${present % 1 ? present.toFixed(1) : present}</b><span>Present of ${total} days</span></div>
+        <div><b>${ab}</b><span>Absent</span></div><div><b>${lv}</b><span>Leave</span></div><div><b>${hf}</b><span>Half day</span></div>
+      </div>
+      ${marks.length ? `<div class="small" style="margin-top:10px"><b>Days not present:</b></div>
+        <div class="att-dates">${[...marks].reverse().slice(0, 30).map((m) => `<span class="chip att-chip-${m.status}" title="${(0, utils_js_1.esc)(m.note || "")}">${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(m.date))} · ${L[m.status]}</span>`).join(" ")}</div>` : `<p class="small ok-text" style="margin:8px 0 0">Present on every marked day 👍</p>`}`;
+    }
+    catch (e) {
+        out.innerHTML = (0, utils_js_1.errorBlock)(e.message);
+    }
 }
 
 };
@@ -6489,6 +6942,9 @@ exports.documentsMessage = documentsMessage;
 exports.documentsParams = documentsParams;
 exports.sendDocumentsWhatsApp = sendDocumentsWhatsApp;
 exports.documentsQueueItems = documentsQueueItems;
+exports.absenceMessage = absenceMessage;
+exports.sendAbsenceWhatsApp = sendAbsenceWhatsApp;
+exports.absenceQueueItems = absenceQueueItems;
 exports.complaintParams = complaintParams;
 exports.monthlyParams = monthlyParams;
 exports.waApiStatus = waApiStatus;
@@ -6613,6 +7069,37 @@ function documentsQueueItems(groups, hi) {
         fields: [{ key: "note", value: g.docs.find((d) => d.note)?.note || "", ai: "note" }],
         build: (st, f) => documentsMessage(st, g.docs, hi, f),
         api: (st, f) => documentsParams(st, g.docs, hi, f),
+    }));
+}
+/* ---------- Long absence (3+ days absent in a row) ---------- */
+// a = row from long_absences(): { student_id, full_name, class_name, section, days, from_date, parent_phone }
+function absenceMessage(a, f) {
+    const note = String(f.note || "").trim();
+    return `*${school()}*\n\nआदरणीय अभिभावक,\nआपका बच्चा *${a.full_name}* (कक्षा ${clsHi(a.class_name, a.section)}) पिछले *${a.days} दिनों* से ` +
+        `स्कूल नहीं आ रहा है (${(0, utils_js_1.fmtDay)(a.from_date)} से)।\n\n${note ? `📝 ${note}\n\n` : ""}` +
+        `कृपया बच्चे को नियमित रूप से स्कूल भेजें। यदि कोई समस्या है तो स्कूल को अवश्य बताएं।\n\n${signOff()}`;
+}
+const absenceParams = (a, f) => ({ template: "shs_absence_v1",
+    params: [a.full_name, clsHi(a.class_name, a.section), String(a.days), (0, utils_js_1.fmtDay)(a.from_date), String(f.note || "").trim() || "—"] });
+function sendAbsenceWhatsApp(a, onSent) {
+    if (!canSend())
+        return;
+    openDialog({
+        title: `Absent ${a.days} days — WhatsApp to parent`,
+        kind: "absence", id: a.student_id, studentId: a.student_id,
+        fields: [{ key: "note", label: "Note for parents (optional, in Hindi)", value: "", ai: "note", rows: 2 }],
+        build: (_s, f) => absenceMessage(a, f),
+        apiParams: (_s, f) => absenceParams(a, f),
+        onSent,
+    });
+}
+function absenceQueueItems(rows) {
+    return rows.map((a) => ({
+        key: a.student_id, kind: "absence", markId: a.student_id, studentId: a.student_id,
+        title: `${a.full_name} · absent ${a.days} days`,
+        fields: [{ key: "note", value: "", ai: "note" }],
+        build: (_s, f) => absenceMessage(a, f),
+        api: (_s, f) => absenceParams(a, f),
     }));
 }
 /* ---------- Official WhatsApp API: template parameters ---------- */
@@ -6872,7 +7359,7 @@ function openDialog({ title, kind, id, studentId, fields, build, apiParams, onSe
         function stepConfirm() {
             $("#wa-msg").innerHTML = "";
             foot.innerHTML = `<div class="wa-confirm"><b>Was the message sent on WhatsApp?</b>
-        <span class="small">${kind === "documents" ? `After you press "Yes, sent", today's reminder date is saved (you can remind again later).`
+        <span class="small">${kind === "documents" || kind === "absence" ? `After you press "Yes, sent", today's reminder date is saved (you can remind again later).`
                 : `After you press "Yes, sent", this record cannot be sent again${kind === "complaint" ? " and a complaint is marked Resolved" : ""}.`}</span></div>
         <button class="btn" data-act="no">Not sent</button>
         <button class="btn btn-primary" data-act="yes">${(0, utils_js_1.icon)("check", 16)} Yes, sent</button>`;
