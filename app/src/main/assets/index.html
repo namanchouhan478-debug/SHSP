@@ -799,6 +799,9 @@ body:has(.sel-bar:not([hidden])) .main { padding-bottom: 76px; }
 .result-att { background: #e8f5ec; color: #1e7b45; white-space: nowrap; }
 .result-att.low { background: var(--danger-bg, #fdecea); color: var(--danger, #c0392b); }
 .result-att.none { background: var(--grey-50, #f4f5f7); color: var(--muted, #778); }
+.att-win { margin: 0; }
+.att-win-bar { align-items: flex-end; }
+.att-win-bar .btn { height: 40px; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -1080,6 +1083,8 @@ exports.attendanceMarksOn = attendanceMarksOn;
 exports.longAbsences = longAbsences;
 exports.studentAttendance = studentAttendance;
 exports.attendanceTotals = attendanceTotals;
+exports.attendanceWindow = attendanceWindow;
+exports.setAttendanceWindow = setAttendanceWindow;
 exports.setClassTeacher = setClassTeacher;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
@@ -1695,6 +1700,13 @@ async function attendanceTotals(students, from) {
     for (const t of out.values())
         t.pct = Math.round((t.present / t.days) * 100);
     return out;
+}
+/** daily attendance time window for teachers (+ admin "open until") */
+async function attendanceWindow() {
+    return ok(await exports.sb.from("school_settings").select("att_start, att_end, att_open_until, att_open_by").eq("id", 1).maybeSingle()) || {};
+}
+async function setAttendanceWindow(start, end, openUntil) {
+    return ok(await exports.sb.rpc("set_attendance_window", { p_start: start, p_end: end, p_open_until: openUntil || null }));
 }
 async function setClassTeacher(classId, name) {
     ok(await exports.sb.from("classes").update({ class_teacher: name || null }).eq("id", classId));
@@ -3602,6 +3614,17 @@ const remember = (v) => { try {
 }
 catch { /* ignore */ } };
 const addDays = (ymd, n) => { const d = new Date(ymd + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+// ---- teacher time window (India time) ----
+const hm = (t) => String(t || "").slice(0, 5); // "09:00:00" → "09:00"
+const ampm = (t) => { const [h, m] = hm(t).split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+const nowHM = () => new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false });
+const whenIST = (ts) => new Date(ts).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
+function windowState(w) {
+    const start = hm(w?.att_start || "09:00"), end = hm(w?.att_end || "11:00");
+    const openUntil = w?.att_open_until && new Date(w.att_open_until) > new Date() ? w.att_open_until : null;
+    const t = nowHM();
+    return { start, end, openUntil, by: w?.att_open_by || "", inTime: t >= start && t < end, label: `${ampm(start)} – ${ampm(end)}` };
+}
 const sessionStart = (ymd) => `${Number(ymd.slice(0, 4)) - (Number(ymd.slice(5, 7)) < 4 ? 1 : 0)}-04-01`;
 const dow = (ymd) => new Date(ymd + "T00:00:00Z").getUTCDay(); // 0 = Sunday
 const timeOf = (ts) => (ts ? new Date(ts).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }) : "");
@@ -3609,6 +3632,7 @@ const isOffice = () => ["admin", "office_staff"].includes(api_js_1.state.profile
 async function attendancePage(el, params, query) {
     const office = isOffice();
     el.innerHTML = `<div class="stack">
+    ${office ? `<div id="att-win-admin"></div>` : ""}
     <div id="att-school"></div>
     ${office ? `<div class="card"><div class="card-head"><h2>⚠ Absent ${exports.LONG_DAYS}+ days in a row</h2></div><div id="att-long">${(0, utils_js_1.loadingBlock)()}</div></div>` : ""}
     <div id="att-box"></div></div>`;
@@ -3626,6 +3650,7 @@ async function attendancePage(el, params, query) {
         const longBox = (0, utils_js_1.$)("#att-long", el);
         renderSchoolToday(school, pick);
         renderLongAbsent(longBox);
+        renderWindowAdmin((0, utils_js_1.$)("#att-win-admin", el));
         box.addEventListener("att:saved", () => { renderSchoolToday(school, pick); renderLongAbsent(longBox); });
     }
     markTab(box);
@@ -3642,18 +3667,53 @@ async function markTab(box) {
     catch { /* ignore */ }
     const myClass = (name) => api_js_1.state.classes.find((c) => c.class_teacher && c.class_teacher === name)?.id;
     const startClass = teacherRole ? null : (last.classId ?? api_js_1.state.classes[0]?.id);
+    let win = windowState(null);
+    if (teacherRole) {
+        try {
+            win = windowState(await api.attendanceWindow());
+        }
+        catch { /* server still checks */ }
+    }
+    const tOpen = () => !!win.openUntil; // admin opened it
+    const tCan = () => tOpen() || win.inTime; // teacher may save now
     box.innerHTML = `<div class="card">
     <div class="card-head"><h2>${(0, utils_js_1.icon)("check", 18)} Daily Attendance</h2></div>
     <div class="card-body stack">
       <p class="muted small" style="margin:0">Everyone is <b>Present</b> by default. Select your name and class, then only tap the students who are <b>Absent</b> or on <b>Leave</b> and press Save.</p>
+      ${teacherRole ? `<div id="a-win"></div>` : ""}
       <div class="att-bar">
         ${teacherRole ? `<label class="field"><span>Teacher (your name)</span><select id="a-teacher">${(0, utils_js_1.options)(teachers, last.teacher || "", { blank: "Select your name" })}</select></label>` : ""}
         <label class="field"><span>Class</span><select id="a-class">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), startClass == null ? "" : String(startClass), teacherRole ? { blank: "Select class" } : undefined)}</select></label>
-        <label class="field"><span>Date</span><input type="date" id="a-date" value="${today}" max="${today}" min="${sessionStart(today)}"></label>
+        <label class="field"><span>Date</span><input type="date" id="a-date" value="${today}" max="${today}" min="${teacherRole && !tOpen() ? today : sessionStart(today)}"></label>
       </div>
       <div id="a-out">${(0, utils_js_1.loadingBlock)()}</div>
     </div></div>`;
     const out = (0, utils_js_1.$)("#a-out", box);
+    const showWin = () => {
+        const w = (0, utils_js_1.$)("#a-win", box);
+        if (!w)
+            return;
+        win = windowState({ att_start: win.start, att_end: win.end, att_open_until: win.openUntil, att_open_by: win.by });
+        w.innerHTML = tOpen()
+            ? `<div class="alert alert-success att-win">⏰ Attendance is <b>open</b> till <b>${(0, utils_js_1.esc)(whenIST(win.openUntil))}</b>${win.by ? ` (opened by ${(0, utils_js_1.esc)(win.by)})` : ""}. You can also fill earlier dates.</div>`
+            : win.inTime
+                ? `<div class="alert alert-success att-win">⏰ Attendance time: <b>${(0, utils_js_1.esc)(win.label)}</b>. Please save before ${(0, utils_js_1.esc)(ampm(win.end))}.</div>`
+                : `<div class="alert alert-warn att-win">⏰ Attendance can be filled only from <b>${(0, utils_js_1.esc)(win.label)}</b>. It is closed now — ask the admin to open it.</div>`;
+    };
+    showWin();
+    const tick = teacherRole ? setInterval(() => { if (!document.body.contains(box)) {
+        clearInterval(tick);
+        return;
+    } {
+        const before = tCan();
+        showWin();
+        if (before !== tCan())
+            lockSave();
+    } }, 60000) : null;
+    const lockSave = () => { const b = (0, utils_js_1.$)("#a-save", out); if (b && teacherRole) {
+        b.disabled = !tCan();
+        b.title = tCan() ? "" : `Attendance time is ${win.label}`;
+    } };
     let students = [], marks = new Map(), day = null, longAbs = new Map(), seq = 0, dirty = false;
     async function load() {
         const my = ++seq;
@@ -3747,6 +3807,7 @@ async function markTab(box) {
         }, 150);
         (0, utils_js_1.$)("#a-all", out).onclick = () => { marks.clear(); dirty = true; render(); };
         (0, utils_js_1.$)("#a-save", out).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, save, "Saving…");
+        lockSave();
         refreshSum();
     }
     function refreshSum() {
@@ -3771,6 +3832,14 @@ async function markTab(box) {
         }
         catch (e) {
             (0, utils_js_1.toast)(e.message, "error");
+            if (teacherRole) {
+                try {
+                    win = windowState(await api.attendanceWindow());
+                    showWin();
+                    lockSave();
+                }
+                catch { /* ignore */ }
+            }
         }
     }
     (0, utils_js_1.$)("#a-class", box).onchange = () => { remember({ classId: Number((0, utils_js_1.$)("#a-class", box).value) }); load(); };
@@ -3784,6 +3853,63 @@ async function markTab(box) {
             load();
         };
     load();
+}
+/* =================== Teacher time window (admin can open it) =================== */
+async function renderWindowAdmin(el) {
+    if (!el)
+        return;
+    const admin = api_js_1.state.profile.role === "admin";
+    let w;
+    try {
+        w = windowState(await api.attendanceWindow());
+    }
+    catch (e) {
+        el.innerHTML = (0, utils_js_1.errorBlock)(e.message);
+        return;
+    }
+    const status = w.openUntil ? `<span class="chip chip-sent">Open for teachers till <b>${(0, utils_js_1.esc)(whenIST(w.openUntil))}</b></span>`
+        : w.inTime ? `<span class="chip chip-sent">Open now (attendance time)</span>` : `<span class="chip chip-warn">Closed for teachers</span>`;
+    el.innerHTML = `<div class="card"><div class="card-head"><h2>⏰ Teacher attendance time</h2>${status}</div>
+    <div class="card-body stack">
+      <p class="muted small" style="margin:0">Teachers can fill <b>today's</b> attendance only from <b>${(0, utils_js_1.esc)(w.label)}</b>. ${admin ? "Open it to let them fill late, or fill earlier dates." : "Only the admin can open it."} Admin and office can always fill.</p>
+      ${admin ? `<div class="att-bar att-win-bar">
+        <label class="field"><span>From</span><input type="time" id="w-start" value="${(0, utils_js_1.esc)(w.start)}"></label>
+        <label class="field"><span>To</span><input type="time" id="w-end" value="${(0, utils_js_1.esc)(w.end)}"></label>
+        <button type="button" class="btn" id="w-save">Save time</button>
+      </div>
+      <div class="att-bar att-win-bar">
+        ${w.openUntil ? `<button type="button" class="btn btn-danger" id="w-close">Close now</button>` : ""}
+        <label class="field"><span>${w.openUntil ? "Change: open for" : "Open for teachers"}</span><select id="w-for">
+          <option value="60">1 hour</option><option value="120">2 hours</option><option value="tonight" selected>Till tonight (11:59 PM)</option><option value="1440">1 day</option><option value="4320">3 days</option></select></label>
+        <button type="button" class="btn btn-primary" id="w-open">Open attendance</button>
+      </div>` : ""}
+    </div></div>`;
+    if (!admin)
+        return;
+    const save = async (openUntil, msg) => {
+        await api.setAttendanceWindow((0, utils_js_1.$)("#w-start", el).value, (0, utils_js_1.$)("#w-end", el).value, openUntil);
+        (0, utils_js_1.toast)(msg || (openUntil ? `Attendance opened till ${whenIST(openUntil)}` : "Attendance closed for teachers"), "success");
+        renderWindowAdmin(el);
+    };
+    const run = (fn) => async (e) => { try {
+        await (0, utils_js_1.withBusy)(e.currentTarget, fn, "…");
+    }
+    catch (er) {
+        (0, utils_js_1.toast)(er.message, "error");
+    } };
+    (0, utils_js_1.$)("#w-save", el).onclick = run(() => save(w.openUntil || null, "Attendance time saved"));
+    (0, utils_js_1.$)("#w-open", el).onclick = run(() => {
+        const v = (0, utils_js_1.$)("#w-for", el).value;
+        let until;
+        if (v === "tonight")
+            until = new Date(`${(0, utils_js_1.todayIST)()}T23:59:00+05:30`);
+        else
+            until = new Date(Date.now() + Number(v) * 60000);
+        return save(until.toISOString());
+    });
+    const c = (0, utils_js_1.$)("#w-close", el);
+    if (c)
+        c.onclick = run(() => save(null));
 }
 /* =================== Whole school, today (top of the page, every login) =================== */
 async function renderSchoolToday(el, onPick) {
