@@ -56,8 +56,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view windows-latest >/dev/null 2>&1 || gh release create windows-latest --title "SHSP Windows app" --notes "build=0" --latest=false
-          CUR=$(gh release view windows-latest --json body -q .body | grep -o 'build=[0-9]*' | cut -d= -f2)
+          gh release view windows-latest >/dev/null 2>&1 || gh release create windows-latest --title "SHSP Windows app" --notes "version 0" --latest=false
+          CUR=$(gh release view windows-latest --json body -q .body | grep -o 'version [0-9]*' | cut -d' ' -f2)
           if [ "${CUR:-0}" -gt "$BUILD" ]; then echo "A newer app is already published"; exit 0; fi
           gh release upload windows-latest desktop/dist/SHSP-Setup.exe desktop/dist/SHSP-portable.exe --clobber
-          gh release edit windows-latest --notes "build=$BUILD"
+          gh release edit windows-latest --notes "version $BUILD — old apps are locked only when the admin presses Lock old apps (Settings → App Update)"

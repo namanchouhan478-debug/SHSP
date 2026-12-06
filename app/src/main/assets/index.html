@@ -802,6 +802,12 @@ body:has(.sel-bar:not([hidden])) .main { padding-bottom: 76px; }
 .att-win { margin: 0; }
 .att-win-bar { align-items: flex-end; }
 .att-win-bar .btn { height: 40px; }
+.att-holiday { background: #fff8e6; border-color: #f2c66d; color: #7c4a03; }
+.att-hol > summary { cursor: pointer; list-style: none; border-bottom: none; }
+.att-hol > summary::-webkit-details-marker { display: none; }
+.att-hol[open] > summary { border-bottom: 1px solid var(--border, #e5e7eb); }
+.att-hol-list { list-style: none; margin: 0; padding: 0; }
+.att-hol-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--border, #e5e7eb); }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -1083,6 +1089,10 @@ exports.attendanceMarksOn = attendanceMarksOn;
 exports.longAbsences = longAbsences;
 exports.studentAttendance = studentAttendance;
 exports.attendanceTotals = attendanceTotals;
+exports.listHolidays = listHolidays;
+exports.setHoliday = setHoliday;
+exports.appLock = appLock;
+exports.setAppLock = setAppLock;
 exports.attendanceWindow = attendanceWindow;
 exports.setAttendanceWindow = setAttendanceWindow;
 exports.setClassTeacher = setClassTeacher;
@@ -1700,6 +1710,23 @@ async function attendanceTotals(students, from) {
     for (const t of out.values())
         t.pct = Math.round((t.present / t.days) * 100);
     return out;
+}
+/** school holidays (no daily attendance on these days, nor on Sundays) */
+async function listHolidays(from, to) {
+    let q = exports.sb.from("attendance_holidays").select("*").gte("date", from).order("date");
+    if (to)
+        q = q.lte("date", to);
+    return ok(await q) || [];
+}
+async function setHoliday(date, name) {
+    return ok(await exports.sb.rpc("set_holiday", { p_date: date, p_name: name || "" }));
+}
+/** admin: lock apps older than these builds (0 = no lock) */
+async function appLock() {
+    return ok(await exports.sb.from("school_settings").select("app_min_android, app_min_windows, app_lock_by, app_lock_at").eq("id", 1).maybeSingle()) || {};
+}
+async function setAppLock(android, windows) {
+    return ok(await exports.sb.rpc("set_app_min_build", { p_android: android || 0, p_windows: windows || 0 }));
 }
 /** daily attendance time window for teachers (+ admin "open until") */
 async function attendanceWindow() {
@@ -3625,15 +3652,27 @@ function windowState(w) {
     const t = nowHM();
     return { start, end, openUntil, by: w?.att_open_by || "", inTime: t >= start && t < end, label: `${ampm(start)} – ${ampm(end)}` };
 }
+// holidays: Sundays + the school's list (loaded once per page)
+let HOL = new Map();
+async function loadHolidays() {
+    try {
+        HOL = new Map((await api.listHolidays(sessionStart((0, utils_js_1.todayIST)()))).map((h) => [h.date, h.name]));
+    }
+    catch { /* ignore */ }
+    return HOL;
+}
+const holidayOf = (ymd) => HOL.get(ymd) || (dow(ymd) === 0 ? "Sunday" : null);
 const sessionStart = (ymd) => `${Number(ymd.slice(0, 4)) - (Number(ymd.slice(5, 7)) < 4 ? 1 : 0)}-04-01`;
 const dow = (ymd) => new Date(ymd + "T00:00:00Z").getUTCDay(); // 0 = Sunday
 const timeOf = (ts) => (ts ? new Date(ts).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }) : "");
 const isOffice = () => ["admin", "office_staff"].includes(api_js_1.state.profile?.role);
 async function attendancePage(el, params, query) {
     const office = isOffice();
+    await loadHolidays();
     el.innerHTML = `<div class="stack">
     ${office ? `<div id="att-win-admin"></div>` : ""}
     <div id="att-school"></div>
+    ${office ? `<div id="att-hol"></div>` : ""}
     ${office ? `<div class="card"><div class="card-head"><h2>⚠ Absent ${exports.LONG_DAYS}+ days in a row</h2></div><div id="att-long">${(0, utils_js_1.loadingBlock)()}</div></div>` : ""}
     <div id="att-box"></div></div>`;
     const box = (0, utils_js_1.$)("#att-box", el);
@@ -3651,6 +3690,7 @@ async function attendancePage(el, params, query) {
         renderSchoolToday(school, pick);
         renderLongAbsent(longBox);
         renderWindowAdmin((0, utils_js_1.$)("#att-win-admin", el));
+        renderHolidays((0, utils_js_1.$)("#att-hol", el), () => { renderSchoolToday(school, pick); box.dispatchEvent(new Event("att:reload")); });
         box.addEventListener("att:saved", () => { renderSchoolToday(school, pick); renderLongAbsent(longBox); });
     }
     markTab(box);
@@ -3725,6 +3765,14 @@ async function markTab(box) {
             marks = new Map();
             dirty = false;
             out.innerHTML = `<div class="att-ask">${(0, utils_js_1.icon)("check", 18)} Select your name and class to see the students.</div>`;
+            return;
+        }
+        const hol = holidayOf(date);
+        if (hol) {
+            students = [];
+            marks = new Map();
+            dirty = false;
+            out.innerHTML = `<div class="att-ask att-holiday">🏖 <b>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(date))}</b> is a holiday${hol !== "Sunday" ? ` — <b>${(0, utils_js_1.esc)(hol)}</b>` : " (Sunday)"}.<br>No attendance on this day, and it is not counted.</div>`;
             return;
         }
         out.innerHTML = (0, utils_js_1.loadingBlock)();
@@ -3844,6 +3892,7 @@ async function markTab(box) {
     }
     (0, utils_js_1.$)("#a-class", box).onchange = () => { remember({ classId: Number((0, utils_js_1.$)("#a-class", box).value) }); load(); };
     (0, utils_js_1.$)("#a-date", box).onchange = load;
+    box.addEventListener("att:reload", load);
     const ts = (0, utils_js_1.$)("#a-teacher", box);
     if (ts)
         ts.onchange = () => {
@@ -3853,6 +3902,55 @@ async function markTab(box) {
             load();
         };
     load();
+}
+/* =================== Holidays (admin / office) =================== */
+async function renderHolidays(el, changed) {
+    if (!el)
+        return;
+    const today = (0, utils_js_1.todayIST)();
+    const list = [...HOL.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    const up = list.filter(([d]) => d >= today), past = list.filter(([d]) => d < today).reverse();
+    const row = ([d, n]) => `<li><span><b>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(d))}</b> <span class="muted small">${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dow(d)]}</span> — ${(0, utils_js_1.esc)(n)}</span>
+    <button type="button" class="btn btn-sm btn-ghost" data-del="${d}" aria-label="Remove holiday ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(d))}">✕</button></li>`;
+    el.innerHTML = `<div class="card"><details class="att-hol">
+    <summary class="card-head"><h2>🏖 Holidays</h2><span class="muted small">${up.length ? `Next: ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(up[0][0]))} — ${(0, utils_js_1.esc)(up[0][1])}` : "Sundays are holidays automatically"} ▾</span></summary>
+    <div class="card-body stack">
+      <p class="muted small" style="margin:0">On a holiday no one can fill daily attendance and the day is <b>not counted</b> in working days. Sundays are holidays automatically. If attendance was already saved on that day, it is removed.</p>
+      <div class="att-bar att-win-bar">
+        <label class="field"><span>Date</span><input type="date" id="h-date" min="${sessionStart(today)}"></label>
+        <label class="field"><span>Holiday name</span><input type="text" id="h-name" maxlength="80" placeholder="e.g. Diwali"></label>
+        <button type="button" class="btn btn-primary" id="h-add">Add holiday</button>
+      </div>
+      ${list.length ? `<div class="grid-2" style="align-items:start">
+        <div><h3 class="small">Upcoming</h3>${up.length ? `<ul class="att-hol-list">${up.map(row).join("")}</ul>` : `<p class="muted small">None</p>`}</div>
+        <div><h3 class="small">Earlier this session</h3>${past.length ? `<ul class="att-hol-list">${past.map(row).join("")}</ul>` : `<p class="muted small">None</p>`}</div></div>` : ""}
+    </div></details></div>`;
+    const done = async (msg) => { (0, utils_js_1.toast)(msg, "success"); await loadHolidays(); await renderHolidays(el, changed); (0, utils_js_1.$)("details", el).open = true; changed?.(); };
+    (0, utils_js_1.$)("#h-add", el).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+        const d = (0, utils_js_1.$)("#h-date", el).value, n = (0, utils_js_1.$)("#h-name", el).value.trim();
+        if (!d || !n) {
+            (0, utils_js_1.toast)("Choose the date and write the holiday name.", "error");
+            return;
+        }
+        if (HOL.has(d) && !confirm(`${(0, utils_js_1.fmtDay)(d)} is already a holiday (${HOL.get(d)}). Change the name?`))
+            return;
+        try {
+            const r = await api.setHoliday(d, n);
+            await done(`Holiday saved: ${(0, utils_js_1.fmtDay)(d)} — ${n}${r?.classes_cleared ? ` (attendance of ${r.classes_cleared} class${r.classes_cleared === 1 ? "" : "es"} removed)` : ""}`);
+        }
+        catch (er) {
+            (0, utils_js_1.toast)(er.message, "error");
+        }
+    }, "Saving…");
+    (0, utils_js_1.$$)("[data-del]", el).forEach((b) => b.onclick = () => (0, utils_js_1.withBusy)(b, async () => {
+        try {
+            await api.setHoliday(b.dataset.del, "");
+            await done(`${(0, utils_js_1.fmtDay)(b.dataset.del)} is a working day again`);
+        }
+        catch (er) {
+            (0, utils_js_1.toast)(er.message, "error");
+        }
+    }));
 }
 /* =================== Teacher time window (admin can open it) =================== */
 async function renderWindowAdmin(el) {
@@ -3926,6 +4024,11 @@ async function renderSchoolToday(el, onPick) {
             t.leave += d.on_leave;
             t.half += d.half_day || 0;
         }
+        const hol = holidayOf(today);
+        if (hol) {
+            body.innerHTML = `<div class="att-ask att-holiday">🏖 Today is a holiday${hol !== "Sunday" ? ` — <b>${(0, utils_js_1.esc)(hol)}</b>` : " (Sunday)"}. No attendance today.</div>`;
+            return;
+        }
         const done = api_js_1.state.classes.filter((c) => by.has(c.id)).length, all = api_js_1.state.classes.length;
         const pct = t.total ? Math.round(((t.total - t.absent - t.leave) / t.total) * 100) : 0;
         body.innerHTML = `
@@ -3955,6 +4058,7 @@ async function renderSchoolToday(el, onPick) {
 /* =================== Daily status (admin / office; also in Teacher Activity) =================== */
 async function renderAttendanceStatus(box, { showLong = true } = {}) {
     const today = (0, utils_js_1.todayIST)();
+    await loadHolidays();
     box.innerHTML = `<div class="stack">
     <div class="card"><div class="card-head"><h2>Who took attendance</h2>
       <label class="field" style="margin:0"><input type="date" id="s-date" value="${today}" max="${today}" aria-label="Date"></label></div>
@@ -3975,9 +4079,9 @@ async function renderAttendanceStatus(box, { showLong = true } = {}) {
             const [days, marks] = await Promise.all([api.attendanceDays(date, date), api.attendanceMarksOn(date)]);
             const byClass = new Map(days.map((d) => [d.class_id, d]));
             const done = api_js_1.state.classes.filter((c) => byClass.has(c.id)).length;
-            const sunday = dow(date) === 0;
+            const sunday = !!holidayOf(date);
             dBox.innerHTML = `<div class="att-daysum ${done === api_js_1.state.classes.length ? "ok" : "bad"}">
-          <b>${done} of ${api_js_1.state.classes.length}</b> classes have taken attendance on ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(date))}${sunday ? " (Sunday)" : ""}.</div>
+          <b>${done} of ${api_js_1.state.classes.length}</b> classes have taken attendance on ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(date))}${sunday ? ` (holiday: ${(0, utils_js_1.esc)(holidayOf(date))})` : ""}.</div>
         <div class="table-wrap"><table class="table responsive"><thead><tr><th>Class</th><th>Class teacher</th><th>Status</th><th>Present</th><th>Not present</th></tr></thead><tbody>
         ${api_js_1.state.classes.map((c) => {
                 const d = byClass.get(c.id);
@@ -4009,18 +4113,18 @@ async function renderAttendanceStatus(box, { showLong = true } = {}) {
         try {
             const days = await api.attendanceDays(dates[0], today);
             const key = new Map(days.map((d) => [`${d.class_id}|${d.date}`, d]));
-            gBox.innerHTML = `<div class="table-wrap"><table class="table att-grid"><thead><tr><th>Class</th>${dates.map((d) => `<th class="${dow(d) === 0 ? "att-sun" : ""}">${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(d).slice(0, 6))}<div class="muted small">${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dow(d)]}</div></th>`).join("")}<th>Marked</th></tr></thead><tbody>
+            gBox.innerHTML = `<div class="table-wrap"><table class="table att-grid"><thead><tr><th>Class</th>${dates.map((d) => `<th class="${holidayOf(d) ? "att-sun" : ""}" title="${(0, utils_js_1.esc)(holidayOf(d) || "")}">${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(d).slice(0, 6))}<div class="muted small">${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dow(d)]}</div></th>`).join("")}<th>Marked</th></tr></thead><tbody>
         ${api_js_1.state.classes.map((c) => {
                 let n = 0, work = 0;
                 const cells = dates.map((d) => {
                     const x = key.get(`${c.id}|${d}`);
-                    if (dow(d) !== 0)
+                    if (!holidayOf(d))
                         work++;
                     if (x) {
                         n++;
                         return `<td class="att-ok" title="${(0, utils_js_1.esc)(x.marked_by_name || "")}">✓</td>`;
                     }
-                    return dow(d) === 0 ? `<td class="att-sun">—</td>` : `<td class="att-no" title="Not marked">✗</td>`;
+                    return holidayOf(d) ? `<td class="att-sun" title="${(0, utils_js_1.esc)(holidayOf(d))}">${dow(d) === 0 ? "—" : "H"}</td>` : `<td class="att-no" title="Not marked">✗</td>`;
                 }).join("");
                 return `<tr><td><b>${(0, utils_js_1.esc)(c.name)}</b>${c.class_teacher ? `<div class="muted small">${(0, utils_js_1.esc)(c.class_teacher)}</div>` : ""}</td>${cells}<td><b>${n}</b>/${work}</td></tr>`;
             }).join("")}</tbody></table></div>`;
@@ -5693,12 +5797,14 @@ const utils_js_1 = require("../utils.js");
 const branding_js_1 = require("../branding.js");
 const exporter_js_1 = require("../exporter.js");
 const whatsapp_js_1 = require("../whatsapp.js");
+const update_js_1 = require("../update.js");
 async function settingsPage(el, params) {
     const admin = api_js_1.state.profile.role === "admin";
     const tabs = [
         { id: "account", label: "My Account" },
         { id: "school", label: "School Profile & Logo" },
         ...(["admin", "office_staff"].includes(api_js_1.state.profile.role) ? [{ id: "whatsapp", label: "WhatsApp API" }] : []),
+        ...(admin ? [{ id: "appupdate", label: "App Update" }] : []),
         ...(admin ? [{ id: "audit", label: "Audit Log" }] : []),
     ];
     let tab = tabs.find((t) => t.id === params[0])?.id || (admin ? "school" : "account");
@@ -5706,7 +5812,7 @@ async function settingsPage(el, params) {
     <div class="tabs">${tabs.map((t) => `<button type="button" data-t="${t.id}" class="${t.id === tab ? "on" : ""}">${(0, utils_js_1.esc)(t.label)}</button>`).join("")}</div>
     <div id="tab"></div></div></div>`;
     const box = (0, utils_js_1.$)("#tab", el);
-    const show = () => ({ account, school, audit, whatsapp }[tab])(box, admin);
+    const show = () => ({ account, school, audit, whatsapp, appupdate }[tab])(box, admin);
     (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.onclick = () => {
         tab = b.dataset.t;
         (0, utils_js_1.$$)(".tabs button", el).forEach((x) => x.classList.toggle("on", x === b));
@@ -6058,6 +6164,75 @@ function openwaPanel(box, admin, st) {
             qrTimer = setInterval(show, 15000);
         }, "Loading QR…");
     waLog(box);
+}
+/* ---------------- App Update (admin): lock old SHSP apps when YOU decide ---------------- */
+async function appupdate(box) {
+    box.innerHTML = (0, utils_js_1.loadingBlock)();
+    let lockRow = {}, pub = { android: 0, windows: 0 };
+    try {
+        [lockRow, pub] = await Promise.all([api.appLock(), (0, update_js_1.publishedBuilds)()]);
+    }
+    catch (e) {
+        box.innerHTML = (0, utils_js_1.errorBlock)(e.message);
+        return;
+    }
+    const minA = Number(lockRow.app_min_android || 0), minW = Number(lockRow.app_min_windows || 0);
+    const locked = minA > 0 || minW > 0;
+    const upToDate = pub.android && minA >= pub.android && (!pub.windows || minW >= pub.windows);
+    box.innerHTML = `<div class="stack">
+    <p class="muted" style="margin:0">A new app build does <b>not</b> stop the old apps by itself, so you can test freely.
+      When the new app is ready for everyone, press <b>Lock old apps</b>: every older app (phone and Windows) then shows
+      "नया ऐप आ गया है" and stops working until the new app is installed. The website is never locked.</p>
+    <div class="grid-2" style="align-items:start">
+      <div class="kv">
+        <div class="k">Newest phone app</div><div class="v">${pub.android ? (0, utils_js_1.esc)((0, update_js_1.buildDay)(pub.android)) : "—"}</div>
+        <div class="k">Newest Windows app</div><div class="v">${pub.windows ? (0, utils_js_1.esc)((0, update_js_1.buildDay)(pub.windows)) : "—"}</div>
+        <div class="k">This device</div><div class="v">${update_js_1.platform ? `${update_js_1.platform === "android" ? "Phone app" : "Windows app"} · ${(0, utils_js_1.esc)((0, update_js_1.buildDay)(update_js_1.myBuild))}` : "Website"}</div>
+      </div>
+      <div class="kv">
+        <div class="k">Old apps locked</div><div class="v">${locked
+        ? `<span class="chip chip-warn">Yes</span> phone apps older than ${(0, utils_js_1.esc)((0, update_js_1.buildDay)(minA))}${minW ? `, Windows older than ${(0, utils_js_1.esc)((0, update_js_1.buildDay)(minW))}` : ""}`
+        : `<span class="chip chip-sent">No — all apps work</span>`}</div>
+        ${lockRow.app_lock_at ? `<div class="k">Last change</div><div class="v">${(0, utils_js_1.esc)(lockRow.app_lock_by || "")} · ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(lockRow.app_lock_at))}</div>` : ""}
+      </div>
+    </div>
+    ${!pub.android && !pub.windows ? `<div class="alert alert-warn">Could not read the newest app from GitHub right now. Check the internet and open this tab again.</div>` : ""}
+    <div class="btn-row">
+      <button type="button" class="btn btn-danger" id="au-lock" ${!pub.android && !pub.windows ? "disabled" : ""}>🔒 Lock old apps now</button>
+      ${locked ? `<button type="button" class="btn" id="au-unlock">🔓 Unlock all apps</button>` : ""}
+    </div>
+    ${upToDate ? `<p class="small muted" style="margin:0">Everyone is already required to use the newest app.</p>` : ""}
+    <div class="kv">
+      <div class="k">Phone app link</div><div class="v"><a href="${update_js_1.DOWNLOAD.android}" target="_blank" rel="noopener" class="mono small">${(0, utils_js_1.esc)(update_js_1.DOWNLOAD.android)}</a></div>
+      <div class="k">Windows app link</div><div class="v"><a href="${update_js_1.DOWNLOAD.windows}" target="_blank" rel="noopener" class="mono small">${(0, utils_js_1.esc)(update_js_1.DOWNLOAD.windows)}</a></div>
+    </div>
+  </div>`;
+    const lockBtn = (0, utils_js_1.$)("#au-lock", box);
+    if (lockBtn)
+        lockBtn.onclick = () => (0, utils_js_1.withBusy)(lockBtn, async () => {
+            if (!confirm("Lock old apps now?\n\nEvery teacher with an older app will have to install the new app before using it again."))
+                return;
+            try {
+                await api.setAppLock(pub.android || minA, pub.windows || minW);
+                (0, utils_js_1.toast)("Old apps locked ✓ — teachers will be asked to install the new app", "success");
+                appupdate(box);
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+        }, "Locking…");
+    const un = (0, utils_js_1.$)("#au-unlock", box);
+    if (un)
+        un.onclick = () => (0, utils_js_1.withBusy)(un, async () => {
+            try {
+                await api.setAppLock(0, 0);
+                (0, utils_js_1.toast)("All apps unlocked", "success");
+                appupdate(box);
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+        }, "…");
 }
 
 };
@@ -6863,23 +7038,27 @@ function passwordDialog(u) {
 __defs["js/update.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.buildDay = exports.myBuild = exports.platform = exports.DOWNLOAD = exports.REPO = exports.BUILD = void 0;
 exports.startUpdateCheck = startUpdateCheck;
-// Forced update for the SHSP Android / Windows apps.
+exports.publishedBuilds = publishedBuilds;
+// Forced update for the SHSP Android / Windows apps — controlled by the ADMIN.
 // The build workflow replaces the marker below with e.g. "android-1765012345"
-// (platform + commit time) and publishes the new app on the GitHub release
-// "android-latest" / "windows-latest" with "build=<time>" in its notes.
-// When a newer build is published, this (older) app is locked with a screen
-// asking the teacher to install the new app. The website is never locked.
-const BUILD = "__SHSP_BUILD__";
-const REPO = "namanchouhan478-debug/SHSP";
-const KEY = "shsp.update.latest";
-const CHECKED = "shsp.update.checked";
-const m = /^(android|windows)-(\d+)$/.exec(BUILD);
-const platform = m?.[1] || null;
-const mine = m ? Number(m[2]) : 0;
-const download = platform === "android"
-    ? `https://github.com/${REPO}/releases/download/android-latest/SHSP.apk`
-    : `https://github.com/${REPO}/releases/download/windows-latest/SHSP-Setup.exe`;
+// (platform + commit time). A new build does NOT lock anything by itself: the
+// admin presses "Lock old apps" (Settings → App Update), which stores the
+// newest build number in school_settings. Apps older than that show a locked
+// screen asking the user to install the new app. The website is never locked.
+const api_js_1 = require("./api.js");
+exports.BUILD = "__SHSP_BUILD__";
+exports.REPO = "namanchouhan478-debug/SHSP";
+exports.DOWNLOAD = {
+    android: `https://github.com/${exports.REPO}/releases/download/android-latest/SHSP.apk`,
+    windows: `https://github.com/${exports.REPO}/releases/download/windows-latest/SHSP-Setup.exe`,
+};
+const KEY = "shsp.update.min";
+const CHECKED = "shsp.update.checked2";
+const m = /^(android|windows)-(\d+)$/.exec(exports.BUILD);
+exports.platform = m?.[1] || null;
+exports.myBuild = m ? Number(m[2]) : 0;
 const ls = {
     get(k) { try {
         return localStorage.getItem(k);
@@ -6892,7 +7071,9 @@ const ls = {
     }
     catch { /* ignore */ } },
 };
-const day = (t) => new Date(t * 1000).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+const buildDay = (t) => t ? new Date(t * 1000).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
+exports.buildDay = buildDay;
+function unlock() { document.getElementById("shsp-update")?.remove(); }
 function lock(latest) {
     if (document.getElementById("shsp-update"))
         return;
@@ -6906,49 +7087,66 @@ function lock(latest) {
     <p style="margin:0 0 14px;color:#4a5668">यह पुराना ऐप अब बंद कर दिया गया है। काम जारी रखने के लिए नया ऐप इंस्टॉल करें।<br><span style="font-size:.85em">A new SHSP app is available. This old app no longer works.</span></p>
     <ol style="margin:0 0 16px;padding-left:20px;line-height:1.7">
       <li>नीचे <b>Download new app</b> दबाएँ।</li>
-      ${platform === "android"
+      ${exports.platform === "android"
         ? `<li>पुराना SHSP ऐप <b>Uninstall</b> करें (फ़ोन में ऐप को दबाकर रखें → Uninstall)।</li>
       <li>डाउनलोड हुई <b>SHSP.apk</b> खोलकर <b>Install</b> करें।</li>
       <li>नया ऐप खोलकर फिर से लॉगिन करें।</li>`
         : `<li>डाउनलोड हुई <b>SHSP-Setup.exe</b> चलाएँ (पुराना ऐप अपने आप बदल जाएगा)।</li>
       <li>नया ऐप खोलकर फिर से लॉगिन करें।</li>`}
     </ol>
-    <a href="${download}" style="display:block;text-align:center;background:#1d3557;color:#fff;text-decoration:none;font-weight:700;padding:14px;border-radius:10px;font-size:1.05rem">⬇ Download new app</a>
-    <p style="margin:12px 0 0;font-size:.8rem;color:#7a8594">Your app: ${day(mine)} · New app: ${day(latest)}</p>
+    <a href="${exports.DOWNLOAD[exports.platform]}" style="display:block;text-align:center;background:#1d3557;color:#fff;text-decoration:none;font-weight:700;padding:14px;border-radius:10px;font-size:1.05rem">⬇ Download new app</a>
+    <p style="margin:12px 0 0;font-size:.8rem;color:#7a8594">Your app: ${(0, exports.buildDay)(exports.myBuild)}</p>
   </div>`;
     document.body.appendChild(d);
 }
+const apply = (min) => { if (min > exports.myBuild)
+    lock(min);
+else
+    unlock(); };
 async function check(force = false) {
-    if (!platform)
+    if (!exports.platform || !api_js_1.sb)
         return;
     const last = Number(ls.get(CHECKED) || 0);
-    if (!force && Date.now() - last < 20 * 60 * 1000)
+    if (!force && Date.now() - last < 15 * 60 * 1000)
         return;
     ls.set(CHECKED, String(Date.now()));
     try {
-        const r = await fetch(`https://api.github.com/repos/${REPO}/releases/tags/${platform}-latest`, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" });
-        if (!r.ok)
-            return; // offline / rate-limited: never lock by mistake
-        const rel = await r.json();
-        const latest = Number(/build=(\d+)/.exec(`${rel.body || ""} ${rel.name || ""}`)?.[1] || 0);
-        if (!latest)
-            return;
-        ls.set(KEY, String(latest));
-        if (latest > mine)
-            lock(latest);
+        const { data, error } = await api_js_1.sb.from("school_settings").select("app_min_android, app_min_windows").eq("id", 1).maybeSingle();
+        if (error || !data)
+            return; // offline / old database: never lock by mistake
+        const min = Number(data[`app_min_${exports.platform}`] || 0);
+        ls.set(KEY, String(min));
+        apply(min);
     }
     catch { /* ignore */ }
 }
 function startUpdateCheck() {
-    if (!platform)
+    if (!exports.platform)
         return;
     const known = Number(ls.get(KEY) || 0);
-    if (known > mine)
+    if (known > exports.myBuild)
         lock(known); // already known to be old: lock even when offline
     check(true);
     setInterval(() => check(), 30 * 60 * 1000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden)
         check(); });
+}
+/** newest published build of each app (GitHub release notes "version N") */
+async function publishedBuilds() {
+    const one = async (p) => {
+        try {
+            const r = await fetch(`https://api.github.com/repos/${exports.REPO}/releases/tags/${p}-latest`, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" });
+            if (!r.ok)
+                return 0;
+            const rel = await r.json();
+            return Number(/version (\d+)/.exec(rel.body || "")?.[1] || 0);
+        }
+        catch {
+            return 0;
+        }
+    };
+    const [android, windows] = await Promise.all([one("android"), one("windows")]);
+    return { android, windows };
 }
 
 };

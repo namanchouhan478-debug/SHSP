@@ -47,15 +47,15 @@ jobs:
           name: SHSP-apk
           path: app/build/outputs/apk/debug/app-debug.apk
 
-      # one fixed download link for teachers; publishing it locks older apps
+      # one fixed download link for teachers (old apps are locked by the admin, not here)
       - name: Publish as the latest Android app
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk SHSP.apk
-          gh release view android-latest >/dev/null 2>&1 || gh release create android-latest --title "SHSP Android app" --notes "build=0" --latest=false
-          CUR=$(gh release view android-latest --json body -q .body | grep -o 'build=[0-9]*' | cut -d= -f2)
+          gh release view android-latest >/dev/null 2>&1 || gh release create android-latest --title "SHSP Android app" --notes "version 0" --latest=false
+          CUR=$(gh release view android-latest --json body -q .body | grep -o 'version [0-9]*' | cut -d' ' -f2)
           if [ "${CUR:-0}" -gt "$BUILD" ]; then echo "A newer app is already published"; exit 0; fi
           gh release upload android-latest SHSP.apk --clobber
-          gh release edit android-latest --notes "build=$BUILD"
+          gh release edit android-latest --notes "version $BUILD — old apps are locked only when the admin presses Lock old apps (Settings → App Update)"
