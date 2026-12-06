@@ -796,6 +796,9 @@ body:has(.sel-bar:not([hidden])) .main { padding-bottom: 76px; }
 .att-pending { color: #b03a2e; margin: 8px 0 0; }
 .att-alldone { color: #1e7b45; margin: 8px 0 0; }
 .att-ask { padding: 18px 14px; border: 1px dashed var(--border, #ccc); border-radius: 10px; text-align: center; color: var(--muted, #667); }
+.result-att { background: #e8f5ec; color: #1e7b45; white-space: nowrap; }
+.result-att.low { background: var(--danger-bg, #fdecea); color: var(--danger, #c0392b); }
+.result-att.none { background: var(--grey-50, #f4f5f7); color: var(--muted, #778); }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -1076,6 +1079,7 @@ exports.attendanceDays = attendanceDays;
 exports.attendanceMarksOn = attendanceMarksOn;
 exports.longAbsences = longAbsences;
 exports.studentAttendance = studentAttendance;
+exports.attendanceTotals = attendanceTotals;
 exports.setClassTeacher = setClassTeacher;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
@@ -1672,6 +1676,31 @@ async function studentAttendance(studentId, classId, from) {
         allRows(() => exports.sb.from("attendance_marks").select("date, status, note").eq("student_id", studentId).gte("date", from).order("date")),
     ]);
     return { days, marks };
+}
+/** Session attendance for many students at once (search results): Map id → {days, absent, leave, half, pct} */
+async function attendanceTotals(students, from) {
+    const out = new Map();
+    if (!students.length)
+        return out;
+    const classIds = [...new Set(students.map((s) => s.class_id).filter((x) => x != null))];
+    const [days, marks] = await Promise.all([
+        allRows(() => exports.sb.from("attendance_days").select("class_id, date").in("class_id", classIds).gte("date", from).order("date")),
+        allRows(() => exports.sb.from("attendance_marks").select("student_id, status").in("student_id", students.map((s) => s.id)).gte("date", from).order("date")),
+    ]);
+    const perClass = new Map();
+    for (const d of days)
+        perClass.set(d.class_id, (perClass.get(d.class_id) || 0) + 1);
+    for (const s of students) {
+        const n = perClass.get(s.class_id) || 0;
+        if (!n)
+            continue;
+        const m = marks.filter((x) => x.student_id === s.id);
+        const c = (st) => m.filter((x) => x.status === st).length;
+        const absent = c("absent"), leave = c("leave"), half = c("half");
+        const present = n - absent - leave - half * 0.5;
+        out.set(s.id, { days: n, absent, leave, half, present, pct: Math.round((present / n) * 100) });
+    }
+    return out;
 }
 async function setClassTeacher(classId, name) {
     ok(await exports.sb.from("classes").update({ class_teacher: name || null }).eq("id", classId));
@@ -5212,10 +5241,31 @@ async function studentRecords(el, params, query, { parent }) {
         ${rows.length > 1 ? `<span class="muted small">Check the admission number and class before opening a record.</span>` : ""}</div>
         <div class="results-list">${rows.map(components_js_1.studentResultHTML).join("") || `<div class="result-empty">No student matches “${(0, utils_js_1.esc)(q)}”. Try the admission number.</div>`}</div></div>`;
             (0, utils_js_1.$$)(".result-item", resultsBox).forEach((b) => b.onclick = () => { location.hash = `${base}/${rows[Number(b.dataset.i)].id}`; });
+            if (["admin", "office_staff"].includes(api_js_1.state.profile?.role) && rows.length)
+                addAttendance(rows, my);
         }
         catch (e) {
             resultsBox.innerHTML = (0, utils_js_1.errorBlock)(e);
         }
+    }
+    // total attendance of this session, beside each student in the results
+    async function addAttendance(rows, my) {
+        try {
+            const cs = (0, utils_js_1.currentSession)();
+            const t = await api.attendanceTotals(rows, `${cs.slice(0, 4)}-04-01`);
+            if (my !== seq)
+                return;
+            (0, utils_js_1.$$)(".result-item", resultsBox).forEach((b) => {
+                const a = t.get(rows[Number(b.dataset.i)].id);
+                const side = b.lastElementChild;
+                if (!side)
+                    return;
+                side.insertAdjacentHTML("afterbegin", a
+                    ? `<span class="result-count result-att ${a.pct < 75 ? "low" : ""}" title="${a.absent} absent, ${a.leave} leave this session">Attendance ${a.pct}% · ${a.present % 1 ? a.present.toFixed(1) : a.present}/${a.days}</span>`
+                    : `<span class="result-count result-att none">Attendance —</span>`);
+            });
+        }
+        catch { /* attendance is extra; ignore */ }
     }
     const live = (0, utils_js_1.debounce)(runSearch, 300);
     qInput.addEventListener("input", () => { if (qInput.value.trim().length >= 2 || !qInput.value.trim())
@@ -5268,6 +5318,7 @@ async function showRecord(box, id, { parent }) {
               ${student.address ? `<span>Village: <b>${(0, utils_js_1.esc)(student.address)}</b></span>` : ""}
               ${!parent && student.parent_phone ? `<span>Phone: <b>${(0, utils_js_1.esc)(student.parent_phone)}</b></span>` : ""}
               ${student.is_active ? "" : `<span class="chip chip-warn">Inactive / left school</span>`}
+              <span id="att-meta"></span>
             </div>
           </div>
         </div>
@@ -5481,6 +5532,9 @@ async function attendanceCard(box, student) {
         const ab = n("absent"), lv = n("leave"), hf = n("half"), total = days.length;
         const present = total - ab - lv - hf * 0.5;
         const pct = Math.round((present / total) * 100);
+        const meta = document.getElementById("att-meta");
+        if (meta)
+            meta.innerHTML = `Attendance: <b class="${pct < 75 ? "bad-text" : "ok-text"}">${pct}%</b> (${present % 1 ? present.toFixed(1) : present}/${total} days)`;
         const long = longRows.find((x) => x.student_id === student.id);
         const L = { absent: "Absent", leave: "Leave", half: "Half day" };
         out.innerHTML = `
