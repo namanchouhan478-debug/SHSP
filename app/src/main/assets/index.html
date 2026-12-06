@@ -4492,6 +4492,8 @@ async function monthlyPage(el, params, query) {
         ? (([y, m]) => (m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`))(thisMonth.split("-").map(Number)) : thisMonth;
     const last = recall();
     let mode = query.mode === "view" || role === "office_staff" ? "view" : "entry";
+    // viewing opens on the current month (daily attendance fills it day by day)
+    const openMonth = query.month || (mode === "view" ? thisMonth : defMonth);
     el.innerHTML = `
     <div class="stack">
       <div class="card">
@@ -4501,7 +4503,7 @@ async function monthlyPage(el, params, query) {
         <div class="card-body">
           <p class="muted small" style="margin-top:0" id="mp-help"></p>
           <form id="mp-f" class="grid-4" novalidate>
-            <label class="field"><span class="req">Month</span><input type="month" name="month" value="${(0, utils_js_1.esc)(query.month || defMonth)}" max="${(0, utils_js_1.esc)(thisMonth)}"></label>
+            <label class="field"><span class="req">Month</span><input type="month" name="month" value="${(0, utils_js_1.esc)(openMonth)}" max="${(0, utils_js_1.esc)(thisMonth)}"></label>
             <label class="field"><span id="cls-label">Class</span><select name="classId">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), query.class || "", { blank: "All classes" })}</select></label>
             <label class="field" id="t-field"><span id="t-label">Teacher</span><select name="teacher">${(0, utils_js_1.options)(teacherList, "", { blank: "All teachers" })}</select></label>
             <label class="field"><span id="subj-label">Subject</span><select name="subject">${(0, utils_js_1.options)(utils_js_1.SUBJECTS, "", { blank: "All subjects" })}</select></label>
