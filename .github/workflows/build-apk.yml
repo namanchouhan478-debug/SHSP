@@ -55,7 +55,7 @@ jobs:
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk SHSP.apk
           gh release view android-latest >/dev/null 2>&1 || gh release create android-latest --title "SHSP Android app" --notes "version 0" --latest=false
-          CUR=$(gh release view android-latest --json body -q .body | grep -o 'version [0-9]*' | cut -d' ' -f2)
+          CUR=$(gh release view android-latest --json body -q .body | grep -o 'version [0-9]*' | cut -d' ' -f2 || true)
           if [ "${CUR:-0}" -gt "$BUILD" ]; then echo "A newer app is already published"; exit 0; fi
           gh release upload android-latest SHSP.apk --clobber
           gh release edit android-latest --notes "version $BUILD — old apps are locked only when the admin presses Lock old apps (Settings → App Update)"
