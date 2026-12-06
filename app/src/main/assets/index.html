@@ -1677,29 +1677,23 @@ async function studentAttendance(studentId, classId, from) {
     ]);
     return { days, marks };
 }
-/** Session attendance for many students at once (search results): Map id → {days, absent, leave, half, pct} */
+/** Total attendance (this session, every month incl. daily) for many students: Map id → {present, days, pct} */
 async function attendanceTotals(students, from) {
     const out = new Map();
     if (!students.length)
         return out;
-    const classIds = [...new Set(students.map((s) => s.class_id).filter((x) => x != null))];
-    const [days, marks] = await Promise.all([
-        allRows(() => exports.sb.from("attendance_days").select("class_id, date").in("class_id", classIds).gte("date", from).order("date")),
-        allRows(() => exports.sb.from("attendance_marks").select("student_id, status").in("student_id", students.map((s) => s.id)).gte("date", from).order("date")),
-    ]);
-    const perClass = new Map();
-    for (const d of days)
-        perClass.set(d.class_id, (perClass.get(d.class_id) || 0) + 1);
-    for (const s of students) {
-        const n = perClass.get(s.class_id) || 0;
-        if (!n)
+    const rows = await allRows(() => exports.sb.from("monthly_summary").select("student_id, present_days, working_days")
+        .in("student_id", students.map((s) => s.id)).gte("month", from).order("id"));
+    for (const r of rows) {
+        if (!r.working_days || r.present_days == null)
             continue;
-        const m = marks.filter((x) => x.student_id === s.id);
-        const c = (st) => m.filter((x) => x.status === st).length;
-        const absent = c("absent"), leave = c("leave"), half = c("half");
-        const present = n - absent - leave - half * 0.5;
-        out.set(s.id, { days: n, absent, leave, half, present, pct: Math.round((present / n) * 100) });
+        const t = out.get(r.student_id) || { present: 0, days: 0 };
+        t.present += r.present_days;
+        t.days += r.working_days;
+        out.set(r.student_id, t);
     }
+    for (const t of out.values())
+        t.pct = Math.round((t.present / t.days) * 100);
     return out;
 }
 async function setClassTeacher(classId, name) {
@@ -4461,7 +4455,7 @@ function attHTML(present, working) {
 function attCell(sum) {
     if (sum?.present_days == null)
         return `<span class="muted small">Not entered</span>`;
-    return `${attHTML(sum.present_days, sum.working_days)}${sum.attendance_by ? `<div class="muted small">by ${(0, utils_js_1.esc)(sum.attendance_by)}</div>` : ""}`;
+    return `${attHTML(sum.present_days, sum.working_days)}${sum.attendance_by === "Daily attendance" ? `<div class="muted small">📅 from daily attendance</div>` : sum.attendance_by ? `<div class="muted small">by ${(0, utils_js_1.esc)(sum.attendance_by)}</div>` : ""}`;
 }
 const subjectName = (s) => (s === utils_js_1.CLASS_TEACHER ? "Class Teacher (general)" : s);
 exports.subjectName = subjectName;
@@ -4655,12 +4649,13 @@ async function monthlyPage(el, params, query) {
             const e = entries.get(s.id) || {};
             const sm = summaries.get(s.id) || {};
             const lkSub = !!e.id && notMine(e.teacher_name);
-            const lkAtt = sm.present_days != null && notMine(sm.attendance_by);
+            const fromDaily = sm.attendance_by === "Daily attendance";
+            const lkAtt = sm.present_days != null && !fromDaily && notMine(sm.attendance_by);
             const ds = lkSub ? " disabled" : "", da = lkAtt ? " disabled" : "";
             const pr = sm.principal_remark || "";
             return `<tr data-id="${(0, utils_js_1.esc)(s.id)}" class="${e.id ? "saved" : ""}${lkSub ? " locked" : ""}" ${lkSub ? 'data-lk-sub="1"' : ""} ${lkAtt ? 'data-lk-att="1"' : ""}>
             <td data-label="Student"><span class="cell-strong">${(0, utils_js_1.esc)(s.full_name)}</span><div class="muted small">${(0, utils_js_1.esc)(s.admission_no)}${s.section ? " · " + (0, utils_js_1.esc)(s.section) : ""}${e.teacher_name ? ` · ${(0, utils_js_1.esc)(subject)} by ${(0, utils_js_1.esc)(e.teacher_name)}` : ""}${lkSub ? ` <span class="chip chip-warn">🔒 ${(0, utils_js_1.esc)(e.teacher_name)}'s entry</span>` : ""}</div></td>
-            ${ct ? `<td data-label="Days present"><input type="number" min="0" max="31" inputmode="numeric" name="present" value="${(0, utils_js_1.esc)(sm.present_days ?? "")}"${da}>${lkAtt ? `<div class="muted small">🔒 by ${(0, utils_js_1.esc)(sm.attendance_by)}</div>` : ""}</td>` : ""}
+            ${ct ? `<td data-label="Days present"><input type="number" min="0" max="31" inputmode="numeric" name="present" value="${(0, utils_js_1.esc)(sm.present_days ?? "")}"${da}>${lkAtt ? `<div class="muted small">🔒 by ${(0, utils_js_1.esc)(sm.attendance_by)}</div>` : fromDaily && sm.present_days != null ? `<div class="muted small">📅 from daily (${sm.present_days}/${sm.working_days})</div>` : ""}</td>` : ""}
             <td data-label="Behaviour"><select name="behaviour"${ds}>${(0, utils_js_1.options)(utils_js_1.RATINGS, e.behaviour || "", { blank: "—" })}</select></td>
             <td data-label="Studies"><select name="studies"${ds}>${(0, utils_js_1.options)(utils_js_1.RATINGS, e.studies || "", { blank: "—" })}</select></td>
             <td data-label="Observation"><input name="observation" maxlength="1000"${ds} value="${(0, utils_js_1.esc)(e.observation || "")}" placeholder="e.g. Good progress in ${(0, utils_js_1.esc)(subject)}"></td>
@@ -5261,7 +5256,7 @@ async function studentRecords(el, params, query, { parent }) {
                 if (!side)
                     return;
                 side.insertAdjacentHTML("afterbegin", a
-                    ? `<span class="result-count result-att ${a.pct < 75 ? "low" : ""}" title="${a.absent} absent, ${a.leave} leave this session">Attendance ${a.pct}% · ${a.present % 1 ? a.present.toFixed(1) : a.present}/${a.days}</span>`
+                    ? `<span class="result-count result-att ${a.pct < 75 ? "low" : ""}" title="Total attendance this session">Attendance ${a.pct}% · ${a.present}/${a.days}</span>`
                     : `<span class="result-count result-att none">Attendance —</span>`);
             });
         }
@@ -5393,7 +5388,11 @@ async function showRecord(box, id, { parent }) {
         const bad = recs.filter((c) => !(0, utils_js_1.isGood)(c)), good = recs.filter(utils_js_1.isGood);
         const open = bad.filter((c) => c.status !== "Resolved").length;
         const mm = sums().filter((m) => m.present_days != null && m.working_days);
-        const att = mm.length ? Math.round((mm.reduce((a, m) => a + m.present_days, 0) / mm.reduce((a, m) => a + m.working_days, 0)) * 100) : null;
+        const totP = mm.reduce((a, m) => a + m.present_days, 0), totW = mm.reduce((a, m) => a + m.working_days, 0);
+        const att = mm.length && totW ? Math.round((totP / totW) * 100) : null;
+        const meta = (0, utils_js_1.$)("#att-meta", box);
+        if (meta)
+            meta.innerHTML = att != null ? `Total attendance: <b class="${att >= 75 ? "ok-text" : "bad-text"}">${att}%</b> (${totP}/${totW} days)` : "";
         const daysOnly = sums().reduce((a, m) => a + (m.present_days || 0), 0);
         const latestBad = [...bad].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
         (0, utils_js_1.$)("#flag", box).innerHTML = bad.length
@@ -5403,7 +5402,7 @@ async function showRecord(box, id, { parent }) {
         (0, utils_js_1.$)("#pstats", box).innerHTML = `
       <div><div class="k">Complaints (red)</div><div class="v" style="color:${bad.length ? "var(--danger)" : "inherit"}">${bad.length}</div></div>
       <div><div class="k">Good remarks (green)</div><div class="v" style="color:var(--resolved)">${good.length}</div></div>
-      <div><div class="k">Attendance</div><div class="v">${att != null ? `<span class="att ${att >= 75 ? "ok" : "low"}">${att}%</span>` : daysOnly ? `<span class="att">${daysOnly} days</span>` : "—"}</div></div>
+      <div><div class="k">Total attendance${ui.session ? "" : " (all)"}</div><div class="v">${att != null ? `<span class="att ${att >= 75 ? "ok" : "low"}">${att}%</span><div class="muted small" style="font-weight:500">${totP} / ${totW} days · ${mm.length} month${mm.length === 1 ? "" : "s"}</div>` : daysOnly ? `<span class="att">${daysOnly} days</span>` : "—"}</div></div>
       <div><div class="k">Latest complaint</div><div class="v">${(0, utils_js_1.esc)(latestBad ? (0, utils_js_1.fmtDate)(latestBad.created_at) : "—")}</div></div>
       <div><div class="k">Resolved</div><div class="v">${bad.filter((c) => c.status === "Resolved").length}</div></div>`;
         const mg = monthGroups();
@@ -5532,9 +5531,6 @@ async function attendanceCard(box, student) {
         const ab = n("absent"), lv = n("leave"), hf = n("half"), total = days.length;
         const present = total - ab - lv - hf * 0.5;
         const pct = Math.round((present / total) * 100);
-        const meta = document.getElementById("att-meta");
-        if (meta)
-            meta.innerHTML = `Attendance: <b class="${pct < 75 ? "bad-text" : "ok-text"}">${pct}%</b> (${present % 1 ? present.toFixed(1) : present}/${total} days)`;
         const long = longRows.find((x) => x.student_id === student.id);
         const L = { absent: "Absent", leave: "Leave", half: "Half day" };
         out.innerHTML = `
