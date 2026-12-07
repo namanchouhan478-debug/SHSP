@@ -820,6 +820,11 @@ body:has(.sel-bar:not([hidden])) .main { padding-bottom: 76px; }
 .bus-li-act select { max-width: 160px; }
 .bus-pick { border: 1px solid var(--border, #e5e7eb); border-radius: 10px; padding: 12px; display: grid; gap: 8px; }
 
+.rp-legend { border: 1px solid #ccc; border-radius: 8px; padding: 8px 12px; margin: 0 0 12px; font-size: 11.5px; line-height: 1.5; }
+.rp-legend-h { font-weight: 700; color: #0f2a5c; margin-bottom: 4px; }
+.rp-legend-i { display: flex; gap: 8px; margin: 4px 0; }
+.rp-legend-i > span { flex: 0 0 12px; height: 12px; border-radius: 3px; margin-top: 4px; }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -2809,7 +2814,7 @@ function appLink() {
 __defs["js/exporter.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.COMPLAINT_COLUMNS = void 0;
+exports.COMPLAINT_COLUMNS = exports.TYPE_LEGEND = void 0;
 exports.reportToHTML = reportToHTML;
 exports.printReport = printReport;
 exports.exportReportPDF = exportReportPDF;
@@ -2869,6 +2874,67 @@ function generatedLine() {
     const p = api_js_1.state.profile || {};
     return `Generated on ${(0, utils_js_1.fmtDateTime)(new Date())} by ${p.full_name || "—"} (${utils_js_1.ROLE_LABEL[p.role] || p.role || ""})`;
 }
+/* Hindi meaning of the two record types, shown on student/complaint reports.
+   jsPDF's built-in fonts cannot draw Hindi, so in the PDF this block is drawn on a canvas
+   (the browser shapes the Devanagari correctly) and added as a picture. */
+exports.TYPE_LEGEND = [
+    { color: [185, 28, 28], title: "Complaint (शिकायत) — लाल",
+        text: "जब बच्चे ने कोई गलती की हो या नियम तोड़ा हो, जैसे होमवर्क न करना, देर से आना, कॉपी न लाना या कक्षा में शरारत करना। इसका मकसद बच्चे को सुधारना है।" },
+    { color: [4, 120, 87], title: "Good Work / Good remark (अच्छा काम) — हरा",
+        text: "जब बच्चे ने कुछ अच्छा किया हो, जैसे साफ़ और सुंदर कॉपी, अच्छे अंक, अच्छा व्यवहार या किसी की मदद करना। यह बच्चे की तारीफ़ के लिए है।" },
+];
+const HI_FONT = '"Noto Sans Devanagari","Nirmala UI","Mangal","Kohinoor Devanagari","Hind",sans-serif';
+function legendPNG(widthMm) {
+    const PX = 12; // canvas pixels per mm (~300 dpi)
+    const W = Math.round(widthMm * PX), pad = 3 * PX, sq = 3.2 * PX;
+    const titleF = `700 ${Math.round(3.5 * PX)}px ${HI_FONT}`, bodyF = `400 ${Math.round(3.1 * PX)}px ${HI_FONT}`;
+    const lh = 3.1 * PX * 1.55, th = 3.5 * PX * 1.5;
+    const c = document.createElement("canvas"), g = c.getContext("2d");
+    const wrap = (text, font, maxW) => {
+        g.font = font;
+        const out = [];
+        let line = "";
+        for (const w of text.split(" ")) {
+            const t = line ? line + " " + w : w;
+            if (g.measureText(t).width > maxW && line) {
+                out.push(line);
+                line = w;
+            }
+            else
+                line = t;
+        }
+        if (line)
+            out.push(line);
+        return out;
+    };
+    const textX = pad + sq + 2 * PX, maxW = W - textX - pad;
+    const blocks = exports.TYPE_LEGEND.map((it) => ({ ...it, lines: wrap(it.text, bodyF, maxW) }));
+    const H = Math.round(pad * 2 + blocks.reduce((a, b) => a + th + b.lines.length * lh, 0) + (blocks.length - 1) * 2 * PX);
+    c.width = W;
+    c.height = H;
+    g.fillStyle = "#ffffff";
+    g.fillRect(0, 0, W, H);
+    g.textBaseline = "top";
+    let y = pad;
+    for (const b of blocks) {
+        g.fillStyle = `rgb(${b.color.join(",")})`;
+        g.fillRect(pad, y + 0.4 * PX, sq, sq);
+        g.font = titleF;
+        g.fillText(b.title, textX, y);
+        y += th;
+        g.fillStyle = "#222";
+        g.font = bodyF;
+        for (const l of b.lines) {
+            g.fillText(l, textX, y);
+            y += lh;
+        }
+        y += 2 * PX;
+    }
+    return { url: c.toDataURL("image/png"), h: H / PX };
+}
+function legendHTML() {
+    return `<div class="rp-legend"><div class="rp-legend-h">रंगों का मतलब</div>${exports.TYPE_LEGEND.map((it) => `<div class="rp-legend-i"><span style="background:rgb(${it.color.join(",")})"></span><div><b style="color:rgb(${it.color.join(",")})">${(0, utils_js_1.esc)(it.title)}</b><br>${(0, utils_js_1.esc)(it.text)}</div></div>`).join("")}</div>`;
+}
 function reportToHTML(r) {
     const sc = school();
     const contact = [sc.address, sc.phone && `Ph: ${sc.phone}`, sc.email, sc.udise && `UDISE: ${sc.udise}`].filter(Boolean).join(" · ");
@@ -2887,7 +2953,7 @@ function reportToHTML(r) {
     </div>
     <div class="rp-title">${(0, utils_js_1.esc)(r.title)}</div>
     ${r.subtitle ? `<div style="text-align:center;margin:-6px 0 10px;font-size:12px">${(0, utils_js_1.esc)(r.subtitle)}</div>` : ""}
-    ${info}${sum}${sections}
+    ${info}${sum}${r.legend ? legendHTML() : ""}${sections}
     ${r.note ? `<p class="rp-note">${(0, utils_js_1.esc)(r.note)}</p>` : ""}
     ${r.signatures?.length ? `<div class="rp-sign">${r.signatures.map((s) => `<div>${(0, utils_js_1.esc)(s)}</div>`).join("")}</div>` : ""}
     <div class="rp-foot"><span>${(0, utils_js_1.esc)(generatedLine())}</span><span>Confidential school record</span></div>
@@ -2983,6 +3049,28 @@ async function exportReportPDF(r) {
         const lines = doc.splitTextToSize(line, W - 24);
         doc.text(lines, 12, y + 3);
         y += 3 + lines.length * 4;
+    }
+    if (r.legend) {
+        try {
+            if (document.fonts?.load)
+                await Promise.race([document.fonts.load(`16px ${HI_FONT}`, "शिकायत"), new Promise((ok) => setTimeout(ok, 1500))]);
+            const lg = legendPNG(W - 24);
+            const PH = doc.internal.pageSize.getHeight();
+            if (y + lg.h + 6 > PH - 16) {
+                doc.addPage();
+                y = 14;
+            }
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(9);
+            doc.setTextColor(...navy);
+            doc.text("Meaning of colours", 12, y + 3.5);
+            doc.addImage(lg.url, "PNG", 12, y + 5, W - 24, lg.h);
+            doc.setDrawColor(200);
+            doc.setLineWidth(0.3);
+            doc.roundedRect(12, y + 5, W - 24, lg.h, 1.5, 1.5);
+            y += lg.h + 10;
+        }
+        catch { /* legend is optional */ }
     }
     for (const s of r.sections || []) {
         if (s.heading) {
@@ -3124,6 +3212,7 @@ function buildStudentReport(student, records, { periodLabel = "All sessions", mo
     const monthName = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
     return {
         title: "Student Progress & Complaint Report",
+        legend: true,
         subtitle: periodLabel,
         landscape: true,
         filename: `Student_Report_${student.admission_no}_${student.full_name}`,
@@ -5671,7 +5760,7 @@ async function reportsPage(el, params, query) {
         const bySubject = { heading: "By subject", sheet: "By subject", ...(0, exporter_js_1.groupCount)(list, (c) => ((0, utils_js_1.subjList)(c).length ? (0, utils_js_1.subjList)(c) : ["General"]), "Subject") };
         const byStudent = { heading: "Students with most complaints", sheet: "By student", ...(0, exporter_js_1.groupCount)(list, (c) => `${c.student_name} (${c.admission_no})`, "Student") };
         byStudent.rows = byStudent.rows.slice(0, 25);
-        const base = { landscape: true, summary: (0, exporter_js_1.statusSummary)(list), note: "Internal teacher notes and confidential remarks are not included in this report." };
+        const base = { landscape: true, legend: true, summary: (0, exporter_js_1.statusSummary)(list), note: "Internal teacher notes and confidential remarks are not included in this report." };
         if (t === "class")
             return { ...base, title: "Class-wise Complaint Report", subtitle: `${d.className || "All classes"} · ${period}`,
                 filename: `Class_Report_${d.className || "All"}_${d.session || "all"}`,
