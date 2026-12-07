@@ -819,6 +819,25 @@ body:has(.sel-bar:not([hidden])) .main { padding-bottom: 76px; }
 .bus-li-act { display: flex; gap: 6px; align-items: center; }
 .bus-li-act select { max-width: 160px; }
 .bus-pick { border: 1px solid var(--border, #e5e7eb); border-radius: 10px; padding: 12px; display: grid; gap: 8px; }
+/* student photos */
+.stu-ava { width: 36px; height: 36px; border-radius: 10px; background: var(--navy-800, #12305e); color: #fff; display: inline-grid; place-items: center;
+  font-size: .8rem; font-weight: 800; overflow: hidden; flex: 0 0 auto; vertical-align: middle; }
+.stu-ava img, .profile-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.profile-avatar { overflow: hidden; position: relative; }
+.profile-avatar.has-photo { width: 96px; height: 96px; border-radius: 20px; }
+.ava-wrap { position: relative; flex: 0 0 auto; }
+.ava-edit { position: absolute; right: -6px; bottom: -6px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; background: var(--brand, #1d4ed8);
+  color: #fff; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.name-cell { display: flex; align-items: center; gap: 10px; }
+.photo-edit { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.photo-edit .stu-ava { width: 84px; height: 84px; border-radius: 16px; font-size: 1.4rem; }
+.bulk-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 10px 0; }
+.bulk-sum div { border: 1px solid var(--border, #e5e7eb); border-radius: 10px; padding: 8px 10px; }
+.bulk-sum b { display: block; font-size: 1.3rem; }
+.bulk-bar { height: 10px; background: #e5e7eb; border-radius: 6px; overflow: hidden; } .bulk-bar > i { display: block; height: 100%; background: #16a34a; width: 0; transition: width .2s; }
+@media (max-width: 640px) { .profile-avatar.has-photo { width: 76px; height: 76px; } }
+.result-avatar { overflow: hidden; } .result-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.result-avatar.has-photo { width: 46px; height: 46px; flex-basis: 46px; border-radius: 12px; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -1044,6 +1063,11 @@ exports.listStudents = listStudents;
 exports.complaintCountsFor = complaintCountsFor;
 exports.createStudent = createStudent;
 exports.updateStudent = updateStudent;
+exports.shrinkPhoto = shrinkPhoto;
+exports.uploadStudentPhoto = uploadStudentPhoto;
+exports.removeStudentPhoto = removeStudentPhoto;
+exports.photoUrls = photoUrls;
+exports.allStudentsLite = allStudentsLite;
 exports.importStudents = importStudents;
 exports.listComplaints = listComplaints;
 exports.complaintsByIds = complaintsByIds;
@@ -1296,6 +1320,78 @@ async function updateStudent(id, d) {
     const row = ok(await exports.sb.from("students").update(studentBody(d, fields)).eq("id", id).select("*, classes(name, sort_order)").single());
     await logAudit("STUDENT_UPDATED", "student", row.admission_no);
     return row;
+}
+// ---------- student photos (private bucket; pictures are shown through short-lived signed links) ----------
+const PHOTO_BUCKET = "student-photos";
+const _photoUrls = new Map(); // "path|photo_at" -> { url, exp }
+/** Square-crop and shrink a picture to 400×400 JPEG (~40–60 KB) before it leaves the device. */
+async function shrinkPhoto(file, size = 400) {
+    if (!/^image\//.test(file.type || "") && !/\.(jpe?g|png|webp|heic)$/i.test(file.name || ""))
+        throw new Error("Please choose a photo (JPG or PNG).");
+    const url = URL.createObjectURL(file);
+    try {
+        const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("This photo could not be opened.")); i.src = url; });
+        const s = Math.min(img.naturalWidth, img.naturalHeight);
+        const sx = (img.naturalWidth - s) / 2, sy = Math.max(0, (img.naturalHeight - s) / 2 - s * 0.05);
+        const c = document.createElement("canvas");
+        c.width = c.height = size;
+        const g = c.getContext("2d");
+        g.fillStyle = "#fff";
+        g.fillRect(0, 0, size, size);
+        g.drawImage(img, sx, Math.min(sy, img.naturalHeight - s), s, s, 0, 0, size, size);
+        return await new Promise((res) => c.toBlob(res, "image/jpeg", 0.82));
+    }
+    finally {
+        URL.revokeObjectURL(url);
+    }
+}
+async function uploadStudentPhoto(student, file) {
+    const blob = await shrinkPhoto(file);
+    const path = `${student.id}.jpg`;
+    const { error } = await exports.sb.storage.from(PHOTO_BUCKET).upload(path, blob, { upsert: true, contentType: "image/jpeg", cacheControl: "3600" });
+    if (error)
+        throw friendly(error);
+    const row = ok(await exports.sb.from("students").update({ photo_path: path, photo_at: new Date().toISOString() }).eq("id", student.id).select("id, photo_path, photo_at").single());
+    return row;
+}
+async function removeStudentPhoto(student) {
+    if (student.photo_path)
+        await exports.sb.storage.from(PHOTO_BUCKET).remove([student.photo_path]);
+    ok(await exports.sb.from("students").update({ photo_path: null, photo_at: null }).eq("id", student.id).select("id").single());
+    await logAudit("STUDENT_PHOTO_REMOVED", "student", student.admission_no);
+}
+/** Signed links for many photos at once. Takes [{ photo_path, photo_at }], returns Map key -> url. */
+async function photoUrls(list) {
+    const now = Date.now(), out = new Map(), need = [];
+    for (const p of list) {
+        if (!p?.photo_path)
+            continue;
+        const k = `${p.photo_path}|${p.photo_at || ""}`;
+        const c = _photoUrls.get(k);
+        if (c && c.exp > now)
+            out.set(k, c.url);
+        else
+            need.push([k, p.photo_path]);
+    }
+    if (need.length) {
+        const paths = [...new Set(need.map(([, p]) => p))];
+        const { data, error } = await exports.sb.storage.from(PHOTO_BUCKET).createSignedUrls(paths, 3600);
+        if (!error) {
+            const byPath = new Map((data || []).filter((d) => d.signedUrl).map((d) => [d.path, d.signedUrl]));
+            for (const [k, p] of need) {
+                const u = byPath.get(p);
+                if (!u)
+                    continue;
+                const url = u + (u.includes("?") ? "&" : "?") + "v=" + encodeURIComponent(k.split("|")[1]);
+                _photoUrls.set(k, { url, exp: now + 50 * 60 * 1000 });
+                out.set(k, url);
+            }
+        }
+    }
+    return out;
+}
+async function allStudentsLite() {
+    return allRows(() => exports.sb.from("students").select("id, admission_no, full_name, photo_path, photo_at, is_active").order("id"));
 }
 async function importStudents(rows) { return ok(await exports.sb.rpc("import_students", { p_rows: rows })); }
 // ---------- complaints ----------
@@ -1760,6 +1856,7 @@ __defs["js/app.js"] = function (module, exports, require) {
 Object.defineProperty(exports, "__esModule", { value: true });
 // App shell: start-up, login, menu, routing, idle logout.
 const api = require("./api.js");
+const photos_js_1 = require("./photos.js");
 const api_js_1 = require("./api.js");
 const config_js_1 = require("./config.js");
 const branding_js_1 = require("./branding.js");
@@ -2092,6 +2189,7 @@ function closeSidebar() { (0, utils_js_1.$)("#sidebar").classList.remove("open")
 (0, utils_js_1.$)("#menu-btn").onclick = openSidebar;
 (0, utils_js_1.$)("#scrim").onclick = closeSidebar;
 (0, update_js_1.startUpdateCheck)();
+(0, photos_js_1.watchPhotos)();
 boot().catch((e) => {
     console.error(e);
     (0, utils_js_1.$)("#boot").innerHTML = `<div class="login-card" style="color:var(--text)"><h2>Could not start</h2><p>${(0, utils_js_1.esc)(e.message)}</p></div>`;
@@ -2640,7 +2738,7 @@ function timelineHTML(list, { showInternal = true, adminActions = false } = {}) 
 function studentResultHTML(s, i) {
     const n = Number(s.complaint_count || 0), g = Number(s.good_count || 0);
     return `<button type="button" class="result-item" data-i="${i}" role="option">
-    <span class="result-avatar">${(0, utils_js_1.esc)((0, utils_js_1.initials)(s.full_name))}</span>
+    <span class="result-avatar" ${s.photo_path ? `data-photo="${(0, utils_js_1.esc)(`${s.photo_path}|${s.photo_at || ""}`)}"` : ""}>${(0, utils_js_1.esc)((0, utils_js_1.initials)(s.full_name))}</span>
     <span class="result-main"><span class="result-name">${(0, utils_js_1.esc)(s.full_name)}</span>
       <div class="result-sub">Adm. No. <b>${(0, utils_js_1.esc)(s.admission_no)}</b> · ${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(s.class_name, s.section))}${s.father_name ? ` · Father: ${(0, utils_js_1.esc)(s.father_name)}` : ""}${s.address ? ` · ${(0, utils_js_1.esc)(s.address)}` : ""}${s.is_active ? "" : " · <i>Inactive</i>"}</div></span>
     <span style="display:grid;gap:4px;justify-items:end">
@@ -5765,6 +5863,7 @@ const whatsapp_js_1 = require("../whatsapp.js");
 const components_js_1 = require("../components.js");
 const exporter_js_1 = require("../exporter.js");
 const aisummary_js_1 = require("../aisummary.js");
+const photos_js_1 = require("../photos.js");
 const rate = (r) => (r ? `<span class="rate rate-${(0, utils_js_1.esc)(r.split(" ")[0])}">${(0, utils_js_1.esc)(r)}</span>` : `<span class="muted">—</span>`);
 function searchPage(el, params, query) { return studentRecords(el, params, query, { parent: false }); }
 function parentVisitPage(el, params, query) { return studentRecords(el, params, query, { parent: true }); }
@@ -5873,7 +5972,8 @@ async function showRecord(box, id, { parent }) {
     <div class="stack">
       <section class="card">
         <div class="profile-card">
-          <div class="profile-avatar">${(0, utils_js_1.esc)((0, utils_js_1.initials)(student.full_name))}</div>
+          <div class="ava-wrap">${(0, photos_js_1.avatar)(student, "profile-avatar")}
+            ${isAdmin && !parent ? `<label class="ava-edit" title="Add / change photo">${(0, utils_js_1.icon)("image", 15)}<input type="file" accept="image/*" id="ava-file" hidden></label>` : ""}</div>
           <div>
             <div class="profile-name">${(0, utils_js_1.esc)(student.full_name)}</div>
             <div class="profile-meta">
@@ -5928,6 +6028,29 @@ async function showRecord(box, id, { parent }) {
     </div>`;
     (0, aisummary_js_1.mountAiSummary)((0, utils_js_1.$)("#ai-sum", box), id, { parent });
     attendanceCard((0, utils_js_1.$)("#att-card", box), student);
+    (0, photos_js_1.hydratePhotos)(box);
+    const avaFile = (0, utils_js_1.$)("#ava-file", box);
+    if (avaFile)
+        avaFile.onchange = async () => {
+            const file = avaFile.files?.[0];
+            if (!file)
+                return;
+            const wrap = avaFile.closest(".ava-wrap");
+            wrap.classList.add("is-busy");
+            try {
+                Object.assign(student, await api.uploadStudentPhoto(student, file));
+                wrap.querySelector(".profile-avatar").outerHTML = (0, photos_js_1.avatar)(student, "profile-avatar");
+                await (0, photos_js_1.hydratePhotos)(wrap);
+                (0, utils_js_1.toast)("Photo saved", "success");
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+            finally {
+                wrap.classList.remove("is-busy");
+                avaFile.value = "";
+            }
+        };
     const tl = (0, utils_js_1.$)("#tl", box);
     const inSession = (x) => !ui.session || x.academic_session === ui.session;
     const records = () => all.filter(inSession);
@@ -6582,6 +6705,7 @@ exports.default = studentsPage;
 const api = require("../api.js");
 const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
+const photos_js_1 = require("../photos.js");
 const TEMPLATE_HEADERS = ["admission_no", "full_name", "class", "section", "medium", "gender", "father_name", "mother_name", "address", "parent_phone"];
 async function studentsPage(el) {
     const admin = api_js_1.state.profile.role === "admin";
@@ -6592,6 +6716,7 @@ async function studentsPage(el) {
     <div class="card">
       <div class="card-head"><h2>Student Records <span class="muted small" id="st-count"></span></h2>
         ${admin ? `<div class="btn-row">
+          <button class="btn btn-sm" id="b-photos">${(0, utils_js_1.icon)("image", 15)} Upload photos</button>
           <button class="btn btn-sm" id="b-import">${(0, utils_js_1.icon)("upload", 15)} Import from Excel/CSV</button>
           <button class="btn btn-primary btn-sm" id="b-add">${(0, utils_js_1.icon)("plus", 15)} Add Student</button></div>` : ""}
       </div>
@@ -6624,7 +6749,7 @@ async function studentsPage(el) {
         <thead><tr><th>Student ID</th><th>Student Name</th><th>Class</th><th>Father's Name</th><th>Village</th><th>Phone</th><th>Complaints</th><th>Status</th>${admin ? "<th></th>" : ""}</tr></thead>
         <tbody>${rows.map((s) => `<tr class="clickable" data-id="${(0, utils_js_1.esc)(s.id)}">
           <td data-label="Adm. No." class="mono cell-strong">${(0, utils_js_1.esc)(s.admission_no)}</td>
-          <td data-label="Student Name" class="cell-strong">${(0, utils_js_1.esc)(s.full_name)}</td>
+          <td data-label="Student Name" class="cell-strong"><span class="name-cell">${(0, photos_js_1.avatar)(s)}${(0, utils_js_1.esc)(s.full_name)}</span></td>
           <td data-label="Class" class="nowrap">${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(s.classes?.name, s.section))}${s.medium === "Hindi" ? ` <span class="chip">Hindi</span>` : ""}</td>
           <td data-label="Father's Name">${(0, utils_js_1.esc)(s.father_name || "—")}</td>
           <td data-label="Village">${(0, utils_js_1.esc)(s.address || "—")}</td>
@@ -6639,6 +6764,7 @@ async function studentsPage(el) {
                 location.hash = `#/search/${tr.dataset.id}`;
             });
             (0, utils_js_1.$$)("[data-edit]", body).forEach((b) => b.onclick = () => studentDialog(rows.find((r) => r.id === b.dataset.edit), load));
+            (0, photos_js_1.hydratePhotos)(body);
         }
         catch (e) {
             body.innerHTML = `<div class="card-body">${(0, utils_js_1.errorBlock)(e)}</div>`;
@@ -6660,6 +6786,7 @@ async function studentsPage(el) {
     if (admin) {
         (0, utils_js_1.$)("#b-add", el).onclick = () => studentDialog(null, load);
         (0, utils_js_1.$)("#b-import", el).onclick = () => importDialog(load);
+        (0, utils_js_1.$)("#b-photos", el).onclick = () => bulkPhotoDialog(load);
     }
     load();
 }
@@ -6674,6 +6801,10 @@ function studentDialog(s, after) {
     const m = (0, utils_js_1.openModal)({
         title: edit ? `Edit student — ${s.admission_no}` : "Add student",
         body: `<form class="form" id="sd" novalidate>
+      ${edit ? `<div class="photo-edit">${(0, photos_js_1.avatar)(s)}<div class="stack" style="gap:6px">
+          <div class="btn-row"><label class="btn btn-sm">${(0, utils_js_1.icon)("image", 14)} ${s.photo_path ? "Change photo" : "Add photo"}<input type="file" accept="image/*" id="sd-photo" hidden></label>
+          ${s.photo_path ? `<button type="button" class="btn btn-sm" id="sd-photo-del">${(0, utils_js_1.icon)("x", 14)} Remove</button>` : ""}</div>
+          <span class="hint">The photo is cropped square and made small (about 50 KB) automatically.</span></div></div>` : ""}
       <div class="grid-2">
         <label class="field"><span class="req">Admission No. / Student ID</span><input name="admission_no" maxlength="30" value="${(0, utils_js_1.esc)(s?.admission_no || "")}" ${edit ? "readonly" : ""}>
           ${edit ? `<span class="hint">Admission number links all complaints and cannot be changed.</span>` : ""}</label>
@@ -6693,6 +6824,48 @@ function studentDialog(s, after) {
         footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-go>${edit ? "Save changes" : "Add student"}</button>`,
     });
     const f = m.body.querySelector("#sd");
+    if (edit) {
+        (0, photos_js_1.hydratePhotos)(m.body);
+        const pick = m.body.querySelector("#sd-photo"), del = m.body.querySelector("#sd-photo-del");
+        pick.onchange = async () => {
+            const file = pick.files?.[0];
+            if (!file)
+                return;
+            const lbl = pick.parentElement;
+            lbl.classList.add("is-busy");
+            try {
+                const r = await api.uploadStudentPhoto(s, file);
+                Object.assign(s, r);
+                const ava = m.body.querySelector(".photo-edit .stu-ava");
+                ava.outerHTML = (0, photos_js_1.avatar)(s);
+                (0, photos_js_1.hydratePhotos)(m.body);
+                (0, utils_js_1.toast)("Photo saved", "success");
+                after();
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+            finally {
+                lbl.classList.remove("is-busy");
+                pick.value = "";
+            }
+        };
+        if (del)
+            del.onclick = async () => {
+                if (!confirm("Remove this student's photo?"))
+                    return;
+                try {
+                    await api.removeStudentPhoto(s);
+                    s.photo_path = null;
+                    (0, utils_js_1.toast)("Photo removed", "success");
+                    m.close();
+                    after();
+                }
+                catch (e) {
+                    (0, utils_js_1.toast)(e.message, "error");
+                }
+            };
+    }
     f.class_id.onchange = () => { f.section.innerHTML = secOpts(f.class_id.value, ""); };
     m.foot.querySelector("[data-x]").onclick = () => m.close();
     const go = m.foot.querySelector("[data-go]");
@@ -6808,6 +6981,87 @@ function importDialog(after) {
             err.hidden = false;
         }
     }, "Importing…");
+}
+/* ---------- bulk photo upload: file name = admission number (345.jpg) ---------- */
+function bulkPhotoDialog(after) {
+    const m = (0, utils_js_1.openModal)({
+        title: "Upload student photos",
+        body: `<div class="stack">
+      <p class="muted" style="margin:0">Choose all the photos together. Each photo's <b>file name must be the student's admission number</b>,
+        for example <span class="mono">345.jpg</span> or <span class="mono">161H.jpg</span>. Photos are cropped square and made small before upload.</p>
+      <label class="btn">${(0, utils_js_1.icon)("image", 16)} Choose photos<input type="file" accept="image/*" multiple id="bp-files" hidden></label>
+      <div id="bp-out"></div></div>`,
+        footer: `<button class="btn" data-x>Close</button><button class="btn btn-primary" data-go hidden>Upload</button>`,
+    });
+    const out = m.body.querySelector("#bp-out"), go = m.foot.querySelector("[data-go]");
+    m.foot.querySelector("[data-x]").onclick = () => m.close();
+    let plan = null, running = false;
+    m.body.querySelector("#bp-files").onchange = async (e) => {
+        const files = [...(e.target.files || [])];
+        if (!files.length)
+            return;
+        out.innerHTML = (0, utils_js_1.loadingBlock)();
+        try {
+            const students = await api.allStudentsLite();
+            plan = (0, photos_js_1.matchPhotoFiles)(files, students);
+            const replacing = plan.matched.filter((x) => x.student.photo_path).length;
+            const list = (arr, fn) => arr.length ? `<div class="muted small" style="max-height:110px;overflow:auto">${arr.map(fn).join(", ")}</div>` : "";
+            out.innerHTML = `
+        <div class="bulk-sum">
+          <div><b style="color:#15803d">${plan.matched.length}</b>photos matched</div>
+          <div><b style="color:#b91c1c">${plan.unmatched.length}</b>no student found</div>
+          <div><b>${plan.dupes.length}</b>duplicate (skipped)</div>
+          <div><b>${plan.without.length}</b>students still without photo</div>
+        </div>
+        ${replacing ? `<label class="check"><input type="checkbox" id="bp-replace" checked> Replace the ${replacing} photo(s) already saved</label>` : ""}
+        ${plan.unmatched.length ? `<div><b class="small">No student with this admission number:</b>${list(plan.unmatched, (f) => (0, utils_js_1.esc)(f.name))}</div>` : ""}
+        ${plan.dupes.length ? `<div><b class="small">Second photo for the same student (skipped):</b>${list(plan.dupes, (d) => (0, utils_js_1.esc)(d.file.name))}</div>` : ""}
+        ${plan.without.length ? `<div><b class="small">Students without a photo:</b>${list(plan.without, (s) => `${(0, utils_js_1.esc)(s.admission_no)} ${(0, utils_js_1.esc)(s.full_name)}`)}</div>` : ""}
+        <div id="bp-prog" hidden><div class="bulk-bar"><i></i></div><div class="small muted" id="bp-txt"></div></div>`;
+            go.hidden = !plan.matched.length;
+            go.textContent = `Upload ${plan.matched.length} photo(s)`;
+        }
+        catch (err) {
+            out.innerHTML = (0, utils_js_1.errorBlock)(err);
+        }
+    };
+    go.onclick = async () => {
+        if (!plan || running)
+            return;
+        const replace = m.body.querySelector("#bp-replace")?.checked !== false;
+        const todo = plan.matched.filter((x) => replace || !x.student.photo_path);
+        if (!todo.length) {
+            (0, utils_js_1.toast)("Nothing to upload", "info");
+            return;
+        }
+        running = true;
+        go.disabled = true;
+        m.body.querySelector("#bp-files").disabled = true;
+        const prog = m.body.querySelector("#bp-prog"), bar = prog.querySelector("i"), txt = m.body.querySelector("#bp-txt");
+        prog.hidden = false;
+        let done = 0, fail = [];
+        const queue = [...todo];
+        const worker = async () => {
+            while (queue.length) {
+                const { file, student } = queue.shift();
+                try {
+                    await api.uploadStudentPhoto(student, file);
+                }
+                catch (e) {
+                    fail.push(`${file.name}: ${e.message}`);
+                }
+                done++;
+                bar.style.width = `${Math.round(done / todo.length * 100)}%`;
+                txt.textContent = `${done} / ${todo.length} uploaded${fail.length ? ` · ${fail.length} failed` : ""}`;
+            }
+        };
+        await Promise.all([worker(), worker(), worker()]);
+        running = false;
+        await api.logAudit("STUDENT_PHOTOS_UPLOADED", "student", null, { uploaded: done - fail.length, failed: fail.length }).catch(() => { });
+        txt.innerHTML = `<b style="color:#15803d">${done - fail.length} photo(s) saved.</b>${fail.length ? `<br><span style="color:#b91c1c">Failed:</span> ${fail.map(utils_js_1.esc).join("<br>")}` : ""}`;
+        go.hidden = true;
+        after();
+    };
 }
 
 };
@@ -7368,6 +7622,86 @@ function passwordDialog(u) {
             err.hidden = false;
         }
     }, "Saving…");
+}
+
+};
+
+__defs["js/photos.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.photoKey = void 0;
+exports.avatar = avatar;
+exports.hydratePhotos = hydratePhotos;
+exports.matchPhotoFiles = matchPhotoFiles;
+exports.watchPhotos = watchPhotos;
+// Student photos in the UI: an avatar that shows the initials straight away and the photo once
+// its signed link arrives. hydratePhotos() fetches the links for everything on screen in one call.
+const api = require("./api.js");
+const utils_js_1 = require("./utils.js");
+const photoKey = (s) => (s?.photo_path ? `${s.photo_path}|${s.photo_at || ""}` : "");
+exports.photoKey = photoKey;
+function avatar(s, cls = "stu-ava") {
+    const k = (0, exports.photoKey)(s);
+    return `<span class="${cls}" ${k ? `data-photo="${(0, utils_js_1.esc)(k)}"` : ""}>${(0, utils_js_1.esc)((0, utils_js_1.initials)(s?.full_name || "?"))}</span>`;
+}
+async function hydratePhotos(root) {
+    const els = [...root.querySelectorAll("[data-photo]:not([data-hyd])")];
+    if (!els.length)
+        return;
+    els.forEach((e) => e.setAttribute("data-hyd", "1"));
+    const list = els.map((e) => { const [photo_path, photo_at] = e.dataset.photo.split("|"); return { photo_path, photo_at }; });
+    let urls;
+    try {
+        urls = await api.photoUrls(list);
+    }
+    catch {
+        return;
+    }
+    for (const e of els) {
+        const u = urls.get(e.dataset.photo);
+        if (!u)
+            continue;
+        e.classList.add("has-photo");
+        e.innerHTML = `<img src="${(0, utils_js_1.esc)(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
+        e.querySelector("img").onerror = function () { e.classList.remove("has-photo"); this.remove(); };
+    }
+}
+/** Match a picked file name (e.g. "345.jpg", "182H.jpg", "548 (1).jpg") to a student by admission number. */
+function matchPhotoFiles(files, students) {
+    const byAdm = new Map(students.map((s) => [String(s.admission_no || "").toUpperCase().replace(/\s+/g, ""), s]));
+    const used = new Map(), matched = [], unmatched = [], dupes = [];
+    const rank = (f) => (/\(\d+\)\s*\.[^.]+$/.test(f.name) ? 1 : 0); // "548.jpg" wins over "548 (1).jpg"
+    for (const f of [...files].sort((a, b) => rank(a) - rank(b))) {
+        const base = f.name.replace(/\.[^.]+$/, "");
+        const key = base.replace(/\s*\(\d+\)\s*$/, "").toUpperCase().replace(/\s+/g, "");
+        let s = byAdm.get(key);
+        if (!s && /H$/.test(key))
+            s = byAdm.get(key.slice(0, -1));
+        if (!s && /^\d+$/.test(key))
+            s = byAdm.get(key + "H");
+        if (!s) {
+            unmatched.push(f);
+            continue;
+        }
+        if (used.has(s.id)) {
+            dupes.push({ file: f, student: s, kept: used.get(s.id) });
+            continue;
+        }
+        used.set(s.id, f);
+        matched.push({ file: f, student: s });
+    }
+    const without = students.filter((s) => s.is_active !== false && !used.has(s.id) && !s.photo_path);
+    return { matched, unmatched, dupes, without };
+}
+/** Fill in photos for any avatar that appears anywhere (search pop-ups, lists, dialogs). */
+function watchPhotos() {
+    let t = null;
+    new MutationObserver(() => {
+        if (t)
+            return;
+        t = setTimeout(() => { t = null; if (document.querySelector("[data-photo]:not([data-hyd])"))
+            hydratePhotos(document); }, 60);
+    }).observe(document.body, { childList: true, subtree: true });
 }
 
 };

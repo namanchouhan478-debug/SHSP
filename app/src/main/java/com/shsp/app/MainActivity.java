@@ -184,8 +184,16 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == REQ_FILE) {
             if (filePathCallback != null) {
-                filePathCallback.onReceiveValue(
-                        WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+                Uri[] result = null;
+                // several photos picked at once arrive as ClipData, which parseResult() ignores
+                if (resultCode == RESULT_OK && data != null && data.getClipData() != null) {
+                    android.content.ClipData clip = data.getClipData();
+                    result = new Uri[clip.getItemCount()];
+                    for (int i = 0; i < clip.getItemCount(); i++) result[i] = clip.getItemAt(i).getUri();
+                } else {
+                    result = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+                }
+                filePathCallback.onReceiveValue(result);
                 filePathCallback = null;
             }
             return;
