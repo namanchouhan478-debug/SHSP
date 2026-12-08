@@ -839,6 +839,31 @@ body:has(.sel-bar:not([hidden])) .main { padding-bottom: 76px; }
 .result-avatar { overflow: hidden; } .result-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .result-avatar.has-photo { width: 46px; height: 46px; flex-basis: 46px; border-radius: 12px; }
 
+/* ---------- CodeNest: school code on login, developer ---------- */
+.login-school-line { margin: 8px 0 0; font-size: .82rem; color: var(--muted, #6b7280); display: flex; gap: 6px; align-items: center; justify-content: center; }
+.login-school-line b { letter-spacing: .05em; color: var(--text, #111); }
+.dev-chip { background: #111827; color: #facc15; font-weight: 700; font-size: .75rem; padding: 4px 10px; border-radius: 999px; text-decoration: none; margin-right: 8px; white-space: nowrap; }
+.dev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.dev-card { background: var(--card, #fff); border: 1px solid var(--border, #e5e7eb); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.dev-card.is-here { border-color: #2563eb; box-shadow: 0 0 0 2px #2563eb22; }
+.dev-card.is-off { opacity: .8; border-style: dashed; }
+.dev-head { display: flex; gap: 10px; align-items: center; }
+.dev-logo { width: 42px; height: 42px; border-radius: 10px; object-fit: contain; background: #f3f4f6; display: grid; place-items: center; font-weight: 800; color: #1d3557; font-size: .8rem; flex: none; }
+.dev-name { font-weight: 700; line-height: 1.2; }
+.dev-meta { font-size: .78rem; color: var(--muted, #6b7280); }
+.dev-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.dev-stat { background: #f8fafc; border-radius: 8px; padding: 6px; text-align: center; }
+.dev-stat b { display: block; font-size: 1.05rem; }
+.dev-stat span { font-size: .7rem; color: var(--muted, #6b7280); }
+.dev-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.dev-top { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.dev-err { border-left: 3px solid #dc2626; padding: 8px 10px; background: #fff; border-radius: 6px; margin-bottom: 8px; font-size: .85rem; }
+.dev-err pre { white-space: pre-wrap; font-size: .72rem; max-height: 140px; overflow: auto; margin: 6px 0 0; color: #6b7280; }
+.chip-red { background: #fee2e2; color: #991b1b; }
+.chip-green { background: #dcfce7; color: #166534; }
+.chip-amber { background: #fef3c7; color: #92400e; }
+.blocked-card { max-width: 460px; margin: 10vh auto; background: #fff; border-radius: 16px; padding: 24px; text-align: center; color: #111; }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -857,10 +882,17 @@ body:has(.sel-bar:not([hidden])) .main { padding-bottom: 76px; }
         <img id="login-logo" class="login-logo" alt="" hidden />
         <div id="login-logo-fallback" class="login-logo-fallback">SHS</div>
         <h1 id="login-school-name">SARASWATI HIGH SCHOOL PIRJHALAR</h1>
-        <p class="login-sub">English Medium School · Nursery to Class 10</p>
+        <p class="login-sub" id="login-sub">English Medium School · Nursery to Class 10</p>
         <p class="login-sub muted">Student Complaint Record System</p>
+        <p class="login-school-line" id="login-school-line">School code: <b id="login-school-code">SHS</b>
+          <button type="button" class="btn-ghost small" id="change-school">Change</button></p>
       </div>
       <form id="login-form" class="form" autocomplete="on" novalidate>
+        <label class="field" id="school-field" hidden>
+          <span>School code <span class="hint">(given by your school)</span></span>
+          <input id="login-school" name="school" type="text" autocapitalize="characters" spellcheck="false"
+                 maxlength="12" placeholder="e.g. SHS" />
+        </label>
         <label class="field">
           <span>Username</span>
           <input id="login-username" name="username" type="text" autocomplete="username"
@@ -879,7 +911,7 @@ body:has(.sel-bar:not([hidden])) .main { padding-bottom: 76px; }
         <p class="login-help">Forgot your password? Ask the school office/admin to reset it.</p>
       </form>
     </div>
-    <footer class="login-footer">Pirjhalar, Madhya Pradesh, India</footer>
+    <footer class="login-footer" id="login-footer">Pirjhalar, Madhya Pradesh, India</footer>
   </section>
 
   <!-- APP -->
@@ -890,7 +922,7 @@ body:has(.sel-bar:not([hidden])) .main { padding-bottom: 76px; }
         <div id="side-logo-fallback" class="side-logo-fallback">SHS</div>
         <div class="side-school">
           <div id="side-school-name" class="side-school-name">SARASWATI HIGH SCHOOL</div>
-          <div class="side-school-sub">PIRJHALAR</div>
+          <div class="side-school-sub" id="side-school-sub">PIRJHALAR</div>
         </div>
       </div>
       <nav id="nav" class="nav"></nav>
@@ -913,6 +945,7 @@ body:has(.sel-bar:not([hidden])) .main { padding-bottom: 76px; }
         </button>
         <h1 id="page-title" class="page-title">Dashboard</h1>
         <div class="topbar-right">
+          <a id="dev-chip" class="dev-chip" href="#/developer" hidden title="Developer mode — open the Developer panel"></a>
           <span id="live-clock" class="live-clock" title="Indian Standard Time"></span>
         </div>
       </header>
@@ -1044,8 +1077,13 @@ function render(s, meta, { parent }) {
 __defs["js/api.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.state = exports.DB_MESSAGES = exports.sb = exports.isConfigured = void 0;
+exports.isDeveloper = exports.hasFeature = exports.DEFAULT_SCHOOL = exports.state = exports.DB_MESSAGES = exports.sb = exports.isConfigured = void 0;
 exports.checkConnection = checkConnection;
+exports.savedSchoolCode = savedSchoolCode;
+exports.rememberSchoolCode = rememberSchoolCode;
+exports.lookupSchool = lookupSchool;
+exports.loadMySchool = loadMySchool;
+exports.reportError = reportError;
 exports.usernameToEmail = usernameToEmail;
 exports.signIn = signIn;
 exports.signOut = signOut;
@@ -1131,6 +1169,13 @@ exports.setAppLock = setAppLock;
 exports.attendanceWindow = attendanceWindow;
 exports.setAttendanceWindow = setAttendanceWindow;
 exports.setClassTeacher = setClassTeacher;
+exports.devOverview = devOverview;
+exports.devCreateSchool = devCreateSchool;
+exports.devUpdateSchool = devUpdateSchool;
+exports.devSwitchSchool = devSwitchSchool;
+exports.devErrors = devErrors;
+exports.devClearErrors = devClearErrors;
+exports.devSetMaintenance = devSetMaintenance;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
 exports.isConfigured = !!window.supabase && config_js_1.SUPABASE_URL.startsWith("https://") && !config_js_1.SUPABASE_URL.includes("YOUR-PROJECT") &&
@@ -1164,7 +1209,61 @@ exports.DB_MESSAGES = {
     unreachable: "Cannot reach the database. Check the internet and the Project URL (it looks like https://abcdefgh.supabase.co).",
 };
 // app-wide state
-exports.state = { user: null, profile: null, settings: null, classes: [] };
+exports.state = { user: null, profile: null, settings: null, classes: [], school: null };
+// ---------- schools (CodeNest: one system, many schools) ----------
+// The first school (Saraswati High School) is the default, so its staff
+// never have to type a school code.
+exports.DEFAULT_SCHOOL = "SHS";
+const SCHOOL_KEY = "codenest-school";
+function savedSchoolCode() {
+    try {
+        return (localStorage.getItem(SCHOOL_KEY) || exports.DEFAULT_SCHOOL).toUpperCase();
+    }
+    catch {
+        return exports.DEFAULT_SCHOOL;
+    }
+}
+function rememberSchoolCode(code) {
+    try {
+        localStorage.setItem(SCHOOL_KEY, String(code || exports.DEFAULT_SCHOOL).toUpperCase());
+    }
+    catch { /* ignore */ }
+}
+/** {code, name, domain, logo_url, status} or null when the code does not exist */
+async function lookupSchool(code) {
+    const c = String(code || "").trim().toUpperCase();
+    if (!c)
+        return null;
+    const { data, error } = await exports.sb.rpc("school_lookup", { p_code: c });
+    if (error) {
+        if (c === exports.DEFAULT_SCHOOL)
+            return { code: c, domain: config_js_1.LOGIN_DOMAIN }; // older database
+        throw friendly(error);
+    }
+    return data || null;
+}
+/** the logged-in user's school: features, status, developer flag */
+async function loadMySchool() {
+    const { data, error } = await exports.sb.rpc("my_school");
+    exports.state.school = error || !data ? { code: exports.DEFAULT_SCHOOL, features: {}, status: "active", is_developer: false } : data;
+    return exports.state.school;
+}
+const hasFeature = (f) => exports.state.school?.features?.[f] !== false;
+exports.hasFeature = hasFeature;
+const isDeveloper = () => !!exports.state.school?.is_developer;
+exports.isDeveloper = isDeveloper;
+// app errors are reported to the developer (at most one every 10 s)
+let lastErrAt = 0;
+function reportError(message, page, stack) {
+    if (!exports.sb || !exports.state.user || Date.now() - lastErrAt < 10000)
+        return;
+    lastErrAt = Date.now();
+    const build = String(window.SHSP_BUILD || window.SHS_BUILD || "web");
+    exports.sb.rpc("log_client_error", {
+        p_message: String(message || "").slice(0, 1000), p_page: String(page || location.hash || "").slice(0, 120),
+        p_stack: String(stack || "").slice(0, 4000), p_device: navigator.userAgent.slice(0, 200), p_build: build.slice(0, 40),
+    }).then(() => { }, () => { });
+}
 // ---------- errors ----------
 function friendly(error) {
     const msg = error?.message || String(error);
@@ -1193,12 +1292,20 @@ function ok({ data, error, count }) {
 }
 const clean = (s) => String(s ?? "").replace(/[,()*%\\]/g, " ").trim();
 // ---------- auth ----------
-function usernameToEmail(u) {
+function usernameToEmail(u, domain = config_js_1.LOGIN_DOMAIN) {
     const v = String(u || "").trim().toLowerCase();
-    return v.includes("@") ? v : `${v}@${config_js_1.LOGIN_DOMAIN}`;
+    return v.includes("@") ? v : `${v}@${domain}`;
 }
-async function signIn(username, password) {
-    const { data, error } = await exports.sb.auth.signInWithPassword({ email: usernameToEmail(username), password });
+async function signIn(username, password, schoolCode) {
+    const code = String(schoolCode || savedSchoolCode()).trim().toUpperCase() || exports.DEFAULT_SCHOOL;
+    let domain = config_js_1.LOGIN_DOMAIN;
+    if (code !== exports.DEFAULT_SCHOOL && !String(username).includes("@")) {
+        const s = await lookupSchool(code);
+        if (!s)
+            throw new Error(`School code "${code}" was not found. Please check it.`);
+        domain = s.domain;
+    }
+    const { data, error } = await exports.sb.auth.signInWithPassword({ email: usernameToEmail(username, domain), password });
     if (error) {
         if (/invalid login credentials/i.test(error.message))
             throw new Error("Wrong username or password.");
@@ -1206,6 +1313,7 @@ async function signIn(username, password) {
             throw new Error("This account has been deactivated. Please contact the admin.");
         throw friendly(error);
     }
+    rememberSchoolCode(code);
     return data.session;
 }
 async function signOut() { try {
@@ -1236,7 +1344,17 @@ async function loadMyProfile() {
 // ---------- settings / classes ----------
 async function loadSettings() {
     try {
-        exports.state.settings = ok(await exports.sb.from("school_settings").select("*").eq("id", 1).maybeSingle()) || {};
+        if (exports.state.user) {
+            // logged in: the database shows only this school's row
+            exports.state.settings = ok(await exports.sb.from("school_settings").select("*").order("id").limit(1).maybeSingle()) || {};
+        }
+        else if (savedSchoolCode() === exports.DEFAULT_SCHOOL) {
+            exports.state.settings = ok(await exports.sb.from("school_settings").select("*").eq("id", 1).maybeSingle()) || {};
+        }
+        else {
+            const s = await lookupSchool(savedSchoolCode()).catch(() => null);
+            exports.state.settings = s ? { school_name: s.name, logo_url: s.logo_url, _code: s.code } : {};
+        }
     }
     catch {
         exports.state.settings = exports.state.settings || {};
@@ -1246,8 +1364,9 @@ async function loadSettings() {
 async function updateSettings(patch) {
     const allowed = ["school_name", "school_type", "address", "phone", "email", "udise_code", "logo_url"];
     const body = Object.fromEntries(Object.entries(patch).filter(([k]) => allowed.includes(k)));
-    exports.state.settings = ok(await exports.sb.from("school_settings").update(body).eq("id", 1).select().single());
-    await logAudit("SETTINGS_UPDATED", "settings", "1", { fields: Object.keys(body) });
+    const id = exports.state.settings?.id ?? 1;
+    exports.state.settings = ok(await exports.sb.from("school_settings").update(body).eq("id", id).select().single());
+    await logAudit("SETTINGS_UPDATED", "settings", String(id), { fields: Object.keys(body) });
     return exports.state.settings;
 }
 async function uploadLogo(file) {
@@ -1256,7 +1375,7 @@ async function uploadLogo(file) {
     if (file.size > 2 * 1024 * 1024)
         throw new Error("Logo must be smaller than 2 MB.");
     const ext = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/svg+xml": "svg" }[file.type];
-    const path = `logo-${Date.now()}.${ext}`;
+    const path = `${exports.state.school?.id ? exports.state.school.id + "/" : ""}logo-${Date.now()}.${ext}`;
     const { error } = await exports.sb.storage.from("school-assets").upload(path, file, { upsert: true, contentType: file.type, cacheControl: "3600" });
     if (error)
         throw friendly(error);
@@ -1830,14 +1949,14 @@ async function setHoliday(date, name) {
 }
 /** admin: lock apps older than these builds (0 = no lock) */
 async function appLock() {
-    return ok(await exports.sb.from("school_settings").select("app_min_android, app_min_windows, app_lock_by, app_lock_at").eq("id", 1).maybeSingle()) || {};
+    return ok(await exports.sb.from("school_settings").select("app_min_android, app_min_windows, app_lock_by, app_lock_at").order("id").limit(1).maybeSingle()) || {};
 }
 async function setAppLock(android, windows) {
     return ok(await exports.sb.rpc("set_app_min_build", { p_android: android || 0, p_windows: windows || 0 }));
 }
 /** daily attendance time window for teachers (+ admin "open until") */
 async function attendanceWindow() {
-    return ok(await exports.sb.from("school_settings").select("att_start, att_end, att_open_until, att_open_by").eq("id", 1).maybeSingle()) || {};
+    return ok(await exports.sb.from("school_settings").select("att_start, att_end, att_open_until, att_open_by").order("id").limit(1).maybeSingle()) || {};
 }
 async function setAttendanceWindow(start, end, openUntil) {
     return ok(await exports.sb.rpc("set_attendance_window", { p_start: start, p_end: end, p_open_until: openUntil || null }));
@@ -1848,12 +1967,28 @@ async function setClassTeacher(classId, name) {
     if (c)
         c.class_teacher = name || null;
 }
+// ---------- developer panel (CodeNest) ----------
+async function devOverview() { return ok(await exports.sb.rpc("dev_overview")); }
+async function devCreateSchool(f) {
+    return ok(await exports.sb.rpc("dev_create_school", {
+        p_code: f.code, p_name: f.name, p_prefix: f.prefix, p_admin_username: f.admin_username,
+        p_admin_password: f.admin_password, p_admin_name: f.admin_name, p_address: f.address || null, p_phone: f.phone || null,
+        p_paid_until: f.paid_until || null, p_yearly_fee: f.yearly_fee ? Number(f.yearly_fee) : null,
+        p_contact_name: f.contact_name || null, p_contact_phone: f.contact_phone || null,
+    }));
+}
+async function devUpdateSchool(id, patch) { return ok(await exports.sb.rpc("dev_update_school", { p_id: id, p_patch: patch })); }
+async function devSwitchSchool(id) { return ok(await exports.sb.rpc("dev_switch_school", { p_id: id })); }
+async function devErrors(schoolId = null) { return ok(await exports.sb.rpc("dev_errors", { p_school: schoolId, p_limit: 300 })); }
+async function devClearErrors() { return ok(await exports.sb.rpc("dev_clear_errors", {})); }
+async function devSetMaintenance(on, message) { return ok(await exports.sb.rpc("dev_set_maintenance", { p_on: on, p_message: message || "" })); }
 
 };
 
 __defs["js/app.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.reloadAfterSchoolSwitch = reloadAfterSchoolSwitch;
 // App shell: start-up, login, menu, routing, idle logout.
 const api = require("./api.js");
 const photos_js_1 = require("./photos.js");
@@ -1874,6 +2009,7 @@ const activity_js_1 = require("./pages/activity.js");
 const documents_js_1 = require("./pages/documents.js");
 const bus_js_1 = require("./pages/bus.js");
 const attendance_js_1 = require("./pages/attendance.js");
+const developer_js_1 = require("./pages/developer.js");
 const update_js_1 = require("./update.js");
 const ALL = ["admin", "office_staff", "teacher"];
 const OFFICE = ["admin", "office_staff"];
@@ -1889,10 +2025,14 @@ const MENU = [
     { path: "parent-visit", label: "Parent Visit Mode", icon: "parent", roles: OFFICE, page: search_js_1.parentVisitPage },
     { path: "students", label: "Student Records", icon: "students", roles: OFFICE, page: students_js_1.default },
     { path: "reports", label: "Reports", icon: "reports", roles: OFFICE, page: reports_js_1.default },
-    { path: "bus", label: "Bus", icon: "bus", roles: ["admin"], page: bus_js_1.default },
+    { path: "bus", label: "Bus", icon: "bus", roles: ["admin"], feature: "bus", page: bus_js_1.default },
     { path: "teachers", label: "Teacher Management", icon: "teachers", roles: ["admin"], page: teachers_js_1.default },
     { path: "settings", label: "Settings", icon: "settings", roles: ALL, page: settings_js_1.default },
+    { path: "developer", label: "Developer", icon: "activity", roles: ALL, dev: true, page: developer_js_1.default },
 ];
+// a menu item is shown when the role fits, the school has the feature, and
+// developer pages only to the developer
+const allowed = (m, r) => m.roles.includes(r) && (!m.feature || api.hasFeature(m.feature)) && (!m.dev || api.isDeveloper());
 const labelOf = (m) => (typeof m.label === "function" ? m.label(api_js_1.state.profile?.role) : m.label);
 let cleanup = null;
 let realtimeOff = null;
@@ -1914,6 +2054,8 @@ async function boot() {
         return;
     }
     const db = await api.checkConnection();
+    if (api.savedSchoolCode() !== api.DEFAULT_SCHOOL)
+        (0, utils_js_1.$)("#login-school-code").textContent = api.savedSchoolCode();
     await api.loadSettings();
     (0, branding_js_1.applyBranding)();
     if (db !== "ok") {
@@ -2006,6 +2148,35 @@ function showLogin(message) {
             (0, utils_js_1.$)("#login-username").focus();
     }, 50);
 }
+function showSchoolField(show) {
+    const f = (0, utils_js_1.$)("#school-field");
+    f.hidden = !show;
+    (0, utils_js_1.$)("#login-school-line").hidden = show;
+    if (show) {
+        (0, utils_js_1.$)("#login-school").value = api.savedSchoolCode();
+        setTimeout(() => (0, utils_js_1.$)("#login-school").select(), 30);
+    }
+}
+(0, utils_js_1.$)("#change-school").onclick = () => showSchoolField(true);
+(0, utils_js_1.$)("#login-school").addEventListener("change", async () => {
+    const code = (0, utils_js_1.$)("#login-school").value.trim().toUpperCase();
+    if (!code)
+        return;
+    try {
+        const s = await api.lookupSchool(code);
+        const err = (0, utils_js_1.$)("#login-error");
+        if (!s) {
+            err.textContent = `School code "${code}" was not found.`;
+            err.hidden = false;
+            return;
+        }
+        err.hidden = true;
+        api.rememberSchoolCode(code);
+        await api.loadSettings();
+        (0, branding_js_1.applyBranding)();
+    }
+    catch { /* offline: checked again at login */ }
+});
 (0, utils_js_1.$)("#toggle-pw").onclick = () => {
     const i = (0, utils_js_1.$)("#login-password");
     i.type = i.type === "password" ? "text" : "password";
@@ -2026,7 +2197,8 @@ function showLogin(message) {
     btn.disabled = true;
     btn.innerHTML = `<span class="spinner"></span> Logging in…`;
     try {
-        await api.signIn(u, p);
+        const code = (0, utils_js_1.$)("#school-field").hidden ? api.savedSchoolCode() : ((0, utils_js_1.$)("#login-school").value.trim().toUpperCase() || api.DEFAULT_SCHOOL);
+        await api.signIn(u, p, code);
         await enterApp(true);
         (0, utils_js_1.$)("#login-password").value = "";
     }
@@ -2050,6 +2222,19 @@ async function enterApp(fresh = false) {
         await api.signOut();
         throw new Error("This is a bus-head account. Please use the SHSP Bus app.");
     }
+    const school = await api.loadMySchool();
+    if (!school.is_developer) {
+        if (school.status === "suspended") {
+            await api.signOut();
+            throw new Error("Your school's subscription has ended. Please contact CodeNest Technologies to continue.");
+        }
+        if (school.maintenance?.on) {
+            await api.signOut();
+            throw new Error(`The system is being updated. Please try again in a little while.${school.maintenance.message ? " " + school.maintenance.message : ""}`);
+        }
+    }
+    await api.loadSettings();
+    (0, branding_js_1.applyBranding)();
     await api.loadClasses();
     inApp = true;
     if (fresh)
@@ -2061,6 +2246,7 @@ async function enterApp(fresh = false) {
     (0, utils_js_1.$)("#user-role").textContent = utils_js_1.ROLE_LABEL[profile.role] || profile.role;
     (0, utils_js_1.$)("#user-avatar").textContent = (0, utils_js_1.initials)(profile.full_name);
     buildNav();
+    showDevChip();
     startClock();
     startIdleWatch();
     if (OFFICE.includes(profile.role))
@@ -2082,7 +2268,32 @@ function leaveApp() {
     (0, utils_js_1.$)("#page").innerHTML = "";
     api_js_1.state.profile = null;
     api_js_1.state.user = null;
+    api_js_1.state.school = null;
+    api.loadSettings().then(branding_js_1.applyBranding, () => { });
 }
+function showDevChip() {
+    const chip = (0, utils_js_1.$)("#dev-chip");
+    if (!chip)
+        return;
+    const s = api_js_1.state.school;
+    chip.hidden = !s?.is_developer;
+    if (s?.is_developer)
+        chip.textContent = `DEV · ${s.code}`;
+}
+async function reloadAfterSchoolSwitch() {
+    // the developer opened another school: reload everything for that school
+    await api.loadMySchool();
+    await api.loadSettings();
+    (0, branding_js_1.applyBranding)();
+    await api.loadClasses();
+    buildNav();
+    showDevChip();
+    realtimeOff?.();
+    realtimeOff = null;
+    if (OFFICE.includes(api_js_1.state.profile?.role))
+        startRealtime();
+}
+window.addEventListener("school:switched", () => { reloadAfterSchoolSwitch().then(() => { location.hash = "#/dashboard"; route(); }); });
 (0, utils_js_1.$)("#logout-btn").onclick = async () => {
     await api.logAudit("LOGOUT", "user", api_js_1.state.profile?.username);
     leaveApp();
@@ -2092,7 +2303,7 @@ function leaveApp() {
 };
 function buildNav() {
     const r = api_js_1.state.profile.role;
-    (0, utils_js_1.$)("#nav").innerHTML = MENU.filter((m) => m.roles.includes(r)).map((m) => `
+    (0, utils_js_1.$)("#nav").innerHTML = MENU.filter((m) => allowed(m, r)).map((m) => `
     <a href="#/${m.path}" data-path="${m.path}">${(0, utils_js_1.icon)(m.icon, 19)}<span>${(0, utils_js_1.esc)(labelOf(m))}</span>${m.path === "dashboard" && OFFICE.includes(r) ? `<span class="nav-badge" id="new-badge" hidden>0</span>` : ""}</a>`).join("");
     (0, utils_js_1.$)("#nav").onclick = (e) => { if (e.target.closest("a"))
         closeSidebar(); };
@@ -2150,7 +2361,7 @@ async function route() {
         location.hash = "#/dashboard";
         return;
     }
-    if (!item.roles.includes(r)) {
+    if (!allowed(item, r)) {
         (0, utils_js_1.toast)("You do not have access to that page.", "error");
         location.hash = "#/dashboard";
         return;
@@ -2190,6 +2401,18 @@ function closeSidebar() { (0, utils_js_1.$)("#sidebar").classList.remove("open")
 (0, utils_js_1.$)("#scrim").onclick = closeSidebar;
 (0, update_js_1.startUpdateCheck)();
 (0, photos_js_1.watchPhotos)();
+// app errors go to the developer panel
+window.addEventListener("error", (e) => { if (inApp)
+    api.reportError(e.message, location.hash, e.error?.stack); });
+window.addEventListener("unhandledrejection", (e) => {
+    if (!inApp)
+        return;
+    const r = e.reason;
+    const msg = r?.message || String(r);
+    if (/Failed to fetch|NetworkError|Load failed|internet/i.test(msg))
+        return; // offline is not a bug
+    api.reportError(msg, location.hash, r?.stack);
+});
 boot().catch((e) => {
     console.error(e);
     (0, utils_js_1.$)("#boot").innerHTML = `<div class="login-card" style="color:var(--text)"><h2>Could not start</h2><p>${(0, utils_js_1.esc)(e.message)}</p></div>`;
@@ -2207,18 +2430,43 @@ const utils_js_1 = require("./utils.js");
 const logo_js_1 = require("./logo.js");
 function applyBranding() {
     const s = api_js_1.state.settings || {};
-    const name = s.school_name || "SARASWATI HIGH SCHOOL PIRJHALAR";
+    // the logged-in user's school, or the school code chosen on the login screen
+    const code = (api_js_1.state.school?.code || (0, api_js_1.savedSchoolCode)() || api_js_1.DEFAULT_SCHOOL).toUpperCase();
+    const first = code === api_js_1.DEFAULT_SCHOOL;
+    const name = s.school_name || (first ? "SARASWATI HIGH SCHOOL PIRJHALAR" : "School Management System");
     (0, utils_js_1.$)("#login-school-name").textContent = name;
-    (0, utils_js_1.$)("#side-school-name").textContent = name.replace(/\s*PIRJHALAR\s*$/i, "");
+    (0, utils_js_1.$)("#side-school-name").textContent = first ? name.replace(/\s*PIRJHALAR\s*$/i, "") : name;
+    const sub = (0, utils_js_1.$)("#side-school-sub");
+    if (sub)
+        sub.textContent = first ? "PIRJHALAR" : (s.school_type && s.school_type !== "School" ? s.school_type : "");
+    const lsub = (0, utils_js_1.$)("#login-sub");
+    if (lsub) {
+        lsub.textContent = first ? "English Medium School · Nursery to Class 10" : (s.school_type && s.school_type !== "School" ? s.school_type : "");
+        lsub.hidden = !lsub.textContent;
+    }
+    const foot = (0, utils_js_1.$)("#login-footer");
+    if (foot)
+        foot.textContent = first ? "Pirjhalar, Madhya Pradesh, India" : (s.address || "Smart School Management System · CodeNest Technologies");
+    const codeEl = (0, utils_js_1.$)("#login-school-code");
+    if (codeEl)
+        codeEl.textContent = code;
+    const short = code.slice(0, 4);
     for (const [img, fb] of [["#login-logo", "#login-logo-fallback"], ["#side-logo", "#side-logo-fallback"]]) {
         const el = (0, utils_js_1.$)(img);
-        el.onerror = () => { if (el.src !== logo_js_1.DEFAULT_LOGO)
+        (0, utils_js_1.$)(fb).textContent = short;
+        const logo = s.logo_url || (first ? logo_js_1.DEFAULT_LOGO : "");
+        if (!logo) {
+            el.hidden = true;
+            (0, utils_js_1.$)(fb).hidden = false;
+            continue;
+        }
+        el.onerror = () => { if (first && el.src !== logo_js_1.DEFAULT_LOGO)
             el.src = logo_js_1.DEFAULT_LOGO;
         else {
             el.hidden = true;
             (0, utils_js_1.$)(fb).hidden = false;
         } };
-        el.src = s.logo_url || logo_js_1.DEFAULT_LOGO;
+        el.src = logo;
         el.hidden = false;
         (0, utils_js_1.$)(fb).hidden = true;
     }
@@ -4736,6 +4984,321 @@ async function teacherDashboard(el, greeting) {
         (0, utils_js_1.$)("#stats", el).innerHTML = (0, utils_js_1.errorBlock)(e);
     }
     (0, components_js_1.mountComplaintList)((0, utils_js_1.$)("#mine", el), { title: "My Recent Complaints", pageSize: 10, compact: true });
+}
+
+};
+
+__defs["js/pages/developer.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = developerPage;
+// Developer panel (CodeNest): all schools, add a school, suspend / activate,
+// subscription, features, open a school as its admin, app errors, maintenance.
+const api = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const update_js_1 = require("../update.js");
+const bus_js_1 = require("./bus.js");
+const WEBSITE = "https://shspirjhalar.netlify.app";
+const num = (n) => Number(n || 0).toLocaleString("en-IN");
+const mb = (b) => `${(Number(b || 0) / 1048576).toFixed(1)} MB`;
+const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"]];
+async function developerPage(el, params) {
+    if (!api.isDeveloper()) {
+        el.innerHTML = (0, utils_js_1.errorBlock)(new Error("Only the developer can open this page."));
+        return;
+    }
+    let tab = ["schools", "errors"].includes(params[0]) ? params[0] : "schools";
+    el.innerHTML = `<div class="card"><div class="card-body">
+    <div class="tabs"><button type="button" data-t="schools">Schools</button><button type="button" data-t="errors">App errors</button></div>
+    <div id="dev-tab"></div></div></div>`;
+    const box = (0, utils_js_1.$)("#dev-tab", el);
+    const show = () => { (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === tab)); (tab === "errors" ? errors : schools)(box); };
+    (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.onclick = () => { tab = b.dataset.t; history.replaceState(null, "", `#/developer/${tab}`); show(); });
+    show();
+}
+/* ------------------------------ schools ------------------------------ */
+async function schools(box) {
+    box.innerHTML = (0, utils_js_1.loadingBlock)("Loading schools…");
+    let o;
+    try {
+        o = await api.devOverview();
+    }
+    catch (e) {
+        box.innerHTML = (0, utils_js_1.errorBlock)(e);
+        return;
+    }
+    const today = (0, utils_js_1.todayIST)();
+    const here = o.my_school;
+    const m = o.maintenance || {};
+    const totalStudents = o.schools.reduce((a, s) => a + Number(s.students || 0), 0);
+    const active = o.schools.filter((s) => s.status === "active").length;
+    box.innerHTML = `
+    <div class="stats" style="margin-bottom:14px">
+      <div class="stat"><div class="stat-label">Schools</div><div class="stat-value">${o.schools.length}</div><div class="stat-foot">${active} active</div></div>
+      <div class="stat"><div class="stat-label">Students (all)</div><div class="stat-value">${num(totalStudents)}</div></div>
+      <div class="stat"><div class="stat-label">Database used</div><div class="stat-value">${mb(o.db_bytes)}</div><div class="stat-foot">of 500 MB free / 8 GB Pro</div></div>
+      <div class="stat"><div class="stat-label">App errors (24 h)</div><div class="stat-value">${num(o.errors_24h)}</div></div>
+    </div>
+    <div class="alert ${m.on ? "alert-warn" : "alert-info"}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1;min-width:220px"><b>Maintenance mode: ${m.on ? "ON" : "off"}</b>
+        <div class="small">${m.on ? `Nobody except you can log in. Message: ${(0, utils_js_1.esc)(m.message || "—")}` : "When ON, all schools see “The system is being updated” and cannot log in (you still can)."}</div></div>
+      <button class="btn ${m.on ? "btn-primary" : "btn-sm"}" id="maint">${m.on ? "Turn OFF" : "Turn ON"}</button>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;margin:14px 0 10px;flex-wrap:wrap">
+      <h3 style="margin:0;flex:1">All schools</h3>
+      <input type="search" id="dev-q" placeholder="Search school…" style="max-width:220px">
+      <button class="btn btn-primary" id="add-school">+ Add school</button>
+    </div>
+    <div class="dev-grid" id="dev-grid"></div>`;
+    const grid = (0, utils_js_1.$)("#dev-grid", box);
+    const draw = (q = "") => {
+        const list = o.schools.filter((s) => !q || `${s.name} ${s.code}`.toLowerCase().includes(q.toLowerCase()));
+        grid.innerHTML = list.length ? list.map((s) => card(s, here, today)).join("") : (0, utils_js_1.emptyState)("No school found");
+    };
+    draw();
+    (0, utils_js_1.$)("#dev-q", box).oninput = (e) => draw(e.target.value.trim());
+    (0, utils_js_1.$)("#add-school", box).onclick = () => addSchool(() => schools(box));
+    (0, utils_js_1.$)("#maint", box).onclick = async () => {
+        if (!m.on) {
+            const msg = prompt("Message for the schools (optional):", "Thodi der mein wapas aayega.");
+            if (msg === null)
+                return;
+            await api.devSetMaintenance(true, msg).catch((e) => (0, utils_js_1.toast)(e.message, "error"));
+        }
+        else
+            await api.devSetMaintenance(false, "").catch((e) => (0, utils_js_1.toast)(e.message, "error"));
+        schools(box);
+    };
+    grid.onclick = async (e) => {
+        const b = e.target.closest("button[data-a]");
+        if (!b)
+            return;
+        const s = o.schools.find((x) => x.id === b.dataset.id);
+        if (!s)
+            return;
+        const a = b.dataset.a;
+        if (a === "open") {
+            await (0, utils_js_1.withBusy)(b, async () => {
+                try {
+                    await api.devSwitchSchool(s.id);
+                    (0, utils_js_1.toast)(`Opened ${s.name} as admin.`, "success");
+                    window.dispatchEvent(new CustomEvent("school:switched"));
+                }
+                catch (ex) {
+                    (0, utils_js_1.toast)(ex.message, "error");
+                }
+            }, "Opening…");
+        }
+        else if (a === "edit")
+            editSchool(s, () => schools(box));
+        else if (a === "login")
+            loginMessage(s);
+        else if (a === "toggle") {
+            const off = s.status === "active";
+            const okk = await (0, utils_js_1.confirmDialog)({
+                title: off ? `Suspend ${s.name}?` : `Activate ${s.name}?`,
+                message: off ? "Nobody of this school can log in or use the apps until you activate it again. Their data stays safe."
+                    : "The school's staff can log in and use everything again.",
+                confirmText: off ? "Suspend" : "Activate", danger: off,
+            });
+            if (!okk)
+                return;
+            try {
+                await api.devUpdateSchool(s.id, { status: off ? "suspended" : "active" });
+                (0, utils_js_1.toast)(off ? "School suspended." : "School activated.", "success");
+                schools(box);
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        }
+    };
+}
+function card(s, here, today) {
+    const expired = s.paid_until && s.paid_until < today;
+    const soon = s.paid_until && !expired && (new Date(s.paid_until) - new Date(today)) / 864e5 <= 30;
+    const status = s.status === "suspended" ? `<span class="chip chip-red">Suspended</span>` : `<span class="chip chip-green">Active</span>`;
+    const paid = s.paid_until
+        ? `<span class="chip ${expired ? "chip-red" : soon ? "chip-amber" : ""}">${expired ? "Expired" : "Paid till"} ${(0, utils_js_1.esc)((0, utils_js_1.fmtDate)(s.paid_until))}</span>`
+        : `<span class="chip">No end date</span>`;
+    const feats = FEATURES.map(([k, l]) => `<span class="chip ${s.features?.[k] === false ? "chip-red" : ""}" title="${l}">${l} ${s.features?.[k] === false ? "off" : "on"}</span>`).join(" ");
+    const logo = s.logo_url ? `<img class="dev-logo" src="${(0, utils_js_1.esc)(s.logo_url)}" alt="">` : `<div class="dev-logo">${(0, utils_js_1.esc)(s.code.slice(0, 4))}</div>`;
+    return `<div class="dev-card ${s.id === here ? "is-here" : ""} ${s.status !== "active" ? "is-off" : ""}">
+    <div class="dev-head">${logo}<div style="min-width:0">
+      <div class="dev-name">${(0, utils_js_1.esc)(s.name)}</div>
+      <div class="dev-meta">Code <b>${(0, utils_js_1.esc)(s.code)}</b> · numbers ${(0, utils_js_1.esc)(s.prefix)}-… ${s.id === here ? " · <b style='color:#2563eb'>you are here</b>" : ""}</div>
+    </div></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${status} ${paid} ${s.yearly_fee ? `<span class="chip">₹${num(s.yearly_fee)}/yr</span>` : ""}</div>
+    <div class="dev-stats">
+      <div class="dev-stat"><b>${num(s.students)}</b><span>students</span></div>
+      <div class="dev-stat"><b>${num(s.staff)}</b><span>staff</span></div>
+      <div class="dev-stat"><b>${num(s.complaints_month)}</b><span>complaints this month</span></div>
+      <div class="dev-stat"><b>${num(s.attendance_days)}</b><span>attendance days</span></div>
+      <div class="dev-stat"><b>${num(s.photos)}</b><span>photos</span></div>
+      <div class="dev-stat"><b style="${Number(s.errors_7d) ? "color:#dc2626" : ""}">${num(s.errors_7d)}</b><span>errors (7 days)</span></div>
+    </div>
+    <div class="dev-meta">Last activity: ${s.last_activity ? (0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(s.last_activity)) : "never"} · WhatsApp ${s.whatsapp_linked ? "linked" : "not linked"}${s.contact_phone ? ` · 📞 ${(0, utils_js_1.esc)(s.contact_name || "")} ${(0, utils_js_1.esc)(s.contact_phone)}` : ""}</div>
+    <div>${feats}</div>
+    ${s.notes ? `<div class="dev-meta">📝 ${(0, utils_js_1.esc)(s.notes)}</div>` : ""}
+    <div class="dev-actions">
+      <button class="btn btn-sm btn-primary" data-a="open" data-id="${s.id}" ${s.id === here ? "disabled" : ""}>Open as admin</button>
+      <button class="btn btn-sm" data-a="edit" data-id="${s.id}">Edit</button>
+      <button class="btn btn-sm" data-a="login" data-id="${s.id}">Login message</button>
+      <button class="btn btn-sm ${s.status === "active" ? "btn-ghost" : "btn-primary"}" data-a="toggle" data-id="${s.id}">${s.status === "active" ? "Suspend" : "Activate"}</button>
+    </div>
+  </div>`;
+}
+function addSchool(after) {
+    const pw = (0, utils_js_1.randomPassword)();
+    const nextYear = new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10);
+    const mdl = (0, utils_js_1.openModal)({
+        title: "Add a new school", size: "lg",
+        body: `<form class="form" id="ns" novalidate>
+      <div class="grid-2">
+        <label class="field"><span class="req">School name</span><input name="name" maxlength="120" placeholder="e.g. Sunrise Public School"></label>
+        <label class="field"><span class="req">School code <span class="hint">(they type this at login)</span></span><input name="code" maxlength="12" placeholder="e.g. SUNRISE" style="text-transform:uppercase"></label>
+        <label class="field"><span>Complaint number prefix <span class="hint">(2–8 letters)</span></span><input name="prefix" maxlength="8" placeholder="e.g. SPS" style="text-transform:uppercase"></label>
+        <label class="field"><span>School phone</span><input name="phone" maxlength="20"></label>
+        <label class="field" style="grid-column:1/-1"><span>Address</span><input name="address" maxlength="200"></label>
+        <label class="field"><span>Contact person</span><input name="contact_name" maxlength="80" placeholder="Principal / owner"></label>
+        <label class="field"><span>Contact mobile</span><input name="contact_phone" maxlength="20"></label>
+        <label class="field"><span>Paid until</span><input type="date" name="paid_until" value="${nextYear}"></label>
+        <label class="field"><span>Yearly fee (₹)</span><input type="number" name="yearly_fee" min="0" step="500" placeholder="20000"></label>
+      </div>
+      <h4 style="margin:14px 0 6px">School admin login</h4>
+      <div class="grid-2">
+        <label class="field"><span class="req">Admin name</span><input name="admin_name" maxlength="80" value="Principal"></label>
+        <label class="field"><span class="req">Admin username</span><input name="admin_username" maxlength="30" value="admin" autocapitalize="none"></label>
+        <label class="field" style="grid-column:1/-1"><span class="req">Admin password <span class="hint">(the school should change it after the first login)</span></span>
+          <input name="admin_password" maxlength="72" value="${(0, utils_js_1.esc)(pw)}" autocomplete="off"></label>
+      </div>
+      <p class="muted small">Classes (Pre-Nursery to Class 12) and document types are copied from your first school. The school adds its students, teachers and WhatsApp by itself.</p>
+      <div class="alert alert-error" id="ns-err" hidden></div>
+    </form>`,
+        footer: `<button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" id="ns-save">Create school</button>`,
+    });
+    (0, utils_js_1.$)("[data-close]", mdl.el).onclick = mdl.close;
+    const f = (0, utils_js_1.$)("#ns", mdl.el);
+    f.code.oninput = () => { f.code.value = f.code.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!f.prefix.dataset.touched)
+        f.prefix.value = f.code.value.slice(0, 8); };
+    f.prefix.oninput = () => { f.prefix.dataset.touched = "1"; f.prefix.value = f.prefix.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); };
+    (0, utils_js_1.$)("#ns-save", mdl.el).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+        const d = Object.fromEntries(new FormData(f).entries());
+        const err = (0, utils_js_1.$)("#ns-err", mdl.el);
+        err.hidden = true;
+        try {
+            if (!d.name.trim() || !d.code.trim())
+                throw new Error("Write the school name and code.");
+            if (d.admin_password.length < 8)
+                throw new Error("The admin password must be at least 8 characters.");
+            const r = await api.devCreateSchool(d);
+            mdl.close();
+            (0, utils_js_1.toast)(`${d.name} created. Code ${r.code}.`, "success");
+            after?.();
+            loginMessage({ name: d.name.toUpperCase(), code: r.code }, { username: d.admin_username, password: d.admin_password });
+        }
+        catch (ex) {
+            err.textContent = ex.message;
+            err.hidden = false;
+        }
+    }, "Creating…");
+}
+function editSchool(s, after) {
+    const mdl = (0, utils_js_1.openModal)({
+        title: `Edit ${s.name}`,
+        body: `<form class="form" id="es" novalidate>
+      <div class="grid-2">
+        <label class="field" style="grid-column:1/-1"><span>School name</span><input name="name" maxlength="120" value="${(0, utils_js_1.esc)(s.name)}"></label>
+        <label class="field"><span>Paid until</span><input type="date" name="paid_until" value="${(0, utils_js_1.esc)(s.paid_until || "")}"></label>
+        <label class="field"><span>Yearly fee (₹)</span><input type="number" name="yearly_fee" min="0" step="500" value="${(0, utils_js_1.esc)(s.yearly_fee ?? "")}"></label>
+        <label class="field"><span>Contact person</span><input name="contact_name" maxlength="80" value="${(0, utils_js_1.esc)(s.contact_name || "")}"></label>
+        <label class="field"><span>Contact mobile</span><input name="contact_phone" maxlength="20" value="${(0, utils_js_1.esc)(s.contact_phone || "")}"></label>
+        <label class="field" style="grid-column:1/-1"><span>Notes <span class="hint">(only you see these)</span></span><textarea name="notes" rows="2" maxlength="1000">${(0, utils_js_1.esc)(s.notes || "")}</textarea></label>
+      </div>
+      <h4 style="margin:12px 0 6px">Features for this school</h4>
+      <div style="display:flex;gap:18px;flex-wrap:wrap">${FEATURES.map(([k, l]) => `<label class="check"><input type="checkbox" name="f_${k}" ${s.features?.[k] === false ? "" : "checked"}> ${l}</label>`).join("")}</div>
+      <p class="muted small">Turning a feature off hides it in that school's apps (WhatsApp and AI are also blocked on the server).</p>
+      <div class="alert alert-error" id="es-err" hidden></div>
+    </form>`,
+        footer: `<button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" id="es-save">Save</button>`,
+    });
+    (0, utils_js_1.$)("[data-close]", mdl.el).onclick = mdl.close;
+    const f = (0, utils_js_1.$)("#es", mdl.el);
+    (0, utils_js_1.$)("#es-save", mdl.el).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+        const d = Object.fromEntries(new FormData(f).entries());
+        const features = Object.fromEntries(FEATURES.map(([k]) => [k, !!f[`f_${k}`].checked]));
+        try {
+            await api.devUpdateSchool(s.id, {
+                name: d.name, paid_until: d.paid_until || "", yearly_fee: d.yearly_fee || "", contact_name: d.contact_name,
+                contact_phone: d.contact_phone, notes: d.notes, features,
+            });
+            mdl.close();
+            (0, utils_js_1.toast)("Saved.", "success");
+            after?.();
+        }
+        catch (ex) {
+            const err = (0, utils_js_1.$)("#es-err", mdl.el);
+            err.textContent = ex.message;
+            err.hidden = false;
+        }
+    }, "Saving…");
+}
+function loginMessage(s, admin) {
+    const text = `*${s.name}* — Smart School Management System
+by CodeNest Technologies
+
+📱 Teacher / Admin app (Android): ${update_js_1.DOWNLOAD.android}
+💻 Windows app: ${update_js_1.DOWNLOAD.windows}
+🌐 Website: ${WEBSITE}
+🚌 Bus app: ${bus_js_1.BUS_APP_LINK}
+
+🏫 School code: *${s.code}*
+${admin ? `👤 Admin username: *${admin.username}*\n🔑 Password: *${admin.password}*\n(Please change the password after the first login: Settings → My Account)\n` : "👤 Username / password: given by your school admin\n"}
+App kholkar "Change" dabaiye, School code *${s.code}* likhiye, phir username aur password se login kijiye.`;
+    const mdl = (0, utils_js_1.openModal)({
+        title: "Message for the school",
+        body: `<p class="muted small">Copy this and send it to the school on WhatsApp.${admin ? " It contains the admin password — send it only to the principal." : ""}</p>
+      <textarea id="lm" rows="14" style="width:100%;font-size:.85rem">${(0, utils_js_1.esc)(text)}</textarea>`,
+        footer: `<button class="btn btn-ghost" data-close>Close</button><button class="btn btn-primary" id="lm-copy">Copy</button>`,
+    });
+    (0, utils_js_1.$)("[data-close]", mdl.el).onclick = mdl.close;
+    (0, utils_js_1.$)("#lm-copy", mdl.el).onclick = async () => {
+        try {
+            await navigator.clipboard.writeText((0, utils_js_1.$)("#lm", mdl.el).value);
+            (0, utils_js_1.toast)("Copied.", "success");
+        }
+        catch {
+            (0, utils_js_1.$)("#lm", mdl.el).select();
+            document.execCommand("copy");
+            (0, utils_js_1.toast)("Copied.", "success");
+        }
+    };
+}
+/* ------------------------------ errors ------------------------------ */
+async function errors(box) {
+    box.innerHTML = (0, utils_js_1.loadingBlock)("Loading errors…");
+    let list;
+    try {
+        list = await api.devErrors();
+    }
+    catch (e) {
+        box.innerHTML = (0, utils_js_1.errorBlock)(e);
+        return;
+    }
+    box.innerHTML = `<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+      <p class="muted small" style="flex:1;margin:0">Errors that happened in any school's app (newest first). Old ones are removed after 90 days.</p>
+      <button class="btn btn-sm" id="clr" ${list.length ? "" : "disabled"}>Clear all</button></div>
+    ${list.length ? list.map((x) => `<div class="dev-err">
+      <div><b>${(0, utils_js_1.esc)(x.school || "—")}</b> · ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(x.at))} · ${(0, utils_js_1.esc)(x.user || "")} · <span class="mono">${(0, utils_js_1.esc)(x.page || "")}</span> · build ${(0, utils_js_1.esc)(x.build || "?")}</div>
+      <div>${(0, utils_js_1.esc)(x.message)}</div>
+      ${x.stack ? `<pre>${(0, utils_js_1.esc)(x.stack)}</pre>` : ""}
+      <div class="stat-foot">${(0, utils_js_1.esc)(x.device || "")}</div></div>`).join("") : (0, utils_js_1.emptyState)("No errors", "Everything is running smoothly.", "check")}`;
+    (0, utils_js_1.$)("#clr", box).onclick = async () => {
+        if (!(await (0, utils_js_1.confirmDialog)({ title: "Clear all errors?", message: "The list will be emptied.", confirmText: "Clear", danger: true })))
+            return;
+        await api.devClearErrors().catch((e) => (0, utils_js_1.toast)(e.message, "error"));
+        errors(box);
+    };
 }
 
 };
@@ -7782,7 +8345,7 @@ async function check(force = false) {
         return;
     ls.set(CHECKED, String(Date.now()));
     try {
-        const { data, error } = await api_js_1.sb.from("school_settings").select("app_min_android, app_min_windows").eq("id", 1).maybeSingle();
+        const { data, error } = await api_js_1.sb.from("school_settings").select("app_min_android, app_min_windows").order("id").limit(1).maybeSingle();
         if (error || !data)
             return; // offline / old database: never lock by mistake
         const min = Number(data[`app_min_${exports.platform}`] || 0);
