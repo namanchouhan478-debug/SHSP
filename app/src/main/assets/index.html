@@ -892,6 +892,78 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
   .fee-head-act .btn { flex: 1; justify-content: center; }
 }
 
+/* ---------- Marksheet / result register / exam timetable (print) ---------- */
+.ms-page { page-break-after: always; break-after: page; min-height: 260mm; display: flex; flex-direction: column; }
+.ms-page:last-child { page-break-after: auto; break-after: auto; }
+.ms-sub { text-align: center; margin: -6px 0 10px; font-size: 12.5px; font-weight: 600; }
+.ms-top { display: flex; gap: 10px; align-items: stretch; margin-bottom: 10px; }
+.ms-top .ms-info { margin: 0; flex: 1; }
+.ms-info td.k { width: 19%; font-size: 11px; }
+.ms-photo { width: 92px; min-height: 108px; border: 1px solid #999; display: grid; place-items: center; color: #999; font-size: 11px; overflow: hidden; }
+.ms-photo img { width: 100%; height: 100%; object-fit: cover; }
+.rp-table th.c, .rp-table td.c { text-align: center; }
+.ms-marks td, .ms-marks th { font-size: 12px; }
+.ms-marks small { color: #555; }
+.ms-marks tr.ms-fail td { color: #b91c1c; }
+.ms-marks tr.ms-total td { background: #eef2f8 !important; font-weight: 700; }
+.ms-res { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 6px 0 10px; }
+.ms-res div { border: 1px solid #bbb; border-radius: 6px; padding: 6px 8px; text-align: center; }
+.ms-res span { display: block; font-size: 10px; color: #444; }
+.ms-res b { font-size: 14px; color: #0f2a5c; }
+.ms-final.ms-pass { border-color: #047857; background: #ecfdf5; } .ms-final.ms-pass b { color: #047857; }
+.ms-final.ms-supp { border-color: #b45309; background: #fffbeb; } .ms-final.ms-supp b { color: #b45309; }
+.ms-final.ms-fail { border-color: #b91c1c; background: #fef2f2; } .ms-final.ms-fail b { color: #b91c1c; }
+.ms-note, .ms-remark { font-size: 11.5px; margin: 4px 0; }
+.ms-key { font-size: 9.5px; color: #666; margin-top: 8px; }
+.ms-page .rp-sign { margin-top: auto; padding-top: 50px; }
+.ms-reg th, .ms-reg td { font-size: 10px; padding: 4px 4px; }
+.ms-reg td.ms-failc { color: #b91c1c; font-weight: 700; }
+.ms-tt td, .ms-tt th { font-size: 12px; }
+.ms-ttall td, .ms-ttall th { font-size: 10.5px; padding: 4px; }
+.ms-ttall hr { border: 0; border-top: 1px dashed #bbb; margin: 3px 0; }
+.ms-land { page: land; }
+@page land { size: A4 landscape; margin: 10mm; }
+@media print { .ms-page { min-height: 268mm; } }
+
+/* ---------- Results ---------- */
+.res-page, .res-page > *, .res-page .card, .res-page .card-body { min-width: 0; max-width: 100%; }
+.res-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 0 16px 10px; }
+.res-grid-wrap { max-height: 70vh; overflow: auto; }
+.res-grid { border-collapse: separate; border-spacing: 0; }
+.res-grid th, .res-grid td { padding: 4px 5px; white-space: nowrap; }
+.res-grid thead th { position: sticky; top: 0; background: var(--grey-50, #f8fafc); z-index: 2; }
+.res-grid thead tr.rg-sub th { top: 44px; font-size: .72rem; }
+.res-grid .rg-name { position: sticky; left: 0; background: #fff; z-index: 1; min-width: 170px; max-width: 220px; white-space: normal; }
+.res-grid thead .rg-name { z-index: 3; }
+.res-grid input.rg-in { width: 58px; text-align: center; padding: 6px 4px; font-variant-numeric: tabular-nums; }
+.res-grid input.rg-g { width: 48px; text-transform: uppercase; }
+.res-grid input.rg-in.bad { border-color: #dc2626; background: #fef2f2; color: #b91c1c; }
+.res-grid input.rg-rem { width: 180px; padding: 6px; }
+.res-grid .rg-tot { font-weight: 700; min-width: 52px; }
+.res-save { position: sticky; bottom: 0; display: flex; gap: 12px; justify-content: flex-end; align-items: center; padding: 10px 16px; background: #fff; border-top: 1px solid var(--grey-200); z-index: 4; }
+.res-prog td, .res-prog th { white-space: nowrap; }
+.res-prog .chip { cursor: pointer; border: 0; }
+.res-top { display: flex; gap: 10px; flex-wrap: wrap; padding: 12px 16px 4px; }
+.res-top-i { display: flex; gap: 8px; align-items: center; border: 1px solid var(--grey-200); border-radius: 999px; padding: 6px 14px 6px 8px; background: #fffbeb; }
+.res-top-i span { font-size: 1.3rem; } .res-top-i small { color: var(--grey-600); }
+.res-ana { margin: 8px 16px 16px; } .res-ana summary { cursor: pointer; padding: 6px 0; }
+.res-tt-classes { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 16px 8px; }
+.res-tt-classes .chip { cursor: pointer; border: 1px solid var(--grey-200); }
+.res-tt-classes .chip.on { outline: 2px solid var(--navy-800); }
+.res-tt input, .res-ex input, .res-ex select, .res-sub input { padding: 6px 8px; min-width: 0; }
+.res-tt input[type=date], .res-ex input[type=date] { width: 150px; }
+.res-tt input[type=time] { width: 110px; }
+.res-sub input.num { width: 90px; text-align: center; }
+.res-scale { display: flex; flex-direction: column; gap: 6px; }
+.res-scale-row { display: flex; gap: 6px; align-items: center; }
+.res-scale-row input.num { width: 70px; text-align: center; padding: 6px; }
+.res-scale-row input:not(.num) { flex: 1; padding: 6px; min-width: 0; }
+@media (max-width: 600px) { .res-grid .rg-name { min-width: 120px; } }
+.res-inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.res-inline select, .res-page .filters select { width: auto; max-width: 100%; }
+.res-ex input[data-k=name] { min-width: 230px; }
+.res-ex select { min-width: 190px; }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -1216,6 +1288,18 @@ exports.feesCancel = feesCancel;
 exports.feesAddFollowup = feesAddFollowup;
 exports.feesDues = feesDues;
 exports.feesReport = feesReport;
+exports.resultsSetup = resultsSetup;
+exports.resultsSaveExam = resultsSaveExam;
+exports.resultsSaveSubjects = resultsSaveSubjects;
+exports.resultsCopySubjects = resultsCopySubjects;
+exports.resultsSaveSettings = resultsSaveSettings;
+exports.resultsSheet = resultsSheet;
+exports.resultsSaveMarks = resultsSaveMarks;
+exports.resultsLock = resultsLock;
+exports.resultsClass = resultsClass;
+exports.resultsStudent = resultsStudent;
+exports.timetableGet = timetableGet;
+exports.timetableSave = timetableSave;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
 exports.isConfigured = !!window.supabase && config_js_1.SUPABASE_URL.startsWith("https://") && !config_js_1.SUPABASE_URL.includes("YOUR-PROJECT") &&
@@ -2054,6 +2138,29 @@ async function feesDues(session, classId, asof, all = false) {
     return ok(await exports.sb.rpc("fees_dues", { p_session: session || null, p_class_id: classId || null, p_asof: asof || null, p_all: all }));
 }
 async function feesReport(from, to) { return ok(await exports.sb.rpc("fees_report", { p_from: from, p_to: to })); }
+// ---------- results + exam timetable (admin / office) ----------
+async function resultsSetup(session) { return ok(await exports.sb.rpc("results_setup", { p_session: session || null })); }
+async function resultsSaveExam(e) {
+    return ok(await exports.sb.rpc("results_save_exam", { p_id: e.id || null, p_session: e.session, p_name: e.name, p_kind: e.kind,
+        p_result_date: e.result_date || null, p_att_from: e.att_from || null, p_att_to: e.att_to || null,
+        p_is_final: !!e.is_final, p_delete: !!e.delete }));
+}
+async function resultsSaveSubjects(examId, classIds, rows) {
+    return ok(await exports.sb.rpc("results_save_subjects", { p_exam: examId, p_class_ids: classIds, p_rows: rows }));
+}
+async function resultsCopySubjects(from, to) { return ok(await exports.sb.rpc("results_copy_subjects", { p_from: from, p_to: to })); }
+async function resultsSaveSettings(p) { return ok(await exports.sb.rpc("results_save_settings", { p })); }
+async function resultsSheet(examId, classId) { return ok(await exports.sb.rpc("results_sheet", { p_exam: examId, p_class: classId })); }
+async function resultsSaveMarks(examId, classId, rows, remarks) {
+    return ok(await exports.sb.rpc("results_save_marks", { p_exam: examId, p_class: classId, p_rows: rows, p_remarks: remarks || [] }));
+}
+async function resultsLock(examId, classId, lock) { return ok(await exports.sb.rpc("results_lock", { p_exam: examId, p_class: classId, p_lock: lock })); }
+async function resultsClass(examId, classId) { return ok(await exports.sb.rpc("results_class", { p_exam: examId, p_class: classId })); }
+async function resultsStudent(examId, studentId) { return ok(await exports.sb.rpc("results_student", { p_exam: examId, p_student: studentId })); }
+async function timetableGet(examId) { return ok(await exports.sb.rpc("timetable_get", { p_exam: examId })); }
+async function timetableSave(examId, classIds, rows) {
+    return ok(await exports.sb.rpc("timetable_save", { p_exam: examId, p_class_ids: classIds, p_rows: rows }));
+}
 
 };
 
@@ -2083,6 +2190,7 @@ const bus_js_1 = require("./pages/bus.js");
 const attendance_js_1 = require("./pages/attendance.js");
 const developer_js_1 = require("./pages/developer.js");
 const fees_js_1 = require("./pages/fees.js");
+const results_js_1 = require("./pages/results.js");
 const update_js_1 = require("./update.js");
 const ALL = ["admin", "office_staff", "teacher"];
 const OFFICE = ["admin", "office_staff"];
@@ -2099,6 +2207,7 @@ const MENU = [
     { path: "students", label: "Student Records", icon: "students", roles: OFFICE, page: students_js_1.default },
     { path: "reports", label: "Reports", icon: "reports", roles: OFFICE, page: reports_js_1.default },
     { path: "fees", label: "Fees", icon: "fees", roles: OFFICE, feature: "fees", page: fees_js_1.default },
+    { path: "results", label: "Results", icon: "result", roles: OFFICE, feature: "results", page: results_js_1.default },
     { path: "bus", label: "Bus", icon: "bus", roles: ["admin"], feature: "bus", page: bus_js_1.default },
     { path: "teachers", label: "Teacher Management", icon: "teachers", roles: ["admin"], page: teachers_js_1.default },
     { path: "settings", label: "Settings", icon: "settings", roles: ALL, page: settings_js_1.default },
@@ -3230,6 +3339,7 @@ __defs["js/exporter.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.COMPLAINT_COLUMNS = void 0;
+exports.ensureXLSX = ensureXLSX;
 exports.reportToHTML = reportToHTML;
 exports.printReport = printReport;
 exports.exportReportPDF = exportReportPDF;
@@ -3619,6 +3729,183 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.DEFAULT_LOGO = void 0;
 // Default school logo (used when no logo is uploaded in Settings).
 exports.DEFAULT_LOGO = "data:image/jpeg;base64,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";
+
+};
+
+__defs["js/marksheet.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.t12 = exports.RESULT_SHORT = exports.RESULT_LABEL = void 0;
+exports.marksheetHTML = marksheetHTML;
+exports.printMarksheets = printMarksheets;
+exports.printRegister = printRegister;
+exports.printTimetable = printTimetable;
+// Marksheet (report card) + result register + exam timetable printing.
+// Printed as HTML (window.print → "Save as PDF" also works), so Hindi
+// text prints correctly. One A4 page per student.
+const api = require("./api.js");
+const api_js_1 = require("./api.js");
+const logo_js_1 = require("./logo.js");
+const utils_js_1 = require("./utils.js");
+exports.RESULT_LABEL = {
+    pass: "उत्तीर्ण (Pass)", supp: "पूरक (Supplementary)", fail: "अनुत्तीर्ण (Fail)",
+    incomplete: "अपूर्ण (Incomplete)", grades: "—",
+};
+exports.RESULT_SHORT = { pass: "Pass", supp: "Purak", fail: "Fail", incomplete: "Incomplete", grades: "Grades" };
+const n2 = (v) => (v == null || v === "" ? "—" : Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 }));
+const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const DAY_HI = ["रविवार", "सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"];
+const t12 = (t) => { if (!t)
+    return ""; const [h, m] = String(t).split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+exports.t12 = t12;
+function school() {
+    const s = api_js_1.state.settings || {};
+    return {
+        name: s.school_name || "SARASWATI HIGH SCHOOL PIRJHALAR", type: s.school_type || "",
+        address: s.address || "", phone: s.phone, udise: s.udise_code, logo: s.logo_url || logo_js_1.DEFAULT_LOGO,
+    };
+}
+function head(title, sub = "") {
+    const sc = school();
+    const contact = [sc.address, sc.phone && `Ph: ${sc.phone}`, sc.udise && `UDISE: ${sc.udise}`].filter(Boolean).join(" · ");
+    return `<div class="rp-head">
+      ${sc.logo ? `<img src="${(0, utils_js_1.esc)(sc.logo)}" alt="">` : `<div class="rp-logo-fb">SHS</div>`}
+      <div class="rp-school"><div class="n">${(0, utils_js_1.esc)(sc.name)}</div>${sc.type ? `<div class="s">${(0, utils_js_1.esc)(sc.type)}</div>` : ""}<div class="s">${(0, utils_js_1.esc)(contact)}</div></div>
+      <div style="width:64px"></div></div>
+    <div class="rp-title">${(0, utils_js_1.esc)(title)}</div>${sub ? `<div class="ms-sub">${(0, utils_js_1.esc)(sub)}</div>` : ""}`;
+}
+/** one student's marksheet */
+function marksheetHTML(r, exam, settings = {}, photoUrl = "") {
+    const S = settings || {};
+    const subj = r.subjects || [];
+    const marks = subj.filter((x) => !x.grade_only), grades = subj.filter((x) => x.grade_only);
+    const hasPr = marks.some((x) => Number(x.max_practical) > 0);
+    const showPhoto = S.show_photo !== false;
+    const info = [
+        ["छात्र का नाम / Name", r.full_name], ["कक्षा / Class", (0, utils_js_1.classLabel)(r.class_name, r.section)],
+        ["पिता का नाम / Father", r.father_name || "—"], ["प्रवेश क्र. / Adm. No.", r.admission_no],
+        ["माता का नाम / Mother", r.mother_name || "—"], ["जन्म तिथि / DOB", r.date_of_birth ? (0, utils_js_1.fmtDay)(r.date_of_birth) : "—"],
+    ];
+    const fail = (x) => x.pass === false;
+    return `<div class="rp ms-page">
+    ${head("अंकसूची / MARKSHEET", `${exam.name} · Session ${exam.session}`)}
+    <div class="ms-top">
+      <table class="rp-info ms-info"><tbody>${[0, 2, 4].map((i) => `<tr>
+        <td class="k">${(0, utils_js_1.esc)(info[i][0])}</td><td>${(0, utils_js_1.esc)(info[i][1])}</td>
+        <td class="k">${(0, utils_js_1.esc)(info[i + 1][0])}</td><td>${(0, utils_js_1.esc)(info[i + 1][1])}</td></tr>`).join("")}</tbody></table>
+      ${showPhoto ? `<div class="ms-photo">${photoUrl ? `<img src="${(0, utils_js_1.esc)(photoUrl)}" alt="">` : `<span>Photo</span>`}</div>` : ""}
+    </div>
+    ${marks.length ? `<table class="rp-table ms-marks"><thead><tr>
+        <th>विषय / Subject</th>${hasPr ? `<th class="c">Theory</th><th class="c">Practical</th>` : ""}
+        <th class="c">पूर्णांक<br>Max</th><th class="c">उत्तीर्णांक<br>Pass</th><th class="c">प्राप्तांक<br>Obtained</th>
+        ${S.show_grade !== false ? `<th class="c">Grade</th>` : ""}</tr></thead>
+      <tbody>${marks.map((x) => `<tr class="${fail(x) ? "ms-fail" : ""}">
+        <td>${(0, utils_js_1.esc)(x.subject)}</td>
+        ${hasPr ? `<td class="c">${x.absent ? "AB" : n2(x.theory)}${Number(x.max_theory) ? `<small>/${n2(x.max_theory)}</small>` : ""}</td>
+                   <td class="c">${Number(x.max_practical) ? `${x.absent ? "AB" : n2(x.practical)}<small>/${n2(x.max_practical)}</small>` : "—"}</td>` : ""}
+        <td class="c">${n2(x.max)}</td><td class="c">${n2(Math.ceil(Number(x.pass_marks || 0)))}</td>
+        <td class="c"><b>${x.absent ? "AB" : n2(x.total)}</b>${fail(x) ? " *" : ""}</td>
+        ${S.show_grade !== false ? `<td class="c">${(0, utils_js_1.esc)(x.grade || "—")}</td>` : ""}</tr>`).join("")}
+        <tr class="ms-total"><td>योग / Total</td>${hasPr ? "<td></td><td></td>" : ""}<td class="c">${n2(r.max_total)}</td><td></td>
+          <td class="c"><b>${n2(r.total)}</b></td>${S.show_grade !== false ? `<td class="c"><b>${(0, utils_js_1.esc)(r.grade || "—")}</b></td>` : ""}</tr>
+      </tbody></table>` : ""}
+    ${grades.length ? `<table class="rp-table ms-marks"><thead><tr><th>${marks.length ? "अन्य विषय / Other subjects" : "विषय / Subject"}</th><th class="c">Grade</th></tr></thead>
+      <tbody>${grades.map((x) => `<tr><td>${(0, utils_js_1.esc)(x.subject)}</td><td class="c"><b>${(0, utils_js_1.esc)(x.grade || "—")}</b></td></tr>`).join("")}</tbody></table>` : ""}
+    <div class="ms-res">
+      ${r.result !== "grades" ? `<div><span>प्रतिशत / Percentage</span><b>${n2(r.percent)}%</b></div>` : ""}
+      ${S.show_division !== false && r.result !== "grades" ? `<div><span>श्रेणी / Division</span><b>${(0, utils_js_1.esc)(r.division || "—")}</b></div>` : ""}
+      ${S.show_rank !== false && r.result !== "grades" ? `<div><span>स्थान / Rank</span><b>${r.rank ? (0, utils_js_1.esc)(r.rank) : "—"}</b></div>` : ""}
+      ${S.show_attendance !== false ? `<div><span>उपस्थिति / Attendance</span><b>${r.working_days ? `${n2(r.present_days)} / ${n2(r.working_days)}` : "—"}</b></div>` : ""}
+      ${r.result !== "grades" ? `<div class="ms-final ms-${(0, utils_js_1.esc)(r.result)}"><span>परिणाम / Result</span><b>${(0, utils_js_1.esc)(exports.RESULT_LABEL[r.result] || r.result)}</b></div>` : ""}
+    </div>
+    ${r.result === "supp" && r.failed_subjects?.length ? `<p class="ms-note">पूरक परीक्षा के विषय / Supplementary in: <b>${(0, utils_js_1.esc)(r.failed_subjects.join(", "))}</b></p>` : ""}
+    ${r.remark ? `<p class="ms-remark"><b>टिप्पणी / Remark:</b> ${(0, utils_js_1.esc)(r.remark)}</p>` : ""}
+    ${exam.result_date ? `<p class="ms-note">परिणाम दिनांक / Result date: ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(exam.result_date))}</p>` : ""}
+    <div class="rp-sign"><div>कक्षा शिक्षक<br>Class Teacher</div><div>अभिभावक<br>Parent</div><div>प्राचार्य<br>Principal</div></div>
+    ${marks.length ? `<p class="ms-key">* = उत्तीर्णांक से कम / below pass marks · AB = अनुपस्थित / absent</p>` : ""}
+  </div>`;
+}
+async function photoMap(rows) {
+    try {
+        return await api.photoUrls(rows.filter((r) => r.photo_path));
+    }
+    catch {
+        return new Map();
+    }
+}
+function printHTML(html) {
+    const root = document.getElementById("print-root");
+    root.innerHTML = html;
+    const imgs = Array.from(root.querySelectorAll("img"));
+    const go = () => {
+        const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
+        window.addEventListener("afterprint", cleanup);
+        window.print();
+    };
+    if (!imgs.length)
+        return go();
+    Promise.all(imgs.map((im) => im.complete ? 0 : new Promise((r2) => { im.onload = im.onerror = r2; setTimeout(r2, 4000); }))).then(go);
+}
+/** print the marksheets of many students (one page each) */
+async function printMarksheets(rows, exam, settings) {
+    const photos = settings?.show_photo !== false ? await photoMap(rows) : new Map();
+    printHTML(rows.map((r) => marksheetHTML(r, exam, settings, r.photo_path ? photos.get(`${r.photo_path}|${r.photo_at || ""}`) || "" : "")).join(""));
+}
+/** the class result register (tabulation sheet), landscape */
+function printRegister(data) {
+    const { exam, rows, subjects } = data;
+    const S = data.settings || {};
+    const marks = subjects.filter((x) => !x.grade_only);
+    const cnt = (k) => rows.filter((r) => r.result === k).length;
+    printHTML(`<div class="rp ms-land">
+    ${head(`परीक्षा परिणाम पत्रक / RESULT REGISTER — ${data.class.name}`, `${exam.name} · Session ${exam.session}`)}
+    <div class="rp-sum"><div>Students: <b>${rows.length}</b></div><div>Pass: <b>${cnt("pass")}</b></div>
+      <div>Purak: <b>${cnt("supp")}</b></div><div>Fail: <b>${cnt("fail")}</b></div>${cnt("incomplete") ? `<div>Incomplete: <b>${cnt("incomplete")}</b></div>` : ""}</div>
+    <table class="rp-table ms-reg"><thead><tr><th>#</th><th>Name</th><th>Adm.</th>
+      ${marks.map((x) => `<th class="c">${(0, utils_js_1.esc)(x.subject)}<br><small>${n2(Number(x.max_theory) + Number(x.max_practical))}</small></th>`).join("")}
+      <th class="c">Total</th><th class="c">%</th>${S.show_grade !== false ? `<th class="c">Grade</th>` : ""}
+      ${S.show_division !== false ? `<th>Division</th>` : ""}${S.show_rank !== false ? `<th class="c">Rank</th>` : ""}<th>Result</th></tr></thead>
+    <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${(0, utils_js_1.esc)(r.full_name)}${r.section ? ` <small>(${(0, utils_js_1.esc)(r.section)})</small>` : ""}</td><td>${(0, utils_js_1.esc)(r.admission_no)}</td>
+      ${marks.map((x) => {
+        const m = r.subjects.find((s) => s.subject_id === x.id) || {};
+        return `<td class="c ${m.pass === false ? "ms-failc" : ""}">${m.absent ? "AB" : m.entered ? n2(m.total) : ""}</td>`;
+    }).join("")}
+      <td class="c"><b>${r.subjects.some((x) => x.entered && !x.grade_only) ? n2(r.total) : ""}</b></td><td class="c">${r.result === "incomplete" ? "" : n2(r.percent)}</td>${S.show_grade !== false ? `<td class="c">${(0, utils_js_1.esc)(r.grade || "")}</td>` : ""}
+      ${S.show_division !== false ? `<td>${(0, utils_js_1.esc)(r.division || "")}</td>` : ""}${S.show_rank !== false ? `<td class="c">${r.rank || ""}</td>` : ""}
+      <td>${(0, utils_js_1.esc)(exports.RESULT_SHORT[r.result] || r.result)}${r.result === "supp" ? ` <small>(${(0, utils_js_1.esc)(r.failed_subjects.join(", "))})</small>` : ""}</td></tr>`).join("")}</tbody></table>
+    <div class="rp-sign"><div>Class Teacher</div><div>Exam Incharge</div><div>Principal</div></div>
+    <div class="rp-foot"><span>Printed ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(new Date()))}</span><span>Confidential school record</span></div>
+  </div>`);
+}
+/** exam timetable: one class, or every class (date-wise matrix) */
+function printTimetable(exam, rows, classNames) {
+    const byClass = new Map();
+    for (const r of rows) {
+        if (!byClass.has(r.class_name))
+            byClass.set(r.class_name, []);
+        byClass.get(r.class_name).push(r);
+    }
+    const classes = classNames?.length ? classNames.filter((c) => byClass.has(c)) : [...byClass.keys()];
+    const dayLine = (d) => { const x = new Date(d + "T00:00:00"); return `${(0, utils_js_1.fmtDay)(d)}<br><small>${DAY_HI[x.getDay()]} / ${DAY[x.getDay()]}</small>`; };
+    const time = (p) => (p.start_time ? `${(0, exports.t12)(p.start_time)}${p.end_time ? ` – ${(0, exports.t12)(p.end_time)}` : ""}` : "");
+    let body;
+    if (classes.length === 1) {
+        const list = byClass.get(classes[0]);
+        body = `<table class="rp-table ms-tt"><thead><tr><th>दिनांक / Date</th><th>समय / Time</th><th>विषय / Subject</th><th>Note</th></tr></thead>
+      <tbody>${list.map((p) => `<tr><td>${dayLine(p.exam_date)}</td><td>${(0, utils_js_1.esc)(time(p))}</td><td><b>${(0, utils_js_1.esc)(p.subject)}</b></td><td>${(0, utils_js_1.esc)(p.note || "")}</td></tr>`).join("")}</tbody></table>`;
+    }
+    else {
+        const dates = [...new Set(rows.map((r) => r.exam_date))].sort();
+        body = `<table class="rp-table ms-tt ms-ttall"><thead><tr><th>दिनांक / Date</th>${classes.map((c) => `<th class="c">${(0, utils_js_1.esc)(c)}</th>`).join("")}</tr></thead>
+      <tbody>${dates.map((d) => `<tr><td>${dayLine(d)}</td>${classes.map((c) => `<td class="c">${(byClass.get(c) || []).filter((p) => p.exam_date === d)
+            .map((p) => `<b>${(0, utils_js_1.esc)(p.subject)}</b>${p.start_time ? `<br><small>${(0, utils_js_1.esc)(time(p))}</small>` : ""}`).join("<hr>") || "—"}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    }
+    printHTML(`<div class="rp ${classes.length > 4 ? "ms-land" : ""}">
+    ${head(`परीक्षा समय सारणी / EXAM TIME TABLE${classes.length === 1 ? ` — ${classes[0]}` : ""}`, `${exam.name} · Session ${exam.session}`)}
+    ${body}
+    <div class="rp-sign"><div>Exam Incharge</div><div>Principal</div></div>
+  </div>`);
+}
 
 };
 
@@ -5075,7 +5362,7 @@ const bus_js_1 = require("./bus.js");
 const WEBSITE = "https://shspirjhalar.netlify.app";
 const num = (n) => Number(n || 0).toLocaleString("en-IN");
 const mb = (b) => `${(Number(b || 0) / 1048576).toFixed(1)} MB`;
-const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"], ["fees", "Fees"]];
+const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"], ["fees", "Fees"], ["results", "Results"]];
 async function developerPage(el, params) {
     if (!api.isDeveloper()) {
         el.innerHTML = (0, utils_js_1.errorBlock)(new Error("Only the developer can open this page."));
@@ -7279,6 +7566,877 @@ function periodText(f, d) {
 
 };
 
+__defs["js/pages/results.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = resultsPage;
+// Results (admin / office only — teachers never see this page)
+//  * Marks entry: exam + class → one table of every student × subject,
+//    "AB" for absent, Enter goes down, Excel template / upload, lock (admin)
+//  * Result & marksheet: total, %, grade, division, rank, Pass / Purak / Fail,
+//    marksheets (one or the whole class), result register, subject analysis,
+//    weak students, WhatsApp result to parents
+//  * Exam timetable: class-wise papers, copy to other classes, clash check,
+//    print (one class / every class), WhatsApp to the class's parents
+//  * Setup (admin): exams, subjects + full marks per class, pass / grade rules
+const api = require("../api.js");
+const api_js_1 = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const whatsapp_js_1 = require("../whatsapp.js");
+const exporter_js_1 = require("../exporter.js");
+const marksheet_js_1 = require("../marksheet.js");
+const n2 = (v) => (v == null || v === "" ? "—" : Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 }));
+const KIND = [["unit", "Unit / Monthly Test"], ["quarterly", "Trimasik (Quarterly)"], ["half_yearly", "Ardhvarshik (Half yearly)"], ["annual", "Varshik (Annual)"], ["other", "Other"]];
+const CHIP = { pass: "chip-green", supp: "chip-amber", fail: "chip-red", incomplete: "", grades: "" };
+const PRE = /nursery|lkg|ukg|kg/i;
+function suggestedSubjects(className) {
+    const n = Number((String(className).match(/\d+/) || [])[0]);
+    if (PRE.test(className) || !n)
+        return ["Hindi", "English", "Maths", "Drawing", "Rhymes / Poem"].map((s) => ({ subject: s, grade_only: true }));
+    const list = n <= 5 ? ["Hindi", "English", "Maths", "EVS", "GK", "Computer"] : ["Hindi", "English", "Sanskrit", "Maths", "Science", "Social Science"];
+    return list.map((s) => ({ subject: s, max_theory: 100, max_practical: 0 }));
+}
+async function resultsPage(el, params, query) {
+    const isAdmin = api_js_1.state.profile.role === "admin";
+    let tab = ["marks", "result", "timetable", "setup"].includes(params[0]) ? params[0] : "marks";
+    let session = (0, utils_js_1.currentSession)();
+    let S = null; // results_setup()
+    const F = { exam: Number(query.exam) || 0, cls: Number(query.class) || 0 };
+    let dirty = false;
+    el.innerHTML = `
+    <div class="stack res-page">
+      <div class="card"><div class="card-body" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <h2 style="margin:0;flex:1;display:flex;gap:8px;align-items:center">${(0, utils_js_1.icon)("result", 20)} Results</h2>
+        <label class="small muted" style="display:flex;gap:6px;align-items:center">Session
+          <select id="rsess">${(0, utils_js_1.sessionList)(3).map((s) => `<option ${s === session ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+      </div>
+      <div class="tabs" style="padding:0 16px 12px">
+        <button type="button" data-t="marks">Marks entry</button>
+        <button type="button" data-t="result">Result & marksheet</button>
+        <button type="button" data-t="timetable">Exam timetable</button>
+        <button type="button" data-t="setup">Setup</button>
+      </div></div>
+      <div id="rtab">${(0, utils_js_1.loadingBlock)()}</div>
+    </div>`;
+    const box = (0, utils_js_1.$)("#rtab", el);
+    const leaveOk = async () => !dirty || (0, utils_js_1.confirmDialog)({ title: "Marks are not saved", message: "Leave without saving the changes?", confirmText: "Leave", danger: true });
+    (0, utils_js_1.$)("#rsess", el).onchange = async (e) => { if (!(await leaveOk())) {
+        e.target.value = session;
+        return;
+    } session = e.target.value; F.exam = 0; await loadSetup(); show(); };
+    (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.onclick = async () => { if (!(await leaveOk()))
+        return; dirty = false; tab = b.dataset.t; url(); show(); });
+    const url = () => history.replaceState(null, "", `#/results/${tab}${F.exam || F.cls ? `?exam=${F.exam || ""}&class=${F.cls || ""}` : ""}`);
+    async function loadSetup() {
+        S = await api.resultsSetup(session);
+        if (!S.exams.some((e) => e.id === F.exam)) {
+            // default: the latest exam that has marks, else the first one
+            const withMarks = S.exams.filter((e) => S.progress.some((p) => p.exam_id === e.id && p.filled > 0));
+            F.exam = (withMarks[withMarks.length - 1] || S.exams[0] || {}).id || 0;
+        }
+    }
+    const exam = () => S.exams.find((e) => e.id === F.exam);
+    const clsName = (id) => api_js_1.state.classes.find((c) => Number(c.id) === Number(id))?.name || "";
+    const subjectsOf = (examId, classId) => S.subjects.filter((r) => r.exam_id === examId && r.class_id === Number(classId));
+    function pickers(opts = {}) {
+        return `<div class="filters">
+      <select id="pexam" aria-label="Exam">${S.exams.map((e) => `<option value="${e.id}" ${e.id === F.exam ? "selected" : ""}>${(0, utils_js_1.esc)(e.name)}${e.is_final ? " ★" : ""}</option>`).join("")}</select>
+      ${opts.noClass ? "" : `<select id="pcls" aria-label="Class">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), F.cls || "", { blank: "Choose class…" })}</select>`}
+      ${opts.extra || ""}</div>`;
+    }
+    function bindPickers(onChange) {
+        (0, utils_js_1.$)("#pexam", box).onchange = async (e) => { if (!(await leaveOk())) {
+            e.target.value = F.exam;
+            return;
+        } dirty = false; F.exam = Number(e.target.value); url(); onChange(); };
+        const pc = (0, utils_js_1.$)("#pcls", box);
+        if (pc)
+            pc.onchange = async (e) => { if (!(await leaveOk())) {
+                e.target.value = F.cls || "";
+                return;
+            } dirty = false; F.cls = Number(e.target.value) || 0; url(); onChange(); };
+    }
+    async function show() {
+        (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
+        if (!S) {
+            box.innerHTML = (0, utils_js_1.loadingBlock)();
+            try {
+                await loadSetup();
+            }
+            catch (e) {
+                box.innerHTML = (0, utils_js_1.errorBlock)(e);
+                return;
+            }
+        }
+        if (!S.exams.length && tab !== "setup") {
+            box.innerHTML = `<div class="card"><div class="card-body">${(0, utils_js_1.emptyState)("No exam in this session", isAdmin ? "Open Setup and add the exams." : "Ask the admin to add the exams.", "result")}</div></div>`;
+            return;
+        }
+        if (tab === "result")
+            return resultTab();
+        if (tab === "timetable")
+            return timetableTab();
+        if (tab === "setup")
+            return setupTab();
+        return marksTab();
+    }
+    /* ============================ MARKS ENTRY ============================ */
+    async function marksTab() {
+        box.innerHTML = `<div class="card">${pickers()}<div id="mbody"></div></div>`;
+        bindPickers(marksTab);
+        const out = (0, utils_js_1.$)("#mbody", box);
+        if (!F.cls)
+            return progressTable(out);
+        out.innerHTML = (0, utils_js_1.loadingBlock)("Loading marks…");
+        let D;
+        try {
+            D = await api.resultsSheet(F.exam, F.cls);
+        }
+        catch (e) {
+            out.innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        if (!D.subjects.length) {
+            out.innerHTML = `<div class="card-body">${(0, utils_js_1.emptyState)(`No subjects for ${clsName(F.cls)} in this exam`, isAdmin ? "Open Setup → Subjects & full marks, and add the subjects first." : "Ask the admin to add the subjects (Setup).", "result")}
+        ${isAdmin ? `<div style="text-align:center"><button type="button" class="btn btn-primary" id="goset">Open Setup</button></div>` : ""}</div>`;
+            (0, utils_js_1.$)("#goset", out)?.addEventListener("click", () => { tab = "setup"; url(); show(); });
+            return;
+        }
+        const locked = !!D.lock;
+        const subs = D.subjects;
+        const mk = new Map(D.marks.map((m) => [`${m.student_id}|${m.subject_id}`, m]));
+        const sections = [...new Set(D.students.map((s) => s.section).filter(Boolean))];
+        let sec = "";
+        const cellVal = (m, part) => {
+            if (!m)
+                return "";
+            if (part === "g")
+                return m.grade || "";
+            if (m.absent)
+                return part === "t" ? "AB" : "";
+            const v = part === "t" ? m.theory : m.practical;
+            return v == null ? "" : String(Number(v));
+        };
+        const hasP = (s) => !s.grade_only && Number(s.max_practical) > 0;
+        const cols = subs.flatMap((s) => s.grade_only ? [{ s, part: "g" }] : hasP(s) ? [{ s, part: "t" }, { s, part: "p" }] : [{ s, part: "t" }]);
+        out.innerHTML = `
+      ${locked ? `<div class="alert alert-info" style="margin:0 16px 10px">${(0, utils_js_1.icon)("lock", 15)} Marks of ${(0, utils_js_1.esc)(clsName(F.cls))} are locked by ${(0, utils_js_1.esc)(D.lock.locked_by || "admin")}. ${isAdmin ? "Unlock to change." : "Ask the admin to unlock."}</div>` : ""}
+      <div class="toolbar res-tools">
+        ${sections.length > 1 ? `<select id="msec" aria-label="Section"><option value="">All sections</option>${sections.map((s) => `<option>${(0, utils_js_1.esc)(s)}</option>`).join("")}</select>` : ""}
+        <span class="muted small" style="flex:1">${D.students.length} students · type <b>AB</b> for absent · Enter = next student</span>
+        <button type="button" class="btn btn-sm" id="mtpl">${(0, utils_js_1.icon)("download", 14)} Excel template</button>
+        ${locked ? "" : `<label class="btn btn-sm">${(0, utils_js_1.icon)("upload", 14)} Upload Excel<input type="file" id="mup" accept=".xlsx,.xls,.csv" hidden></label>`}
+        ${isAdmin ? `<button type="button" class="btn btn-sm" id="mlock">${(0, utils_js_1.icon)(locked ? "unlock" : "lock", 14)} ${locked ? "Unlock" : "Lock marks"}</button>` : ""}
+      </div>
+      <div class="table-wrap res-grid-wrap"><table class="table res-grid">
+        <thead><tr><th class="rg-name">Student</th>
+          ${subs.map((s) => `<th class="c" colspan="${hasP(s) ? 2 : 1}">${(0, utils_js_1.esc)(s.subject)}<div class="muted small">${s.grade_only ? "Grade" : `Max ${n2(Number(s.max_theory) + Number(s.max_practical))}`}</div></th>`).join("")}
+          <th class="c">Total</th><th>Remark</th></tr>
+          ${subs.some(hasP) ? `<tr class="rg-sub"><th></th>${subs.map((s) => hasP(s) ? `<th class="c">T /${n2(s.max_theory)}</th><th class="c">P /${n2(s.max_practical)}</th>` : `<th></th>`).join("")}<th></th><th></th></tr>` : ""}
+        </thead>
+        <tbody>${D.students.map((st, i) => `<tr data-sec="${(0, utils_js_1.esc)(st.section || "")}">
+          <td class="rg-name"><b>${(0, utils_js_1.esc)(st.full_name)}</b><div class="muted small">${(0, utils_js_1.esc)(st.admission_no)}${st.section ? ` · ${(0, utils_js_1.esc)(st.section)}` : ""}</div></td>
+          ${cols.map((c, j) => {
+            const m = mk.get(`${st.id}|${c.s.id}`);
+            const v = cellVal(m, c.part);
+            return `<td class="c"><input class="rg-in ${c.part === "g" ? "rg-g" : ""}" data-r="${i}" data-c="${j}" data-st="${st.id}" data-sub="${c.s.id}" data-part="${c.part}"
+              data-orig="${(0, utils_js_1.esc)(v)}" value="${(0, utils_js_1.esc)(v)}" inputmode="${c.part === "g" ? "text" : "decimal"}" maxlength="${c.part === "g" ? 3 : 6}" autocomplete="off" ${locked ? "disabled" : ""}
+              aria-label="${(0, utils_js_1.esc)(st.full_name)} ${(0, utils_js_1.esc)(c.s.subject)}"></td>`;
+        }).join("")}
+          <td class="c rg-tot" data-tot="${i}"></td>
+          <td><input class="rg-rem" data-st="${st.id}" data-orig="${(0, utils_js_1.esc)(D.remarks[st.id] || "")}" value="${(0, utils_js_1.esc)(D.remarks[st.id] || "")}" maxlength="300" ${locked ? "disabled" : ""} placeholder="optional"></td>
+        </tr>`).join("")}</tbody></table></div>
+      <div class="res-save" ${locked ? "hidden" : ""}><span id="mdirty" class="small muted">No changes</span>
+        <button type="button" class="btn btn-primary" id="msave">${(0, utils_js_1.icon)("check", 16)} Save marks</button></div>`;
+        const inputs = (0, utils_js_1.$$)(".rg-in", out);
+        const subById = new Map(subs.map((s) => [s.id, s]));
+        function check(inp) {
+            const v = inp.value.trim().toUpperCase(), s = subById.get(Number(inp.dataset.sub)), p = inp.dataset.part;
+            let bad = false;
+            if (p === "g")
+                bad = v !== "" && !/^[A-Z][+-]?$/.test(v);
+            else if (v !== "" && v !== "AB") {
+                const n = Number(v), max = p === "t" ? Number(s.max_theory) : Number(s.max_practical);
+                bad = !Number.isFinite(n) || n < 0 || n > max;
+            }
+            if (p === "p" && v === "AB")
+                bad = true;
+            inp.classList.toggle("bad", bad);
+            inp.title = bad ? (p === "g" ? "Grade like A+, A, B" : `0 to ${p === "t" ? n2(s.max_theory) : n2(s.max_practical)}${p === "t" ? " or AB" : ""}`) : "";
+            return !bad;
+        }
+        function rowTotal(i) {
+            let t = 0, any = false;
+            (0, utils_js_1.$$)(`.rg-in[data-r="${i}"]`, out).forEach((x) => { if (x.dataset.part !== "g") {
+                const n = Number(x.value);
+                if (x.value.trim() !== "" && Number.isFinite(n)) {
+                    t += n;
+                    any = true;
+                }
+            } });
+            (0, utils_js_1.$)(`[data-tot="${i}"]`, out).textContent = any ? n2(t) : "";
+        }
+        function changed() {
+            const n = inputs.filter((x) => x.value.trim().toUpperCase() !== x.dataset.orig.toUpperCase()).length
+                + (0, utils_js_1.$$)(".rg-rem", out).filter((x) => x.value.trim() !== x.dataset.orig).length;
+            dirty = n > 0;
+            (0, utils_js_1.$)("#mdirty", out).innerHTML = n ? `<b style="color:#b45309">${n} unsaved change${n > 1 ? "s" : ""}</b>` : "No changes";
+        }
+        D.students.forEach((_, i) => rowTotal(i));
+        inputs.forEach((inp) => {
+            check(inp);
+            inp.addEventListener("input", () => { check(inp); rowTotal(Number(inp.dataset.r)); changed(); });
+            inp.addEventListener("focus", () => inp.select());
+            inp.addEventListener("keydown", (e) => {
+                const r = Number(inp.dataset.r), c = Number(inp.dataset.c);
+                const go = (rr, cc) => { const t = (0, utils_js_1.$)(`.rg-in[data-r="${rr}"][data-c="${cc}"]`, out); if (t && t.closest("tr").style.display !== "none") {
+                    t.focus();
+                    return true;
+                } return false; };
+                const down = (d) => { for (let k = r + d; k >= 0 && k < D.students.length; k += d)
+                    if (go(k, c))
+                        return; };
+                if (e.key === "Enter" || e.key === "ArrowDown") {
+                    e.preventDefault();
+                    down(1);
+                }
+                else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    down(-1);
+                }
+                else if (e.key === "ArrowRight" && inp.selectionStart === inp.value.length) {
+                    if (go(r, c + 1))
+                        e.preventDefault();
+                }
+                else if (e.key === "ArrowLeft" && inp.selectionStart === 0) {
+                    if (go(r, c - 1))
+                        e.preventDefault();
+                }
+            });
+        });
+        (0, utils_js_1.$$)(".rg-rem", out).forEach((x) => x.addEventListener("input", changed));
+        (0, utils_js_1.$)("#msec", out)?.addEventListener("change", (e) => { sec = e.target.value; (0, utils_js_1.$$)("tbody tr", out).forEach((tr) => { tr.style.display = !sec || tr.dataset.sec === sec ? "" : "none"; }); });
+        (0, utils_js_1.$)("#msave", out)?.addEventListener("click", (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            const bad = inputs.filter((x) => !check(x));
+            if (bad.length) {
+                bad[0].focus();
+                (0, utils_js_1.toast)(`${bad.length} box${bad.length > 1 ? "es have" : " has"} wrong marks (red). Fix them first.`, "error");
+                return;
+            }
+            // one row per changed (student, subject)
+            const touched = new Set(inputs.filter((x) => x.value.trim().toUpperCase() !== x.dataset.orig.toUpperCase()).map((x) => `${x.dataset.st}|${x.dataset.sub}`));
+            const rows = [...touched].map((k) => {
+                const [st, sub] = k.split("|");
+                const cell = (p) => (0, utils_js_1.$)(`.rg-in[data-st="${st}"][data-sub="${sub}"][data-part="${p}"]`, out)?.value.trim().toUpperCase() ?? "";
+                const t = cell("t"), p = cell("p"), g = cell("g");
+                return { student_id: st, subject_id: Number(sub), absent: t === "AB", theory: t && t !== "AB" ? Number(t) : null, practical: p ? Number(p) : null, grade: g || null };
+            });
+            const remarks = (0, utils_js_1.$$)(".rg-rem", out).filter((x) => x.value.trim() !== x.dataset.orig).map((x) => ({ student_id: x.dataset.st, remark: x.value.trim() }));
+            if (!rows.length && !remarks.length) {
+                (0, utils_js_1.toast)("Nothing to save.");
+                return;
+            }
+            try {
+                await api.resultsSaveMarks(F.exam, F.cls, rows, remarks);
+                inputs.forEach((x) => (x.dataset.orig = x.value.trim().toUpperCase()));
+                (0, utils_js_1.$$)(".rg-rem", out).forEach((x) => (x.dataset.orig = x.value.trim()));
+                changed();
+                (0, utils_js_1.toast)("Marks saved.", "success");
+                S = await api.resultsSetup(session); // progress
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        }, "Saving…"));
+        (0, utils_js_1.$)("#mlock", out)?.addEventListener("click", (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            if (!locked && dirty) {
+                (0, utils_js_1.toast)("Save the marks first.", "error");
+                return;
+            }
+            if (!locked && !(await (0, utils_js_1.confirmDialog)({ title: `Lock marks of ${clsName(F.cls)}?`, message: "Nobody can change these marks until the admin unlocks.", confirmText: "Lock" })))
+                return;
+            try {
+                await api.resultsLock(F.exam, F.cls, !locked);
+                (0, utils_js_1.toast)(locked ? "Unlocked." : "Locked.", "success");
+                marksTab();
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        }, "…"));
+        // ---- Excel template / upload ----
+        const head = ["Adm. No.", "Student", "Section", ...cols.map((c) => c.part === "g" ? `${c.s.subject} (Grade)` : c.part === "p" ? `${c.s.subject} (Practical)` : hasP(c.s) ? `${c.s.subject} (Theory)` : c.s.subject), "Remark"];
+        (0, utils_js_1.$)("#mtpl", out).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            try {
+                const XLSX = await (0, exporter_js_1.ensureXLSX)();
+                const aoa = [head, ...D.students.map((st) => [st.admission_no, st.full_name, st.section || "",
+                        ...cols.map((c) => cellVal(mk.get(`${st.id}|${c.s.id}`), c.part)), D.remarks[st.id] || ""])];
+                const ws = XLSX.utils.aoa_to_sheet(aoa);
+                ws["!cols"] = head.map((h, i) => ({ wch: i === 1 ? 26 : Math.max(10, h.length + 2) }));
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "Marks");
+                XLSX.writeFile(wb, `Marks_${clsName(F.cls)}_${exam().name}.xlsx`.replace(/[^\w.()-]+/g, "_"));
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        }, "…");
+        (0, utils_js_1.$)("#mup", out)?.addEventListener("change", async (e) => {
+            const f = e.target.files[0];
+            e.target.value = "";
+            if (!f)
+                return;
+            try {
+                const XLSX = await (0, exporter_js_1.ensureXLSX)();
+                const wb = XLSX.read(await f.arrayBuffer());
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
+                const h = (rows[0] || []).map((x) => String(x).trim().toLowerCase());
+                const ai = h.indexOf("adm. no."), ri = h.indexOf("remark");
+                if (ai < 0)
+                    throw new Error('The first row must be the template\'s heading row (with "Adm. No.").');
+                const colIdx = cols.map((_, j) => h.indexOf(head[3 + j].toLowerCase()));
+                let n = 0, miss = 0;
+                for (const row of rows.slice(1)) {
+                    const adm = String(row[ai] ?? "").trim();
+                    if (!adm)
+                        continue;
+                    const i = D.students.findIndex((s) => String(s.admission_no) === adm);
+                    if (i < 0) {
+                        miss++;
+                        continue;
+                    }
+                    cols.forEach((_, j) => {
+                        if (colIdx[j] < 0)
+                            return;
+                        const inp = (0, utils_js_1.$)(`.rg-in[data-r="${i}"][data-c="${j}"]`, out);
+                        const v = String(row[colIdx[j]] ?? "").trim().toUpperCase();
+                        if (inp && inp.value.trim().toUpperCase() !== v) {
+                            inp.value = v;
+                            check(inp);
+                            n++;
+                        }
+                    });
+                    if (ri >= 0) {
+                        const rem = (0, utils_js_1.$)(`.rg-rem[data-st="${D.students[i].id}"]`, out);
+                        if (rem)
+                            rem.value = String(row[ri] ?? "").trim();
+                    }
+                    rowTotal(i);
+                }
+                changed();
+                (0, utils_js_1.toast)(`${n} marks filled from Excel${miss ? ` · ${miss} admission no. not in this class` : ""}. Check and press Save.`, miss ? "error" : "success", 7000);
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        });
+    }
+    function progressTable(out) {
+        const ex = S.exams;
+        const cell = (eid, cid) => {
+            const p = S.progress.find((x) => x.exam_id === eid && x.class_id === Number(cid));
+            if (!p)
+                return `<span class="muted small">No subjects</span>`;
+            const need = p.subjects * p.students, pct = need ? Math.round((p.filled * 100) / need) : 0;
+            const lk = S.locks.some((l) => l.exam_id === eid && l.class_id === Number(cid));
+            return `<button type="button" class="chip ${pct >= 100 ? "chip-green" : pct > 0 ? "chip-amber" : ""}" data-open="${eid}:${cid}">${lk ? "🔒 " : ""}${pct}%</button>`;
+        };
+        out.innerHTML = `<div class="card-body"><p class="muted small" style="margin-top:0">Choose a class above to enter marks. How much is filled:</p>
+      <div class="table-wrap"><table class="table res-prog"><thead><tr><th>Class</th>${ex.map((e) => `<th class="c">${(0, utils_js_1.esc)(e.name)}</th>`).join("")}</tr></thead>
+      <tbody>${api_js_1.state.classes.map((c) => `<tr><td><b>${(0, utils_js_1.esc)(c.name)}</b></td>${ex.map((e) => `<td class="c">${cell(e.id, c.id)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+        (0, utils_js_1.$$)("[data-open]", out).forEach((b) => b.onclick = () => { const [e, c] = b.dataset.open.split(":").map(Number); F.exam = e; F.cls = c; url(); show(); });
+    }
+    /* ========================= RESULT & MARKSHEET ========================= */
+    async function resultTab() {
+        box.innerHTML = `<div class="card">${pickers()}<div id="rbody"></div></div>`;
+        bindPickers(resultTab);
+        const out = (0, utils_js_1.$)("#rbody", box);
+        if (!F.cls) {
+            out.innerHTML = `<div class="card-body"><p class="muted" style="margin:0">Choose the class to see its result.</p></div>`;
+            return;
+        }
+        out.innerHTML = (0, utils_js_1.loadingBlock)("Making the result…");
+        let D;
+        try {
+            D = await api.resultsClass(F.exam, F.cls);
+        }
+        catch (e) {
+            out.innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        if (!D.subjects.length) {
+            out.innerHTML = `<div class="card-body">${(0, utils_js_1.emptyState)("No subjects / marks for this class in this exam", "", "result")}</div>`;
+            return;
+        }
+        const st = D.settings || {};
+        const rows = D.rows;
+        const cnt = (k) => rows.filter((r) => r.result === k).length;
+        const pcts = rows.filter((r) => r.percent != null && r.result !== "incomplete").map((r) => Number(r.percent));
+        const avg = pcts.length ? pcts.reduce((a, b) => a + b, 0) / pcts.length : null;
+        const top = rows.filter((r) => r.rank && r.rank <= 3).sort((a, b) => a.rank - b.rank);
+        const weak = (r) => r.result === "fail" || r.result === "supp" || (r.percent != null && Number(r.percent) < 45 && r.result !== "incomplete");
+        const marksSubs = D.subjects.filter((s) => !s.grade_only);
+        let filter = "all", q = "";
+        out.innerHTML = `
+      <div class="stats" style="padding:0 16px">
+        <div class="stat"><div class="stat-label">Students</div><div class="stat-value">${rows.length}</div></div>
+        <div class="stat" style="--stat-color:#047857"><div class="stat-label">Pass</div><div class="stat-value">${cnt("pass")}</div>
+          <div class="stat-foot">${rows.length ? Math.round((cnt("pass") * 100) / rows.length) : 0}% of class</div></div>
+        <div class="stat" style="--stat-color:#b45309"><div class="stat-label">Purak</div><div class="stat-value">${cnt("supp")}</div></div>
+        <div class="stat stat-bad"><div class="stat-label">Fail</div><div class="stat-value">${cnt("fail")}</div></div>
+        <div class="stat"><div class="stat-label">Class average</div><div class="stat-value">${avg == null ? "—" : n2(avg.toFixed(1)) + "%"}</div>
+          ${cnt("incomplete") ? `<div class="stat-foot" style="color:#b45309">${cnt("incomplete")} incomplete (marks missing)</div>` : ""}</div>
+      </div>
+      ${top.length ? `<div class="res-top">${top.map((r) => `<div class="res-top-i r${r.rank}"><span>${["🥇", "🥈", "🥉"][r.rank - 1]}</span><b>${(0, utils_js_1.esc)(r.full_name)}</b><small>${n2(r.percent)}%</small></div>`).join("")}</div>` : ""}
+      ${D.locked ? "" : `<div class="alert alert-info" style="margin:0 16px 10px">Marks of this class are not locked yet. ${isAdmin ? "Lock them (Marks entry) when everything is checked." : ""}</div>`}
+      <div class="toolbar res-tools">
+        <div class="seg" id="rf">
+          <button type="button" data-f="all" class="on">All</button><button type="button" data-f="pass">Pass</button>
+          <button type="button" data-f="supp">Purak</button><button type="button" data-f="fail">Fail</button>
+          <button type="button" data-f="weak">Weak</button>${cnt("incomplete") ? `<button type="button" data-f="incomplete">Incomplete</button>` : ""}</div>
+        <input id="rq" type="search" placeholder="Name / adm. no." aria-label="Filter" style="max-width:200px">
+        <span style="flex:1"></span>
+        <button type="button" class="btn btn-sm btn-primary" id="rall">${(0, utils_js_1.icon)("print", 14)} All marksheets</button>
+        <button type="button" class="btn btn-sm" id="rreg">${(0, utils_js_1.icon)("print", 14)} Result register</button>
+        <button type="button" class="btn btn-sm" id="rxls">${(0, utils_js_1.icon)("excel", 14)} Excel</button>
+        ${(0, whatsapp_js_1.waButton)(`id="rwa"`, "WhatsApp result to all")}
+      </div>
+      <div id="rlist"></div>
+      <details class="res-ana"><summary><b>Subject-wise analysis</b></summary>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Subject</th><th class="c">Max</th><th class="c">Average</th><th class="c">Highest</th><th class="c">Pass</th><th class="c">Fail / AB</th></tr></thead>
+        <tbody>${marksSubs.map((s) => {
+            const xs = rows.map((r) => r.subjects.find((x) => x.subject_id === s.id)).filter((x) => x && x.entered);
+            const vals = xs.filter((x) => !x.absent).map((x) => Number(x.total));
+            return `<tr><td><b>${(0, utils_js_1.esc)(s.subject)}</b></td><td class="c">${n2(Number(s.max_theory) + Number(s.max_practical))}</td>
+            <td class="c">${vals.length ? n2((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1)) : "—"}</td>
+            <td class="c">${vals.length ? n2(Math.max(...vals)) : "—"}</td><td class="c">${xs.filter((x) => x.pass).length}</td>
+            <td class="c" style="color:#b91c1c">${xs.filter((x) => x.pass === false).length}</td></tr>`;
+        }).join("")}</tbody></table></div>
+      </details>`;
+        const shown = () => rows.filter((r) => (filter === "all" || (filter === "weak" ? weak(r) : r.result === filter))
+            && (!q || [r.full_name, r.admission_no].some((v) => String(v || "").toLowerCase().includes(q))));
+        function render() {
+            const list = shown();
+            (0, utils_js_1.$$)("#rf button", out).forEach((b) => b.classList.toggle("on", b.dataset.f === filter));
+            (0, utils_js_1.$)("#rlist", out).innerHTML = !list.length ? `<div class="card-body">${(0, utils_js_1.emptyState)("No student in this list.", "", "check")}</div>` :
+                `<div class="table-wrap"><table class="table responsive"><thead><tr>
+          ${st.show_rank !== false ? `<th class="c">Rank</th>` : ""}<th>Student</th><th class="c">Total</th><th class="c">%</th>
+          ${st.show_grade !== false ? `<th class="c">Grade</th>` : ""}${st.show_division !== false ? `<th>Division</th>` : ""}<th>Result</th>
+          ${st.show_attendance !== false ? `<th class="c">Attendance</th>` : ""}<th></th></tr></thead>
+        <tbody>${list.map((r) => `<tr>
+          ${st.show_rank !== false ? `<td class="c" data-label="Rank"><b>${r.rank || "—"}</b></td>` : ""}
+          <td data-label="Student"><b>${(0, utils_js_1.esc)(r.full_name)}</b><div class="muted small">Adm. ${(0, utils_js_1.esc)(r.admission_no)}${r.section ? ` · ${(0, utils_js_1.esc)(r.section)}` : ""}</div></td>
+          <td class="c" data-label="Total">${r.result === "grades" ? "—" : r.result === "incomplete"
+                    ? (r.subjects.some((x) => x.entered && !x.grade_only) ? `<span class="muted">${n2(r.total)} / ${n2(r.max_total)}</span><div class="small" style="color:#b45309">${r.subjects.filter((x) => !x.grade_only && !x.entered).length} subject(s) missing</div>` : `<span class="muted small">Not entered</span>`)
+                    : `${n2(r.total)} / ${n2(r.max_total)}`}</td>
+          <td class="c" data-label="%"><b>${r.result === "grades" || r.result === "incomplete" ? "—" : n2(r.percent)}</b></td>
+          ${st.show_grade !== false ? `<td class="c" data-label="Grade">${(0, utils_js_1.esc)(r.grade || "—")}</td>` : ""}
+          ${st.show_division !== false ? `<td data-label="Division">${(0, utils_js_1.esc)(r.division || "—")}</td>` : ""}
+          <td data-label="Result"><span class="chip ${CHIP[r.result] || ""}">${(0, utils_js_1.esc)(marksheet_js_1.RESULT_SHORT[r.result] || r.result)}</span>
+            ${r.failed_subjects?.length ? `<div class="small" style="color:#b91c1c">${(0, utils_js_1.esc)(r.failed_subjects.join(", "))}</div>` : ""}</td>
+          ${st.show_attendance !== false ? `<td class="c" data-label="Attendance">${r.working_days ? `${n2(r.present_days)}/${n2(r.working_days)}` : "—"}</td>` : ""}
+          <td data-label="" class="doc-act"><div>
+            <button type="button" class="btn btn-sm" data-ms="${r.student_id}">${(0, utils_js_1.icon)("print", 14)} Marksheet</button>
+            ${r.result === "incomplete" ? "" : (0, whatsapp_js_1.waButton)(`data-wa="${r.student_id}"`, r.parent_notified_at ? "Sent ✓" : "WhatsApp")}
+          </div></td></tr>`).join("")}</tbody></table></div>`;
+            (0, utils_js_1.$$)("[data-ms]", out).forEach((b) => b.onclick = () => (0, utils_js_1.withBusy)(b, () => (0, marksheet_js_1.printMarksheets)(rows.filter((r) => r.student_id === b.dataset.ms), D.exam, st), "…"));
+            (0, utils_js_1.$$)("[data-wa]", out).forEach((b) => b.onclick = () => { const r = rows.find((x) => x.student_id === b.dataset.wa); if (r)
+                (0, whatsapp_js_1.sendResultWhatsApp)(r, D.exam, st, () => resultTab()); });
+        }
+        (0, utils_js_1.$$)("#rf button", out).forEach((b) => b.onclick = () => { filter = b.dataset.f; render(); });
+        (0, utils_js_1.$)("#rq", out).oninput = (0, utils_js_1.debounce)((e) => { q = e.target.value.trim().toLowerCase(); render(); }, 200);
+        (0, utils_js_1.$)("#rall", out).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            const list = shown().filter((r) => r.result !== "incomplete");
+            if (!list.length) {
+                (0, utils_js_1.toast)("No complete result in this list.", "error");
+                return;
+            }
+            if (shown().length !== list.length)
+                (0, utils_js_1.toast)(`${shown().length - list.length} student(s) with missing marks are left out.`, "error");
+            await (0, marksheet_js_1.printMarksheets)(list, D.exam, st);
+        }, "Preparing…");
+        (0, utils_js_1.$)("#rreg", out).onclick = () => (0, marksheet_js_1.printRegister)({ ...D, rows: shown() });
+        (0, utils_js_1.$)("#rxls", out).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            try {
+                await (0, exporter_js_1.exportReportExcel)({
+                    title: `Result — ${D.class.name}`, subtitle: `${D.exam.name} · ${D.exam.session}`, filename: `Result_${D.class.name}_${D.exam.name}`,
+                    summary: [["Students", rows.length], ["Pass", cnt("pass")], ["Purak", cnt("supp")], ["Fail", cnt("fail")], ["Class average %", avg == null ? "" : avg.toFixed(1)]],
+                    sections: [{ heading: "Result", sheet: "Result", columns: [
+                                { key: "rank", label: "Rank" }, { key: "adm", label: "Adm. No." }, { key: "name", label: "Student", xw: 26 }, { key: "sec", label: "Section" },
+                                ...marksSubs.map((s) => ({ key: "s" + s.id, label: `${s.subject} (${n2(Number(s.max_theory) + Number(s.max_practical))})` })),
+                                { key: "total", label: "Total" }, { key: "pct", label: "%" }, { key: "grade", label: "Grade" }, { key: "div", label: "Division", xw: 18 },
+                                { key: "res", label: "Result" }, { key: "failed", label: "Purak / fail subjects", xw: 24 }, { key: "att", label: "Attendance" }
+                            ],
+                            rows: shown().map((r) => ({ rank: r.rank || "", adm: r.admission_no, name: r.full_name, sec: r.section || "",
+                                ...Object.fromEntries(marksSubs.map((s) => { const m = r.subjects.find((x) => x.subject_id === s.id) || {}; return ["s" + s.id, m.absent ? "AB" : m.total ?? ""]; })),
+                                total: r.total, pct: r.percent ?? "", grade: r.grade || "", div: r.division || "", res: marksheet_js_1.RESULT_SHORT[r.result] || r.result,
+                                failed: (r.failed_subjects || []).join(", "), att: r.working_days ? `${r.present_days}/${r.working_days}` : "" })) }],
+                });
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        }, "Excel…");
+        (0, utils_js_1.$)("#rwa", out)?.addEventListener("click", async () => {
+            const list = shown().filter((r) => r.result !== "incomplete" && !r.parent_notified_at && (0, whatsapp_js_1.waPhone)(r.parent_phone));
+            const skip = shown().length - list.length;
+            if (!list.length) {
+                (0, utils_js_1.toast)("Nothing to send — already sent, marks missing, or no mobile number.", "error");
+                return;
+            }
+            if (skip)
+                (0, utils_js_1.toast)(`${skip} student(s) left out (already sent, marks missing or no valid mobile).`);
+            await (0, whatsapp_js_1.openWhatsAppQueue)((0, whatsapp_js_1.resultQueueItems)(list, D.exam, st), { title: `WhatsApp result — ${D.class.name}`, onDone: () => resultTab() });
+        });
+        render();
+    }
+    /* =========================== EXAM TIMETABLE =========================== */
+    async function timetableTab() {
+        box.innerHTML = `<div class="card">${pickers({ noClass: true })}<div id="tbody">${(0, utils_js_1.loadingBlock)()}</div></div>`;
+        bindPickers(timetableTab);
+        const out = (0, utils_js_1.$)("#tbody", box);
+        let T;
+        try {
+            T = await api.timetableGet(F.exam);
+        }
+        catch (e) {
+            out.innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        const ex = T.exam;
+        const byClass = (cid) => T.rows.filter((r) => r.class_id === Number(cid));
+        let cls = F.cls || Number(api_js_1.state.classes[0]?.id);
+        out.innerHTML = `
+      <div class="toolbar res-tools">
+        <span class="muted small" style="flex:1">${T.rows.length ? `${new Set(T.rows.map((r) => r.class_id)).size} classes have a timetable` : "No timetable yet for this exam."}</span>
+        <button type="button" class="btn btn-sm" id="tall" ${T.rows.length ? "" : "disabled"}>${(0, utils_js_1.icon)("print", 14)} Print all classes</button>
+      </div>
+      <div class="res-tt-classes">${api_js_1.state.classes.map((c) => `<button type="button" class="chip ${byClass(c.id).length ? "chip-green" : ""}" data-tc="${c.id}">${(0, utils_js_1.esc)(c.name)} ${byClass(c.id).length ? `· ${byClass(c.id).length}` : ""}</button>`).join("")}</div>
+      <div id="ted"></div>`;
+        (0, utils_js_1.$)("#tall", out).onclick = () => (0, marksheet_js_1.printTimetable)(ex, T.rows, api_js_1.state.classes.map((c) => c.name));
+        (0, utils_js_1.$$)("[data-tc]", out).forEach((b) => b.onclick = () => { cls = Number(b.dataset.tc); F.cls = cls; url(); editor(); });
+        function editor() {
+            (0, utils_js_1.$$)("[data-tc]", out).forEach((b) => b.classList.toggle("on", Number(b.dataset.tc) === cls));
+            const ed = (0, utils_js_1.$)("#ted", out);
+            const cname = clsName(cls);
+            let rows = byClass(cls).map((r) => ({ ...r }));
+            const subs = [...new Set([...subjectsOf(F.exam, cls).map((s) => s.subject), ...utils_js_1.SUBJECTS])];
+            const ro = !isAdmin;
+            function draw() {
+                ed.innerHTML = `<div class="card-body stack" style="padding-top:6px">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <h3 style="margin:0;flex:1">${(0, utils_js_1.esc)(cname)} — ${(0, utils_js_1.esc)(ex.name)}</h3>
+            <button type="button" class="btn btn-sm" id="tprint" ${rows.length ? "" : "disabled"}>${(0, utils_js_1.icon)("print", 14)} Print</button>
+            ${(0, whatsapp_js_1.waButton)(`id="twa" ${rows.length ? "" : "disabled"}`, "WhatsApp to parents")}
+          </div>
+          ${ro ? `<div class="alert alert-info">Only the admin can change the timetable.</div>` : ""}
+          <datalist id="tsubs">${subs.map((s) => `<option value="${(0, utils_js_1.esc)(s)}">`).join("")}</datalist>
+          <div class="table-wrap"><table class="table res-tt"><thead><tr><th>Date</th><th>Day</th><th>From</th><th>To</th><th>Subject</th><th>Note</th><th></th></tr></thead>
+          <tbody>${rows.length ? rows.map((r, i) => `<tr>
+            <td><input type="date" data-i="${i}" data-k="exam_date" value="${(0, utils_js_1.esc)(r.exam_date || "")}" ${ro ? "disabled" : ""}></td>
+            <td class="small muted">${r.exam_date ? new Date(r.exam_date + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short" }) : ""}</td>
+            <td><input type="time" data-i="${i}" data-k="start_time" value="${(0, utils_js_1.esc)(r.start_time || "")}" ${ro ? "disabled" : ""}></td>
+            <td><input type="time" data-i="${i}" data-k="end_time" value="${(0, utils_js_1.esc)(r.end_time || "")}" ${ro ? "disabled" : ""}></td>
+            <td><input list="tsubs" data-i="${i}" data-k="subject" value="${(0, utils_js_1.esc)(r.subject || "")}" maxlength="60" ${ro ? "disabled" : ""}></td>
+            <td><input data-i="${i}" data-k="note" value="${(0, utils_js_1.esc)(r.note || "")}" maxlength="120" placeholder="optional" ${ro ? "disabled" : ""}></td>
+            <td>${ro ? "" : `<button type="button" class="btn btn-sm btn-ghost" data-del="${i}" aria-label="Remove">${(0, utils_js_1.icon)("x", 14)}</button>`}</td></tr>`).join("")
+                    : `<tr><td colspan="7" class="muted">No paper yet. ${ro ? "" : "Press “Add paper”, or “Fill from subjects”."}</td></tr>`}</tbody></table></div>
+          ${ro ? "" : `<div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-sm" id="tadd">${(0, utils_js_1.icon)("plus", 14)} Add paper</button>
+            ${subjectsOf(F.exam, cls).length ? `<button type="button" class="btn btn-sm" id="tfill">Fill from subjects</button>` : ""}</div>
+          <div class="field"><span>Also use the same timetable for:</span>
+            <div style="display:flex;gap:10px;flex-wrap:wrap" id="tcopy">${api_js_1.state.classes.filter((c) => Number(c.id) !== cls).map((c) => `<label class="check"><input type="checkbox" value="${c.id}"> ${(0, utils_js_1.esc)(c.name)}${byClass(c.id).length ? " *" : ""}</label>`).join("")}</div>
+            <span class="muted small">* already has a timetable — it will be replaced.</span></div>
+          <div><button type="button" class="btn btn-primary" id="tsave">${(0, utils_js_1.icon)("check", 15)} Save timetable</button></div>`}
+        </div>`;
+                (0, utils_js_1.$$)("[data-k]", ed).forEach((x) => x.onchange = () => { rows[x.dataset.i][x.dataset.k] = x.value; if (x.dataset.k === "exam_date")
+                    draw(); });
+                (0, utils_js_1.$$)("[data-del]", ed).forEach((b) => b.onclick = () => { rows.splice(Number(b.dataset.del), 1); draw(); });
+                (0, utils_js_1.$)("#tadd", ed)?.addEventListener("click", () => {
+                    const last = rows[rows.length - 1];
+                    let d = "";
+                    if (last?.exam_date) {
+                        const x = new Date(last.exam_date + "T00:00:00");
+                        x.setDate(x.getDate() + (x.getDay() === 6 ? 2 : 1));
+                        d = x.toLocaleDateString("en-CA");
+                    }
+                    rows.push({ exam_date: d, start_time: last?.start_time || "09:00", end_time: last?.end_time || "12:00", subject: "", note: "" });
+                    draw();
+                });
+                (0, utils_js_1.$)("#tfill", ed)?.addEventListener("click", () => {
+                    const have = new Set(rows.map((r) => r.subject));
+                    for (const s of subjectsOf(F.exam, cls))
+                        if (!have.has(s.subject))
+                            rows.push({ exam_date: "", start_time: "09:00", end_time: "12:00", subject: s.subject, note: "" });
+                    draw();
+                });
+                (0, utils_js_1.$)("#tsave", ed)?.addEventListener("click", (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+                    const ids = [cls, ...(0, utils_js_1.$$)("#tcopy input:checked", ed).map((x) => Number(x.value))];
+                    const clean = rows.filter((r) => r.subject || r.exam_date);
+                    if (clean.some((r) => !r.exam_date || !String(r.subject || "").trim())) {
+                        (0, utils_js_1.toast)("Every paper needs a date and a subject.", "error");
+                        return;
+                    }
+                    try {
+                        const res = await api.timetableSave(F.exam, ids, clean.map((r) => ({ exam_date: r.exam_date, start_time: r.start_time || null, end_time: r.end_time || null, subject: r.subject.trim(), note: r.note || null })));
+                        (0, utils_js_1.toast)(`Timetable saved for ${ids.length} class${ids.length > 1 ? "es" : ""}.`, "success");
+                        if (res.clash) {
+                            const m = (0, utils_js_1.openModal)({ title: "Two papers at the same time", body: `<p>Please check: two papers of one class are on the same day at the same time — <b>${(0, utils_js_1.esc)(res.clash)}</b>.</p>`,
+                                footer: `<button class="btn btn-primary" data-close>OK</button>` });
+                            m.el.querySelector("[data-close]").onclick = m.close;
+                        }
+                        timetableTab();
+                    }
+                    catch (ex2) {
+                        (0, utils_js_1.toast)(ex2.message, "error");
+                    }
+                }, "Saving…"));
+                (0, utils_js_1.$)("#tprint", ed)?.addEventListener("click", () => (0, marksheet_js_1.printTimetable)(ex, byClass(cls), [cname]));
+                (0, utils_js_1.$)("#twa", ed)?.addEventListener("click", (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+                    const papers = byClass(cls);
+                    if (!papers.length) {
+                        (0, utils_js_1.toast)("Save the timetable first.", "error");
+                        return;
+                    }
+                    try {
+                        const D = await api.resultsClass(F.exam, cls);
+                        const list = D.rows.filter((r) => (0, whatsapp_js_1.waPhone)(r.parent_phone));
+                        if (!list.length) {
+                            (0, utils_js_1.toast)("No parent mobile number in this class.", "error");
+                            return;
+                        }
+                        if (D.rows.length - list.length)
+                            (0, utils_js_1.toast)(`${D.rows.length - list.length} student(s) have no valid mobile number.`);
+                        await (0, whatsapp_js_1.openWhatsAppQueue)((0, whatsapp_js_1.timetableQueueItems)(list, ex, cname, papers), { title: `WhatsApp timetable — ${cname}` });
+                    }
+                    catch (ex2) {
+                        (0, utils_js_1.toast)(ex2.message, "error");
+                    }
+                }, "…"));
+            }
+            draw();
+        }
+        editor();
+    }
+    /* ================================ SETUP ================================ */
+    async function setupTab() {
+        const ro = !isAdmin;
+        const st = S.settings || {};
+        let sExam = F.exam || S.exams[0]?.id || 0, sCls = F.cls || Number(api_js_1.state.classes[0]?.id);
+        box.innerHTML = `<div class="stack">
+      ${ro ? `<div class="alert alert-info">Only the admin can change the result setup.</div>` : ""}
+      <div class="card"><div class="card-head"><h3>Exams (${(0, utils_js_1.esc)(S.session)})</h3>${ro ? "" : `<button type="button" class="btn btn-sm" id="eadd">${(0, utils_js_1.icon)("plus", 14)} Add exam</button>`}</div>
+        <div class="card-body"><div class="table-wrap"><table class="table res-ex"><thead><tr><th>Name</th><th>Type</th><th class="c">Final ★</th><th>Result date</th><th>Attendance from</th><th>to</th><th></th></tr></thead>
+        <tbody>${S.exams.map((e) => `<tr data-e="${e.id}">
+          <td><input data-k="name" value="${(0, utils_js_1.esc)(e.name)}" maxlength="60" ${ro ? "disabled" : ""}></td>
+          <td><select data-k="kind" ${ro ? "disabled" : ""}>${KIND.map(([k, l]) => `<option value="${k}" ${k === e.kind ? "selected" : ""}>${l}</option>`).join("")}</select></td>
+          <td class="c"><input type="radio" name="efinal" data-k="is_final" ${e.is_final ? "checked" : ""} ${ro ? "disabled" : ""}></td>
+          <td><input type="date" data-k="result_date" value="${(0, utils_js_1.esc)(e.result_date || "")}" ${ro ? "disabled" : ""}></td>
+          <td><input type="date" data-k="att_from" value="${(0, utils_js_1.esc)(e.att_from || "")}" ${ro ? "disabled" : ""}></td>
+          <td><input type="date" data-k="att_to" value="${(0, utils_js_1.esc)(e.att_to || "")}" ${ro ? "disabled" : ""}></td>
+          <td>${ro ? "" : `<button type="button" class="btn btn-sm" data-esave>Save</button> <button type="button" class="btn btn-sm btn-ghost" data-edel>Delete</button>`}</td></tr>`).join("")}</tbody></table></div>
+        <p class="muted small">★ Final exam = the year's result (Varshik). Attendance on the marksheet is counted from the monthly attendance between the two dates (blank = from 1 April to the result date).</p></div></div>
+
+      <div class="card"><div class="card-head"><h3>Subjects & full marks</h3></div><div class="card-body stack">
+        <div class="res-inline">
+          <select id="sexam">${S.exams.map((e) => `<option value="${e.id}" ${e.id === sExam ? "selected" : ""}>${(0, utils_js_1.esc)(e.name)}</option>`).join("")}</select>
+          <select id="scls">${api_js_1.state.classes.map((c) => `<option value="${c.id}" ${Number(c.id) === sCls ? "selected" : ""}>${(0, utils_js_1.esc)(c.name)}</option>`).join("")}</select>
+          ${ro ? "" : `<span style="flex:1"></span><select id="scopyfrom" aria-label="Copy from exam"><option value="">Copy all classes from exam…</option>${S.exams.map((e) => `<option value="${e.id}">${(0, utils_js_1.esc)(e.name)}</option>`).join("")}</select>`}
+        </div>
+        <div id="sgrid"></div>
+      </div></div>
+
+      <div class="card"><div class="card-head"><h3>Pass, grade & marksheet rules</h3></div><div class="card-body">
+        <form class="form stack" id="sset" novalidate>
+          <div class="grid-2">
+            <label class="field"><span>Pass marks (% in every subject and in total)</span><input name="pass_percent" inputmode="decimal" value="${n2(st.pass_percent ?? 33)}" ${ro ? "disabled" : ""}></label>
+            <label class="field"><span>Purak (supplementary) if failed in up to … subjects</span><input name="purak_max" inputmode="numeric" value="${st.purak_max ?? 2}" ${ro ? "disabled" : ""}></label>
+          </div>
+          <div class="grid-2">
+            <div class="field"><span>Grades (from % and above)</span><div id="sgr" class="res-scale"></div>${ro ? "" : `<button type="button" class="btn-link" id="sgradd">+ grade</button>`}</div>
+            <div class="field"><span>Division (from % and above, only when Pass)</span><div id="sdv" class="res-scale"></div>${ro ? "" : `<button type="button" class="btn-link" id="sdvadd">+ division</button>`}</div>
+          </div>
+          <label class="field"><span>Rank</span><select name="rank_scope" ${ro ? "disabled" : ""}>
+            <option value="class" ${st.rank_scope !== "section" ? "selected" : ""}>In the whole class (all sections)</option>
+            <option value="section" ${st.rank_scope === "section" ? "selected" : ""}>Separately in each section</option></select></label>
+          <div class="field"><span>Show on the marksheet</span><div style="display:flex;gap:14px;flex-wrap:wrap">
+            ${[["show_rank", "Rank"], ["show_grade", "Grade"], ["show_division", "Division"], ["show_photo", "Photo"], ["show_attendance", "Attendance"]]
+            .map(([k, l]) => `<label class="check"><input type="checkbox" name="${k}" ${st[k] !== false ? "checked" : ""} ${ro ? "disabled" : ""}> ${l}</label>`).join("")}</div></div>
+          ${ro ? "" : `<div><button type="submit" class="btn btn-primary">Save rules</button></div>`}
+        </form></div></div>
+    </div>`;
+        // ---- exams ----
+        const examRow = (tr) => ({ id: Number(tr.dataset.e), session: S.session, name: (0, utils_js_1.$)("[data-k=name]", tr).value, kind: (0, utils_js_1.$)("[data-k=kind]", tr).value,
+            is_final: (0, utils_js_1.$)("[data-k=is_final]", tr).checked, result_date: (0, utils_js_1.$)("[data-k=result_date]", tr).value, att_from: (0, utils_js_1.$)("[data-k=att_from]", tr).value, att_to: (0, utils_js_1.$)("[data-k=att_to]", tr).value });
+        (0, utils_js_1.$$)("[data-esave]", box).forEach((b) => b.onclick = () => (0, utils_js_1.withBusy)(b, async () => {
+            try {
+                await api.resultsSaveExam(examRow(b.closest("tr")));
+                (0, utils_js_1.toast)("Exam saved.", "success");
+                await loadSetup();
+                setupTab();
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        }, "…"));
+        (0, utils_js_1.$$)("[data-edel]", box).forEach((b) => b.onclick = async () => {
+            const e = examRow(b.closest("tr"));
+            if (!(await (0, utils_js_1.confirmDialog)({ title: `Delete "${e.name}"?`, message: "Its subjects and timetable are deleted too. Not possible once marks are entered.", confirmText: "Delete", danger: true })))
+                return;
+            try {
+                await api.resultsSaveExam({ ...e, delete: true });
+                (0, utils_js_1.toast)("Deleted.", "success");
+                await loadSetup();
+                setupTab();
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        });
+        (0, utils_js_1.$)("#eadd", box)?.addEventListener("click", () => {
+            const m = (0, utils_js_1.openModal)({ title: "Add exam", body: `<form class="form stack" id="ef" novalidate>
+          <label class="field"><span class="req">Name</span><input name="name" maxlength="60" placeholder="e.g. Unit Test 2 / मासिक टेस्ट (अगस्त)"></label>
+          <label class="field"><span>Type</span><select name="kind">${KIND.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label></form>`,
+                footer: `<button class="btn" data-close>Cancel</button><button class="btn btn-primary" id="efs">Add</button>` });
+            m.el.querySelector("[data-close]").onclick = m.close;
+            (0, utils_js_1.$)("#efs", m.el).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+                const f = (0, utils_js_1.$)("#ef", m.el);
+                try {
+                    await api.resultsSaveExam({ session: S.session, name: f.name.value, kind: f.kind.value });
+                    m.close();
+                    await loadSetup();
+                    setupTab();
+                }
+                catch (ex) {
+                    (0, utils_js_1.toast)(ex.message, "error");
+                }
+            }, "…");
+        });
+        // ---- subjects ----
+        function subjGrid() {
+            const g = (0, utils_js_1.$)("#sgrid", box);
+            const cname = clsName(sCls);
+            let rows = subjectsOf(sExam, sCls).map((r) => ({ ...r }));
+            const hasMarks = (S.progress.find((p) => p.exam_id === sExam && p.class_id === sCls)?.filled || 0) > 0;
+            function draw() {
+                const sum = rows.filter((r) => !r.grade_only).reduce((a, r) => a + Number(r.max_theory || 0) + Number(r.max_practical || 0), 0);
+                g.innerHTML = `
+          ${hasMarks ? `<div class="alert alert-info">Marks are already entered for ${(0, utils_js_1.esc)(cname)}. You can change full marks or add subjects; a subject with marks cannot be removed.</div>` : ""}
+          <div class="table-wrap"><table class="table res-sub"><thead><tr><th>Subject</th><th class="c">Theory max</th><th class="c">Practical / project max</th><th class="c">Pass marks</th><th class="c">Grade only</th><th></th></tr></thead>
+          <tbody>${rows.length ? rows.map((r, i) => `<tr>
+            <td><input list="ssubs" data-i="${i}" data-k="subject" value="${(0, utils_js_1.esc)(r.subject)}" maxlength="60" ${ro ? "disabled" : ""}></td>
+            <td class="c"><input class="num" inputmode="decimal" data-i="${i}" data-k="max_theory" value="${r.grade_only ? "" : n2(r.max_theory ?? 100)}" ${ro || r.grade_only ? "disabled" : ""}></td>
+            <td class="c"><input class="num" inputmode="decimal" data-i="${i}" data-k="max_practical" value="${r.grade_only || !Number(r.max_practical) ? "" : n2(r.max_practical)}" placeholder="0" ${ro || r.grade_only ? "disabled" : ""}></td>
+            <td class="c"><input class="num" inputmode="decimal" data-i="${i}" data-k="pass_marks" value="${r.pass_marks == null ? "" : n2(r.pass_marks)}" placeholder="${r.grade_only ? "" : "auto " + n2(Math.ceil(((Number(r.max_theory || 0) + Number(r.max_practical || 0)) * Number(st.pass_percent ?? 33)) / 100))}" ${ro || r.grade_only ? "disabled" : ""}></td>
+            <td class="c"><input type="checkbox" data-i="${i}" data-k="grade_only" ${r.grade_only ? "checked" : ""} ${ro ? "disabled" : ""}></td>
+            <td>${ro ? "" : `<button type="button" class="btn btn-sm btn-ghost" data-up="${i}" aria-label="Up">↑</button><button type="button" class="btn btn-sm btn-ghost" data-rm="${i}" aria-label="Remove">${(0, utils_js_1.icon)("x", 14)}</button>`}</td></tr>`).join("")
+                    : `<tr><td colspan="6" class="muted">No subjects yet for ${(0, utils_js_1.esc)(cname)} in this exam.</td></tr>`}
+            ${rows.length ? `<tr><td><b>Total</b></td><td class="c" colspan="2"><b>${n2(sum)}</b></td><td colspan="3"></td></tr>` : ""}</tbody></table></div>
+          <datalist id="ssubs">${[...new Set([...utils_js_1.SUBJECTS, "Drawing", "Rhymes / Poem", "Physical Education", "Moral Science"])].map((s) => `<option value="${(0, utils_js_1.esc)(s)}">`).join("")}</datalist>
+          ${ro ? "" : `<div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-sm" id="sadd">${(0, utils_js_1.icon)("plus", 14)} Add subject</button>
+            ${rows.length ? "" : `<button type="button" class="btn btn-sm" id="ssug">Fill suggested subjects</button>`}</div>
+          <div class="field"><span>Also use these subjects for:</span>
+            <div style="display:flex;gap:10px;flex-wrap:wrap" id="scopy">${api_js_1.state.classes.filter((c) => Number(c.id) !== sCls).map((c) => `<label class="check"><input type="checkbox" value="${c.id}"> ${(0, utils_js_1.esc)(c.name)}${subjectsOf(sExam, c.id).length ? " *" : ""}</label>`).join("")}</div>
+            <span class="muted small">* already has subjects — they will be replaced by this list.</span></div>
+          <div><button type="button" class="btn btn-primary" id="ssave">${(0, utils_js_1.icon)("check", 15)} Save subjects</button></div>`}`;
+                (0, utils_js_1.$$)("[data-k]", g).forEach((x) => x.onchange = () => {
+                    const r = rows[x.dataset.i];
+                    if (x.dataset.k === "grade_only") {
+                        r.grade_only = x.checked;
+                        draw();
+                        return;
+                    }
+                    r[x.dataset.k] = x.dataset.k === "subject" ? x.value : x.value.trim() === "" ? null : Number(x.value);
+                    if (x.dataset.k !== "subject")
+                        draw();
+                });
+                (0, utils_js_1.$$)("[data-rm]", g).forEach((b) => b.onclick = () => { rows.splice(Number(b.dataset.rm), 1); draw(); });
+                (0, utils_js_1.$$)("[data-up]", g).forEach((b) => b.onclick = () => { const i = Number(b.dataset.up); if (i > 0) {
+                    [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]];
+                    draw();
+                } });
+                (0, utils_js_1.$)("#sadd", g)?.addEventListener("click", () => { rows.push({ subject: "", max_theory: rows[rows.length - 1]?.max_theory ?? 100, max_practical: 0, grade_only: PRE.test(cname) }); draw(); (0, utils_js_1.$$)("[data-k=subject]", g).pop()?.focus(); });
+                (0, utils_js_1.$)("#ssug", g)?.addEventListener("click", () => { rows = suggestedSubjects(cname); draw(); });
+                (0, utils_js_1.$)("#ssave", g)?.addEventListener("click", (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+                    const list = rows.filter((r) => String(r.subject || "").trim());
+                    const ids = [sCls, ...(0, utils_js_1.$$)("#scopy input:checked", g).map((x) => Number(x.value))];
+                    try {
+                        await api.resultsSaveSubjects(sExam, ids, list.map((r) => ({ subject: r.subject.trim(), grade_only: !!r.grade_only,
+                            max_theory: r.grade_only ? 0 : Number(r.max_theory ?? 0), max_practical: r.grade_only ? 0 : Number(r.max_practical ?? 0),
+                            pass_marks: r.grade_only || r.pass_marks == null ? null : Number(r.pass_marks) })));
+                        (0, utils_js_1.toast)(`Subjects saved for ${ids.length} class${ids.length > 1 ? "es" : ""}.`, "success");
+                        S = await api.resultsSetup(session);
+                        subjGrid();
+                    }
+                    catch (ex) {
+                        (0, utils_js_1.toast)(ex.message, "error");
+                    }
+                }, "Saving…"));
+            }
+            draw();
+        }
+        (0, utils_js_1.$)("#sexam", box).onchange = (e) => { sExam = Number(e.target.value); subjGrid(); };
+        (0, utils_js_1.$)("#scls", box).onchange = (e) => { sCls = Number(e.target.value); subjGrid(); };
+        (0, utils_js_1.$)("#scopyfrom", box)?.addEventListener("change", async (e) => {
+            const from = Number(e.target.value);
+            e.target.value = "";
+            if (!from || from === sExam)
+                return;
+            if (!(await (0, utils_js_1.confirmDialog)({ title: "Copy subjects?", message: `Copy every class's subjects from "${S.exams.find((x) => x.id === from)?.name}" to "${S.exams.find((x) => x.id === sExam)?.name}". Classes that already have subjects are not changed.`, confirmText: "Copy" })))
+                return;
+            try {
+                const r = await api.resultsCopySubjects(from, sExam);
+                (0, utils_js_1.toast)(`${r.copied} subjects copied.`, "success");
+                S = await api.resultsSetup(session);
+                subjGrid();
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        });
+        subjGrid();
+        // ---- rules ----
+        let grades = (st.grades || []).map((x) => ({ ...x })), divs = (st.divisions || []).map((x) => ({ ...x }));
+        function scales() {
+            const one = (list, key, id) => {
+                (0, utils_js_1.$)(id, box).innerHTML = list.map((x, i) => `<div class="res-scale-row"><input class="num" inputmode="decimal" data-i="${i}" data-f="min" value="${n2(x.min)}" ${ro ? "disabled" : ""}><span>% →</span>
+          <input data-i="${i}" data-f="${key}" value="${(0, utils_js_1.esc)(x[key] || "")}" maxlength="30" ${ro ? "disabled" : ""}>${ro ? "" : `<button type="button" class="btn btn-sm btn-ghost" data-x="${i}">${(0, utils_js_1.icon)("x", 13)}</button>`}</div>`).join("");
+                (0, utils_js_1.$$)(`${id} [data-f]`, box).forEach((inp) => inp.onchange = () => { list[inp.dataset.i][inp.dataset.f] = inp.dataset.f === "min" ? Number(inp.value) || 0 : inp.value; });
+                (0, utils_js_1.$$)(`${id} [data-x]`, box).forEach((b) => b.onclick = () => { list.splice(Number(b.dataset.x), 1); scales(); });
+            };
+            one(grades, "grade", "#sgr");
+            one(divs, "name", "#sdv");
+        }
+        scales();
+        (0, utils_js_1.$)("#sgradd", box)?.addEventListener("click", () => { grades.push({ min: 0, grade: "" }); scales(); });
+        (0, utils_js_1.$)("#sdvadd", box)?.addEventListener("click", () => { divs.push({ min: 0, name: "" }); scales(); });
+        (0, utils_js_1.$)("#sset", box).onsubmit = (e) => {
+            e.preventDefault();
+            const f = e.currentTarget;
+            (0, utils_js_1.withBusy)(f.querySelector("[type=submit]"), async () => {
+                try {
+                    await api.resultsSaveSettings({ pass_percent: Number(f.pass_percent.value), purak_max: Number(f.purak_max.value), rank_scope: f.rank_scope.value,
+                        grades: grades.filter((x) => x.grade).sort((a, b) => b.min - a.min), divisions: divs.filter((x) => x.name).sort((a, b) => b.min - a.min),
+                        ...Object.fromEntries(["show_rank", "show_grade", "show_division", "show_photo", "show_attendance"].map((k) => [k, f[k].checked])) });
+                    (0, utils_js_1.toast)("Rules saved.", "success");
+                    await loadSetup();
+                }
+                catch (ex) {
+                    (0, utils_js_1.toast)(ex.message, "error");
+                }
+            }, "Saving…");
+        };
+    }
+    window.addEventListener("beforeunload", (e) => { if (dirty && document.body.contains(el)) {
+        e.preventDefault();
+        e.returnValue = "";
+    } });
+    show();
+}
+
+};
+
 __defs["js/pages/search.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -9470,6 +10628,8 @@ const P = {
     download: '<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>',
     image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/>',
     refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+    result: '<path d="M9 4h6v3H9z"/><path d="M15 5h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h3"/><path d="m9 14 2 2 4-4"/>',
+    unlock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',
     fees: '<path d="M6 4h12M6 9h12"/><path d="M9 4c3.5 0 6 2 6 5s-2.5 5-6 5H7l8 7"/>',
     phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
 };
@@ -9600,6 +10760,11 @@ exports.sendFeeReminderWhatsApp = sendFeeReminderWhatsApp;
 exports.feeQueueItems = feeQueueItems;
 exports.feeReceiptMessage = feeReceiptMessage;
 exports.sendFeeReceiptWhatsApp = sendFeeReceiptWhatsApp;
+exports.resultMessage = resultMessage;
+exports.sendResultWhatsApp = sendResultWhatsApp;
+exports.resultQueueItems = resultQueueItems;
+exports.timetableMessage = timetableMessage;
+exports.timetableQueueItems = timetableQueueItems;
 exports.complaintParams = complaintParams;
 exports.monthlyParams = monthlyParams;
 exports.waApiStatus = waApiStatus;
@@ -9809,6 +10974,72 @@ function sendFeeReceiptWhatsApp(p, st, after, onSent) {
         apiParams: () => ({ template: "shs_fee_receipt_v1", params: [st.full_name, p.receipt_no] }),
         onSent,
     });
+}
+/* ---------- Results (kind "result") and exam timetable (kind "exam_tt"),
+   id = "<exam id>:<student id>" ---------- */
+const RESULT_HI = { pass: "उत्तीर्ण ✅", supp: "पूरक (Supplementary)", fail: "अनुत्तीर्ण", incomplete: "परिणाम अभी अपूर्ण है", grades: "" };
+const num2 = (n) => (n == null ? "—" : Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 }));
+// r = row from results_class(); exam = { name }
+function resultMessage(r, exam, settings = {}) {
+    const lines = (r.subjects || []).map((x) => x.grade_only
+        ? `• ${x.subject}: ${x.grade || "—"}`
+        : `• ${x.subject}: ${x.absent ? "अनुपस्थित" : `${num2(x.total)}/${num2(x.max)}`}`).join("\n");
+    const showRank = settings.show_rank !== false && r.rank;
+    const head = r.result === "grades" ? "" :
+        `\n📊 कुल अंक: *${num2(r.total)}/${num2(r.max_total)}* (${num2(r.percent)}%)` +
+            `${settings.show_grade !== false && r.grade ? `\n🏅 ग्रेड: ${r.grade}` : ""}` +
+            `${settings.show_division !== false && r.division ? `\n🎓 श्रेणी: ${r.division}` : ""}` +
+            `${showRank ? `\n🥇 कक्षा में स्थान: ${r.rank}` : ""}` +
+            `\n📋 परिणाम: *${RESULT_HI[r.result] || r.result}*` +
+            `${r.result === "supp" && r.failed_subjects?.length ? ` (${r.failed_subjects.join(", ")})` : ""}`;
+    return `*${school()}*\n*${exam.name} – परिणाम*\n\nआदरणीय अभिभावक,\nछात्र: *${r.full_name}* (कक्षा ${clsHi(r.class_name, r.section)})\n\n` +
+        `${lines}\n${head}` +
+        `${settings.show_attendance !== false && r.working_days ? `\n🗓️ उपस्थिति: ${num2(r.present_days)}/${num2(r.working_days)} दिन` : ""}` +
+        `${r.remark ? `\n📝 टिप्पणी: ${r.remark}` : ""}\n\nअंकसूची स्कूल कार्यालय से प्राप्त करें।\n\n${signOff()}`;
+}
+function sendResultWhatsApp(r, exam, settings, onSent) {
+    if (!canSend())
+        return;
+    openDialog({
+        title: `Result — ${r.full_name}`,
+        kind: "result", id: `${exam.id}:${r.student_id}`, studentId: r.student_id,
+        fields: [],
+        build: () => resultMessage(r, exam, settings),
+        apiParams: () => ({ template: "shs_result_v1", params: [r.full_name, exam.name] }),
+        onSent,
+    });
+}
+function resultQueueItems(rows, exam, settings) {
+    return rows.map((r) => ({
+        key: `${exam.id}:${r.student_id}`, kind: "result", markId: `${exam.id}:${r.student_id}`, studentId: r.student_id,
+        title: `${r.full_name} · ${r.percent != null ? num2(r.percent) + "%" : ""}`,
+        fields: [], build: () => resultMessage(r, exam, settings),
+        api: () => ({ template: "shs_result_v1", params: [r.full_name, exam.name] }),
+    }));
+}
+// papers = [{ exam_date, start_time, end_time, subject, note }] of one class
+const DAY_HI = ["रविवार", "सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"];
+const t12 = (t) => { if (!t)
+    return ""; const [h, m] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+function timetableMessage(exam, className, papers, note = "") {
+    const rows = papers.map((p) => {
+        const d = new Date(p.exam_date + "T00:00:00");
+        const time = p.start_time ? ` (${t12(p.start_time)}${p.end_time ? ` – ${t12(p.end_time)}` : ""})` : "";
+        return `📅 ${(0, utils_js_1.fmtDay)(p.exam_date)} ${DAY_HI[d.getDay()]}${time}\n     *${p.subject}*${p.note ? ` – ${p.note}` : ""}`;
+    }).join("\n");
+    const n = String(note || "").trim();
+    return `*${school()}*\n*${exam.name} – समय सारणी*\nकक्षा: ${clsHi(className, "")}\n\n${rows}\n\n` +
+        `${n ? `📝 ${n}\n\n` : ""}कृपया बच्चे को समय पर तैयारी करवाएँ और परीक्षा के दिन समय से स्कूल भेजें।\n\n${signOff()}`;
+}
+// students: rows with student_id / full_name (from results_class)
+function timetableQueueItems(students, exam, className, papers) {
+    return students.map((r) => ({
+        key: `${exam.id}:${r.student_id}`, kind: "exam_tt", markId: `${exam.id}:${r.student_id}`, studentId: r.student_id,
+        title: r.full_name,
+        fields: [{ key: "note", value: "", ai: "note" }],
+        build: (_s, f) => timetableMessage(exam, className, papers, f.note),
+        api: () => ({ template: "shs_timetable_v1", params: [exam.name, className] }),
+    }));
 }
 /* ---------- Official WhatsApp API: template parameters ---------- */
 // The template text lives in the "whatsapp" edge function; here we only fill the blanks.
@@ -10067,7 +11298,7 @@ function openDialog({ title, kind, id, studentId, fields, build, apiParams, onSe
         function stepConfirm() {
             $("#wa-msg").innerHTML = "";
             foot.innerHTML = `<div class="wa-confirm"><b>Was the message sent on WhatsApp?</b>
-        <span class="small">${["documents", "absence", "fees", "fee_receipt"].includes(kind) ? `After you press "Yes, sent", today's date is saved (you can send again later).`
+        <span class="small">${["documents", "absence", "fees", "fee_receipt", "result", "exam_tt"].includes(kind) ? `After you press "Yes, sent", today's date is saved (you can send again later).`
                 : `After you press "Yes, sent", this record cannot be sent again${kind === "complaint" ? " and a complaint is marked Resolved" : ""}.`}</span></div>
         <button class="btn" data-act="no">Not sent</button>
         <button class="btn btn-primary" data-act="yes">${(0, utils_js_1.icon)("check", 16)} Yes, sent</button>`;
