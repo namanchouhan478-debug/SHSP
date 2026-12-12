@@ -1018,6 +1018,94 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .tt-admit-b .ms-photo { width: 80px; min-height: 96px; }
 .tt-admit .rp-sign { margin-top: auto; padding-top: 24px; }
 
+/* ---------- Certificates page ---------- */
+.cert-pg, .cert-pg > *, .cert-pg .card { min-width: 0; max-width: 100%; }
+.cert-grid { display: grid; grid-template-columns: 280px 1fr; gap: 16px; align-items: start; }
+.cert-grid > * { min-width: 0; }
+.cert-side { margin: 0; }
+.cert-evlist { display: flex; flex-direction: column; max-height: 60vh; overflow: auto; }
+.cert-ev { display: flex; gap: 10px; align-items: center; text-align: left; border: 0; background: none; padding: 10px 16px; cursor: pointer; border-left: 3px solid transparent; font: inherit; }
+.cert-ev:hover { background: #f8fafc; } .cert-ev.on { background: #f1f5fb; border-left-color: var(--navy-800); }
+.cert-ev > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.cert-ev-i { font-size: 1.4rem; }
+.cert-evhead { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.cert-pos { flex-wrap: wrap; }
+.cert-many { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 14px; max-height: 320px; overflow: auto; padding: 4px; border: 1px solid var(--grey-200); border-radius: 8px; }
+.cert-imgbox { height: 130px; border: 1.5px dashed var(--grey-300); border-radius: 8px; display: grid; place-items: center; margin-bottom: 8px;
+  background: repeating-conic-gradient(#f1f5f9 0 25%, #fff 0 50%) 0 0/16px 16px; }
+.cert-imgbox img { max-height: 120px; max-width: 95%; }
+@media (max-width: 860px) { .cert-grid { grid-template-columns: 1fr; } }
+.cf-designs { display: grid; gap: 8px; }
+.cf-designs.cf-row { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.cf-d { display: flex; gap: 10px; align-items: center; border: 1.5px solid var(--grey-200); border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+.cf-row .cf-d { flex-direction: column; text-align: center; gap: 4px; }
+.cf-d input { position: absolute; opacity: 0; pointer-events: none; }
+.cf-d.on { border-color: var(--navy-800); background: #f1f5fb; }
+.cf-thumb { flex: 0 0 auto; width: 76px; height: 54px; border-radius: 3px; padding: 4px; display: block; position: relative; }
+.cf-thumb-in { position: absolute; inset: 5px; border-radius: 2px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.cf-thumb-in i { display: block; width: 60%; height: 3px; background: #cbd5e1; border-radius: 2px; } .cf-thumb-in b { display: block; width: 40%; height: 5px; border-radius: 2px; background: #0f2a5c; }
+
+/* ---------- Certificate print ---------- */
+.certs { font-family: "Segoe UI", Arial, sans-serif; color: #1f2937; }
+.cert-page { page: land; page-break-after: always; break-after: page; height: 188mm; padding: 0; box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cert-page:last-child { page-break-after: auto; break-after: auto; }
+.cert-in { position: relative; height: 100%; box-sizing: border-box; padding: 12mm 18mm 10mm; display: flex; flex-direction: column; align-items: center; text-align: center; overflow: hidden; }
+.cert-head { display: flex; gap: 12px; align-items: center; justify-content: center; }
+.cert-head img { width: 62px; height: 62px; object-fit: contain; }
+.cert-school { font-size: 22px; font-weight: 800; letter-spacing: .5px; color: #0f2a5c; }
+.cert-addr { font-size: 11px; color: #555; }
+.cert-title { margin-top: 8px; font-size: 24px; font-weight: 800; color: #b45309; line-height: 1.25; font-family: Georgia, "Times New Roman", serif; }
+.cert-title span { font-size: 19px; letter-spacing: 2px; }
+.cert-medal { margin: 6px 0 2px; width: 74px; height: 74px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b 60%, #b45309); color: #7c2d12; box-shadow: 0 0 0 4px #fff, 0 0 0 6px #f59e0b; }
+.cert-medal span { font-size: 26px; font-weight: 900; line-height: 1; } .cert-medal small { font-size: 8.5px; font-weight: 700; max-width: 64px; line-height: 1.1; }
+.cert-name { margin: 8px 0 4px; font-size: 34px; font-weight: 700; font-family: Georgia, "Times New Roman", serif; font-style: italic; color: #0f2a5c;
+  border-bottom: 1.5px solid #d4a017; padding: 0 30px 2px; }
+.cert-txt { font-size: 15px; line-height: 1.6; max-width: 88%; margin: 6px 0 0; }
+.cert-txt-en { font-size: 13px; color: #374151; }
+.cert-foot { margin-top: auto; width: 100%; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
+.cert-sig { width: 200px; }
+.cert-sig-sp { height: 52px; display: flex; align-items: flex-end; justify-content: center; }
+.cert-sig-sp img { max-height: 52px; max-width: 180px; }
+.cert-sig-l { border-top: 1.2px solid #333; padding-top: 3px; font-size: 12px; }
+.cert-mid { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.cert-seal { width: 80px; height: 80px; object-fit: contain; opacity: .9; }
+.cert-no { font-size: 10px; color: #666; }
+.cert-corner { position: absolute; width: 46px; height: 46px; }
+/* gold */
+.cert-gold .cert-in, .cf-thumb.cert-gold { background: #fffdf5; border: 6px double #b8860b; outline: 2px solid #d4a017; outline-offset: -14px; }
+.cert-gold .cert-corner { border: 3px solid #d4a017; } .cert-gold .tl { top: 18px; left: 18px; border-right: 0; border-bottom: 0; } .cert-gold .tr { top: 18px; right: 18px; border-left: 0; border-bottom: 0; }
+.cert-gold .bl { bottom: 18px; left: 18px; border-right: 0; border-top: 0; } .cert-gold .br { bottom: 18px; right: 18px; border-left: 0; border-top: 0; }
+/* sports */
+.cert-sports .cert-in, .cf-thumb.cert-sports { background: linear-gradient(135deg, #1d4ed8 0 7%, #fff 7% 93%, #16a34a 93%); border: 3px solid #1d4ed8; }
+.cert-sports .cert-in { background: linear-gradient(135deg, #1d4ed8 0 9%, #fff 9% 91%, #16a34a 91%); }
+.cert-sports .cert-title { color: #1d4ed8; } .cert-sports .cert-name { border-color: #16a34a; }
+.cert-sports .cert-medal { background: radial-gradient(circle at 35% 30%, #bfdbfe, #3b82f6 60%, #1e3a8a); color: #fff; box-shadow: 0 0 0 4px #fff, 0 0 0 6px #16a34a; }
+/* cultural */
+.cert-cultural .cert-in, .cf-thumb.cert-cultural { background: #fff8f0; border: 10px solid; border-image: repeating-linear-gradient(45deg, #9f1239 0 10px, #f97316 10px 20px, #facc15 20px 30px) 10; }
+.cert-cultural .cert-title { color: #9f1239; } .cert-cultural .cert-name { color: #7c2d12; border-color: #f97316; }
+.cert-cultural .cert-medal { background: radial-gradient(circle at 35% 30%, #fed7aa, #f97316 60%, #9f1239); color: #fff; }
+/* kids */
+.cert-kids .cert-in, .cf-thumb.cert-kids { border: 8px solid; border-image: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7) 8;
+  background: radial-gradient(#fde68a 2px, transparent 3px) 0 0/34px 34px, #fff; }
+.cert-kids .cert-title { color: #7c3aed; } .cert-kids .cert-name { color: #db2777; border-color: #f59e0b; }
+.cert-kids .cert-corner::after { content: "★"; font-size: 34px; color: #f59e0b; }
+.cert-kids .tl { top: 10px; left: 14px; } .cert-kids .tr { top: 10px; right: 14px; } .cert-kids .bl { bottom: 10px; left: 14px; } .cert-kids .br { bottom: 10px; right: 14px; }
+/* simple */
+.cert-simple .cert-in, .cf-thumb.cert-simple { border: 2px solid #111; outline: 1px solid #111; outline-offset: -8px; background: #fff; }
+.cert-simple .cert-title, .cert-simple .cert-school, .cert-simple .cert-name { color: #111; } .cert-simple .cert-name { border-color: #111; }
+.cert-simple .cert-medal { background: #fff; color: #111; box-shadow: 0 0 0 2px #111; }
+/* 2 per A4 (portrait) */
+.cert-sheet2 { page-break-after: always; break-after: page; display: flex; flex-direction: column; gap: 6mm; }
+.cert-sheet2:last-child { page-break-after: auto; break-after: auto; }
+.cert-sheet2 .cert-page.cert-half { page: auto; height: 132mm; page-break-after: auto; break-after: auto; }
+.cert-half .cert-in { padding: 7mm 10mm 6mm; }
+.cert-half .cert-school { font-size: 16px; } .cert-half .cert-head img { width: 42px; height: 42px; }
+.cert-half .cert-title { font-size: 17px; margin-top: 3px; } .cert-half .cert-title span { font-size: 13px; }
+.cert-half .cert-medal { width: 52px; height: 52px; } .cert-half .cert-medal span { font-size: 18px; } .cert-half .cert-medal small { font-size: 7px; }
+.cert-half .cert-name { font-size: 24px; margin: 4px 0 2px; } .cert-half .cert-txt { font-size: 12px; line-height: 1.45; } .cert-half .cert-txt-en { font-size: 10.5px; }
+.cert-half .cert-sig-sp { height: 34px; } .cert-half .cert-sig-sp img { max-height: 34px; } .cert-half .cert-seal { width: 54px; height: 54px; }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -1354,6 +1442,16 @@ exports.resultsClass = resultsClass;
 exports.resultsStudent = resultsStudent;
 exports.timetableGet = timetableGet;
 exports.timetableSave = timetableSave;
+exports.certsSetup = certsSetup;
+exports.certsSaveSettings = certsSaveSettings;
+exports.certsSaveEvent = certsSaveEvent;
+exports.certsList = certsList;
+exports.certsAdd = certsAdd;
+exports.certsUpdate = certsUpdate;
+exports.certsCancel = certsCancel;
+exports.certsPrint = certsPrint;
+exports.certsRegister = certsRegister;
+exports.certsImportToppers = certsImportToppers;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
 exports.isConfigured = !!window.supabase && config_js_1.SUPABASE_URL.startsWith("https://") && !config_js_1.SUPABASE_URL.includes("YOUR-PROJECT") &&
@@ -2215,6 +2313,25 @@ async function timetableGet(examId) { return ok(await exports.sb.rpc("timetable_
 async function timetableSave(examId, classIds, rows) {
     return ok(await exports.sb.rpc("timetable_save", { p_exam: examId, p_class_ids: classIds, p_rows: rows }));
 }
+// ---------- certificates (admin / office) ----------
+async function certsSetup(session) { return ok(await exports.sb.rpc("certs_setup", { p_session: session || null })); }
+async function certsSaveSettings(name, sign, seal) {
+    return ok(await exports.sb.rpc("certs_save_settings", { p_sign_name: name || null, p_sign_data: sign || null, p_seal_data: seal || null }));
+}
+async function certsSaveEvent(e) {
+    return ok(await exports.sb.rpc("certs_save_event", { p_id: e.id || null, p_session: e.session, p_name: e.name, p_kind: e.kind,
+        p_date: e.event_date || null, p_venue: e.venue || null, p_design: e.design, p_line_hi: e.line_hi || null, p_line_en: e.line_en || null,
+        p_delete: !!e.delete }));
+}
+async function certsList(eventId) { return ok(await exports.sb.rpc("certs_list", { p_event: eventId })); }
+async function certsAdd(eventId, rows) { return ok(await exports.sb.rpc("certs_add", { p_event: eventId, p_rows: rows })); }
+async function certsUpdate(id, position, title, item) {
+    return ok(await exports.sb.rpc("certs_update", { p_id: id, p_position: position, p_title: title || null, p_item: item || null }));
+}
+async function certsCancel(id, reason) { return ok(await exports.sb.rpc("certs_cancel", { p_id: id, p_reason: reason })); }
+async function certsPrint(ids) { return ok(await exports.sb.rpc("certs_print", { p_ids: ids })); }
+async function certsRegister(session) { return ok(await exports.sb.rpc("certs_register", { p_session: session || null })); }
+async function certsImportToppers(examId, design) { return ok(await exports.sb.rpc("certs_import_toppers", { p_exam: examId, p_design: design || "gold" })); }
 
 };
 
@@ -2245,6 +2362,7 @@ const attendance_js_1 = require("./pages/attendance.js");
 const developer_js_1 = require("./pages/developer.js");
 const fees_js_1 = require("./pages/fees.js");
 const results_js_1 = require("./pages/results.js");
+const certificates_js_1 = require("./pages/certificates.js");
 const update_js_1 = require("./update.js");
 const ALL = ["admin", "office_staff", "teacher"];
 const OFFICE = ["admin", "office_staff"];
@@ -2262,6 +2380,7 @@ const MENU = [
     { path: "reports", label: "Reports", icon: "reports", roles: OFFICE, page: reports_js_1.default },
     { path: "fees", label: "Fees", icon: "fees", roles: OFFICE, feature: "fees", page: fees_js_1.default },
     { path: "results", label: "Results", icon: "result", roles: OFFICE, feature: "results", page: results_js_1.default },
+    { path: "certificates", label: "Certificates", icon: "award", roles: OFFICE, feature: "certificates", page: certificates_js_1.default },
     { path: "bus", label: "Bus", icon: "bus", roles: ["admin"], feature: "bus", page: bus_js_1.default },
     { path: "teachers", label: "Teacher Management", icon: "teachers", roles: ["admin"], page: teachers_js_1.default },
     { path: "settings", label: "Settings", icon: "settings", roles: ALL, page: settings_js_1.default },
@@ -2707,6 +2826,166 @@ function applyBranding() {
         el.hidden = false;
         (0, utils_js_1.$)(fb).hidden = true;
     }
+}
+
+};
+
+__defs["js/certprint.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.KIND = exports.POS = exports.DESIGNS = void 0;
+exports.chooseCertFormat = chooseCertFormat;
+exports.certSentence = certSentence;
+exports.printCertificates = printCertificates;
+// Certificate printing: 5 designs, Hindi + English / Hindi / English,
+// one certificate per A4 (landscape) or two per A4.
+const api_js_1 = require("./api.js");
+const logo_js_1 = require("./logo.js");
+const utils_js_1 = require("./utils.js");
+exports.DESIGNS = [
+    { id: "gold", name: "Golden", hi: "सुनहरा", desc: "Classic gold border — for any programme" },
+    { id: "sports", name: "Sports", hi: "खेल", desc: "Blue & green with medal — sports day, games" },
+    { id: "cultural", name: "Cultural", hi: "सांस्कृतिक", desc: "Maroon & saffron — dance, song, 15 Aug / 26 Jan" },
+    { id: "kids", name: "Colourful (small children)", hi: "रंग-बिरंगा", desc: "Bright stars — Nursery to Class 5" },
+    { id: "simple", name: "Simple (black & white printer)", hi: "सादा", desc: "Clean lines, prints well without colour" },
+];
+exports.POS = {
+    first: ["प्रथम स्थान", "First Position", "1"], second: ["द्वितीय स्थान", "Second Position", "2"],
+    third: ["तृतीय स्थान", "Third Position", "3"], participation: ["सहभागिता", "Participation", ""], special: ["विशेष सम्मान", "Special Award", "★"],
+};
+exports.KIND = { sports: ["खेल प्रभारी", "Sports Incharge"], cultural: ["कार्यक्रम प्रभारी", "Programme Incharge"],
+    academic: ["कक्षा शिक्षक", "Class Teacher"], other: ["प्रभारी", "Incharge"] };
+const PREF = "shs-cert-print";
+/** design + language + layout chooser → { design, lang, layout } or null */
+function chooseCertFormat(defaultDesign = "gold", count = 1) {
+    let p = {};
+    try {
+        p = JSON.parse(localStorage.getItem(PREF) || "{}");
+    }
+    catch { /* ignore */ }
+    let design = defaultDesign, lang = p.lang || "both", layout = p.layout || "full";
+    return new Promise((resolve) => {
+        let done = false;
+        const m = (0, utils_js_1.openModal)({
+            title: `Print ${count} certificate${count > 1 ? "s" : ""}`, size: "lg",
+            body: `<div class="cf-designs">${exports.DESIGNS.map((d) => `<label class="cf-d ${d.id === design ? "on" : ""}">
+          <input type="radio" name="cd" value="${d.id}" ${d.id === design ? "checked" : ""}>
+          <span class="cf-thumb cert-${d.id}"><span class="cf-thumb-in"><i></i><b></b><i></i></span></span>
+          <span><b>${(0, utils_js_1.esc)(d.name)}</b> <span class="muted small">${(0, utils_js_1.esc)(d.hi)}</span><br><span class="small muted">${(0, utils_js_1.esc)(d.desc)}</span></span></label>`).join("")}</div>
+        <div class="grid-2" style="margin-top:12px">
+          <div class="field"><span>Language / भाषा</span><div class="seg" id="cfl">${[["both", "हिंदी + English"], ["hi", "हिंदी"], ["en", "English"]]
+                .map(([k, l]) => `<button type="button" data-l="${k}" class="${k === lang ? "on" : ""}">${l}</button>`).join("")}</div></div>
+          <div class="field"><span>Paper</span><div class="seg" id="cfp">${[["full", "1 per A4 (landscape)"], ["half", "2 per A4"]]
+                .map(([k, l]) => `<button type="button" data-p="${k}" class="${k === layout ? "on" : ""}">${l}</button>`).join("")}</div></div>
+        </div>
+        <p class="muted small" style="margin-bottom:0">Tip: in the print window choose “Save as PDF” to get a PDF. For colour designs, turn on “Background graphics”.</p>`,
+            footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-go>Print</button>`,
+            onClose: () => { if (!done)
+                resolve(null); },
+        });
+        m.el.querySelectorAll("[name=cd]").forEach((r) => r.onchange = () => { design = r.value; m.el.querySelectorAll(".cf-d").forEach((c) => c.classList.toggle("on", c.querySelector("input").checked)); });
+        m.el.querySelectorAll("[data-l]").forEach((b) => b.onclick = () => { lang = b.dataset.l; m.el.querySelectorAll("[data-l]").forEach((x) => x.classList.toggle("on", x === b)); });
+        m.el.querySelectorAll("[data-p]").forEach((b) => b.onclick = () => { layout = b.dataset.p; m.el.querySelectorAll("[data-p]").forEach((x) => x.classList.toggle("on", x === b)); });
+        m.el.querySelector("[data-x]").onclick = m.close;
+        m.el.querySelector("[data-go]").onclick = () => {
+            done = true;
+            try {
+                localStorage.setItem(PREF, JSON.stringify({ lang, layout }));
+            }
+            catch { /* ignore */ }
+            m.close();
+            resolve({ design, lang, layout });
+        };
+    });
+}
+function fill(tpl, v) { return tpl.replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? "")); }
+/** the sentence(s) of one certificate */
+function certSentence(c, ev, lang) {
+    const g = String(c.gender || "").toLowerCase();
+    const relHi = g.startsWith("f") ? "पुत्री" : g.startsWith("m") ? "पुत्र" : "पुत्र/पुत्री";
+    const relEn = g.startsWith("f") ? "daughter of" : g.startsWith("m") ? "son of" : "son/daughter of";
+    const cls = (0, utils_js_1.classLabel)(c.class_name, c.section);
+    const clsHi = cls.replace(/^Class\s+/i, "");
+    const date = ev.event_date ? (0, utils_js_1.fmtDay)(ev.event_date) : "";
+    const pos = exports.POS[c.position] || exports.POS.participation;
+    const posHi = c.position === "special" ? `"${c.title}" सम्मान` : pos[0];
+    const posEn = c.position === "special" ? `the "${c.title}" award` : `the ${pos[1]}`;
+    const v = { name: c.full_name, father: c.father_name || "", class: cls, item: c.item || "", position: posHi, event: ev.name, date, venue: ev.venue || "" };
+    let hi, en;
+    if (ev.line_hi)
+        hi = fill(ev.line_hi, { ...v, class: clsHi });
+    else {
+        const who = `<b>${(0, utils_js_1.esc)(c.full_name)}</b>${c.father_name ? ` ${relHi} श्री ${(0, utils_js_1.esc)(c.father_name)}` : ""}, कक्षा ${(0, utils_js_1.esc)(clsHi)}`;
+        const where = `${date ? `दिनांक ${(0, utils_js_1.esc)(date)} को ` : ""}${ev.venue ? `${(0, utils_js_1.esc)(ev.venue)} में ` : ""}आयोजित <b>${(0, utils_js_1.esc)(ev.name)}</b> में${c.item ? ` <b>${(0, utils_js_1.esc)(c.item)}</b> में` : ""}`;
+        hi = c.position === "participation"
+            ? `यह प्रमाणित किया जाता है कि ${who} ने ${where} उत्साहपूर्वक भाग लिया।`
+            : `यह प्रमाणित किया जाता है कि ${who} ने ${where} <b>${(0, utils_js_1.esc)(posHi)}</b> प्राप्त किया।`;
+    }
+    if (ev.line_en)
+        en = fill(ev.line_en, { ...v, position: c.position === "special" ? c.title : pos[1] });
+    else {
+        const who = `<b>${(0, utils_js_1.esc)(c.full_name)}</b>${c.father_name ? `, ${relEn} Shri ${(0, utils_js_1.esc)(c.father_name)}` : ""}, Class ${(0, utils_js_1.esc)(clsHi)}`;
+        const where = `${c.item ? `<b>${(0, utils_js_1.esc)(c.item)}</b> at ` : ""}<b>${(0, utils_js_1.esc)(ev.name)}</b>${ev.venue ? ` at ${(0, utils_js_1.esc)(ev.venue)}` : ""}${date ? ` held on ${(0, utils_js_1.esc)(date)}` : ""}`;
+        en = c.position === "participation"
+            ? `This is to certify that ${who} participated with enthusiasm in ${where}.`
+            : `This is to certify that ${who} has won ${(0, utils_js_1.esc)(posEn)} in ${where}.`;
+    }
+    if (ev.line_hi)
+        hi = (0, utils_js_1.esc)(hi);
+    if (ev.line_en)
+        en = (0, utils_js_1.esc)(en);
+    return lang === "hi" ? `<p class="cert-txt">${hi}</p>` : lang === "en" ? `<p class="cert-txt">${en}</p>`
+        : `<p class="cert-txt">${hi}</p><p class="cert-txt cert-txt-en">${en}</p>`;
+}
+function certHTML(c, ev, S, { design, lang, layout }) {
+    const s = api_js_1.state.settings || {};
+    const logo = s.logo_url || logo_js_1.DEFAULT_LOGO;
+    const t = (hi, en) => (lang === "hi" ? hi : lang === "en" ? en : `${hi} / ${en}`);
+    const pos = exports.POS[c.position] || exports.POS.participation;
+    const ach = c.position !== "participation";
+    const titleHi = ach ? "योग्यता प्रमाण पत्र" : "सहभागिता प्रमाण पत्र";
+    const titleEn = ach ? "CERTIFICATE OF ACHIEVEMENT" : "CERTIFICATE OF PARTICIPATION";
+    const inch = exports.KIND[ev.kind] || exports.KIND.other;
+    return `<div class="cert-page cert-${design} ${layout === "half" ? "cert-half" : ""}"><div class="cert-in">
+      <div class="cert-corner tl"></div><div class="cert-corner tr"></div><div class="cert-corner bl"></div><div class="cert-corner br"></div>
+      <div class="cert-head">${logo ? `<img src="${(0, utils_js_1.esc)(logo)}" alt="">` : ""}<div>
+        <div class="cert-school">${(0, utils_js_1.esc)(s.school_name || "SARASWATI HIGH SCHOOL PIRJHALAR")}</div>
+        <div class="cert-addr">${(0, utils_js_1.esc)([s.address, s.phone && `Ph: ${s.phone}`].filter(Boolean).join(" · "))}</div></div></div>
+      <div class="cert-title">${lang === "hi" ? (0, utils_js_1.esc)(titleHi) : lang === "en" ? `<span>${(0, utils_js_1.esc)(titleEn)}</span>` : `${(0, utils_js_1.esc)(titleHi)}<br><span>${(0, utils_js_1.esc)(titleEn)}</span>`}</div>
+      ${ach ? `<div class="cert-medal"><span>${(0, utils_js_1.esc)(pos[2])}</span><small>${(0, utils_js_1.esc)(c.position === "special" ? c.title : lang === "en" ? pos[1] : pos[0])}</small></div>` : ""}
+      <div class="cert-name">${(0, utils_js_1.esc)(c.full_name)}</div>
+      ${certSentence(c, ev, lang)}
+      <div class="cert-foot">
+        <div class="cert-sig"><div class="cert-sig-sp"></div><div class="cert-sig-l">${(0, utils_js_1.esc)(t(...inch))}</div></div>
+        <div class="cert-mid">${S.seal_data ? `<img class="cert-seal" src="${(0, utils_js_1.esc)(S.seal_data)}" alt="">` : ""}
+          <div class="cert-no">${(0, utils_js_1.esc)(t("क्र.", "No."))} ${(0, utils_js_1.esc)(c.serial_no)}${ev.event_date ? ` · ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(ev.event_date))}` : ""}</div></div>
+        <div class="cert-sig"><div class="cert-sig-sp">${S.sign_data ? `<img src="${(0, utils_js_1.esc)(S.sign_data)}" alt="">` : ""}</div>
+          <div class="cert-sig-l">${S.sign_name ? `${(0, utils_js_1.esc)(S.sign_name)}<br>` : ""}${(0, utils_js_1.esc)(t("प्राचार्य", "Principal"))}</div></div>
+      </div>
+    </div></div>`;
+}
+function printCertificates(rows, ev, S, fmt) {
+    const pages = rows.map((c) => certHTML(c, ev, S || {}, fmt));
+    let html;
+    if (fmt.layout === "half") {
+        const out = [];
+        for (let i = 0; i < pages.length; i += 2)
+            out.push(`<div class="cert-sheet2">${pages[i]}${pages[i + 1] || ""}</div>`);
+        html = out.join("");
+    }
+    else
+        html = pages.join("");
+    const root = document.getElementById("print-root");
+    root.innerHTML = `<div class="certs">${html}</div>`;
+    const imgs = Array.from(root.querySelectorAll("img"));
+    const go = () => {
+        const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
+        window.addEventListener("afterprint", cleanup);
+        window.print();
+    };
+    if (!imgs.length)
+        return go();
+    Promise.all(imgs.map((im) => im.complete ? 0 : new Promise((r2) => { im.onload = im.onerror = r2; setTimeout(r2, 4000); }))).then(go);
 }
 
 };
@@ -5433,6 +5712,571 @@ async function headsTab(box) {
 
 };
 
+__defs["js/pages/certificates.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = certificatesPage;
+// Certificates (admin / office only — teachers never see this page)
+// Games, sports day, cultural programmes, competitions and class toppers:
+//  * a programme (event) with date, venue and design
+//  * add students: game / item + 1st / 2nd / 3rd / special / participation,
+//    one by one or a whole class at once
+//  * print in 5 designs (Hindi / English / both, 1 or 2 per A4),
+//    WhatsApp congratulations to parents, register of every certificate
+//  * principal's signature + school seal pictures (admin)
+const api = require("../api.js");
+const api_js_1 = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const components_js_1 = require("../components.js");
+const whatsapp_js_1 = require("../whatsapp.js");
+const exporter_js_1 = require("../exporter.js");
+const certprint_js_1 = require("../certprint.js");
+const KINDS = [["sports", "🏃 Sports / Games"], ["cultural", "🎭 Cultural programme"], ["academic", "📚 Academic / Quiz / Toppers"], ["other", "⭐ Other"]];
+const KIND_ICO = { sports: "🏃", cultural: "🎭", academic: "📚", other: "⭐" };
+const POS_LIST = [["first", "🥇 1st"], ["second", "🥈 2nd"], ["third", "🥉 3rd"], ["special", "🏆 Special award"], ["participation", "🎖️ Participation"]];
+const POS_CHIP = { first: "chip-amber", second: "", third: "", special: "chip-green", participation: "" };
+const ITEMS = {
+    sports: ["100m Race", "200m Race", "400m Race", "Relay Race", "Long Jump", "High Jump", "Shot Put", "Kho-Kho", "Kabaddi", "Volleyball", "Cricket",
+        "Chess", "Carrom", "Badminton", "Sack Race", "Lemon Spoon Race", "Three-legged Race", "Musical Chair", "Tug of War", "Yoga"],
+    cultural: ["Group Dance", "Solo Dance", "Song / गायन", "Deshbhakti Geet", "Drama / नाटक", "Speech / भाषण", "Poem / कविता", "Rangoli", "Mehndi", "Fancy Dress", "Anchoring"],
+    academic: ["Quiz", "Essay / निबंध", "Drawing / चित्रकला", "Handwriting / सुलेख", "Spelling Bee", "Science Model", "Maths Olympiad", "GK Test"],
+    other: ["Best Student", "Cleanliness", "Discipline", "100% Attendance", "Helpful Student"],
+};
+async function certificatesPage(el, params, query) {
+    const isAdmin = api_js_1.state.profile.role === "admin";
+    let tab = ["events", "register", "sign"].includes(params[0]) ? params[0] : "events";
+    let session = (0, utils_js_1.currentSession)();
+    let S = null, evId = Number(query.event) || 0;
+    el.innerHTML = `
+    <div class="stack cert-pg">
+      <div class="card"><div class="card-body" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <h2 style="margin:0;flex:1;display:flex;gap:8px;align-items:center">${(0, utils_js_1.icon)("award", 20)} Certificates</h2>
+        <label class="small muted" style="display:flex;gap:6px;align-items:center">Session
+          <select id="csess">${(0, utils_js_1.sessionList)(3).map((s) => `<option ${s === session ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+      </div>
+      <div class="tabs" style="padding:0 16px 12px">
+        <button type="button" data-t="events">Programmes & certificates</button>
+        <button type="button" data-t="register">Register</button>
+        <button type="button" data-t="sign">Signature & seal</button>
+      </div></div>
+      <div id="ctab">${(0, utils_js_1.loadingBlock)()}</div>
+    </div>`;
+    const box = (0, utils_js_1.$)("#ctab", el);
+    const url = () => history.replaceState(null, "", `#/certificates/${tab}${evId ? `?event=${evId}` : ""}`);
+    (0, utils_js_1.$)("#csess", el).onchange = async (e) => { session = e.target.value; evId = 0; await load(); show(); };
+    (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.onclick = () => { tab = b.dataset.t; url(); show(); });
+    async function load() { S = await api.certsSetup(session); }
+    async function show() {
+        (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
+        if (!S) {
+            box.innerHTML = (0, utils_js_1.loadingBlock)();
+            try {
+                await load();
+            }
+            catch (e) {
+                box.innerHTML = (0, utils_js_1.errorBlock)(e);
+                return;
+            }
+        }
+        if (tab === "register")
+            return registerTab();
+        if (tab === "sign")
+            return signTab();
+        return eventsTab();
+    }
+    /* ========================= PROGRAMMES ========================= */
+    function eventsTab() {
+        box.innerHTML = `<div class="cert-grid">
+      <div class="card cert-side"><div class="card-head"><h3>Programmes</h3>
+        <button type="button" class="btn btn-sm btn-primary" id="enew">${(0, utils_js_1.icon)("plus", 14)} New</button></div>
+        <div class="cert-evlist">${S.events.length ? S.events.map((e) => `<button type="button" class="cert-ev ${e.id === evId ? "on" : ""}" data-ev="${e.id}">
+            <span class="cert-ev-i">${KIND_ICO[e.kind] || "⭐"}</span>
+            <span><b>${(0, utils_js_1.esc)(e.name)}</b><span class="muted small">${e.event_date ? (0, utils_js_1.esc)((0, utils_js_1.fmtDay)(e.event_date)) + " · " : ""}${e.count} certificate${e.count === 1 ? "" : "s"}${e.count ? ` · ${e.printed} printed` : ""}</span></span></button>`).join("")
+            : `<p class="muted small" style="padding:0 16px">No programme yet. Press “New” — e.g. Annual Sports Day, 26 January programme, Quiz.</p>`}</div>
+        <div style="padding:10px 16px 16px"><button type="button" class="btn btn-sm" id="etop" style="width:100%">${(0, utils_js_1.icon)("result", 14)} Toppers from result</button></div>
+      </div>
+      <div id="emain"></div></div>`;
+        (0, utils_js_1.$$)("[data-ev]", box).forEach((b) => b.onclick = () => { evId = Number(b.dataset.ev); url(); eventsTab(); });
+        (0, utils_js_1.$)("#enew", box).onclick = () => eventForm(null);
+        (0, utils_js_1.$)("#etop", box).onclick = toppersDialog;
+        const main = (0, utils_js_1.$)("#emain", box);
+        if (!evId || !S.events.some((e) => e.id === evId)) {
+            main.innerHTML = `<div class="card"><div class="card-body">${(0, utils_js_1.emptyState)("Choose a programme or make a new one", "Steps: 1) New programme  2) Add the winners / participants  3) Print the certificates and send WhatsApp to parents.", "award")}</div></div>`;
+            return;
+        }
+        eventDetail(main);
+    }
+    function eventForm(ev) {
+        const e = ev || { kind: "sports", design: "sports", event_date: (0, utils_js_1.todayIST)() };
+        const m = (0, utils_js_1.openModal)({
+            title: ev ? "Edit programme" : "New programme", size: "lg",
+            body: `<form class="form stack" id="ef" novalidate>
+        <label class="field"><span class="req">Name of the programme / competition</span>
+          <input name="name" maxlength="100" value="${(0, utils_js_1.esc)(e.name || "")}" placeholder="e.g. Annual Sports Day 2026 / वार्षिक खेलकूद प्रतियोगिता"></label>
+        <div class="grid-2">
+          <label class="field"><span>Type</span><select name="kind">${KINDS.map(([k, l]) => `<option value="${k}" ${k === e.kind ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+          <label class="field"><span>Date</span><input type="date" name="event_date" value="${(0, utils_js_1.esc)(e.event_date || "")}"></label>
+        </div>
+        <label class="field"><span>Place (optional)</span><input name="venue" maxlength="100" value="${(0, utils_js_1.esc)(e.venue || "")}" placeholder="e.g. School ground"></label>
+        <div class="field"><span>Certificate design</span><div class="cf-designs cf-row">${certprint_js_1.DESIGNS.map((d) => `<label class="cf-d ${d.id === e.design ? "on" : ""}">
+          <input type="radio" name="design" value="${d.id}" ${d.id === e.design ? "checked" : ""}><span class="cf-thumb cert-${d.id}"><span class="cf-thumb-in"><i></i><b></b><i></i></span></span>
+          <span class="small"><b>${(0, utils_js_1.esc)(d.name)}</b></span></label>`).join("")}</div></div>
+        <details ${e.line_hi || e.line_en ? "open" : ""}><summary class="small"><b>Own sentence (optional)</b> — leave empty to use the ready sentence</summary>
+          <p class="muted small">You can use: {name} {father} {class} {item} {position} {event} {date} {venue}</p>
+          <label class="field"><span>Hindi</span><textarea name="line_hi" rows="2" maxlength="400" placeholder="यह प्रमाणित किया जाता है कि {name} ने {event} में {item} में {position} प्राप्त किया।">${(0, utils_js_1.esc)(e.line_hi || "")}</textarea></label>
+          <label class="field"><span>English</span><textarea name="line_en" rows="2" maxlength="400" placeholder="This is to certify that {name} has won {position} in {item} at {event}.">${(0, utils_js_1.esc)(e.line_en || "")}</textarea></label>
+        </details></form>`,
+            footer: `${ev ? `<button class="btn btn-ghost" data-del style="margin-right:auto">Delete</button>` : ""}<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-s>Save</button>`,
+        });
+        const f = (0, utils_js_1.$)("#ef", m.el);
+        f.kind.onchange = () => {
+            const d = { sports: "sports", cultural: "cultural", academic: "gold", other: "gold" }[f.kind.value];
+            const r = f.querySelector(`[name=design][value=${d}]`);
+            if (r && !ev) {
+                r.checked = true;
+                r.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+        };
+        (0, utils_js_1.$$)("[name=design]", f).forEach((r) => r.addEventListener("change", () => (0, utils_js_1.$$)(".cf-d", f).forEach((c) => c.classList.toggle("on", c.querySelector("input").checked))));
+        m.el.querySelector("[data-x]").onclick = m.close;
+        m.el.querySelector("[data-s]").onclick = (b) => (0, utils_js_1.withBusy)(b.currentTarget, async () => {
+            try {
+                const id = await api.certsSaveEvent({ id: ev?.id, session: S.session, name: f.name.value, kind: f.kind.value, event_date: f.event_date.value,
+                    venue: f.venue.value, design: f.querySelector("[name=design]:checked")?.value || "gold", line_hi: f.line_hi.value, line_en: f.line_en.value });
+                m.close();
+                evId = id;
+                await load();
+                url();
+                eventsTab();
+                (0, utils_js_1.toast)("Saved.", "success");
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        }, "Saving…");
+        m.el.querySelector("[data-del]")?.addEventListener("click", async () => {
+            if (!(await (0, utils_js_1.confirmDialog)({ title: `Delete "${ev.name}"?`, message: "Only possible when it has no certificate (cancel them first).", confirmText: "Delete", danger: true })))
+                return;
+            try {
+                await api.certsSaveEvent({ ...ev, session: S.session, delete: true });
+                m.close();
+                evId = 0;
+                await load();
+                eventsTab();
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        });
+    }
+    async function toppersDialog() {
+        let R;
+        try {
+            R = await api.resultsSetup(session);
+        }
+        catch (e) {
+            (0, utils_js_1.toast)(e.message, "error");
+            return;
+        }
+        const withMarks = R.exams.filter((e) => R.progress.some((p) => p.exam_id === e.id && p.filled > 0));
+        if (!withMarks.length) {
+            (0, utils_js_1.toast)("No exam has marks yet in this session.", "error");
+            return;
+        }
+        const m = (0, utils_js_1.openModal)({ title: "Certificates for class toppers",
+            body: `<p class="small">1st, 2nd and 3rd rank of every class (from the result) get a certificate. Ranks come only from classes whose result is complete.</p>
+        <label class="field"><span>Exam</span><select id="tex">${withMarks.map((e) => `<option value="${e.id}" ${e.is_final ? "selected" : ""}>${(0, utils_js_1.esc)(e.name)}</option>`).join("")}</select></label>`,
+            footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-s>Make certificates</button>` });
+        m.el.querySelector("[data-x]").onclick = m.close;
+        m.el.querySelector("[data-s]").onclick = (b) => (0, utils_js_1.withBusy)(b.currentTarget, async () => {
+            try {
+                const r = await api.certsImportToppers(Number((0, utils_js_1.$)("#tex", m.el).value), "gold");
+                m.close();
+                (0, utils_js_1.toast)(`${r.students} topper certificates ready.`, "success");
+                evId = r.event_id;
+                await load();
+                url();
+                eventsTab();
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        }, "…");
+    }
+    async function eventDetail(main) {
+        main.innerHTML = (0, utils_js_1.loadingBlock)();
+        let D;
+        try {
+            D = await api.certsList(evId);
+        }
+        catch (e) {
+            main.innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        const ev = D.event;
+        const rows = D.rows;
+        const live = rows.filter((r) => !r.cancelled);
+        const sel = new Set();
+        const itemsList = ITEMS[ev.kind] || ITEMS.other;
+        main.innerHTML = `<div class="stack">
+      <div class="card"><div class="card-body cert-evhead">
+        <div style="flex:1;min-width:0"><h3 style="margin:0">${KIND_ICO[ev.kind] || ""} ${(0, utils_js_1.esc)(ev.name)}</h3>
+          <div class="muted small">${ev.event_date ? (0, utils_js_1.esc)((0, utils_js_1.fmtDay)(ev.event_date)) : "No date"}${ev.venue ? ` · ${(0, utils_js_1.esc)(ev.venue)}` : ""} · Design: ${(0, utils_js_1.esc)(certprint_js_1.DESIGNS.find((d) => d.id === ev.design)?.name || ev.design)}</div></div>
+        <button type="button" class="btn btn-sm" id="eedit">${(0, utils_js_1.icon)("edit", 14)} Edit</button>
+      </div></div>
+
+      <div class="card"><div class="card-head"><h3>Add winners / participants</h3></div><div class="card-body stack">
+        <datalist id="citems">${itemsList.map((x) => `<option value="${(0, utils_js_1.esc)(x)}">`).join("")}</datalist>
+        <div class="grid-2">
+          <label class="field"><span>Game / item (optional)</span><input id="aitem" list="citems" maxlength="80" placeholder="e.g. 100m Race, Group Dance"></label>
+          <div class="field"><span>Position</span><div class="seg cert-pos" id="apos">${POS_LIST.map(([k, l], i) => `<button type="button" data-p="${k}" class="${i === 0 ? "on" : ""}">${l}</button>`).join("")}</div></div>
+        </div>
+        <label class="field" id="atitlef" hidden><span class="req">Award name</span><input id="atitle" maxlength="60" placeholder="e.g. Best Dancer / सर्वश्रेष्ठ खिलाड़ी"></label>
+        <div class="seg" id="amode"><button type="button" data-m="one" class="on">One student</button><button type="button" data-m="many">Many from a class</button></div>
+        <div id="aone"><div class="search-row"><div class="big-search"><span class="search-ico">${(0, utils_js_1.icon)("search", 20)}</span>
+          <input id="aq" type="search" autocomplete="off" placeholder="Type the student's name / adm. no. and choose"></div>
+          <select id="acls">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), "", { blank: "All classes" })}</select></div>
+          <p class="muted small" style="margin:4px 0 0">Choosing a student adds the certificate at once.</p></div>
+        <div id="amany" hidden></div>
+      </div></div>
+
+      <div class="card"><div class="card-head"><h3>Certificates (${live.length})</h3></div>
+        <div class="toolbar res-tools">
+          <input id="cq" type="search" placeholder="Filter name / game" style="max-width:220px">
+          <span style="flex:1"></span>
+          <button type="button" class="btn btn-sm btn-primary" id="cprint" ${live.length ? "" : "disabled"}>${(0, utils_js_1.icon)("print", 14)} Print all</button>
+          <button type="button" class="btn btn-sm" id="cxls" ${rows.length ? "" : "disabled"}>${(0, utils_js_1.icon)("excel", 14)} Excel</button>
+          ${live.length ? (0, whatsapp_js_1.waButton)(`id="cwa"`, "WhatsApp all parents") : ""}
+        </div>
+        <div id="clist"></div>
+        <div class="sel-bar" id="csel" hidden><span id="cseln"></span>
+          <button type="button" class="btn-link" id="cclr">Clear</button>
+          <button type="button" class="btn btn-primary" id="cgo">${(0, utils_js_1.icon)("print", 15)} Print selected</button></div>
+      </div></div>`;
+        (0, utils_js_1.$)("#eedit", main).onclick = () => eventForm(ev);
+        let pos = "first", q = "";
+        (0, utils_js_1.$$)("#apos button", main).forEach((b) => b.onclick = () => { pos = b.dataset.p; (0, utils_js_1.$$)("#apos button", main).forEach((x) => x.classList.toggle("on", x === b)); (0, utils_js_1.$)("#atitlef", main).hidden = pos !== "special"; });
+        const entry = (sid) => ({ student_id: sid, position: pos, item: (0, utils_js_1.$)("#aitem", main).value.trim(), title: (0, utils_js_1.$)("#atitle", main).value.trim() });
+        async function add(list) {
+            if (pos === "special" && !(0, utils_js_1.$)("#atitle", main).value.trim()) {
+                (0, utils_js_1.toast)("Write the award name.", "error");
+                (0, utils_js_1.$)("#atitle", main).focus();
+                return false;
+            }
+            try {
+                const r = await api.certsAdd(evId, list);
+                (0, utils_js_1.toast)(r.added ? `${r.added} certificate${r.added > 1 ? "s" : ""} added.` : "Updated (this student already had a certificate for this game).", "success");
+                await load();
+                await eventDetail(main);
+                refreshSide();
+                return true;
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+                return false;
+            }
+        }
+        (0, components_js_1.attachStudentAutocomplete)((0, utils_js_1.$)("#aq", main), { classSelect: (0, utils_js_1.$)("#acls", main), onPick: (s) => add([entry(s.id)]) });
+        (0, utils_js_1.$$)("#amode button", main).forEach((b) => b.onclick = () => {
+            (0, utils_js_1.$$)("#amode button", main).forEach((x) => x.classList.toggle("on", x === b));
+            (0, utils_js_1.$)("#aone", main).hidden = b.dataset.m !== "one";
+            (0, utils_js_1.$)("#amany", main).hidden = b.dataset.m !== "many";
+            if (b.dataset.m === "many")
+                manyPicker();
+        });
+        function manyPicker() {
+            const mb = (0, utils_js_1.$)("#amany", main);
+            mb.innerHTML = `<div class="filters" style="padding:0"><select id="mcls">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), "", { blank: "Choose class…" })}</select></div><div id="mlist"></div>`;
+            (0, utils_js_1.$)("#mcls", mb).onchange = async (e) => {
+                const ml = (0, utils_js_1.$)("#mlist", mb);
+                if (!e.target.value) {
+                    ml.innerHTML = "";
+                    return;
+                }
+                ml.innerHTML = (0, utils_js_1.loadingBlock)();
+                try {
+                    const st = await api.classStudents(Number(e.target.value));
+                    ml.innerHTML = `<div class="cert-many">${st.map((s) => `<label class="check"><input type="checkbox" value="${s.id}"> ${(0, utils_js_1.esc)(s.full_name)} <span class="muted small">${(0, utils_js_1.esc)(s.admission_no)}${s.section ? ` · ${(0, utils_js_1.esc)(s.section)}` : ""}</span></label>`).join("")}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn btn-sm" id="mall">Tick all</button>
+            <button type="button" class="btn btn-primary" id="madd">${(0, utils_js_1.icon)("plus", 15)} Add ticked students</button></div>`;
+                    (0, utils_js_1.$)("#mall", ml).onclick = () => { const bx = (0, utils_js_1.$$)("input", ml); const all = bx.every((x) => x.checked); bx.forEach((x) => (x.checked = !all)); };
+                    (0, utils_js_1.$)("#madd", ml).onclick = (ev2) => (0, utils_js_1.withBusy)(ev2.currentTarget, async () => {
+                        const ids = (0, utils_js_1.$$)("input:checked", ml).map((x) => x.value);
+                        if (!ids.length) {
+                            (0, utils_js_1.toast)("Tick the students first.", "error");
+                            return;
+                        }
+                        await add(ids.map(entry));
+                    }, "Adding…");
+                }
+                catch (ex) {
+                    ml.innerHTML = (0, utils_js_1.errorBlock)(ex);
+                }
+            };
+        }
+        function shown() {
+            return rows.filter((r) => !q || [r.full_name, r.item, r.title, r.serial_no].some((v) => String(v || "").toLowerCase().includes(q)));
+        }
+        function render() {
+            const list = shown();
+            const cl = (0, utils_js_1.$)("#clist", main);
+            if (!list.length) {
+                cl.innerHTML = `<div class="card-body">${(0, utils_js_1.emptyState)(rows.length ? "No certificate matches." : "No certificate yet", rows.length ? "" : "Add the winners / participants above.", "award")}</div>`;
+                selBar();
+                return;
+            }
+            cl.innerHTML = `<div class="table-wrap"><table class="table responsive"><thead><tr><th class="sel-col"><input type="checkbox" id="call" aria-label="Select all"></th>
+        <th>Student</th><th>Game / item</th><th>Position</th><th>No.</th><th></th></tr></thead>
+        <tbody>${list.map((r) => `<tr class="${r.cancelled ? "is-cancelled" : ""}">
+          <td class="sel-col" data-label="Select">${r.cancelled ? "" : `<input type="checkbox" data-c="${r.id}" ${sel.has(r.id) ? "checked" : ""}>`}</td>
+          <td data-label="Student"><b>${(0, utils_js_1.esc)(r.full_name)}</b><div class="muted small">${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(r.class_name, r.section))} · Adm. ${(0, utils_js_1.esc)(r.admission_no)}</div></td>
+          <td data-label="Game / item">${(0, utils_js_1.esc)(r.item || "—")}</td>
+          <td data-label="Position"><span class="chip ${POS_CHIP[r.position] || ""}">${(0, utils_js_1.esc)(POS_LIST.find((p) => p[0] === r.position)?.[1] || r.position)}</span>${r.title ? `<div class="small">${(0, utils_js_1.esc)(r.title)}</div>` : ""}
+            ${r.cancelled ? `<div class="small" style="color:#b91c1c">Cancelled: ${(0, utils_js_1.esc)(r.cancel_reason || "")}</div>` : ""}</td>
+          <td data-label="No." class="small">${(0, utils_js_1.esc)(r.serial_no)}${r.print_count ? `<div class="muted">printed ${r.print_count}×</div>` : ""}</td>
+          <td data-label="" class="doc-act"><div>${r.cancelled ? "" : `
+            <button type="button" class="btn btn-sm" data-p1="${r.id}">${(0, utils_js_1.icon)("print", 14)}</button>
+            <button type="button" class="btn btn-sm" data-ed="${r.id}">${(0, utils_js_1.icon)("edit", 14)}</button>
+            ${(0, whatsapp_js_1.waButton)(`data-wa="${r.id}"`, r.parent_notified_at ? "Sent ✓" : "WhatsApp")}
+            ${isAdmin ? `<button type="button" class="btn btn-sm btn-ghost" data-cx="${r.id}">Cancel</button>` : ""}`}</div></td></tr>`).join("")}</tbody></table></div>`;
+            (0, utils_js_1.$$)("[data-c]", cl).forEach((c) => c.onchange = () => { const id = Number(c.dataset.c); c.checked ? sel.add(id) : sel.delete(id); selBar(); });
+            (0, utils_js_1.$)("#call", cl).onchange = (e) => { (0, utils_js_1.$$)("[data-c]", cl).forEach((c) => { c.checked = e.target.checked; const id = Number(c.dataset.c); e.target.checked ? sel.add(id) : sel.delete(id); }); selBar(); };
+            (0, utils_js_1.$$)("[data-p1]", cl).forEach((b) => b.onclick = () => doPrint([Number(b.dataset.p1)], b));
+            (0, utils_js_1.$$)("[data-wa]", cl).forEach((b) => b.onclick = () => { const r = rows.find((x) => x.id === Number(b.dataset.wa)); if (r)
+                (0, whatsapp_js_1.sendCertificateWhatsApp)(r, ev, () => eventDetail(main)); });
+            (0, utils_js_1.$$)("[data-ed]", cl).forEach((b) => b.onclick = () => editCert(rows.find((x) => x.id === Number(b.dataset.ed))));
+            (0, utils_js_1.$$)("[data-cx]", cl).forEach((b) => b.onclick = async () => {
+                const r = rows.find((x) => x.id === Number(b.dataset.cx));
+                const reason = prompt(`Cancel certificate ${r.serial_no} of ${r.full_name}?\nWrite the reason:`);
+                if (reason === null)
+                    return;
+                try {
+                    await api.certsCancel(r.id, reason);
+                    (0, utils_js_1.toast)("Cancelled.", "success");
+                    await load();
+                    await eventDetail(main);
+                    refreshSide();
+                }
+                catch (ex) {
+                    (0, utils_js_1.toast)(ex.message, "error");
+                }
+            });
+            selBar();
+        }
+        function selBar() {
+            (0, utils_js_1.$)("#csel", main).hidden = sel.size === 0;
+            (0, utils_js_1.$)("#cseln", main).innerHTML = `<b>${sel.size}</b> selected`;
+        }
+        async function doPrint(ids, btn) {
+            const f = await (0, certprint_js_1.chooseCertFormat)(ev.design, ids.length);
+            if (!f)
+                return;
+            await (0, utils_js_1.withBusy)(btn, async () => {
+                try {
+                    const r = await api.certsPrint(ids);
+                    (0, certprint_js_1.printCertificates)(r.rows, ev, S.settings || {}, f);
+                    setTimeout(async () => { await load(); refreshSide(); }, 500);
+                }
+                catch (ex) {
+                    (0, utils_js_1.toast)(ex.message, "error");
+                }
+            }, "Preparing…");
+        }
+        function editCert(r) {
+            let p = r.position;
+            const m = (0, utils_js_1.openModal)({ title: `Edit — ${r.full_name}`, body: `<div class="stack">
+          <label class="field"><span>Game / item</span><input id="xi" list="citems" maxlength="80" value="${(0, utils_js_1.esc)(r.item || "")}"></label>
+          <div class="field"><span>Position</span><div class="seg cert-pos" id="xp">${POS_LIST.map(([k, l]) => `<button type="button" data-p="${k}" class="${k === p ? "on" : ""}">${l}</button>`).join("")}</div></div>
+          <label class="field" id="xtf" ${p === "special" ? "" : "hidden"}><span>Award name</span><input id="xt" maxlength="60" value="${(0, utils_js_1.esc)(r.title || "")}"></label></div>`,
+                footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-s>Save</button>` });
+            (0, utils_js_1.$$)("#xp button", m.el).forEach((b) => b.onclick = () => { p = b.dataset.p; (0, utils_js_1.$$)("#xp button", m.el).forEach((x) => x.classList.toggle("on", x === b)); (0, utils_js_1.$)("#xtf", m.el).hidden = p !== "special"; });
+            m.el.querySelector("[data-x]").onclick = m.close;
+            m.el.querySelector("[data-s]").onclick = (b) => (0, utils_js_1.withBusy)(b.currentTarget, async () => {
+                try {
+                    await api.certsUpdate(r.id, p, (0, utils_js_1.$)("#xt", m.el).value, (0, utils_js_1.$)("#xi", m.el).value);
+                    m.close();
+                    (0, utils_js_1.toast)("Saved.", "success");
+                    eventDetail(main);
+                }
+                catch (ex) {
+                    (0, utils_js_1.toast)(ex.message, "error");
+                }
+            }, "…");
+        }
+        (0, utils_js_1.$)("#cq", main).oninput = (0, utils_js_1.debounce)((e) => { q = e.target.value.trim().toLowerCase(); render(); }, 200);
+        (0, utils_js_1.$)("#cclr", main).onclick = () => { sel.clear(); render(); };
+        (0, utils_js_1.$)("#cgo", main).onclick = (e) => doPrint([...sel], e.currentTarget);
+        (0, utils_js_1.$)("#cprint", main).onclick = (e) => doPrint(shown().filter((r) => !r.cancelled).map((r) => r.id), e.currentTarget);
+        (0, utils_js_1.$)("#cxls", main).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            try {
+                await (0, exporter_js_1.exportReportExcel)(certReport(ev.name, rows.map((r) => ({ ...r, event_name: ev.name, event_date: ev.event_date }))));
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        }, "…");
+        (0, utils_js_1.$)("#cwa", main)?.addEventListener("click", async () => {
+            const list = live.filter((r) => !r.parent_notified_at && (0, whatsapp_js_1.waPhone)(r.parent_phone));
+            if (!list.length) {
+                (0, utils_js_1.toast)("Nothing to send — already sent or no mobile number.", "error");
+                return;
+            }
+            if (live.length - list.length)
+                (0, utils_js_1.toast)(`${live.length - list.length} left out (already sent or no valid mobile).`);
+            await (0, whatsapp_js_1.openWhatsAppQueue)((0, whatsapp_js_1.certificateQueueItems)(list, ev), { title: `WhatsApp — ${ev.name}`, onDone: () => eventDetail(main) });
+        });
+        render();
+    }
+    function refreshSide() {
+        (0, utils_js_1.$$)("[data-ev]", box).forEach((b) => {
+            const e = S.events.find((x) => x.id === Number(b.dataset.ev));
+            const sm = b.querySelector(".muted.small");
+            if (e && sm)
+                sm.textContent = `${e.event_date ? (0, utils_js_1.fmtDay)(e.event_date) + " · " : ""}${e.count} certificate${e.count === 1 ? "" : "s"}${e.count ? ` · ${e.printed} printed` : ""}`;
+        });
+    }
+    function certReport(title, rows) {
+        return {
+            title: `Certificates — ${title}`, subtitle: `Session ${S.session}`, filename: `Certificates_${title}`,
+            sections: [{ heading: "Certificates", sheet: "Certificates", columns: [
+                        { key: "no", label: "Certificate No.", xw: 22 }, { key: "ev", label: "Programme", xw: 26 }, { key: "date", label: "Date" },
+                        { key: "name", label: "Student", xw: 24 }, { key: "cls", label: "Class" }, { key: "adm", label: "Adm. No." },
+                        { key: "item", label: "Game / item", xw: 20 }, { key: "pos", label: "Position", xw: 16 }, { key: "by", label: "Issued by" },
+                        { key: "pr", label: "Printed" }, { key: "st", label: "Status", xw: 20 }
+                    ],
+                    rows: rows.map((r) => ({ no: r.serial_no, ev: r.event_name, date: r.event_date ? (0, utils_js_1.fmtDay)(r.event_date) : "", name: r.full_name,
+                        cls: (0, utils_js_1.classLabel)(r.class_name, r.section), adm: r.admission_no, item: r.item || "",
+                        pos: r.position === "special" ? r.title : certprint_js_1.POS[r.position]?.[1] || r.position, by: r.issued_by || "", pr: r.print_count,
+                        st: r.cancelled ? `Cancelled: ${r.cancel_reason || ""}` : "Issued" })) }],
+        };
+    }
+    /* ============================ REGISTER ============================ */
+    async function registerTab() {
+        box.innerHTML = (0, utils_js_1.loadingBlock)();
+        let rows;
+        try {
+            rows = await api.certsRegister(session);
+        }
+        catch (e) {
+            box.innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        let q = "";
+        box.innerHTML = `<div class="card">
+      <div class="toolbar res-tools" style="padding-top:12px"><input id="rq" type="search" placeholder="Name / certificate no. / programme" style="max-width:280px">
+        <span class="muted small" style="flex:1">${rows.filter((r) => !r.cancelled).length} certificates in ${(0, utils_js_1.esc)(session)}</span>
+        <button type="button" class="btn btn-sm" id="rx">${(0, utils_js_1.icon)("excel", 14)} Excel</button></div>
+      <div id="rl"></div></div>`;
+        const render = () => {
+            const list = rows.filter((r) => !q || [r.full_name, r.serial_no, r.event_name, r.item, r.admission_no].some((v) => String(v || "").toLowerCase().includes(q)));
+            (0, utils_js_1.$)("#rl", box).innerHTML = !list.length ? `<div class="card-body">${(0, utils_js_1.emptyState)("No certificate", "", "award")}</div>` :
+                `<div class="table-wrap"><table class="table responsive"><thead><tr><th>No.</th><th>Student</th><th>Programme</th><th>Game / item</th><th>Position</th><th>Printed</th></tr></thead>
+        <tbody>${list.map((r) => `<tr class="${r.cancelled ? "is-cancelled" : ""}"><td data-label="No." class="small">${(0, utils_js_1.esc)(r.serial_no)}</td>
+          <td data-label="Student"><b>${(0, utils_js_1.esc)(r.full_name)}</b><div class="muted small">${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(r.class_name, r.section))}</div></td>
+          <td data-label="Programme"><a href="#/certificates/events?event=${r.event_id}" data-go="${r.event_id}">${(0, utils_js_1.esc)(r.event_name)}</a><div class="muted small">${r.event_date ? (0, utils_js_1.esc)((0, utils_js_1.fmtDay)(r.event_date)) : ""}</div></td>
+          <td data-label="Game / item">${(0, utils_js_1.esc)(r.item || "—")}</td>
+          <td data-label="Position">${(0, utils_js_1.esc)(r.position === "special" ? r.title : certprint_js_1.POS[r.position]?.[1] || r.position)}${r.cancelled ? `<div class="small" style="color:#b91c1c">Cancelled</div>` : ""}</td>
+          <td data-label="Printed">${r.print_count ? `${r.print_count}×` : "—"}</td></tr>`).join("")}</tbody></table></div>`;
+            (0, utils_js_1.$$)("[data-go]", box).forEach((a) => a.onclick = (e) => { e.preventDefault(); evId = Number(a.dataset.go); tab = "events"; url(); show(); });
+        };
+        (0, utils_js_1.$)("#rq", box).oninput = (0, utils_js_1.debounce)((e) => { q = e.target.value.trim().toLowerCase(); render(); }, 200);
+        (0, utils_js_1.$)("#rx", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => { try {
+            await (0, exporter_js_1.exportReportExcel)(certReport("Register", rows));
+        }
+        catch (ex) {
+            (0, utils_js_1.toast)(ex.message, "error");
+        } }, "…");
+        render();
+    }
+    /* ======================= SIGNATURE & SEAL ======================= */
+    function signTab() {
+        const st = S.settings || {};
+        let sign = st.sign_data || "", seal = st.seal_data || "";
+        const ro = !isAdmin;
+        box.innerHTML = `<div class="card"><div class="card-body stack">
+      ${ro ? `<div class="alert alert-info">Only the admin can change the signature and seal.</div>` : ""}
+      <p class="small muted" style="margin:0">These pictures are printed on every certificate. They are kept safely in the school's database (not in a public link).
+        Tip: sign with a black pen on white paper, take a photo in good light, and crop it.</p>
+      <label class="field"><span>Principal's name (printed under the signature)</span><input id="sn" maxlength="80" value="${(0, utils_js_1.esc)(st.sign_name || "")}" ${ro ? "disabled" : ""} placeholder="e.g. K. K. Chouhan"></label>
+      <div class="grid-2">
+        <div class="field"><span>Principal's signature</span><div class="cert-imgbox" id="sgb"></div>
+          ${ro ? "" : `<div style="display:flex;gap:8px"><label class="btn btn-sm">${(0, utils_js_1.icon)("upload", 14)} Choose picture<input type="file" accept="image/*" id="sgf" hidden></label><button type="button" class="btn btn-sm btn-ghost" id="sgx">Remove</button></div>`}</div>
+        <div class="field"><span>School seal (मुहर)</span><div class="cert-imgbox" id="slb"></div>
+          ${ro ? "" : `<div style="display:flex;gap:8px"><label class="btn btn-sm">${(0, utils_js_1.icon)("upload", 14)} Choose picture<input type="file" accept="image/*" id="slf" hidden></label><button type="button" class="btn btn-sm btn-ghost" id="slx">Remove</button></div>`}</div>
+      </div>
+      ${ro ? "" : `<div><button type="button" class="btn btn-primary" id="ssv">${(0, utils_js_1.icon)("check", 15)} Save</button></div>`}
+    </div></div>`;
+        const draw = () => {
+            (0, utils_js_1.$)("#sgb", box).innerHTML = sign ? `<img src="${(0, utils_js_1.esc)(sign)}" alt="Signature">` : `<span class="muted small">No signature</span>`;
+            (0, utils_js_1.$)("#slb", box).innerHTML = seal ? `<img src="${(0, utils_js_1.esc)(seal)}" alt="Seal">` : `<span class="muted small">No seal</span>`;
+        };
+        draw();
+        if (ro)
+            return;
+        const pick = (inp, setter, white) => inp.onchange = async () => {
+            const f = inp.files[0];
+            inp.value = "";
+            if (!f)
+                return;
+            try {
+                setter(await shrink(f, white));
+                draw();
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        };
+        pick((0, utils_js_1.$)("#sgf", box), (d) => (sign = d), true);
+        pick((0, utils_js_1.$)("#slf", box), (d) => (seal = d), true);
+        (0, utils_js_1.$)("#sgx", box).onclick = () => { sign = ""; draw(); };
+        (0, utils_js_1.$)("#slx", box).onclick = () => { seal = ""; draw(); };
+        (0, utils_js_1.$)("#ssv", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            try {
+                await api.certsSaveSettings((0, utils_js_1.$)("#sn", box).value, sign, seal);
+                await load();
+                (0, utils_js_1.toast)("Saved.", "success");
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        }, "Saving…");
+    }
+    show();
+}
+/** picture → small PNG data URL (max 600 px); near-white background made transparent */
+async function shrink(file, clearWhite) {
+    if (!file.type.startsWith("image/"))
+        throw new Error("Please choose a picture (JPG / PNG).");
+    const url = URL.createObjectURL(file);
+    try {
+        const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Could not open the picture.")); i.src = url; });
+        const k = Math.min(1, 600 / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * k);
+        c.height = Math.round(img.height * k);
+        const g = c.getContext("2d");
+        g.drawImage(img, 0, 0, c.width, c.height);
+        if (clearWhite) {
+            const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+            for (let i = 0; i < p.length; i += 4) {
+                const v = (p[i] + p[i + 1] + p[i + 2]) / 3;
+                if (v > 200)
+                    p[i + 3] = Math.max(0, Math.round((255 - v) * 4.6));
+            }
+            g.putImageData(d, 0, 0);
+        }
+        const out = c.toDataURL("image/png");
+        if (out.length > 390000)
+            throw new Error("The picture is too large. Crop it and try again.");
+        return out;
+    }
+    finally {
+        URL.revokeObjectURL(url);
+    }
+}
+
+};
+
 __defs["js/pages/complaints.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -5577,7 +6421,7 @@ const bus_js_1 = require("./bus.js");
 const WEBSITE = "https://shspirjhalar.netlify.app";
 const num = (n) => Number(n || 0).toLocaleString("en-IN");
 const mb = (b) => `${(Number(b || 0) / 1048576).toFixed(1)} MB`;
-const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"], ["fees", "Fees"], ["results", "Results"]];
+const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"], ["fees", "Fees"], ["results", "Results"], ["certificates", "Certificates"]];
 async function developerPage(el, params) {
     if (!api.isDeveloper()) {
         el.innerHTML = (0, utils_js_1.errorBlock)(new Error("Only the developer can open this page."));
@@ -10887,6 +11731,7 @@ const P = {
     download: '<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>',
     image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/>',
     refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+    award: '<circle cx="12" cy="9" r="6"/><path d="M8.5 13.5 7 22l5-3 5 3-1.5-8.5"/>',
     result: '<path d="M9 4h6v3H9z"/><path d="M15 5h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h3"/><path d="m9 14 2 2 4-4"/>',
     unlock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',
     fees: '<path d="M6 4h12M6 9h12"/><path d="M9 4c3.5 0 6 2 6 5s-2.5 5-6 5H7l8 7"/>',
@@ -11024,6 +11869,9 @@ exports.sendResultWhatsApp = sendResultWhatsApp;
 exports.resultQueueItems = resultQueueItems;
 exports.timetableMessage = timetableMessage;
 exports.timetableQueueItems = timetableQueueItems;
+exports.certificateMessage = certificateMessage;
+exports.sendCertificateWhatsApp = sendCertificateWhatsApp;
+exports.certificateQueueItems = certificateQueueItems;
 exports.complaintParams = complaintParams;
 exports.monthlyParams = monthlyParams;
 exports.waApiStatus = waApiStatus;
@@ -11300,6 +12148,35 @@ function timetableQueueItems(students, exam, className, papers) {
         api: () => ({ template: "shs_timetable_v1", params: [exam.name, className] }),
     }));
 }
+/* ---------- Certificates (kind "certificate", id = certificate id) ---------- */
+const POS_HI = { first: "प्रथम स्थान 🥇", second: "द्वितीय स्थान 🥈", third: "तृतीय स्थान 🥉" };
+// c = row from certs_list(); ev = event
+function certificateMessage(c, ev) {
+    const what = c.item ? `*${c.item}*` : "";
+    const line = c.position === "participation"
+        ? `${ev.name}${what ? ` में ${what}` : ""} में भाग लिया है। 👏`
+        : c.position === "special"
+            ? `${ev.name}${what ? ` (${what})` : ""} में *"${c.title}"* सम्मान प्राप्त किया है! 🏆`
+            : `${ev.name}${what ? ` में ${what}` : ""} में *${POS_HI[c.position]}* प्राप्त किया है! 🎉`;
+    return `*${school()}*\n\nआदरणीय अभिभावक,\nबधाई हो! 🎊 आपके बच्चे *${c.full_name}* (कक्षा ${clsHi(c.class_name, c.section)}) ने ${line}\n\n` +
+        `${ev.event_date ? `📅 दिनांक: ${(0, utils_js_1.fmtDay)(ev.event_date)}\n` : ""}📜 प्रमाण पत्र क्र.: ${c.serial_no}\n\nबच्चे को शाबाशी दें! प्रमाण पत्र स्कूल से प्राप्त करें।\n\n${signOff()}`;
+}
+function sendCertificateWhatsApp(c, ev, onSent) {
+    if (!canSend())
+        return;
+    openDialog({
+        title: `Certificate — ${c.full_name}`, kind: "certificate", id: String(c.id), studentId: c.student_id,
+        fields: [], build: () => certificateMessage(c, ev),
+        apiParams: () => ({ template: "shs_certificate_v1", params: [c.full_name, ev.name] }), onSent,
+    });
+}
+function certificateQueueItems(rows, ev) {
+    return rows.map((c) => ({
+        key: String(c.id), kind: "certificate", markId: String(c.id), studentId: c.student_id,
+        title: `${c.full_name}${c.item ? ` · ${c.item}` : ""}`, fields: [], build: () => certificateMessage(c, ev),
+        api: () => ({ template: "shs_certificate_v1", params: [c.full_name, ev.name] }),
+    }));
+}
 /* ---------- Official WhatsApp API: template parameters ---------- */
 // The template text lives in the "whatsapp" edge function; here we only fill the blanks.
 const one = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
@@ -11557,7 +12434,7 @@ function openDialog({ title, kind, id, studentId, fields, build, apiParams, onSe
         function stepConfirm() {
             $("#wa-msg").innerHTML = "";
             foot.innerHTML = `<div class="wa-confirm"><b>Was the message sent on WhatsApp?</b>
-        <span class="small">${["documents", "absence", "fees", "fee_receipt", "result", "exam_tt"].includes(kind) ? `After you press "Yes, sent", today's date is saved (you can send again later).`
+        <span class="small">${["documents", "absence", "fees", "fee_receipt", "result", "exam_tt", "certificate"].includes(kind) ? `After you press "Yes, sent", today's date is saved (you can send again later).`
                 : `After you press "Yes, sent", this record cannot be sent again${kind === "complaint" ? " and a complaint is marked Resolved" : ""}.`}</span></div>
         <button class="btn" data-act="no">Not sent</button>
         <button class="btn btn-primary" data-act="yes">${(0, utils_js_1.icon)("check", 16)} Yes, sent</button>`;
