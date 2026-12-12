@@ -1278,6 +1278,92 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .cert-page.cert-half.cert-diagonal .cert-txt, .cert-page.cert-half.cert-waves .cert-txt, .cert-page.cert-half.cert-luxe .cert-txt { font-size: 13.5px; }
 .sx-stamp { right: 36%; bottom: 23mm; } .cert-half .sx-stamp { bottom: 15mm; }
 
+/* ===================== ID cards ===================== */
+.id-bar, .id-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.id-tools { align-items: center; }
+.id-warn { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.id-rows { display: flex; flex-direction: column; border: 1px solid var(--border, #e5e7eb); border-radius: 10px; overflow: hidden; }
+.id-row { display: grid; grid-template-columns: 22px 42px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--border, #e5e7eb); }
+.id-row:last-child { border-bottom: 0; }
+.id-row.on { background: rgba(37, 99, 235, .06); }
+.id-ava { width: 42px; height: 42px; font-size: 14px; }
+.id-ph-ok { background: #dcfce7 !important; color: #15803d !important; }
+.id-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; cursor: pointer; }
+.id-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.id-cam { display: inline-flex; gap: 4px; align-items: center; }
+.id-form-ph { display: flex; gap: 14px; align-items: center; }
+.id-ph-prev { width: 86px; height: 86px; border-radius: 10px; background: #e5e7eb; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; color: #6b7280; flex: 0 0 auto; }
+.id-ph-prev img { width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 560px) { .id-row { grid-template-columns: 22px 38px minmax(0, 1fr); } .id-row > :last-child { grid-column: 3; justify-self: start; } }
+
+/* design picker */
+.idp-grid { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.idp { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border: 2px solid transparent; border-radius: 12px; cursor: pointer; text-align: center; max-width: 200px; }
+.idp.on { border-color: #2563eb; background: rgba(37, 99, 235, .06); }
+.idp input { position: absolute; opacity: 0; pointer-events: none; }
+.idp-card { display: block; position: relative; overflow: hidden; border-radius: 4px; box-shadow: 0 1px 6px rgba(0, 0, 0, .18); }
+.idp-v { width: 113px; height: 180px; } .idp-h { width: 180px; height: 113px; }
+.idp-card .idc { transform: scale(.555); transform-origin: 0 0; outline: 0; }
+.idp-t { display: flex; flex-direction: column; font-size: 13px; }
+
+/* the card itself (real size) */
+.idc { position: relative; overflow: hidden; background: #fff; box-sizing: border-box; color: #1a1a1a; font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  outline: .2mm dashed #9ca3af; -webkit-print-color-adjust: exact; print-color-adjust: exact; --a: #16306b; --b: #d8ad3f; --tag: #16306b; }
+.idc * { box-sizing: border-box; }
+.idc-v { width: 54mm; height: 85.6mm; } .idc-h { width: 85.6mm; height: 54mm; }
+.idc-v-maroon { --a: #8b1e2d; --b: #e0b04a; --tag: #5c111c; }
+.idc-v-green { --a: #0f6b46; --b: #f2c230; --tag: #0b4a31; }
+.idc-h-orange { --a: #1d3a7a; --b: #e8661c; --tag: #ffffff; }
+.id-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.id-head { position: absolute; color: #fff; text-align: center; }
+.id-school { font-weight: 800; font-size: 8pt; line-height: 1.12; text-transform: uppercase; letter-spacing: .15pt; }
+.id-sub { font-size: 4.9pt; line-height: 1.2; margin-top: .5mm; opacity: .92; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.id-photo { overflow: hidden; background: #e5e7eb; display: flex; align-items: center; justify-content: center; }
+.id-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.id-photo span { font-size: 15pt; font-weight: 800; color: #6b7280; }
+.id-name { font-weight: 800; text-transform: uppercase; color: var(--a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+.id-nm-m { font-size: 8.3pt !important; } .id-nm-s { font-size: 7pt !important; }
+.id-tag { background: var(--b); color: var(--tag); font-size: 5pt; font-weight: 800; letter-spacing: .5pt; padding: .35mm 2mm; border-radius: 2mm; white-space: nowrap; }
+.id-tbl { font-size: 6pt; line-height: 1.28; }
+.id-r { display: grid; grid-template-columns: 12.5mm minmax(0, 1fr); column-gap: .8mm; }
+.id-r span { color: #5b6170; font-weight: 600; }
+.id-r span::after { content: " :"; }
+.id-r b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.id-r.id-addr b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.id-sign { display: flex; flex-direction: column; align-items: center; font-size: 5.3pt; font-weight: 700; color: #222; }
+.id-sign img { height: 5.2mm; max-width: 17mm; object-fit: contain; }
+.id-sign span { border-top: .25mm solid #444; padding: 0 1.5mm; }
+.id-no { font-size: 4.6pt; color: #6b7280; }
+.id-foot { position: absolute; left: 0; right: 0; bottom: 0; color: #fff; font-weight: 700; font-size: 5.8pt; letter-spacing: .3pt; display: flex; align-items: center; }
+/* vertical */
+.idc-v .id-head { top: 2.3mm; left: 2.5mm; right: 2.5mm; }
+.idc-v .id-photo { position: absolute; top: 17.6mm; left: 50%; transform: translateX(-50%); width: 21mm; height: 21mm; border-radius: 2mm; border: .8mm solid #fff; box-shadow: 0 0 0 .45mm var(--a); }
+.idc-v .id-name { position: absolute; top: 40.4mm; left: 2mm; right: 2mm; text-align: center; font-size: 9.6pt; }
+.idc-v .id-tag { position: absolute; top: 44.6mm; left: 50%; transform: translateX(-50%); }
+.idc-v .id-tbl { position: absolute; top: 48.3mm; left: 3.2mm; right: 3mm; }
+.idc-v .id-bot { position: absolute; left: 3mm; right: 3mm; bottom: 7.6mm; display: flex; justify-content: space-between; align-items: flex-end; }
+.idc-v .id-foot { height: 6.4mm; justify-content: center; }
+.idc-v-green .id-foot { height: 6mm; }
+/* horizontal */
+.idc-h .id-head { top: 1.2mm; left: 3mm; right: 3mm; height: 10.8mm; display: flex; flex-direction: column; justify-content: center; }
+.idc-h .id-school { font-size: 8.6pt; }
+.idc-h-orange .id-head { height: 8.6mm; }
+.idc-h .id-body { position: absolute; top: 15.6mm; left: 3mm; right: 3mm; bottom: 6.2mm; display: flex; gap: 3mm; }
+.idc-h-orange .id-body { top: 16.4mm; }
+.idc-h .id-left { width: 20.5mm; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 1mm; }
+.idc-h .id-photo { width: 20.5mm; height: 22mm; border-radius: 1.5mm; border: .55mm solid var(--a); }
+.idc-h .id-right { flex: 1; min-width: 0; }
+.idc-h .id-name { font-size: 9.4pt; margin-bottom: .6mm; }
+.idc-h .id-sign { position: absolute; right: 3mm; bottom: 6.3mm; }
+.idc-h .id-foot { height: 5.4mm; justify-content: space-between; padding: 0 3mm; font-size: 5.6pt; }
+.idc-h .id-foot span:last-child { font-weight: 600; font-size: 5pt; }
+/* A4 sheets: 9 vertical (3 × 3) or 10 horizontal (2 × 5) */
+@page idc { size: A4 portrait; margin: 6mm; }
+.id-sheet { page: idc; break-after: page; page-break-after: always; display: grid; justify-content: center; align-content: start; }
+.id-sheet:last-child { break-after: auto; page-break-after: auto; }
+.id-sheet-v { grid-template-columns: repeat(3, 54mm); gap: 4mm 5mm; }
+.id-sheet-h { grid-template-columns: repeat(2, 85.6mm); gap: 2.5mm 5mm; }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -1624,6 +1710,16 @@ exports.certsCancel = certsCancel;
 exports.certsPrint = certsPrint;
 exports.certsRegister = certsRegister;
 exports.certsImportToppers = certsImportToppers;
+exports.idcardsSetup = idcardsSetup;
+exports.idcardsStudents = idcardsStudents;
+exports.idcardsStaff = idcardsStaff;
+exports.idcardsStaffOne = idcardsStaffOne;
+exports.idcardsSaveStaff = idcardsSaveStaff;
+exports.idcardsImportTeachers = idcardsImportTeachers;
+exports.idcardsPrintStudents = idcardsPrintStudents;
+exports.idcardsPrintStaff = idcardsPrintStaff;
+exports.idcardsRegister = idcardsRegister;
+exports.idcardsCancel = idcardsCancel;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
 exports.isConfigured = !!window.supabase && config_js_1.SUPABASE_URL.startsWith("https://") && !config_js_1.SUPABASE_URL.includes("YOUR-PROJECT") &&
@@ -2504,6 +2600,17 @@ async function certsCancel(id, reason) { return ok(await exports.sb.rpc("certs_c
 async function certsPrint(ids) { return ok(await exports.sb.rpc("certs_print", { p_ids: ids })); }
 async function certsRegister(session) { return ok(await exports.sb.rpc("certs_register", { p_session: session || null })); }
 async function certsImportToppers(examId, design) { return ok(await exports.sb.rpc("certs_import_toppers", { p_exam: examId, p_design: design || "gold" })); }
+// ---------- ID cards (admin / office) ----------
+async function idcardsSetup(session) { return ok(await exports.sb.rpc("idcards_setup", { p_session: session || null })); }
+async function idcardsStudents(classIds, session) { return ok(await exports.sb.rpc("idcards_students", { p_classes: classIds?.length ? classIds : null, p_session: session || null })); }
+async function idcardsStaff(session) { return ok(await exports.sb.rpc("idcards_staff", { p_session: session || null })); }
+async function idcardsStaffOne(id) { return ok(await exports.sb.rpc("idcards_staff_one", { p_id: id })); }
+async function idcardsSaveStaff(p) { return ok(await exports.sb.rpc("idcards_save_staff", { p })); }
+async function idcardsImportTeachers() { return ok(await exports.sb.rpc("idcards_import_teachers")); }
+async function idcardsPrintStudents(ids, session) { return ok(await exports.sb.rpc("idcards_print_students", { p_student_ids: ids, p_session: session || null })); }
+async function idcardsPrintStaff(ids, session) { return ok(await exports.sb.rpc("idcards_print_staff", { p_staff_ids: ids, p_session: session || null })); }
+async function idcardsRegister(session) { return ok(await exports.sb.rpc("idcards_register", { p_session: session || null })); }
+async function idcardsCancel(id, reason) { return ok(await exports.sb.rpc("idcards_cancel", { p_id: id, p_reason: reason })); }
 
 };
 
@@ -2535,6 +2642,7 @@ const developer_js_1 = require("./pages/developer.js");
 const fees_js_1 = require("./pages/fees.js");
 const results_js_1 = require("./pages/results.js");
 const certificates_js_1 = require("./pages/certificates.js");
+const idcards_js_1 = require("./pages/idcards.js");
 const update_js_1 = require("./update.js");
 const ALL = ["admin", "office_staff", "teacher"];
 const OFFICE = ["admin", "office_staff"];
@@ -2553,6 +2661,7 @@ const MENU = [
     { path: "fees", label: "Fees", icon: "fees", roles: OFFICE, feature: "fees", page: fees_js_1.default },
     { path: "results", label: "Results", icon: "result", roles: OFFICE, feature: "results", page: results_js_1.default },
     { path: "certificates", label: "Certificates", icon: "award", roles: OFFICE, feature: "certificates", page: certificates_js_1.default },
+    { path: "idcards", label: "ID Cards", icon: "idcard", roles: OFFICE, feature: "idcards", page: idcards_js_1.default },
     { path: "bus", label: "Bus", icon: "bus", roles: ["admin"], feature: "bus", page: bus_js_1.default },
     { path: "teachers", label: "Teacher Management", icon: "teachers", roles: ["admin"], page: teachers_js_1.default },
     { path: "settings", label: "Settings", icon: "settings", roles: ALL, page: settings_js_1.default },
@@ -4843,6 +4952,141 @@ function buildStudentReport(student, records, { periodLabel = "All sessions", mo
         note: "This report shows the student's monthly attendance and progress, good work and complaints recorded by teachers, and the action taken by the school. Internal staff notes are not included.",
         signatures: ["Class Teacher", "Principal", "Parent / Guardian"],
     };
+}
+
+};
+
+__defs["js/idprint.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.ID_DESIGNS = void 0;
+exports.idCardHTML = idCardHTML;
+exports.chooseIdDesign = chooseIdDesign;
+exports.printIdCards = printIdCards;
+// ID cards: 5 designs (3 vertical, 2 horizontal), real card size 54 × 85.6 mm,
+// printed on A4: 9 vertical or 10 horizontal cards per page, with cut lines.
+const api_js_1 = require("./api.js");
+const utils_js_1 = require("./utils.js");
+exports.ID_DESIGNS = [
+    { id: "v-blue", name: "Royal Blue", shape: "v", desc: "Vertical · navy and gold" },
+    { id: "v-maroon", name: "Maroon Wave", shape: "v", desc: "Vertical · maroon wave and gold" },
+    { id: "v-green", name: "Green Diagonal", shape: "v", desc: "Vertical · green and yellow" },
+    { id: "h-blue", name: "Navy & Gold", shape: "h", desc: "Horizontal · navy and gold" },
+    { id: "h-orange", name: "Saffron & Blue", shape: "h", desc: "Horizontal · saffron and blue" },
+];
+const PREF = "shs-idcard-design";
+// header and footer artwork for each design (viewBox in mm, same as the card)
+const ART = {
+    "v-blue": () => `<rect width="54" height="21" fill="#16306b"/><path d="M0 21 Q27 27 54 21 V23 Q27 29 0 23 Z" fill="#d8ad3f"/>
+      <path d="M0 21 Q27 27 54 21 V0 H0 Z" fill="#16306b"/><rect y="79" width="54" height="6.6" fill="#16306b"/><rect y="78.2" width="54" height=".8" fill="#d8ad3f"/>`,
+    "v-maroon": () => `<path d="M0 0 H54 V17 C40 25 22 13 0 22 Z" fill="#8b1e2d"/><path d="M0 22 C22 13 40 25 54 17 V19 C40 27 22 15 0 24 Z" fill="#e0b04a"/>
+      <path d="M0 85.6 V80 C16 76 36 84 54 78.5 V85.6 Z" fill="#8b1e2d"/>`,
+    "v-green": () => `<polygon points="0,0 54,0 54,15 0,23" fill="#0f6b46"/><polygon points="0,23 54,15 54,17.2 0,25.2" fill="#f2c230"/>
+      <polygon points="0,85.6 54,85.6 54,77 0,81" fill="#0f6b46"/><polygon points="0,81 54,77 54,78.2 0,82.2" fill="#f2c230"/>`,
+    "h-blue": () => `<rect width="85.6" height="13" fill="#16306b"/><rect y="13" width="85.6" height=".8" fill="#d8ad3f"/>
+      <rect y="48.6" width="85.6" height="5.4" fill="#16306b"/><rect y="47.8" width="85.6" height=".8" fill="#d8ad3f"/>`,
+    "h-orange": () => `<path d="M0 0 H85.6 V9 C60 15 30 8 0 14 Z" fill="#e8661c"/><path d="M0 14 C30 8 60 15 85.6 9 V10.4 C60 16.4 30 9.4 0 15.4 Z" fill="#1d3a7a"/>
+      <rect y="48.6" width="85.6" height="5.4" fill="#1d3a7a"/><polygon points="64,48.6 85.6,48.6 85.6,54 70,54" fill="#e8661c"/>`,
+};
+function nameSize(name, shape) {
+    const n = String(name || "").length;
+    if (shape === "v")
+        return n > 24 ? "id-nm-s" : n > 18 ? "id-nm-m" : "";
+    return n > 28 ? "id-nm-s" : n > 22 ? "id-nm-m" : "";
+}
+/** one card. p = student row or staff row (kind "student" / "staff"); photo = image url or data url */
+function idCardHTML(p, kind, design, { session, sign, photo }) {
+    const s = api_js_1.state.settings || {};
+    const d = exports.ID_DESIGNS.find((x) => x.id === design) || exports.ID_DESIGNS[0];
+    const school = (0, utils_js_1.esc)(s.school_name || "SARASWATI HIGH SCHOOL PIRJHALAR");
+    const addr = (0, utils_js_1.esc)([s.address, s.phone && `Ph: ${s.phone}`].filter(Boolean).join(" · "));
+    const name = kind === "staff" ? p.name : p.full_name;
+    const rows = kind === "staff"
+        ? [["Post", p.designation], ["Subject", p.subject], ["Emp. Code", p.employee_code], ["Mobile", p.phone],
+            ["D.O.B.", p.date_of_birth && (0, utils_js_1.fmtDay)(p.date_of_birth)], ["Address", p.address]]
+        : [["Class", (0, utils_js_1.classLabel)(p.class_name, p.section).replace(/^Class\s+/i, "")], ["Adm. No.", p.admission_no],
+            ["Father", p.father_name && `Shri ${p.father_name}`], ["D.O.B.", p.date_of_birth && (0, utils_js_1.fmtDay)(p.date_of_birth)],
+            ["Mobile", p.parent_phone], ["Address", p.address]];
+    const table = rows.filter(([, v]) => v).map(([k, v]) => `<div class="id-r ${k === "Address" ? "id-addr" : ""}"><span>${k}</span><b>${(0, utils_js_1.esc)(v)}</b></div>`).join("");
+    const ph = `<div class="id-photo">${photo ? `<img src="${(0, utils_js_1.esc)(photo)}" alt="">` : `<span>${(0, utils_js_1.esc)((0, utils_js_1.initials)(name || "?"))}</span>`}</div>`;
+    const tag = kind === "staff" ? "STAFF" : "STUDENT";
+    const signBox = `<div class="id-sign">${sign?.sign_data ? `<img src="${(0, utils_js_1.esc)(sign.sign_data)}" alt="">` : ""}<span>Principal</span></div>`;
+    const art = `<svg class="id-art" viewBox="0 0 ${d.shape === "v" ? "54 85.6" : "85.6 54"}" preserveAspectRatio="none" aria-hidden="true">${ART[d.id]()}</svg>`;
+    const no = p.card_no ? `<div class="id-no">${(0, utils_js_1.esc)(p.card_no)}</div>` : "";
+    if (d.shape === "v") {
+        return `<div class="idc idc-v idc-${d.id}">${art}
+      <div class="id-head"><div class="id-school">${school}</div>${addr ? `<div class="id-sub">${addr}</div>` : ""}</div>
+      ${ph}
+      <div class="id-name ${nameSize(name, "v")}">${(0, utils_js_1.esc)(name)}</div>
+      <div class="id-tag">${tag} ID CARD</div>
+      <div class="id-tbl">${table}</div>
+      <div class="id-bot">${no}${signBox}</div>
+      <div class="id-foot">Session ${(0, utils_js_1.esc)(session)}</div>
+    </div>`;
+    }
+    return `<div class="idc idc-h idc-${d.id}">${art}
+    <div class="id-head"><div class="id-school">${school}</div>${addr ? `<div class="id-sub">${addr}</div>` : ""}</div>
+    <div class="id-body">
+      <div class="id-left">${ph}<div class="id-tag">${tag}</div></div>
+      <div class="id-right"><div class="id-name ${nameSize(name, "h")}">${(0, utils_js_1.esc)(name)}</div><div class="id-tbl">${table}</div></div>
+    </div>
+    ${signBox}
+    <div class="id-foot"><span>Session ${(0, utils_js_1.esc)(session)}</span>${p.card_no ? `<span>${(0, utils_js_1.esc)(p.card_no)}</span>` : ""}</div>
+  </div>`;
+}
+/** design picker with live previews of the first card → design id or null */
+function chooseIdDesign(sample, kind, opts, count) {
+    let design = localStorage.getItem(PREF) || "v-blue";
+    if (!exports.ID_DESIGNS.some((d) => d.id === design))
+        design = "v-blue";
+    return new Promise((resolve) => {
+        let done = false;
+        const m = (0, utils_js_1.openModal)({
+            title: `Print ${count} ID card${count > 1 ? "s" : ""}`, size: "lg",
+            body: `<div class="idp-grid">${exports.ID_DESIGNS.map((d) => `<label class="idp ${d.id === design ? "on" : ""}">
+          <input type="radio" name="idd" value="${d.id}" ${d.id === design ? "checked" : ""}>
+          <span class="idp-card idp-${d.shape}">${idCardHTML(sample, kind, d.id, opts)}</span>
+          <span class="idp-t"><b>${(0, utils_js_1.esc)(d.name)}</b><span class="small muted">${(0, utils_js_1.esc)(d.desc)} · ${d.shape === "v" ? "9" : "10"} per A4</span></span></label>`).join("")}</div>
+        <p class="muted small" style="margin-bottom:0">Print on A4 at <b>100% / Actual size</b> (not “Fit to page”) so the cards come out at the real ID card size, 54 × 85.6 mm. Turn on “Background graphics” for the colours. Cut along the thin grey lines.</p>`,
+            footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-go>Print</button>`,
+            onClose: () => { if (!done)
+                resolve(null); },
+        });
+        m.el.querySelectorAll("[name=idd]").forEach((r) => r.onchange = () => {
+            design = r.value;
+            m.el.querySelectorAll(".idp").forEach((c) => c.classList.toggle("on", c.querySelector("input").checked));
+        });
+        m.el.querySelector("[data-x]").onclick = m.close;
+        m.el.querySelector("[data-go]").onclick = () => {
+            done = true;
+            try {
+                localStorage.setItem(PREF, design);
+            }
+            catch { /* ignore */ }
+            m.close();
+            resolve(design);
+        };
+    });
+}
+/** prints the cards: items = [{ p, photo }] */
+function printIdCards(items, kind, design, opts) {
+    const d = exports.ID_DESIGNS.find((x) => x.id === design) || exports.ID_DESIGNS[0];
+    const per = d.shape === "v" ? 9 : 10;
+    const sheets = [];
+    for (let i = 0; i < items.length; i += per) {
+        sheets.push(`<div class="id-sheet id-sheet-${d.shape}">${items.slice(i, i + per).map((it) => idCardHTML(it.p, kind, design, { ...opts, photo: it.photo })).join("")}</div>`);
+    }
+    const root = document.getElementById("print-root");
+    root.innerHTML = `<div class="id-print">${sheets.join("")}</div>`;
+    const imgs = Array.from(root.querySelectorAll("img"));
+    const go = () => {
+        const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
+        window.addEventListener("afterprint", cleanup);
+        window.print();
+    };
+    if (!imgs.length)
+        return go();
+    Promise.all(imgs.map((im) => im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; setTimeout(r, 6000); }))).then(go);
 }
 
 };
@@ -7213,7 +7457,7 @@ const bus_js_1 = require("./bus.js");
 const WEBSITE = "https://shspirjhalar.netlify.app";
 const num = (n) => Number(n || 0).toLocaleString("en-IN");
 const mb = (b) => `${(Number(b || 0) / 1048576).toFixed(1)} MB`;
-const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"], ["fees", "Fees"], ["results", "Results"], ["certificates", "Certificates"]];
+const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"], ["fees", "Fees"], ["results", "Results"], ["certificates", "Certificates"], ["idcards", "ID Cards"]];
 async function developerPage(el, params) {
     if (!api.isDeveloper()) {
         el.innerHTML = (0, utils_js_1.errorBlock)(new Error("Only the developer can open this page."));
@@ -8652,6 +8896,424 @@ async function feesPage(el, params, query) {
                 }
             }, "Saving…");
         };
+    }
+    show();
+}
+
+};
+
+__defs["js/pages/idcards.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = idcardsPage;
+// ID cards (admin / office only — teachers never see this page)
+//  * Students: pick a class, tick students (or all), print — the card number
+//    is given on first print; reprints are counted. Missing photos are shown
+//    and can be added from here (phone camera or file).
+//  * Staff: own list (copy teachers from the teacher list, add others by hand)
+//    with a small photo, print.
+//  * Register: every card of the session; the admin can cancel a lost card.
+const api = require("../api.js");
+const api_js_1 = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const photos_js_1 = require("../photos.js");
+const exporter_js_1 = require("../exporter.js");
+const idprint_js_1 = require("../idprint.js");
+async function idcardsPage(el, params) {
+    const isAdmin = api_js_1.state.profile.role === "admin";
+    let tab = ["students", "staff", "register"].includes(params[0]) ? params[0] : "students";
+    let session = (0, utils_js_1.currentSession)();
+    let S = null, classId = 0, rows = [], staff = null, onlyNoPhoto = false, q = "";
+    const picked = new Set();
+    el.innerHTML = `
+    <div class="stack id-pg">
+      <div class="card"><div class="card-body" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <h2 style="margin:0;flex:1;display:flex;gap:8px;align-items:center">${(0, utils_js_1.icon)("idcard", 20)} ID Cards</h2>
+        <label class="small muted" style="display:flex;gap:6px;align-items:center">Session
+          <select id="isess">${(0, utils_js_1.sessionList)(3).map((s) => `<option ${s === session ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+      </div>
+      <div class="tabs" style="padding:0 16px 12px">
+        <button type="button" data-t="students">Students</button>
+        <button type="button" data-t="staff">Teachers & staff</button>
+        <button type="button" data-t="register">Register</button>
+      </div></div>
+      <div id="itab">${(0, utils_js_1.loadingBlock)()}</div>
+    </div>`;
+    const box = (0, utils_js_1.$)("#itab", el);
+    (0, utils_js_1.$)("#isess", el).onchange = async (e) => { session = e.target.value; S = null; staff = null; rows = []; picked.clear(); show(); };
+    (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.onclick = () => { tab = b.dataset.t; history.replaceState(null, "", `#/idcards/${tab}`); picked.clear(); show(); });
+    async function show() {
+        (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
+        if (!S) {
+            box.innerHTML = (0, utils_js_1.loadingBlock)();
+            try {
+                S = await api.idcardsSetup(session);
+            }
+            catch (e) {
+                box.innerHTML = (0, utils_js_1.errorBlock)(e);
+                return;
+            }
+        }
+        if (tab === "staff")
+            return staffTab();
+        if (tab === "register")
+            return registerTab();
+        return studentsTab();
+    }
+    const opts = () => ({ session: S.session, sign: S.sign || {} });
+    /* ========================= STUDENTS ========================= */
+    async function studentsTab() {
+        const noSign = !S.sign?.sign_data;
+        box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px">
+      <div class="id-bar">
+        <label class="field" style="margin:0;min-width:220px;flex:1"><span>Class</span>
+          <select id="icls"><option value="0">— choose a class —</option>${S.classes.map((c) => `<option value="${c.class_id}" ${c.class_id === classId ? "selected" : ""}>${(0, utils_js_1.esc)(c.class_name)} · ${c.students} students${c.no_photo ? ` · ${c.no_photo} without photo` : ""}${c.cards ? ` · ${c.cards} printed` : ""}</option>`).join("")}</select></label>
+        <label class="field" style="margin:0;flex:1;min-width:160px"><span>Search</span><input id="iq" placeholder="Name or admission no." value="${(0, utils_js_1.esc)(q)}"></label>
+      </div>
+      ${noSign ? `<div class="alert alert-warn small">The principal's signature is not added yet. Add it in <a href="#/certificates/sign">Certificates → Signature & seal</a> (admin); the cards will then show it.</div>` : ""}
+      <div id="ilist">${classId ? (0, utils_js_1.loadingBlock)() : (0, utils_js_1.emptyState)("Choose a class", "Then tick the students (or all) and press Print. Each card gets its number the first time it is printed.", "idcard")}</div>
+    </div></div>`;
+        (0, utils_js_1.$)("#icls", box).onchange = async (e) => { classId = Number(e.target.value); picked.clear(); rows = []; studentsTab(); };
+        (0, utils_js_1.$)("#iq", box).oninput = (0, utils_js_1.debounce)((e) => { q = e.target.value.trim(); drawStudents(); }, 200);
+        if (!classId)
+            return;
+        try {
+            rows = await api.idcardsStudents([classId], session);
+        }
+        catch (e) {
+            (0, utils_js_1.$)("#ilist", box).innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        drawStudents();
+    }
+    function drawStudents() {
+        const list = (0, utils_js_1.$)("#ilist", box);
+        if (!list)
+            return;
+        const ql = q.toLowerCase();
+        const vis = rows.filter((r) => (!onlyNoPhoto || !r.photo_path) && (!ql || r.full_name.toLowerCase().includes(ql) || String(r.admission_no || "").toLowerCase().includes(ql)));
+        const noPh = rows.filter((r) => !r.photo_path).length;
+        list.innerHTML = `
+      ${noPh ? `<div class="alert alert-warn small id-warn">${(0, utils_js_1.icon)("alert", 14)} <span><b>${noPh}</b> student${noPh > 1 ? "s have" : " has"} no photo — the card will show the initials instead. Use the camera button to add a photo.</span>
+        <label class="small"><input type="checkbox" id="inph" ${onlyNoPhoto ? "checked" : ""}> Show only these</label></div>` : ""}
+      <div class="id-tools">
+        <label class="small"><input type="checkbox" id="iall" ${vis.length && vis.every((r) => picked.has(r.student_id)) ? "checked" : ""}> Select all (${vis.length})</label>
+        <span style="flex:1"></span>
+        <button type="button" class="btn btn-sm" id="ixl">${(0, utils_js_1.icon)("download", 14)} Excel</button>
+        <button type="button" class="btn btn-sm btn-primary" id="iprint" ${picked.size ? "" : "disabled"}>${(0, utils_js_1.icon)("print", 14)} Print ${picked.size || ""} card${picked.size === 1 ? "" : "s"}</button>
+      </div>
+      <div class="id-rows">${vis.map((r) => `<div class="id-row ${picked.has(r.student_id) ? "on" : ""}" data-id="${r.student_id}">
+          <input type="checkbox" ${picked.has(r.student_id) ? "checked" : ""} aria-label="Select">
+          ${(0, photos_js_1.avatar)(r, "stu-ava id-ava")}
+          <div class="id-who"><b>${(0, utils_js_1.esc)(r.full_name)}</b><span class="small muted">${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(r.class_name, r.section))} · Adm ${(0, utils_js_1.esc)(r.admission_no || "—")}${r.father_name ? ` · ${(0, utils_js_1.esc)(r.father_name)}` : ""}</span>
+            <span class="small">${r.card_no ? `<span class="chip">${(0, utils_js_1.esc)(r.card_no)}</span> ${r.print_count > 1 ? `<span class="chip chip-amber">printed ${r.print_count}×</span>` : ""}` : `<span class="muted">Not printed yet</span>`}
+            ${!r.date_of_birth || !r.parent_phone ? `<span class="muted"> · missing: ${[!r.date_of_birth && "date of birth", !r.parent_phone && "mobile"].filter(Boolean).join(", ")}</span>` : ""}</span></div>
+          <label class="btn btn-sm id-cam" title="${r.photo_path ? "Change photo" : "Add photo"}">${(0, utils_js_1.icon)("camera", 14)}<span>${r.photo_path ? "" : "Photo"}</span>
+            <input type="file" accept="image/*" capture="environment" hidden></label>
+        </div>`).join("") || `<p class="muted small">No student found.</p>`}</div>`;
+        (0, photos_js_1.hydratePhotos)(list);
+        (0, utils_js_1.$)("#inph", list) && ((0, utils_js_1.$)("#inph", list).onchange = (e) => { onlyNoPhoto = e.target.checked; drawStudents(); });
+        (0, utils_js_1.$)("#iall", list).onchange = (e) => { vis.forEach((r) => (e.target.checked ? picked.add(r.student_id) : picked.delete(r.student_id))); drawStudents(); };
+        (0, utils_js_1.$$)(".id-row", list).forEach((row) => {
+            const id = row.dataset.id;
+            row.querySelector("input[type=checkbox]").onchange = (e) => { e.target.checked ? picked.add(id) : picked.delete(id); drawStudents(); };
+            row.querySelector(".id-who").onclick = () => { picked.has(id) ? picked.delete(id) : picked.add(id); drawStudents(); };
+            row.querySelector("input[type=file]").onchange = async (e) => {
+                const f = e.target.files?.[0];
+                if (!f)
+                    return;
+                const r = rows.find((x) => x.student_id === id);
+                try {
+                    (0, utils_js_1.toast)("Uploading photo…");
+                    const saved = await api.uploadStudentPhoto({ id, admission_no: r.admission_no }, f);
+                    Object.assign(r, { photo_path: saved.photo_path, photo_at: saved.photo_at });
+                    S.classes.forEach((c) => { if (c.class_id === r.class_id && c.no_photo > 0 && !r._had)
+                        c.no_photo--; });
+                    r._had = true;
+                    (0, utils_js_1.toast)("Photo saved", "success");
+                    drawStudents();
+                }
+                catch (err) {
+                    (0, utils_js_1.toast)(err.message, "error");
+                }
+            };
+        });
+        (0, utils_js_1.$)("#ixl", list).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            try {
+                await (0, exporter_js_1.exportReportExcel)({ title: `ID cards · ${rows[0] ? (0, utils_js_1.classLabel)(rows[0].class_name, "") : ""} · ${session}`, filename: `ID cards ${session}`,
+                    sections: [{ heading: "Students", columns: [
+                                { key: "name", label: "Name", xw: 24 }, { key: "cls", label: "Class" }, { key: "adm", label: "Adm No" }, { key: "father", label: "Father", xw: 22 },
+                                { key: "dob", label: "Date of birth" }, { key: "mob", label: "Mobile" }, { key: "addr", label: "Address", xw: 30 }, { key: "ph", label: "Photo" },
+                                { key: "no", label: "Card no", xw: 20 }, { key: "pc", label: "Printed" }
+                            ],
+                            rows: vis.map((r) => ({ name: r.full_name, cls: (0, utils_js_1.classLabel)(r.class_name, r.section), adm: r.admission_no || "", father: r.father_name || "",
+                                dob: r.date_of_birth ? (0, utils_js_1.fmtDay)(r.date_of_birth) : "", mob: r.parent_phone || "", addr: r.address || "", ph: r.photo_path ? "Yes" : "No",
+                                no: r.card_no || "", pc: r.print_count || 0 })) }] });
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        }, "…");
+        (0, utils_js_1.$)("#iprint", list).onclick = (e) => printStudents(e.currentTarget);
+    }
+    async function printStudents(btn) {
+        const ids = rows.filter((r) => picked.has(r.student_id)).map((r) => r.student_id);
+        if (!ids.length)
+            return;
+        const first = rows.find((r) => r.student_id === ids[0]);
+        let sampleUrl = "";
+        try {
+            sampleUrl = first.photo_path ? (await api.photoUrls([first])).get(`${first.photo_path}|${first.photo_at || ""}`) || "" : "";
+        }
+        catch { /* initials */ }
+        const design = await (0, idprint_js_1.chooseIdDesign)({ ...first, card_no: first.card_no || "SHS/ID/…" }, "student", { ...opts(), photo: sampleUrl }, ids.length);
+        if (!design)
+            return;
+        await (0, utils_js_1.withBusy)(btn, async () => {
+            try {
+                const out = await api.idcardsPrintStudents(ids, session);
+                let urls = new Map();
+                try {
+                    urls = await api.photoUrls(out.filter((r) => r.photo_path));
+                }
+                catch { /* initials */ }
+                (0, idprint_js_1.printIdCards)(out.map((p) => ({ p, photo: p.photo_path ? urls.get(`${p.photo_path}|${p.photo_at || ""}`) || "" : "" })), "student", design, opts());
+                const byId = new Map(out.map((r) => [r.student_id, r]));
+                rows = rows.map((r) => (byId.has(r.student_id) ? { ...r, ...byId.get(r.student_id) } : r));
+                S.classes.forEach((c) => { if (c.class_id === classId)
+                    c.cards = rows.filter((r) => r.card_no).length; });
+                drawStudents();
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+        });
+    }
+    /* ========================= STAFF ========================= */
+    async function staffTab() {
+        if (!staff) {
+            box.innerHTML = (0, utils_js_1.loadingBlock)();
+            try {
+                staff = await api.idcardsStaff(session);
+            }
+            catch (e) {
+                box.innerHTML = (0, utils_js_1.errorBlock)(e);
+                return;
+            }
+        }
+        const act = staff.filter((t) => t.is_active);
+        const noPh = act.filter((t) => !t.has_photo).length;
+        box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px">
+      <div class="id-tools">
+        <button type="button" class="btn btn-sm btn-primary" id="sadd">${(0, utils_js_1.icon)("plus", 14)} Add staff</button>
+        <button type="button" class="btn btn-sm" id="simp">${(0, utils_js_1.icon)("users", 14)} Copy teachers from teacher list</button>
+        <span style="flex:1"></span>
+        <button type="button" class="btn btn-sm btn-primary" id="sprint" ${picked.size ? "" : "disabled"}>${(0, utils_js_1.icon)("print", 14)} Print ${picked.size || ""} card${picked.size === 1 ? "" : "s"}</button>
+      </div>
+      ${noPh ? `<div class="alert alert-warn small">${(0, utils_js_1.icon)("alert", 14)} <b>${noPh}</b> staff member${noPh > 1 ? "s have" : " has"} no photo. Press the name to add one.</div>` : ""}
+      ${act.length ? `<label class="small"><input type="checkbox" id="sall" ${act.every((t) => picked.has(String(t.id))) ? "checked" : ""}> Select all (${act.length})</label>
+      <div class="id-rows">${act.map((t) => `<div class="id-row ${picked.has(String(t.id)) ? "on" : ""}" data-id="${t.id}">
+          <input type="checkbox" ${picked.has(String(t.id)) ? "checked" : ""} aria-label="Select">
+          <span class="stu-ava id-ava ${t.has_photo ? "id-ph-ok" : ""}">${t.has_photo ? (0, utils_js_1.icon)("camera", 14) : (0, utils_js_1.esc)((0, utils_js_1.initials)(t.name))}</span>
+          <div class="id-who"><b>${(0, utils_js_1.esc)(t.name)}</b><span class="small muted">${(0, utils_js_1.esc)(t.designation)}${t.subject ? ` · ${(0, utils_js_1.esc)(t.subject)}` : ""}${t.phone ? ` · ${(0, utils_js_1.esc)(t.phone)}` : ""}</span>
+            <span class="small">${t.card_no ? `<span class="chip">${(0, utils_js_1.esc)(t.card_no)}</span> ${t.print_count > 1 ? `<span class="chip chip-amber">printed ${t.print_count}×</span>` : ""}` : `<span class="muted">Not printed yet</span>`}${t.has_photo ? "" : ` <span class="chip chip-red">no photo</span>`}</span></div>
+          <button type="button" class="btn btn-sm" data-edit="${t.id}">${(0, utils_js_1.icon)("edit", 14)} Edit</button>
+        </div>`).join("")}</div>`
+            : (0, utils_js_1.emptyState)("No staff yet", "Press “Copy teachers from teacher list”, then add the other staff (office, peon, driver…) with “Add staff”.", "users")}
+    </div></div>`;
+        (0, utils_js_1.$)("#sadd", box).onclick = () => staffForm(null);
+        (0, utils_js_1.$)("#simp", box).onclick = async (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            try {
+                const n = await api.idcardsImportTeachers();
+                (0, utils_js_1.toast)(n ? `${n} teacher${n > 1 ? "s" : ""} copied` : "All teachers are already in the list", "success");
+                staff = null;
+                staffTab();
+            }
+            catch (err) {
+                (0, utils_js_1.toast)(err.message, "error");
+            }
+        });
+        (0, utils_js_1.$)("#sall", box) && ((0, utils_js_1.$)("#sall", box).onchange = (e) => { act.forEach((t) => (e.target.checked ? picked.add(String(t.id)) : picked.delete(String(t.id)))); staffTab(); });
+        (0, utils_js_1.$$)(".id-row", box).forEach((row) => {
+            const id = row.dataset.id;
+            row.querySelector("input[type=checkbox]").onchange = (e) => { e.target.checked ? picked.add(id) : picked.delete(id); staffTab(); };
+            row.querySelector(".id-who").onclick = () => staffForm(Number(id));
+            row.querySelector("[data-edit]").onclick = () => staffForm(Number(id));
+        });
+        (0, utils_js_1.$)("#sprint", box).onclick = (e) => printStaff(e.currentTarget);
+    }
+    async function staffForm(id) {
+        let t = { name: "", designation: "Teacher", is_active: true };
+        if (id) {
+            try {
+                t = await api.idcardsStaffOne(id);
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+                return;
+            }
+        }
+        let photo = t.photo_data || "", photoChanged = false;
+        const m = (0, utils_js_1.openModal)({
+            title: id ? "Edit staff member" : "Add staff member",
+            body: `<form id="sf" class="stack" style="gap:10px">
+        <div class="id-form-ph"><div class="id-ph-prev" id="sfp"></div>
+          <div class="stack" style="gap:6px"><label class="btn btn-sm">${(0, utils_js_1.icon)("camera", 14)} ${photo ? "Change photo" : "Add photo"}<input type="file" accept="image/*" capture="user" hidden id="sff"></label>
+          <button type="button" class="btn btn-sm btn-ghost" id="sfx" ${photo ? "" : "hidden"}>Remove photo</button></div></div>
+        <label class="field"><span>Name *</span><input name="name" required maxlength="80" value="${(0, utils_js_1.esc)(t.name)}"></label>
+        <div class="grid-2">
+          <label class="field"><span>Designation *</span><input name="designation" list="sfdes" maxlength="60" value="${(0, utils_js_1.esc)(t.designation || "Teacher")}"></label>
+          <label class="field"><span>Subject</span><input name="subject" maxlength="60" value="${(0, utils_js_1.esc)(t.subject || "")}"></label>
+          <label class="field"><span>Mobile</span><input name="phone" inputmode="tel" maxlength="20" value="${(0, utils_js_1.esc)(t.phone || "")}"></label>
+          <label class="field"><span>Employee code</span><input name="employee_code" maxlength="30" value="${(0, utils_js_1.esc)(t.employee_code || "")}"></label>
+          <label class="field"><span>Date of birth</span><input type="date" name="date_of_birth" value="${(0, utils_js_1.esc)(t.date_of_birth || "")}"></label>
+          <label class="field"><span>Joined on</span><input type="date" name="joined_on" value="${(0, utils_js_1.esc)(t.joined_on || "")}"></label>
+        </div>
+        <label class="field"><span>Address</span><input name="address" maxlength="200" value="${(0, utils_js_1.esc)(t.address || "")}"></label>
+        <datalist id="sfdes">${["Principal", "Vice Principal", "Teacher", "Head Teacher", "Office Staff", "Clerk", "Accountant", "Librarian", "Peon", "Driver", "Bus Conductor", "Guard", "Aaya", "Sweeper"].map((x) => `<option value="${x}">`).join("")}</datalist>
+        ${id ? `<label class="small"><input type="checkbox" name="left" ${t.is_active ? "" : "checked"}> Has left the school (hide from the list)</label>` : ""}
+      </form>`,
+            footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-save>Save</button>`,
+        });
+        const prev = () => { (0, utils_js_1.$)("#sfp", m.el).innerHTML = photo ? `<img src="${(0, utils_js_1.esc)(photo)}" alt="">` : `<span>${(0, utils_js_1.esc)((0, utils_js_1.initials)(t.name || "?"))}</span>`; (0, utils_js_1.$)("#sfx", m.el).hidden = !photo; };
+        prev();
+        (0, utils_js_1.$)("#sff", m.el).onchange = async (e) => {
+            const f = e.target.files?.[0];
+            if (!f)
+                return;
+            try {
+                const blob = await api.shrinkPhoto(f, 360);
+                photo = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
+                photoChanged = true;
+                prev();
+            }
+            catch (err) {
+                (0, utils_js_1.toast)(err.message, "error");
+            }
+        };
+        (0, utils_js_1.$)("#sfx", m.el).onclick = () => { photo = ""; photoChanged = true; prev(); };
+        m.el.querySelector("[data-x]").onclick = m.close;
+        m.el.querySelector("[data-save]").onclick = async (e) => {
+            const f = (0, utils_js_1.$)("#sf", m.el);
+            if (!f.reportValidity())
+                return;
+            const v = Object.fromEntries(new FormData(f));
+            const p = { ...v, id: id || null, is_active: !(v.left === "on") };
+            delete p.left;
+            if (photoChanged)
+                p.photo_data = photo; // "" removes
+            await (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+                try {
+                    await api.idcardsSaveStaff(p);
+                    (0, utils_js_1.toast)("Saved", "success");
+                    m.close();
+                    staff = null;
+                    S = null;
+                    await show();
+                }
+                catch (err) {
+                    (0, utils_js_1.toast)(err.message, "error");
+                }
+            });
+        };
+    }
+    async function printStaff(btn) {
+        const ids = staff.filter((t) => picked.has(String(t.id))).map((t) => t.id);
+        if (!ids.length)
+            return;
+        let sample;
+        try {
+            sample = await api.idcardsStaffOne(ids[0]);
+        }
+        catch (e) {
+            (0, utils_js_1.toast)(e.message, "error");
+            return;
+        }
+        const design = await (0, idprint_js_1.chooseIdDesign)({ ...sample, card_no: "SHS/ST/…" }, "staff", { ...opts(), photo: sample.photo_data || "" }, ids.length);
+        if (!design)
+            return;
+        await (0, utils_js_1.withBusy)(btn, async () => {
+            try {
+                const out = await api.idcardsPrintStaff(ids, session);
+                (0, idprint_js_1.printIdCards)(out.map((p) => ({ p, photo: p.photo_data || "" })), "staff", design, opts());
+                staff = null;
+                setTimeout(() => tab === "staff" && staffTab(), 1500);
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+        });
+    }
+    /* ========================= REGISTER ========================= */
+    async function registerTab() {
+        box.innerHTML = (0, utils_js_1.loadingBlock)();
+        let list;
+        try {
+            list = await api.idcardsRegister(session);
+        }
+        catch (e) {
+            box.innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        let rq = "";
+        const draw = () => {
+            const ql = rq.toLowerCase();
+            const vis = list.filter((r) => !ql || `${r.card_no} ${r.name} ${r.admission_no || ""}`.toLowerCase().includes(ql));
+            (0, utils_js_1.$)("#rtb", box).innerHTML = vis.map((r) => `<tr class="${r.cancelled ? "muted" : ""}">
+          <td><b>${(0, utils_js_1.esc)(r.card_no)}</b>${r.cancelled ? ` <span class="chip chip-red">cancelled</span>` : ""}</td>
+          <td>${(0, utils_js_1.esc)(r.name)}${r.cancelled && r.cancel_reason ? `<div class="small muted">${(0, utils_js_1.esc)(r.cancel_reason)}</div>` : ""}</td>
+          <td>${r.kind === "staff" ? (0, utils_js_1.esc)(r.designation || "Staff") : `${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(r.class_name, r.section))} · ${(0, utils_js_1.esc)(r.admission_no || "")}`}</td>
+          <td>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(r.issued_at))}</td><td>${r.print_count}</td>
+          <td>${isAdmin && !r.cancelled ? `<button type="button" class="btn btn-sm btn-ghost" data-cx="${r.id}">Cancel</button>` : ""}</td></tr>`).join("")
+                || `<tr><td colspan="6" class="muted">No card printed in ${(0, utils_js_1.esc)(session)} yet.</td></tr>`;
+            (0, utils_js_1.$$)("[data-cx]", box).forEach((b) => b.onclick = () => cancelCard(list.find((r) => String(r.id) === b.dataset.cx)));
+        };
+        box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px">
+      <div class="id-tools"><input id="rq" placeholder="Search card no., name, admission no." style="flex:1;min-width:180px">
+        <button type="button" class="btn btn-sm" id="rxl">${(0, utils_js_1.icon)("download", 14)} Excel</button></div>
+      <p class="small muted" style="margin:0">${list.filter((r) => !r.cancelled && r.kind === "student").length} student cards · ${list.filter((r) => !r.cancelled && r.kind === "staff").length} staff cards in ${(0, utils_js_1.esc)(session)}.
+        ${isAdmin ? "If a card is lost, you can simply print it again (same number). Cancel it only if it must not be used any more; the next print then gives a new number." : ""}</p>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Card no.</th><th>Name</th><th>Class / post</th><th>Issued</th><th>Printed</th><th></th></tr></thead><tbody id="rtb"></tbody></table></div>
+    </div></div>`;
+        (0, utils_js_1.$)("#rq", box).oninput = (0, utils_js_1.debounce)((e) => { rq = e.target.value.trim(); draw(); }, 200);
+        (0, utils_js_1.$)("#rxl", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            try {
+                await (0, exporter_js_1.exportReportExcel)({ title: `ID card register · ${session}`, filename: `ID card register ${session}`,
+                    sections: [{ heading: "Register", columns: [
+                                { key: "no", label: "Card no", xw: 20 }, { key: "name", label: "Name", xw: 24 }, { key: "type", label: "Type" }, { key: "post", label: "Class / post", xw: 18 },
+                                { key: "adm", label: "Adm No" }, { key: "iss", label: "Issued" }, { key: "by", label: "Issued by", xw: 18 }, { key: "pc", label: "Printed" },
+                                { key: "cx", label: "Cancelled" }, { key: "why", label: "Reason", xw: 24 }
+                            ],
+                            rows: list.map((r) => ({ no: r.card_no, name: r.name, type: r.kind === "staff" ? "Staff" : "Student",
+                                post: r.kind === "staff" ? r.designation || "" : (0, utils_js_1.classLabel)(r.class_name, r.section), adm: r.admission_no || "", iss: (0, utils_js_1.fmtDay)(r.issued_at),
+                                by: r.issued_by || "", pc: r.print_count, cx: r.cancelled ? "Yes" : "", why: r.cancel_reason || "" })) }] });
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        }, "…");
+        draw();
+    }
+    async function cancelCard(r) {
+        const m = (0, utils_js_1.openModal)({
+            title: `Cancel ${r.card_no}?`,
+            body: `<p>${(0, utils_js_1.esc)(r.name)}'s card will be marked cancelled. The next print gives a new number.</p>
+        <label class="field"><span>Reason *</span><input id="cxr" maxlength="200" placeholder="e.g. Card lost, wrong details"></label>`,
+            footer: `<button class="btn" data-x>Keep</button><button class="btn btn-danger" data-go>Cancel card</button>`,
+        });
+        m.el.querySelector("[data-x]").onclick = m.close;
+        m.el.querySelector("[data-go]").onclick = async (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            try {
+                await api.idcardsCancel(r.id, (0, utils_js_1.$)("#cxr", m.el).value);
+                (0, utils_js_1.toast)("Card cancelled", "success");
+                m.close();
+                S = null;
+                await show();
+            }
+            catch (err) {
+                (0, utils_js_1.toast)(err.message, "error");
+            }
+        });
     }
     show();
 }
@@ -12524,6 +13186,9 @@ const P = {
     download: '<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>',
     image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/>',
     refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+    idcard: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.5 1.8-2.3 3.2-2.3s2.6.8 3.2 2.3M14 10h4M14 13.5h3"/>',
+    camera: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.5 3.5 5.2"/>',
     award: '<circle cx="12" cy="9" r="6"/><path d="M8.5 13.5 7 22l5-3 5 3-1.5-8.5"/>',
     result: '<path d="M9 4h6v3H9z"/><path d="M15 5h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h3"/><path d="m9 14 2 2 4-4"/>',
     unlock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',
