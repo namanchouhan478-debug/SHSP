@@ -1363,6 +1363,51 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .id-sheet:last-child { break-after: auto; page-break-after: auto; }
 .id-sheet-v { grid-template-columns: repeat(3, 54mm); gap: 4mm 5mm; }
 .id-sheet-h { grid-template-columns: repeat(2, 85.6mm); gap: 2.5mm 5mm; }
+/* ID cards: bigger text, spread to fill the card */
+.idc .id-school { font-size: 8.8pt; }
+.idc .id-sub { font-size: 5.4pt; }
+.idc .id-tbl { font-size: 7.1pt; line-height: 1.22; display: flex; flex-direction: column; justify-content: space-evenly; flex: 1 1 auto; min-height: 0; overflow: hidden; width: 100%; }
+.idc .id-r { grid-template-columns: 14.2mm minmax(0, 1fr); }
+.idc .id-r b { font-weight: 800; color: #111; }
+.idc .id-tag { font-size: 5.9pt; padding: .45mm 2.4mm; }
+.idc .id-sign { font-size: 6.2pt; } .idc .id-sign img { height: 5.6mm; max-width: 18mm; }
+.idc .id-no { font-size: 5.2pt; font-weight: 600; }
+.idc .id-photo span { font-size: 18pt; }
+.idc-v .id-main { position: absolute; top: 17.2mm; bottom: 7.1mm; left: 3mm; right: 3mm; display: flex; flex-direction: column; align-items: center; }
+.idc-v .id-main .id-photo, .idc-v .id-main .id-name, .idc-v .id-main .id-tag, .idc-v .id-main .id-tbl, .idc-v .id-main .id-bot { position: static; transform: none; }
+.idc-v .id-photo { width: 23mm; height: 23mm; flex: 0 0 auto; }
+.idc-v .id-name { font-size: 11.2pt; margin-top: 1.4mm; width: 100%; text-align: center; }
+.idc-v .id-nm-m { font-size: 9.6pt !important; } .idc-v .id-nm-s { font-size: 8.2pt !important; }
+.idc-v .id-tag { margin-top: .9mm; }
+.idc-v .id-tbl { margin-top: 1.4mm; padding-left: .3mm; }
+.idc-v .id-bot { width: 100%; display: flex; justify-content: space-between; align-items: flex-end; flex: 0 0 auto; margin-top: .6mm; }
+.idc-v .id-foot { font-size: 7pt; height: 6.4mm; }
+.idc-h .id-school { font-size: 9.6pt; }
+.idc-h .id-body { bottom: 5.8mm; gap: 3.2mm; }
+.idc-h .id-left { width: 22.5mm; gap: 1.2mm; justify-content: center; }
+.idc-h .id-photo { width: 22.5mm; height: 25mm; }
+.idc-h .id-right { display: flex; flex-direction: column; }
+.idc-h .id-name { font-size: 11pt; margin-bottom: .4mm; }
+.idc-h .id-nm-m { font-size: 9.6pt !important; } .idc-h .id-nm-s { font-size: 8.2pt !important; }
+.idc-h .id-r { grid-template-columns: 14.5mm minmax(0, 1fr); }
+.idc-h .id-sign { position: static; align-self: flex-end; margin-top: .4mm; }
+.idc-h .id-foot { font-size: 6.6pt; } .idc-h .id-foot span:last-child { font-size: 5.6pt; }
+/* room for all 6 details + a 2-line address */
+.idc .id-tbl { font-size: 7pt; line-height: 1.18; }
+.idc-v .id-photo { width: 21mm; height: 21mm; }
+.idc-v .id-name { margin-top: 1.1mm; }
+.idc-v .id-tbl { margin-top: 1.1mm; }
+.idc .id-sign img { height: 5mm; }
+.idc-h .id-tbl { font-size: 6.8pt; }
+.idc-h .id-sign img { height: 4.6mm; }
+.idc-h .id-name { margin-bottom: .2mm; }
+.idc-v .id-main { top: 16.4mm; bottom: 6.9mm; }
+.idc .id-tbl { line-height: 1.15; }
+.idc-v .id-sign img { height: 4.5mm; }
+.idc-v .id-bot { margin-top: .3mm; }
+.idc-h .id-tbl { line-height: 1.12; }
+.idc-h .id-sign img { height: 4mm; }
+.idc-h-orange .id-body { top: 15.8mm; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -4991,8 +5036,8 @@ const ART = {
 function nameSize(name, shape) {
     const n = String(name || "").length;
     if (shape === "v")
-        return n > 24 ? "id-nm-s" : n > 18 ? "id-nm-m" : "";
-    return n > 28 ? "id-nm-s" : n > 22 ? "id-nm-m" : "";
+        return n > 22 ? "id-nm-s" : n > 16 ? "id-nm-m" : "";
+    return n > 24 ? "id-nm-s" : n > 18 ? "id-nm-m" : "";
 }
 /** one card. p = student row or staff row (kind "student" / "staff"); photo = image url or data url */
 function idCardHTML(p, kind, design, { session, sign, photo }) {
@@ -5016,11 +5061,13 @@ function idCardHTML(p, kind, design, { session, sign, photo }) {
     if (d.shape === "v") {
         return `<div class="idc idc-v idc-${d.id}">${art}
       <div class="id-head"><div class="id-school">${school}</div>${addr ? `<div class="id-sub">${addr}</div>` : ""}</div>
-      ${ph}
-      <div class="id-name ${nameSize(name, "v")}">${(0, utils_js_1.esc)(name)}</div>
-      <div class="id-tag">${tag} ID CARD</div>
-      <div class="id-tbl">${table}</div>
-      <div class="id-bot">${no}${signBox}</div>
+      <div class="id-main">
+        ${ph}
+        <div class="id-name ${nameSize(name, "v")}">${(0, utils_js_1.esc)(name)}</div>
+        <div class="id-tag">${tag} ID CARD</div>
+        <div class="id-tbl">${table}</div>
+        <div class="id-bot">${no}${signBox}</div>
+      </div>
       <div class="id-foot">Session ${(0, utils_js_1.esc)(session)}</div>
     </div>`;
     }
@@ -5028,9 +5075,8 @@ function idCardHTML(p, kind, design, { session, sign, photo }) {
     <div class="id-head"><div class="id-school">${school}</div>${addr ? `<div class="id-sub">${addr}</div>` : ""}</div>
     <div class="id-body">
       <div class="id-left">${ph}<div class="id-tag">${tag}</div></div>
-      <div class="id-right"><div class="id-name ${nameSize(name, "h")}">${(0, utils_js_1.esc)(name)}</div><div class="id-tbl">${table}</div></div>
+      <div class="id-right"><div class="id-name ${nameSize(name, "h")}">${(0, utils_js_1.esc)(name)}</div><div class="id-tbl">${table}</div>${signBox}</div>
     </div>
-    ${signBox}
     <div class="id-foot"><span>Session ${(0, utils_js_1.esc)(session)}</span>${p.card_no ? `<span>${(0, utils_js_1.esc)(p.card_no)}</span>` : ""}</div>
   </div>`;
 }
