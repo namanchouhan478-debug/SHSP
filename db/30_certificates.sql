@@ -30,7 +30,7 @@ create table if not exists public.cert_events (
   kind        text not null default 'sports' check (kind in ('sports', 'cultural', 'academic', 'other')),
   event_date  date,
   venue       text check (venue is null or char_length(venue) <= 100),
-  design      text not null default 'elegant' check (design in ('vintage', 'blueborder', 'ribbon', 'elegant', 'gold', 'sports', 'cultural', 'national', 'kids', 'merit', 'participation', 'simple')),
+  design      text not null default 'elegant' check (design in ('diagonal', 'waves', 'luxe', 'vintage', 'blueborder', 'ribbon', 'elegant', 'gold', 'sports', 'cultural', 'national', 'kids', 'merit', 'participation', 'simple')),
   line_hi     text check (line_hi is null or char_length(line_hi) <= 400),
   line_en     text check (line_en is null or char_length(line_en) <= 400),
   created_by  text,
