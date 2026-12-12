@@ -30,7 +30,7 @@ create table if not exists public.cert_events (
   kind        text not null default 'sports' check (kind in ('sports', 'cultural', 'academic', 'other')),
   event_date  date,
   venue       text check (venue is null or char_length(venue) <= 100),
-  design      text not null default 'gold' check (design in ('gold', 'sports', 'cultural', 'kids', 'simple')),
+  design      text not null default 'elegant' check (design in ('elegant', 'gold', 'sports', 'cultural', 'national', 'kids', 'merit', 'participation', 'simple')),
   line_hi     text check (line_hi is null or char_length(line_hi) <= 400),
   line_en     text check (line_en is null or char_length(line_en) <= 400),
   created_by  text,
@@ -351,7 +351,7 @@ begin
 end $$;
 
 -- class toppers (rank 1 – 3 of every class) of an exam → a new "academic" event
-create or replace function public.certs_import_toppers(p_exam integer, p_design text default 'gold')
+create or replace function public.certs_import_toppers(p_exam integer, p_design text default 'merit')
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare v_me public.profiles; ex public.result_exams; v_ev int; c record; x jsonb; v_rows jsonb := '[]'::jsonb;
 begin
@@ -371,7 +371,7 @@ begin
   if v_ev is null then
     insert into public.cert_events (session, name, kind, event_date, design, line_hi, line_en, created_by)
     values (ex.session, ex.name, 'academic', coalesce(ex.result_date, (now() at time zone 'Asia/Kolkata')::date),
-            coalesce(p_design, 'gold'),
+            coalesce(p_design, 'merit'),
             'यह प्रमाणित किया जाता है कि {name} ने कक्षा {class} की {event} में {position} प्राप्त किया।',
             'This is to certify that {name} of {class} has secured {position} in {event}.', v_me.full_name)
     returning id into v_ev;

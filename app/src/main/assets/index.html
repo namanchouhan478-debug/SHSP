@@ -1041,70 +1041,93 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .cf-row .cf-d { flex-direction: column; text-align: center; gap: 4px; }
 .cf-d input { position: absolute; opacity: 0; pointer-events: none; }
 .cf-d.on { border-color: var(--navy-800); background: #f1f5fb; }
-.cf-thumb { flex: 0 0 auto; width: 76px; height: 54px; border-radius: 3px; padding: 4px; display: block; position: relative; }
-.cf-thumb-in { position: absolute; inset: 5px; border-radius: 2px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
-.cf-thumb-in i { display: block; width: 60%; height: 3px; background: #cbd5e1; border-radius: 2px; } .cf-thumb-in b { display: block; width: 40%; height: 5px; border-radius: 2px; background: #0f2a5c; }
 
 /* ---------- Certificate print ---------- */
-.certs { font-family: "Segoe UI", Arial, sans-serif; color: #1f2937; }
-.cert-page { page: land; page-break-after: always; break-after: page; height: 188mm; padding: 0; box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.certs { font-family: "Segoe UI", "Noto Sans Devanagari", Arial, sans-serif; color: #1f2937; }
+@page cert { size: A4 landscape; margin: 6mm; }
+.cert-page { page: cert; page-break-after: always; break-after: page; height: 196mm; position: relative; overflow: hidden;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; --pt: 15mm; --px: 11%; --pb: 9mm; }
 .cert-page:last-child { page-break-after: auto; break-after: auto; }
-.cert-in { position: relative; height: 100%; box-sizing: border-box; padding: 12mm 18mm 10mm; display: flex; flex-direction: column; align-items: center; text-align: center; overflow: hidden; }
+.cert-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cert-in { position: relative; height: 100%; box-sizing: border-box; padding: var(--pt) var(--px) var(--pb); display: flex; flex-direction: column; align-items: center; text-align: center; }
 .cert-head { display: flex; gap: 12px; align-items: center; justify-content: center; }
-.cert-head img { width: 62px; height: 62px; object-fit: contain; }
-.cert-school { font-size: 22px; font-weight: 800; letter-spacing: .5px; color: #0f2a5c; }
+.cert-head img { width: 60px; height: 60px; object-fit: contain; }
+.cert-school { font-size: 23px; font-weight: 800; letter-spacing: .6px; color: var(--c-school, #14275a); }
 .cert-addr { font-size: 11px; color: #555; }
-.cert-title { margin-top: 8px; font-size: 24px; font-weight: 800; color: #b45309; line-height: 1.25; font-family: Georgia, "Times New Roman", serif; }
-.cert-title span { font-size: 19px; letter-spacing: 2px; }
-.cert-medal { margin: 6px 0 2px; width: 74px; height: 74px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b 60%, #b45309); color: #7c2d12; box-shadow: 0 0 0 4px #fff, 0 0 0 6px #f59e0b; }
-.cert-medal span { font-size: 26px; font-weight: 900; line-height: 1; } .cert-medal small { font-size: 8.5px; font-weight: 700; max-width: 64px; line-height: 1.1; }
-.cert-name { margin: 8px 0 4px; font-size: 34px; font-weight: 700; font-family: Georgia, "Times New Roman", serif; font-style: italic; color: #0f2a5c;
-  border-bottom: 1.5px solid #d4a017; padding: 0 30px 2px; }
-.cert-txt { font-size: 15px; line-height: 1.6; max-width: 88%; margin: 6px 0 0; }
-.cert-txt-en { font-size: 13px; color: #374151; }
+.cert-title { margin-top: 6px; font-size: 25px; font-weight: 800; color: var(--c-title, #9a7b12); line-height: 1.25; }
+.cert-title span { display: inline-block; font-family: Georgia, "Times New Roman", serif; font-size: 21px; letter-spacing: 3px; }
+.cert-rosette { width: 62px; height: 80px; margin: 4px 0 -4px; }
+.cert-presented { font-size: 13px; color: #555; margin-top: 6px; font-style: italic; }
+.cert-name { margin: 2px 0 4px; font-size: 38px; font-weight: 700; font-family: Georgia, "Times New Roman", serif; font-style: italic; color: var(--c-name, #14275a);
+  border-bottom: 2px solid var(--c-line, #c9a227); padding: 0 40px 2px; line-height: 1.2; }
+.cert-txt { font-size: 15.5px; line-height: 1.6; max-width: 92%; margin: 6px 0 0; }
+.cert-txt-en { font-size: 13px; color: #374151; margin-top: 2px; }
 .cert-foot { margin-top: auto; width: 100%; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
-.cert-sig { width: 200px; }
+.cert-sig { width: 190px; }
 .cert-sig-sp { height: 52px; display: flex; align-items: flex-end; justify-content: center; }
-.cert-sig-sp img { max-height: 52px; max-width: 180px; }
-.cert-sig-l { border-top: 1.2px solid #333; padding-top: 3px; font-size: 12px; }
+.cert-sig-sp img { max-height: 52px; max-width: 170px; }
+.cert-sig-l { border-top: 1.4px solid #333; padding-top: 3px; font-size: 12px; font-weight: 600; }
 .cert-mid { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.cert-seal { width: 80px; height: 80px; object-fit: contain; opacity: .9; }
-.cert-no { font-size: 10px; color: #666; }
-.cert-corner { position: absolute; width: 46px; height: 46px; }
-/* gold */
-.cert-gold .cert-in, .cf-thumb.cert-gold { background: #fffdf5; border: 6px double #b8860b; outline: 2px solid #d4a017; outline-offset: -14px; }
-.cert-gold .cert-corner { border: 3px solid #d4a017; } .cert-gold .tl { top: 18px; left: 18px; border-right: 0; border-bottom: 0; } .cert-gold .tr { top: 18px; right: 18px; border-left: 0; border-bottom: 0; }
-.cert-gold .bl { bottom: 18px; left: 18px; border-right: 0; border-top: 0; } .cert-gold .br { bottom: 18px; right: 18px; border-left: 0; border-top: 0; }
-/* sports */
-.cert-sports .cert-in, .cf-thumb.cert-sports { background: linear-gradient(135deg, #1d4ed8 0 7%, #fff 7% 93%, #16a34a 93%); border: 3px solid #1d4ed8; }
-.cert-sports .cert-in { background: linear-gradient(135deg, #1d4ed8 0 9%, #fff 9% 91%, #16a34a 91%); }
-.cert-sports .cert-title { color: #1d4ed8; } .cert-sports .cert-name { border-color: #16a34a; }
-.cert-sports .cert-medal { background: radial-gradient(circle at 35% 30%, #bfdbfe, #3b82f6 60%, #1e3a8a); color: #fff; box-shadow: 0 0 0 4px #fff, 0 0 0 6px #16a34a; }
-/* cultural */
-.cert-cultural .cert-in, .cf-thumb.cert-cultural { background: #fff8f0; border: 10px solid; border-image: repeating-linear-gradient(45deg, #9f1239 0 10px, #f97316 10px 20px, #facc15 20px 30px) 10; }
-.cert-cultural .cert-title { color: #9f1239; } .cert-cultural .cert-name { color: #7c2d12; border-color: #f97316; }
-.cert-cultural .cert-medal { background: radial-gradient(circle at 35% 30%, #fed7aa, #f97316 60%, #9f1239); color: #fff; }
-/* kids */
-.cert-kids .cert-in, .cf-thumb.cert-kids { border: 8px solid; border-image: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7) 8;
-  background: radial-gradient(#fde68a 2px, transparent 3px) 0 0/34px 34px, #fff; }
-.cert-kids .cert-title { color: #7c3aed; } .cert-kids .cert-name { color: #db2777; border-color: #f59e0b; }
-.cert-kids .cert-corner::after { content: "★"; font-size: 34px; color: #f59e0b; }
-.cert-kids .tl { top: 10px; left: 14px; } .cert-kids .tr { top: 10px; right: 14px; } .cert-kids .bl { bottom: 10px; left: 14px; } .cert-kids .br { bottom: 10px; right: 14px; }
-/* simple */
-.cert-simple .cert-in, .cf-thumb.cert-simple { border: 2px solid #111; outline: 1px solid #111; outline-offset: -8px; background: #fff; }
-.cert-simple .cert-title, .cert-simple .cert-school, .cert-simple .cert-name { color: #111; } .cert-simple .cert-name { border-color: #111; }
-.cert-simple .cert-medal { background: #fff; color: #111; box-shadow: 0 0 0 2px #111; }
+.cert-seal { width: 78px; height: 78px; object-fit: contain; opacity: .9; }
+.cert-no { font-size: 10px; color: #555; }
+/* per design: colours + room for the artwork */
+.cert-gold { --c-title: #9a7b12; --c-name: #14275a; --c-line: #c9a227; --pt: 16mm; --px: 9%; --pb: 13mm; }
+.cert-sports { --c-title: #1d4ed8; --c-name: #0f172a; --c-line: #f97316; --c-school: #1e3a8a; --pt: 10mm; --px: 18%; --pb: 9mm; }
+.cert-sports .cert-in { padding-left: 21%; padding-right: 15%; }
+.cert-cultural { --c-title: #7f1d1d; --c-name: #9a3412; --c-line: #d97706; --c-school: #7f1d1d; --pt: 21mm; --px: 11%; --pb: 15mm; }
+.cert-national { --c-title: #1e3a8a; --c-name: #1e3a8a; --c-line: #ff9933; --c-school: #1e3a8a; --pt: 26mm; --px: 14%; --pb: 26mm; }
+.cert-national .cert-in { padding-left: 18%; }
+.cert-national .cert-head img { width: 46px; height: 46px; } .cert-national .cert-school { font-size: 20px; }
+.cert-kids { --c-title: #7c3aed; --c-name: #db2777; --c-line: #f59e0b; --c-school: #1e40af; --pt: 22mm; --px: 19%; --pb: 12mm; }
+.cert-kids .cert-name { font-family: "Comic Sans MS", "Chalkboard SE", Georgia, serif; font-style: normal; }
+.cert-merit { --c-title: #065f46; --c-name: #065f46; --c-line: #b8860b; --c-school: #064e3b; --pt: 15mm; --px: 11%; --pb: 13mm; }
+.cert-participation { --c-title: #0f766e; --c-name: #be123c; --c-line: #14b8a6; --c-school: #134e4a; --pt: 13mm; --px: 15%; --pb: 10mm; }
+.cert-simple { --c-title: #111; --c-name: #111; --c-line: #111; --c-school: #111; --pt: 14mm; --px: 9%; --pb: 11mm; }
 /* 2 per A4 (portrait) */
 .cert-sheet2 { page-break-after: always; break-after: page; display: flex; flex-direction: column; gap: 6mm; }
 .cert-sheet2:last-child { page-break-after: auto; break-after: auto; }
-.cert-sheet2 .cert-page.cert-half { page: auto; height: 132mm; page-break-after: auto; break-after: auto; }
-.cert-half .cert-in { padding: 7mm 10mm 6mm; }
-.cert-half .cert-school { font-size: 16px; } .cert-half .cert-head img { width: 42px; height: 42px; }
-.cert-half .cert-title { font-size: 17px; margin-top: 3px; } .cert-half .cert-title span { font-size: 13px; }
-.cert-half .cert-medal { width: 52px; height: 52px; } .cert-half .cert-medal span { font-size: 18px; } .cert-half .cert-medal small { font-size: 7px; }
-.cert-half .cert-name { font-size: 24px; margin: 4px 0 2px; } .cert-half .cert-txt { font-size: 12px; line-height: 1.45; } .cert-half .cert-txt-en { font-size: 10.5px; }
-.cert-half .cert-sig-sp { height: 34px; } .cert-half .cert-sig-sp img { max-height: 34px; } .cert-half .cert-seal { width: 54px; height: 54px; }
+.cert-sheet2 .cert-page.cert-half { page: auto; height: 136mm; page-break-after: auto; break-after: auto; --pt: 9mm; --pb: 6mm; }
+.cert-half.cert-cultural { --pt: 14mm; } .cert-half.cert-national { --pt: 17mm; --pb: 17mm; } .cert-half.cert-kids { --pt: 15mm; }
+.cert-half .cert-school { font-size: 15px; } .cert-half .cert-addr { font-size: 9px; } .cert-half .cert-head img { width: 36px; height: 36px; }
+.cert-half .cert-title { font-size: 16px; margin-top: 2px; } .cert-half .cert-title span { font-size: 13px; letter-spacing: 2px; }
+.cert-half .cert-rosette { width: 40px; height: 52px; } .cert-half .cert-presented { font-size: 10px; margin-top: 2px; }
+.cert-half .cert-name { font-size: 24px; } .cert-half .cert-txt { font-size: 11.5px; line-height: 1.45; } .cert-half .cert-txt-en { font-size: 10px; }
+.cert-half .cert-sig { width: 140px; } .cert-half .cert-sig-sp { height: 30px; } .cert-half .cert-sig-sp img { max-height: 30px; }
+.cert-half .cert-sig-l { font-size: 9.5px; } .cert-half .cert-seal { width: 50px; height: 50px; } .cert-half .cert-no { font-size: 8.5px; }
+/* design picker thumbnails */
+.cf-thumb { flex: 0 0 auto; width: 84px; height: 56px; border-radius: 4px; overflow: hidden; display: block; position: relative; box-shadow: 0 0 0 1px #cbd5e1; }
+.cf-thumb svg { width: 100%; height: 100%; display: block; }
+/* elegant navy & gold */
+.cert-elegant { --pt: 15mm; --px: 9%; --pb: 12mm; --c-line: #b8862e; }
+.cert-elegant .cert-in { justify-content: flex-start; }
+.el-school { display: flex; gap: 10px; align-items: center; font-weight: 800; color: #0b2a66; font-size: 16px; letter-spacing: 1px; }
+.el-school img { width: 40px; height: 40px; object-fit: contain; }
+.el-big { font-family: Georgia, "Times New Roman", serif; font-weight: 900; font-size: 68px; line-height: 1; letter-spacing: 2px; color: #111; margin-top: 8px; }
+.el-sub { font-family: Georgia, "Times New Roman", serif; font-weight: 700; font-size: 27px; color: #9a6b1f; letter-spacing: 1px; }
+.el-sub i { font-style: normal; font-family: "Segoe UI", sans-serif; font-size: 20px; }
+.el-pres { margin-top: 12px; font-family: Georgia, serif; font-weight: 700; font-size: 17px; color: #9a6b1f; }
+.el-name { margin-top: 4px; font-family: Georgia, "Times New Roman", serif; font-weight: 800; font-size: 44px; text-transform: uppercase; color: #111; letter-spacing: 1px; line-height: 1.15; }
+.el-rule { width: 74%; height: 3px; margin: 6px 0 4px; background: linear-gradient(90deg, #a77a28, #e9c97a, #a77a28); }
+.cert-elegant .cert-txt { font-family: Georgia, "Times New Roman", serif; font-size: 16px; }
+.cert-elegant .cert-txt-en { font-size: 14px; }
+.el-foot { align-items: flex-end; }
+.el-foot .cert-sig { width: 220px; } .el-foot .cert-sig-l { border-top: 2px solid #b8862e; color: #8a5a1a; font-weight: 800; font-size: 13px; }
+.cert-seal-big { width: 104px; height: 138px; margin-bottom: -6px; }
+.el-stamp { position: absolute; right: 30%; bottom: 13mm; width: 70px; height: 70px; object-fit: contain; opacity: .85; }
+.cert-half.cert-elegant { --pt: 10mm; --pb: 8mm; }
+.cert-half .el-big { font-size: 40px; } .cert-half .el-sub { font-size: 16px; } .cert-half .el-sub i { font-size: 12px; } .cert-half .el-pres { font-size: 11px; margin-top: 4px; }
+.cert-half .el-name { font-size: 26px; } .cert-half .cert-seal-big { width: 62px; height: 82px; } .cert-half .el-school { font-size: 11px; } .cert-half .el-school img { width: 26px; height: 26px; }
+.cert-half .el-foot .cert-sig { width: 150px; } .cert-half .el-stamp { width: 42px; height: 42px; bottom: 8mm; }
+/* bigger text on the full-page designs + keep clear of the corner artwork */
+.cert-page:not(.cert-half) .cert-school { font-size: 26px; }
+.cert-page:not(.cert-half) .cert-title { font-size: 28px; } .cert-page:not(.cert-half) .cert-title span { font-size: 23px; }
+.cert-page:not(.cert-half) .cert-rosette { width: 78px; height: 100px; }
+.cert-page:not(.cert-half) .cert-name { font-size: 46px; }
+.cert-page:not(.cert-half) .cert-presented { font-size: 15px; }
+.cert-page:not(.cert-half) .cert-txt { font-size: 17px; } .cert-page:not(.cert-half) .cert-txt-en { font-size: 14px; }
+.cert-sports .cert-in { padding-right: 22%; padding-bottom: 22mm; }
+.cert-participation .cert-in { padding-left: 19%; padding-right: 21%; padding-bottom: 24mm; }
+.cert-half.cert-sports .cert-in { padding-bottom: 14mm; } .cert-half.cert-participation .cert-in { padding-bottom: 15mm; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -2830,10 +2853,288 @@ function applyBranding() {
 
 };
 
+__defs["js/certdecor.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.book = book;
+exports.goldSeal = goldSeal;
+exports.rosette = rosette;
+exports.certArt = certArt;
+// Certificate artwork (vector SVG), drawn behind the text of a certificate.
+// Every design is one SVG of 1080 × 720 units stretched over the page.
+const W = 1080, H = 720;
+const f = (n) => Math.round(n * 10) / 10;
+/* ---------------- small drawing helpers ---------------- */
+function leaf(x, y, rot, len, col, op = 1) {
+    return `<path d="M0 0 C ${f(len * 0.3)} ${f(-len * 0.28)} ${f(len * 0.75)} ${f(-len * 0.28)} ${len} 0 C ${f(len * 0.75)} ${f(len * 0.28)} ${f(len * 0.3)} ${f(len * 0.28)} 0 0 Z"
+    transform="translate(${f(x)} ${f(y)}) rotate(${f(rot)})" fill="${col}" opacity="${op}"/>`;
+}
+/** laurel branch along an arc: centre (cx, cy), radius r, from angle a0 to a1 (degrees, 0 = right, clockwise) */
+function laurelArc(cx, cy, r, a0, a1, col, n = 11, len = 22, flip = 1) {
+    let s = `<path d="${arcPath(cx, cy, r, a0, a1)}" stroke="${col}" stroke-width="2.2" fill="none"/>`;
+    for (let i = 0; i <= n; i++) {
+        const a = a0 + ((a1 - a0) * i) / n, rad = (a * Math.PI) / 180;
+        const x = cx + r * Math.cos(rad), y = cy + r * Math.sin(rad);
+        const tang = a + 90 * flip;
+        s += leaf(x, y, tang - 35, len * (0.75 + 0.25 * Math.sin((i / n) * Math.PI)), col);
+        s += leaf(x, y, tang + 35 + 180, len * (0.75 + 0.25 * Math.sin((i / n) * Math.PI)), col);
+    }
+    return s;
+}
+function arcPath(cx, cy, r, a0, a1) {
+    const p = (a) => [cx + r * Math.cos((a * Math.PI) / 180), cy + r * Math.sin((a * Math.PI) / 180)];
+    const [x0, y0] = p(a0), [x1, y1] = p(a1);
+    return `M ${f(x0)} ${f(y0)} A ${r} ${r} 0 ${Math.abs(a1 - a0) > 180 ? 1 : 0} ${a1 > a0 ? 1 : 0} ${f(x1)} ${f(y1)}`;
+}
+function star(cx, cy, r, col, points = 5, inner = 0.45, rot = -90) {
+    let d = "";
+    for (let i = 0; i < points * 2; i++) {
+        const rr = i % 2 ? r * inner : r, a = ((rot + (i * 180) / points) * Math.PI) / 180;
+        d += `${i ? "L" : "M"} ${f(cx + rr * Math.cos(a))} ${f(cy + rr * Math.sin(a))} `;
+    }
+    return `<path d="${d}Z" fill="${col}"/>`;
+}
+/** petal ring (mandala) */
+function petals(cx, cy, r, n, len, wid, col, op = 1, rot = 0) {
+    let s = "";
+    for (let i = 0; i < n; i++) {
+        const a = rot + (360 * i) / n;
+        s += `<ellipse cx="0" cy="${-r - len / 2}" rx="${wid}" ry="${len / 2}" fill="${col}" opacity="${op}" transform="translate(${cx} ${cy}) rotate(${f(a)})"/>`;
+    }
+    return s;
+}
+function mandala(cx, cy, s, c1, c2, c3) {
+    return `<g>
+    ${petals(cx, cy, 34 * s, 16, 40 * s, 9 * s, c1, 0.9)}
+    ${petals(cx, cy, 22 * s, 12, 26 * s, 8 * s, c2, 0.95, 15)}
+    <circle cx="${cx}" cy="${cy}" r="${24 * s}" fill="${c3}"/>
+    ${petals(cx, cy, 6 * s, 8, 14 * s, 4 * s, c1, 1, 22)}
+    <circle cx="${cx}" cy="${cy}" r="${7 * s}" fill="${c2}"/>
+    <circle cx="${cx}" cy="${cy}" r="${78 * s}" fill="none" stroke="${c2}" stroke-width="${2 * s}" stroke-dasharray="${3 * s} ${5 * s}"/>
+  </g>`;
+}
+/** ornate corner flourish, drawn for the top-left corner and mirrored */
+function corners(col, size = 1, inset = 34) {
+    const g = `<g fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round">
+    <path d="M ${inset} ${inset + 120 * size} V ${inset} H ${inset + 120 * size}"/>
+    <path d="M ${inset + 12} ${inset + 90 * size} C ${inset + 12} ${inset + 40 * size} ${inset + 40 * size} ${inset + 12} ${inset + 90 * size} ${inset + 12}"/>
+    <path d="M ${inset + 26} ${inset + 26} C ${inset + 60 * size} ${inset + 30} ${inset + 70 * size} ${inset + 55 * size} ${inset + 48 * size} ${inset + 64 * size}
+             C ${inset + 30 * size} ${inset + 70 * size} ${inset + 26 * size} ${inset + 48 * size} ${inset + 40 * size} ${inset + 42 * size}"/>
+    <circle cx="${inset + 26}" cy="${inset + 26}" r="5" fill="${col}"/>
+  </g>`;
+    return [
+        g,
+        `<g transform="translate(${W} 0) scale(-1 1)">${g}</g>`,
+        `<g transform="translate(0 ${H}) scale(1 -1)">${g}</g>`,
+        `<g transform="translate(${W} ${H}) scale(-1 -1)">${g}</g>`,
+    ].join("");
+}
+function trophy(x, y, s, gold, dark) {
+    return `<g transform="translate(${x} ${y}) scale(${s})">
+    <path d="M -38 -60 H 38 V -30 C 38 0 18 18 0 20 C -18 18 -38 0 -38 -30 Z" fill="${gold}"/>
+    <path d="M -38 -50 C -70 -50 -68 -8 -30 -6" fill="none" stroke="${gold}" stroke-width="7"/>
+    <path d="M 38 -50 C 70 -50 68 -8 30 -6" fill="none" stroke="${gold}" stroke-width="7"/>
+    <rect x="-7" y="18" width="14" height="22" fill="${gold}"/>
+    <rect x="-28" y="38" width="56" height="12" rx="3" fill="${dark}"/>
+    <rect x="-36" y="50" width="72" height="12" rx="3" fill="${gold}"/>
+    ${star(0, -28, 14, "#fff", 5, 0.45)}
+  </g>`;
+}
+function balloon(x, y, s, col) {
+    return `<g transform="translate(${x} ${y}) scale(${s})">
+    <path d="M 0 62 C -6 90 10 110 -4 140" stroke="#94a3b8" stroke-width="2" fill="none"/>
+    <ellipse cx="0" cy="0" rx="34" ry="42" fill="${col}"/>
+    <path d="M -6 40 L 6 40 L 0 50 Z" fill="${col}"/>
+    <ellipse cx="-12" cy="-14" rx="7" ry="12" fill="#fff" opacity=".45" transform="rotate(25 -12 -14)"/>
+  </g>`;
+}
+function marigoldGarland(y0, sag, col1, col2, leafCol) {
+    let s = "";
+    const n = 34;
+    for (let i = 0; i <= n; i++) {
+        const t = i / n, x = 40 + (W - 80) * t;
+        const y = y0 + sag * Math.sin(t * Math.PI * 3) ** 2;
+        s += `<circle cx="${f(x)}" cy="${f(y)}" r="11" fill="${i % 2 ? col1 : col2}"/><circle cx="${f(x)}" cy="${f(y)}" r="4" fill="${col2}" opacity=".7"/>`;
+        if (i % 3 === 0)
+            s += leaf(x, y + 9, 90, 20, leafCol);
+    }
+    return s;
+}
+function diya(x, y, s) {
+    return `<g transform="translate(${x} ${y}) scale(${s})">
+    <path d="M -40 0 C -30 26 30 26 40 0 Z" fill="#b45309"/><path d="M -40 0 H 40" stroke="#7c2d12" stroke-width="3"/>
+    <path d="M 0 -6 C -10 -22 -2 -40 0 -48 C 2 -40 10 -22 0 -6 Z" fill="#f59e0b"/>
+    <path d="M 0 -10 C -5 -20 -1 -30 0 -34 C 1 -30 5 -20 0 -10 Z" fill="#fde047"/>
+  </g>`;
+}
+function flag(x, y, s) {
+    let spokes = "";
+    for (let i = 0; i < 24; i++)
+        spokes += `<line x1="0" y1="0" x2="${f(9 * Math.cos((i * 15 * Math.PI) / 180))}" y2="${f(9 * Math.sin((i * 15 * Math.PI) / 180))}" stroke="#1e3a8a" stroke-width=".6"/>`;
+    return `<g transform="translate(${x} ${y}) scale(${s})">
+    <rect x="-4" y="-6" width="5" height="150" fill="#78716c"/>
+    <path d="M 1 0 C 30 -8 60 8 90 0 V 20 C 60 28 30 12 1 20 Z" fill="#ff9933"/>
+    <path d="M 1 20 C 30 12 60 28 90 20 V 40 C 60 48 30 32 1 40 Z" fill="#ffffff" stroke="#e5e7eb" stroke-width=".5"/>
+    <path d="M 1 40 C 30 32 60 48 90 40 V 60 C 60 68 30 52 1 60 Z" fill="#138808"/>
+    <g transform="translate(46 30)"><circle r="9" fill="none" stroke="#1e3a8a" stroke-width="1.4"/>${spokes}</g>
+  </g>`;
+}
+function book(x, y, s, col, page) {
+    return `<g transform="translate(${x} ${y}) scale(${s})">
+    <path d="M 0 0 C -20 -10 -46 -10 -60 -2 V 40 C -46 32 -20 32 0 42 Z" fill="${page}" stroke="${col}" stroke-width="3"/>
+    <path d="M 0 0 C 20 -10 46 -10 60 -2 V 40 C 46 32 20 32 0 42 Z" fill="${page}" stroke="${col}" stroke-width="3"/>
+    <path d="M -34 -30 L 0 -46 L 34 -30 L 0 -14 Z" fill="${col}"/><path d="M -20 -24 V -10 C -10 -2 10 -2 20 -10 V -24" fill="${col}"/>
+    <path d="M 30 -29 V -8" stroke="${col}" stroke-width="2"/><circle cx="30" cy="-6" r="3" fill="${col}"/>
+  </g>`;
+}
+/* ---------------- the designs ---------------- */
+const ART = {
+    // 0. Elegant navy & gold (the design the school chose): navy top, gold bottom,
+    //    white card with a gold double frame and rounded-in corners, faint pattern
+    elegant: () => {
+        const cardX = 30, cardY = 32, cw = W - 60, ch = H - 64;
+        const frame = (inset, r) => {
+            const x0 = cardX + inset, y0 = cardY + inset, x1 = cardX + cw - inset, y1 = cardY + ch - inset;
+            return `M ${x0 + r} ${y0} H ${x1 - r} A ${r} ${r} 0 0 0 ${x1} ${y0 + r} V ${y1 - r} A ${r} ${r} 0 0 0 ${x1 - r} ${y1}
+        H ${x0 + r} A ${r} ${r} 0 0 0 ${x0} ${y1 - r} V ${y0 + r} A ${r} ${r} 0 0 0 ${x0 + r} ${y0} Z`;
+        };
+        let pat = "";
+        for (let y = cardY - 20; y < cardY + ch + 40; y += 52)
+            for (let x = cardX - 20 + ((y / 52) % 2) * 30; x < cardX + cw + 40; x += 60)
+                pat += `<path d="M ${x} ${y - 30} L ${x + 26} ${y - 15} L ${x + 26} ${y + 15} L ${x} ${y + 30} L ${x - 26} ${y + 15} L ${x - 26} ${y - 15} Z M ${x} ${y - 30} V ${y} L ${x + 26} ${y + 15} M ${x} ${y} L ${x - 26} ${y + 15}" />`;
+        return `<defs>
+      <linearGradient id="elN" x1="0" x2="1"><stop offset="0" stop-color="#0b2a66"/><stop offset=".45" stop-color="#123d8c"/><stop offset="1" stop-color="#06173d"/></linearGradient>
+      <linearGradient id="elG" x1="0" x2="1"><stop offset="0" stop-color="#a77a28"/><stop offset=".35" stop-color="#e9c97a"/><stop offset=".6" stop-color="#c79a3e"/><stop offset="1" stop-color="#8a5a1a"/></linearGradient>
+      <linearGradient id="elF" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#b8862e"/><stop offset=".5" stop-color="#f0d58c"/><stop offset="1" stop-color="#b07a28"/></linearGradient>
+      <clipPath id="elC"><rect x="${cardX}" y="${cardY}" width="${cw}" height="${ch}"/></clipPath></defs>
+      <rect width="${W}" height="${H / 2}" fill="url(#elN)"/><rect y="${H / 2}" width="${W}" height="${H / 2}" fill="url(#elG)"/>
+      <rect x="${cardX}" y="${cardY}" width="${cw}" height="${ch}" fill="#ffffff"/>
+      <g clip-path="url(#elC)" fill="none" stroke="#eef0f3" stroke-width="1.6">${pat}</g>
+      <path d="${frame(14, 34)}" fill="none" stroke="url(#elF)" stroke-width="2.6"/>
+      <path d="${frame(26, 22)}" fill="none" stroke="url(#elF)" stroke-width="1.6"/>`;
+    },
+    // 1. Royal navy & gold
+    gold: () => `
+    <rect width="${W}" height="${H}" fill="#fffdf6"/>
+    <rect x="10" y="10" width="${W - 20}" height="${H - 20}" fill="none" stroke="#14275a" stroke-width="18"/>
+    <rect x="26" y="26" width="${W - 52}" height="${H - 52}" fill="none" stroke="#c9a227" stroke-width="3"/>
+    <rect x="33" y="33" width="${W - 66}" height="${H - 66}" fill="none" stroke="#c9a227" stroke-width="1"/>
+    ${corners("#c9a227", 1, 42)}
+    <g opacity=".07">${petals(W / 2, H / 2 + 30, 60, 24, 120, 18, "#c9a227")}</g>`,
+    // 2. Sports: blue & green speed bands, track, trophy
+    sports: () => `
+    <rect width="${W}" height="${H}" fill="#ffffff"/>
+    <path d="M 0 0 H 330 L 190 170 L 0 250 Z" fill="#1d4ed8"/>
+    <path d="M 0 250 L 190 170 L 240 120 L 0 300 Z" fill="#f97316"/>
+    <path d="M ${W} ${H} H ${W - 330} L ${W - 190} ${H - 170} L ${W} ${H - 250} Z" fill="#16a34a"/>
+    <path d="M ${W} ${H - 250} L ${W - 190} ${H - 170} L ${W - 240} ${H - 120} L ${W} ${H - 300} Z" fill="#facc15"/>
+    <g fill="none" stroke="#dbeafe" stroke-width="5">
+      <path d="M 0 ${H - 40} C 300 ${H - 120} 700 ${H - 120} ${W - 320} ${H}"/><path d="M 0 ${H - 75} C 300 ${H - 155} 700 ${H - 155} ${W - 280} ${H}"/>
+      <path d="M 0 ${H - 110} C 300 ${H - 190} 700 ${H - 190} ${W - 240} ${H}"/></g>
+    <rect x="18" y="18" width="${W - 36}" height="${H - 36}" fill="none" stroke="#1e3a8a" stroke-width="3"/>
+    ${trophy(110, 430, 1.1, "#f59e0b", "#92400e")}
+    ${star(W - 120, 120, 16, "#1d4ed8")}${star(W - 80, 170, 10, "#f97316")}${star(W - 160, 165, 8, "#16a34a")}`,
+    // 3. Cultural: maroon frame, mandala corners, marigold garland, diyas
+    cultural: () => `
+    <rect width="${W}" height="${H}" fill="#fff8ec"/>
+    <rect x="12" y="12" width="${W - 24}" height="${H - 24}" fill="none" stroke="#7f1d1d" stroke-width="14"/>
+    <rect x="28" y="28" width="${W - 56}" height="${H - 56}" fill="none" stroke="#d97706" stroke-width="2.5" stroke-dasharray="10 6"/>
+    ${mandala(40, 40, 1.1, "#dc2626", "#f59e0b", "#7f1d1d")}${mandala(W - 40, 40, 1.1, "#dc2626", "#f59e0b", "#7f1d1d")}
+    ${mandala(40, H - 40, 1.1, "#dc2626", "#f59e0b", "#7f1d1d")}${mandala(W - 40, H - 40, 1.1, "#dc2626", "#f59e0b", "#7f1d1d")}
+    ${marigoldGarland(32, 34, "#f97316", "#facc15", "#15803d")}
+    ${diya(120, H - 70, 1)}${diya(W - 120, H - 70, 1)}
+    <g opacity=".06">${mandala(W / 2, H / 2 + 40, 3.2, "#7f1d1d", "#d97706", "#7f1d1d")}</g>`,
+    // 4. National (15 August / 26 January): tricolour waves + flag
+    national: () => `
+    <rect width="${W}" height="${H}" fill="#ffffff"/>
+    <path d="M 0 0 H ${W} V 70 C 820 130 560 40 300 95 C 180 120 80 110 0 90 Z" fill="#ff9933"/>
+    <path d="M 0 90 C 80 110 180 120 300 95 C 560 40 820 130 ${W} 70 V 86 C 820 146 560 56 300 111 C 180 136 80 126 0 106 Z" fill="#fed7aa"/>
+    <path d="M 0 ${H} H ${W} V ${H - 90} C 820 ${H - 120} 560 ${H - 40} 300 ${H - 95} C 180 ${H - 120} 80 ${H - 110} 0 ${H - 70} Z" fill="#138808"/>
+    <path d="M 0 ${H - 70} C 80 ${H - 110} 180 ${H - 120} 300 ${H - 95} C 560 ${H - 40} 820 ${H - 120} ${W} ${H - 90} V ${H - 106} C 820 ${H - 136} 560 ${H - 56} 300 ${H - 111} C 180 ${H - 136} 80 ${H - 126} 0 ${H - 86} Z" fill="#bbf7d0"/>
+    <rect x="14" y="14" width="${W - 28}" height="${H - 28}" fill="none" stroke="#1e3a8a" stroke-width="2.5"/>
+    ${flag(70, 240, 1.15)}
+    <g opacity=".05" transform="translate(${W / 2} ${H / 2 + 20})"><circle r="150" fill="none" stroke="#1e3a8a" stroke-width="10"/>
+      ${Array.from({ length: 24 }, (_, i) => `<line x1="0" y1="0" x2="${f(150 * Math.cos((i * 15 * Math.PI) / 180))}" y2="${f(150 * Math.sin((i * 15 * Math.PI) / 180))}" stroke="#1e3a8a" stroke-width="4"/>`).join("")}</g>`,
+    // 5. Kids: rainbow frame, balloons, stars, sun
+    kids: () => `
+    <defs><linearGradient id="rb" x1="0" x2="1"><stop offset="0" stop-color="#ef4444"/><stop offset=".2" stop-color="#f59e0b"/>
+      <stop offset=".4" stop-color="#eab308"/><stop offset=".6" stop-color="#22c55e"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="#fffef5"/>
+    <rect x="10" y="10" width="${W - 20}" height="${H - 20}" rx="28" fill="none" stroke="url(#rb)" stroke-width="16"/>
+    <rect x="30" y="30" width="${W - 60}" height="${H - 60}" rx="18" fill="none" stroke="#fde68a" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>
+    ${balloon(95, 150, 1, "#ef4444")}${balloon(150, 200, 0.85, "#3b82f6")}${balloon(70, 270, 0.75, "#22c55e")}
+    ${balloon(W - 95, 150, 1, "#a855f7")}${balloon(W - 150, 205, 0.85, "#f59e0b")}${balloon(W - 70, 275, 0.75, "#ec4899")}
+    <g transform="translate(${W / 2} 0)"><circle cy="-10" r="70" fill="#fde047"/>${petals(0, -10, 74, 14, 26, 6, "#fbbf24")}</g>
+    ${[[80, 560, 18, "#f59e0b"], [140, 640, 12, "#ec4899"], [W - 90, 580, 18, "#3b82f6"], [W - 160, 650, 12, "#22c55e"], [230, 90, 10, "#a855f7"], [W - 230, 95, 10, "#ef4444"],
+        [320, 660, 9, "#f59e0b"], [W - 330, 660, 9, "#a855f7"]].map(([x, y, r, c]) => star(x, y, r, c)).join("")}
+    ${Array.from({ length: 26 }, (_, i) => { const x = 60 + ((i * 397) % (W - 120)), y = 60 + ((i * 251) % (H - 120)); return `<circle cx="${x}" cy="${y}" r="2.5" fill="${["#f59e0b", "#3b82f6", "#ec4899", "#22c55e"][i % 4]}" opacity=".35"/>`; }).join("")}`,
+    // 6. Merit: emerald & gold, laurel, book & cap
+    merit: () => `
+    <rect width="${W}" height="${H}" fill="#fbfdf9"/>
+    <rect x="12" y="12" width="${W - 24}" height="${H - 24}" fill="none" stroke="#065f46" stroke-width="12"/>
+    <rect x="30" y="30" width="${W - 60}" height="${H - 60}" fill="none" stroke="#b8860b" stroke-width="2"/>
+    <rect x="38" y="38" width="${W - 76}" height="${H - 76}" fill="none" stroke="#b8860b" stroke-width="1"/>
+    ${corners("#b8860b", 0.8, 46)}
+    <g opacity=".95">${laurelArc(W / 2, 628, 58, 95, 215, "#b8860b", 7, 16, -1)}${laurelArc(W / 2, 628, 58, 85, -35, "#b8860b", 7, 16, 1)}</g>
+    <g opacity=".05">${laurelArc(W / 2, 380, 210, 100, 260, "#065f46", 14, 40, -1)}${laurelArc(W / 2, 380, 210, 80, -80, "#065f46", 14, 40, 1)}</g>`,
+    // 7. Participation: soft teal & coral, geometric corners, ribbon
+    participation: () => `
+    <rect width="${W}" height="${H}" fill="#ffffff"/>
+    <path d="M 0 0 H 260 L 0 260 Z" fill="#14b8a6"/><path d="M 0 0 H 170 L 0 170 Z" fill="#0f766e"/>
+    <path d="M 0 260 L 260 0 H 300 L 0 300 Z" fill="#fb7185"/>
+    <path d="M ${W} ${H} H ${W - 260} L ${W} ${H - 260} Z" fill="#14b8a6"/><path d="M ${W} ${H} H ${W - 170} L ${W} ${H - 170} Z" fill="#0f766e"/>
+    <path d="M ${W} ${H - 260} L ${W - 260} ${H} H ${W - 300} L ${W} ${H - 300} Z" fill="#fb7185"/>
+    ${Array.from({ length: 5 }, (_, r) => Array.from({ length: 5 }, (_, c) => `<circle cx="${W - 60 - c * 18}" cy="${50 + r * 18}" r="3" fill="#99f6e4"/>`).join("")).join("")}
+    ${Array.from({ length: 5 }, (_, r) => Array.from({ length: 5 }, (_, c) => `<circle cx="${60 + c * 18}" cy="${H - 50 - r * 18}" r="3" fill="#fecdd3"/>`).join("")).join("")}
+    <rect x="22" y="22" width="${W - 44}" height="${H - 44}" fill="none" stroke="#0f766e" stroke-width="2"/>`,
+    // 8. Simple (black & white printer)
+    simple: () => `
+    <rect width="${W}" height="${H}" fill="#ffffff"/>
+    <rect x="14" y="14" width="${W - 28}" height="${H - 28}" fill="none" stroke="#111" stroke-width="4"/>
+    <rect x="26" y="26" width="${W - 52}" height="${H - 52}" fill="none" stroke="#111" stroke-width="1.2"/>
+    ${corners("#111", 0.7, 34)}`,
+};
+/** big shiny gold seal (for the elegant design), with the position on it */
+function goldSeal(label, sub) {
+    const sc = Array.from({ length: 24 }, (_, i) => {
+        const a = (i * 15 * Math.PI) / 180, b = ((i * 15 + 7.5) * Math.PI) / 180;
+        return `${f(60 + 52 * Math.cos(a))},${f(60 + 52 * Math.sin(a))} ${f(60 + 46 * Math.cos(b))},${f(60 + 46 * Math.sin(b))}`;
+    }).join(" ");
+    return `<svg class="cert-seal-big" viewBox="0 0 120 160" aria-hidden="true">
+    <defs><linearGradient id="sg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e7a8"/><stop offset=".45" stop-color="#c9963a"/><stop offset=".7" stop-color="#f3d98e"/><stop offset="1" stop-color="#9a6a1c"/></linearGradient>
+      <linearGradient id="sg2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#d4a64a"/><stop offset="1" stop-color="#b07f2c"/></linearGradient>
+      <linearGradient id="sg3" x1="0" x2="1"><stop offset="0" stop-color="#e9c97a"/><stop offset="1" stop-color="#b88a33"/></linearGradient></defs>
+    <path d="M 38 92 L 18 152 L 36 140 L 48 158 L 58 104 Z" fill="url(#sg3)"/><path d="M 82 92 L 102 152 L 84 140 L 72 158 L 62 104 Z" fill="url(#sg3)"/>
+    <polygon points="${sc}" fill="url(#sg1)"/>
+    <circle cx="60" cy="60" r="40" fill="url(#sg2)" stroke="#a87a2a" stroke-width="2"/>
+    <circle cx="60" cy="60" r="33" fill="none" stroke="#fff6d6" stroke-width="1.2" opacity=".8"/>
+    ${label ? `<text x="60" y="${sub ? 64 : 71}" text-anchor="middle" font-size="${sub ? 30 : 34}" font-weight="900" fill="#6b4410" font-family="Georgia, serif">${label}</text>` : ""}
+    ${sub ? `<text x="60" y="82" text-anchor="middle" font-size="9.5" font-weight="700" fill="#6b4410">${sub}</text>` : ""}
+  </svg>`;
+}
+/** rosette / medal for a position (1, 2, 3, ★) */
+function rosette(label, sub, c1, c2) {
+    const p = Array.from({ length: 20 }, (_, i) => {
+        const a = (i * 18 * Math.PI) / 180;
+        return `${f(50 + 46 * Math.cos(a))},${f(50 + 46 * Math.sin(a))} ${f(50 + 38 * Math.cos(a + 0.157))},${f(50 + 38 * Math.sin(a + 0.157))}`;
+    }).join(" ");
+    return `<svg class="cert-rosette" viewBox="0 0 100 130" aria-hidden="true">
+    <path d="M 30 80 L 18 128 L 34 118 L 44 130 L 50 84 Z" fill="${c2}"/><path d="M 70 80 L 82 128 L 66 118 L 56 130 L 50 84 Z" fill="${c2}"/>
+    <polygon points="${p}" fill="${c1}"/><circle cx="50" cy="50" r="33" fill="#fff" opacity=".25"/><circle cx="50" cy="50" r="30" fill="${c1}" stroke="#fff" stroke-width="2"/>
+    <text x="50" y="${sub ? 55 : 61}" text-anchor="middle" font-size="${sub ? 30 : 34}" font-weight="900" fill="#fff" font-family="Georgia, serif">${label}</text>
+    ${sub ? `<text x="50" y="72" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">${sub}</text>` : ""}
+  </svg>`;
+}
+function certArt(design) {
+    return `<svg class="cert-art" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${(ART[design] || ART.gold)()}</svg>`;
+}
+
+};
+
 __defs["js/certprint.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.KIND = exports.POS = exports.DESIGNS = void 0;
+exports.KIND = exports.POS = exports.thumbArt = exports.DESIGNS = void 0;
 exports.chooseCertFormat = chooseCertFormat;
 exports.certSentence = certSentence;
 exports.printCertificates = printCertificates;
@@ -2842,13 +3143,22 @@ exports.printCertificates = printCertificates;
 const api_js_1 = require("./api.js");
 const logo_js_1 = require("./logo.js");
 const utils_js_1 = require("./utils.js");
+const certdecor_js_1 = require("./certdecor.js");
 exports.DESIGNS = [
-    { id: "gold", name: "Golden", hi: "सुनहरा", desc: "Classic gold border — for any programme" },
-    { id: "sports", name: "Sports", hi: "खेल", desc: "Blue & green with medal — sports day, games" },
-    { id: "cultural", name: "Cultural", hi: "सांस्कृतिक", desc: "Maroon & saffron — dance, song, 15 Aug / 26 Jan" },
-    { id: "kids", name: "Colourful (small children)", hi: "रंग-बिरंगा", desc: "Bright stars — Nursery to Class 5" },
+    { id: "elegant", name: "Elegant Navy & Gold", hi: "नीला-सुनहरा (क्लासिक)", desc: "Big CERTIFICATE heading, gold frame and gold seal — any programme" },
+    { id: "gold", name: "Royal Gold", hi: "शाही सुनहरा", desc: "Navy & gold border, corner flourishes — any programme" },
+    { id: "sports", name: "Sports", hi: "खेलकूद", desc: "Speed bands, running track, trophy — sports day, games" },
+    { id: "cultural", name: "Cultural", hi: "सांस्कृतिक", desc: "Mandala corners, marigold garland, diya — dance, song, annual function" },
+    { id: "national", name: "15 August / 26 January", hi: "राष्ट्रीय पर्व", desc: "Tricolour waves and flag — Independence / Republic Day" },
+    { id: "kids", name: "Colourful (small children)", hi: "रंग-बिरंगा", desc: "Rainbow, balloons, stars, sun — Nursery to Class 5" },
+    { id: "merit", name: "Merit / Toppers", hi: "मेधावी", desc: "Emerald & gold with laurel — toppers, quiz, olympiad" },
+    { id: "participation", name: "Participation", hi: "सहभागिता", desc: "Fresh teal & coral — for every participant" },
     { id: "simple", name: "Simple (black & white printer)", hi: "सादा", desc: "Clean lines, prints well without colour" },
 ];
+const ROSETTE = { elegant: ["#c9a227", "#14275a"], gold: ["#c9a227", "#14275a"], sports: ["#f97316", "#1d4ed8"], cultural: ["#dc2626", "#f59e0b"], national: ["#ff9933", "#138808"],
+    kids: ["#f59e0b", "#ec4899"], merit: ["#b8860b", "#065f46"], participation: ["#14b8a6", "#fb7185"], simple: ["#111111", "#555555"] };
+const thumbArt = (id) => (0, certdecor_js_1.certArt)(id);
+exports.thumbArt = thumbArt;
 exports.POS = {
     first: ["प्रथम स्थान", "First Position", "1"], second: ["द्वितीय स्थान", "Second Position", "2"],
     third: ["तृतीय स्थान", "Third Position", "3"], participation: ["सहभागिता", "Participation", ""], special: ["विशेष सम्मान", "Special Award", "★"],
@@ -2870,7 +3180,7 @@ function chooseCertFormat(defaultDesign = "gold", count = 1) {
             title: `Print ${count} certificate${count > 1 ? "s" : ""}`, size: "lg",
             body: `<div class="cf-designs">${exports.DESIGNS.map((d) => `<label class="cf-d ${d.id === design ? "on" : ""}">
           <input type="radio" name="cd" value="${d.id}" ${d.id === design ? "checked" : ""}>
-          <span class="cf-thumb cert-${d.id}"><span class="cf-thumb-in"><i></i><b></b><i></i></span></span>
+          <span class="cf-thumb">${(0, certdecor_js_1.certArt)(d.id)}</span>
           <span><b>${(0, utils_js_1.esc)(d.name)}</b> <span class="muted small">${(0, utils_js_1.esc)(d.hi)}</span><br><span class="small muted">${(0, utils_js_1.esc)(d.desc)}</span></span></label>`).join("")}</div>
         <div class="grid-2" style="margin-top:12px">
           <div class="field"><span>Language / भाषा</span><div class="seg" id="cfl">${[["both", "हिंदी + English"], ["hi", "हिंदी"], ["en", "English"]]
@@ -2946,13 +3256,17 @@ function certHTML(c, ev, S, { design, lang, layout }) {
     const titleHi = ach ? "योग्यता प्रमाण पत्र" : "सहभागिता प्रमाण पत्र";
     const titleEn = ach ? "CERTIFICATE OF ACHIEVEMENT" : "CERTIFICATE OF PARTICIPATION";
     const inch = exports.KIND[ev.kind] || exports.KIND.other;
-    return `<div class="cert-page cert-${design} ${layout === "half" ? "cert-half" : ""}"><div class="cert-in">
-      <div class="cert-corner tl"></div><div class="cert-corner tr"></div><div class="cert-corner bl"></div><div class="cert-corner br"></div>
+    const [r1, r2] = ROSETTE[design] || ROSETTE.gold;
+    if (design === "elegant")
+        return elegantHTML(c, ev, S, { lang, layout }, { logo, s, t, pos, ach, inch });
+    const medal = ach ? (0, certdecor_js_1.rosette)((0, utils_js_1.esc)(pos[2]), c.position === "special" ? "" : (0, utils_js_1.esc)(lang === "en" ? pos[1].replace(" Position", "") : pos[0].replace(" स्थान", "")), r1, r2) : "";
+    return `<div class="cert-page cert-${design} ${layout === "half" ? "cert-half" : ""}">${(0, certdecor_js_1.certArt)(design)}<div class="cert-in">
       <div class="cert-head">${logo ? `<img src="${(0, utils_js_1.esc)(logo)}" alt="">` : ""}<div>
         <div class="cert-school">${(0, utils_js_1.esc)(s.school_name || "SARASWATI HIGH SCHOOL PIRJHALAR")}</div>
         <div class="cert-addr">${(0, utils_js_1.esc)([s.address, s.phone && `Ph: ${s.phone}`].filter(Boolean).join(" · "))}</div></div></div>
       <div class="cert-title">${lang === "hi" ? (0, utils_js_1.esc)(titleHi) : lang === "en" ? `<span>${(0, utils_js_1.esc)(titleEn)}</span>` : `${(0, utils_js_1.esc)(titleHi)}<br><span>${(0, utils_js_1.esc)(titleEn)}</span>`}</div>
-      ${ach ? `<div class="cert-medal"><span>${(0, utils_js_1.esc)(pos[2])}</span><small>${(0, utils_js_1.esc)(c.position === "special" ? c.title : lang === "en" ? pos[1] : pos[0])}</small></div>` : ""}
+      ${medal}
+      <div class="cert-presented">${(0, utils_js_1.esc)(t("यह प्रमाण पत्र सगर्व प्रदान किया जाता है", "This certificate is proudly presented to"))}</div>
       <div class="cert-name">${(0, utils_js_1.esc)(c.full_name)}</div>
       ${certSentence(c, ev, lang)}
       <div class="cert-foot">
@@ -2962,6 +3276,28 @@ function certHTML(c, ev, S, { design, lang, layout }) {
         <div class="cert-sig"><div class="cert-sig-sp">${S.sign_data ? `<img src="${(0, utils_js_1.esc)(S.sign_data)}" alt="">` : ""}</div>
           <div class="cert-sig-l">${S.sign_name ? `${(0, utils_js_1.esc)(S.sign_name)}<br>` : ""}${(0, utils_js_1.esc)(t("प्राचार्य", "Principal"))}</div></div>
       </div>
+    </div></div>`;
+}
+function elegantHTML(c, ev, S, { lang, layout }, { logo, s, t, pos, ach, inch }) {
+    const big = lang === "hi" ? "प्रमाण पत्र" : "CERTIFICATE";
+    const sub = lang === "hi" ? (ach ? "योग्यता हेतु" : "सहभागिता हेतु") : ach ? "OF ACHIEVEMENT" : "OF PARTICIPATION";
+    const hiLine = lang === "both" ? (ach ? "योग्यता प्रमाण पत्र" : "सहभागिता प्रमाण पत्र") : "";
+    const seal = (0, certdecor_js_1.goldSeal)(ach ? (0, utils_js_1.esc)(pos[2]) : "", ach && c.position !== "special" ? (0, utils_js_1.esc)(lang === "en" ? pos[1].replace(" Position", "") : pos[0].replace(" स्थान", "")) : "");
+    return `<div class="cert-page cert-elegant ${layout === "half" ? "cert-half" : ""}">${(0, certdecor_js_1.certArt)("elegant")}<div class="cert-in">
+      <div class="el-school">${logo ? `<img src="${(0, utils_js_1.esc)(logo)}" alt="">` : ""}<span>${(0, utils_js_1.esc)(s.school_name || "SARASWATI HIGH SCHOOL PIRJHALAR")}</span></div>
+      <div class="el-big">${(0, utils_js_1.esc)(big)}</div>
+      <div class="el-sub">${(0, utils_js_1.esc)(sub)}${hiLine ? ` <i>· ${(0, utils_js_1.esc)(hiLine)}</i>` : ""}</div>
+      <div class="el-pres">${(0, utils_js_1.esc)(t("यह प्रमाण पत्र सगर्व प्रदान किया जाता है", "This certificate is proudly presented to"))}</div>
+      <div class="el-name">${(0, utils_js_1.esc)(c.full_name)}</div>
+      <div class="el-rule"></div>
+      ${certSentence(c, ev, lang)}
+      <div class="cert-foot el-foot">
+        <div class="cert-sig"><div class="cert-sig-sp"></div><div class="cert-sig-l">${(0, utils_js_1.esc)(t(...inch))}</div></div>
+        <div class="cert-mid">${seal}<div class="cert-no">${(0, utils_js_1.esc)(t("क्र.", "No."))} ${(0, utils_js_1.esc)(c.serial_no)}${ev.event_date ? ` · ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(ev.event_date))}` : ""}</div></div>
+        <div class="cert-sig"><div class="cert-sig-sp">${S.sign_data ? `<img src="${(0, utils_js_1.esc)(S.sign_data)}" alt="">` : S.seal_data ? "" : ""}</div>
+          <div class="cert-sig-l">${S.sign_name ? `${(0, utils_js_1.esc)(S.sign_name)}<br>` : ""}${(0, utils_js_1.esc)(t("प्राचार्य", "Principal"))}</div></div>
+      </div>
+      ${S.seal_data ? `<img class="el-stamp" src="${(0, utils_js_1.esc)(S.seal_data)}" alt="">` : ""}
     </div></div>`;
 }
 function printCertificates(rows, ev, S, fmt) {
@@ -5731,6 +6067,7 @@ const components_js_1 = require("../components.js");
 const whatsapp_js_1 = require("../whatsapp.js");
 const exporter_js_1 = require("../exporter.js");
 const certprint_js_1 = require("../certprint.js");
+const certdecor_js_1 = require("../certdecor.js");
 const KINDS = [["sports", "🏃 Sports / Games"], ["cultural", "🎭 Cultural programme"], ["academic", "📚 Academic / Quiz / Toppers"], ["other", "⭐ Other"]];
 const KIND_ICO = { sports: "🏃", cultural: "🎭", academic: "📚", other: "⭐" };
 const POS_LIST = [["first", "🥇 1st"], ["second", "🥈 2nd"], ["third", "🥉 3rd"], ["special", "🏆 Special award"], ["participation", "🎖️ Participation"]];
@@ -5819,7 +6156,7 @@ async function certificatesPage(el, params, query) {
         </div>
         <label class="field"><span>Place (optional)</span><input name="venue" maxlength="100" value="${(0, utils_js_1.esc)(e.venue || "")}" placeholder="e.g. School ground"></label>
         <div class="field"><span>Certificate design</span><div class="cf-designs cf-row">${certprint_js_1.DESIGNS.map((d) => `<label class="cf-d ${d.id === e.design ? "on" : ""}">
-          <input type="radio" name="design" value="${d.id}" ${d.id === e.design ? "checked" : ""}><span class="cf-thumb cert-${d.id}"><span class="cf-thumb-in"><i></i><b></b><i></i></span></span>
+          <input type="radio" name="design" value="${d.id}" ${d.id === e.design ? "checked" : ""}><span class="cf-thumb">${(0, certdecor_js_1.certArt)(d.id)}</span>
           <span class="small"><b>${(0, utils_js_1.esc)(d.name)}</b></span></label>`).join("")}</div></div>
         <details ${e.line_hi || e.line_en ? "open" : ""}><summary class="small"><b>Own sentence (optional)</b> — leave empty to use the ready sentence</summary>
           <p class="muted small">You can use: {name} {father} {class} {item} {position} {event} {date} {venue}</p>
@@ -5830,7 +6167,7 @@ async function certificatesPage(el, params, query) {
         });
         const f = (0, utils_js_1.$)("#ef", m.el);
         f.kind.onchange = () => {
-            const d = { sports: "sports", cultural: "cultural", academic: "gold", other: "gold" }[f.kind.value];
+            const d = { sports: "sports", cultural: "cultural", academic: "merit", other: "elegant" }[f.kind.value];
             const r = f.querySelector(`[name=design][value=${d}]`);
             if (r && !ev) {
                 r.checked = true;
@@ -5890,7 +6227,7 @@ async function certificatesPage(el, params, query) {
         m.el.querySelector("[data-x]").onclick = m.close;
         m.el.querySelector("[data-s]").onclick = (b) => (0, utils_js_1.withBusy)(b.currentTarget, async () => {
             try {
-                const r = await api.certsImportToppers(Number((0, utils_js_1.$)("#tex", m.el).value), "gold");
+                const r = await api.certsImportToppers(Number((0, utils_js_1.$)("#tex", m.el).value), "merit");
                 m.close();
                 (0, utils_js_1.toast)(`${r.students} topper certificates ready.`, "success");
                 evId = r.event_id;
