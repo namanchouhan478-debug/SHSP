@@ -3,7 +3,8 @@
 --  Appointment letter, joining certificate, experience certificate and
 --  relieving letter for teachers / staff, in Hindi or English.
 --  * uses the staff list of 31 (ID cards) with a few more details:
---    gender, father / husband name, qualification, classes taught, left on
+--    gender, father / husband name, qualification, diploma, classes taught,
+--    left on
 --  * every letter gets a number (SHS/APT/2026-27/001, JOIN, EXP, REL), a
 --    date and the values it was printed with (kept, so a reprint is the
 --    same letter); salary is kept only in the letter, which only the admin
@@ -18,6 +19,7 @@ alter table public.id_staff add column if not exists rel_name text check (rel_na
 alter table public.id_staff add column if not exists qualification text check (qualification is null or char_length(qualification) <= 120);
 alter table public.id_staff add column if not exists classes_taught text check (classes_taught is null or char_length(classes_taught) <= 120);
 alter table public.id_staff add column if not exists left_on date;
+alter table public.id_staff add column if not exists diploma text check (diploma is null or char_length(diploma) <= 120);
 
 create table if not exists public.staff_letters (
   id              bigserial primary key,
@@ -103,12 +105,12 @@ begin
   if p ? 'rel_type' and nullif(p->>'rel_type', '') is not null and p->>'rel_type' not in ('father', 'husband') then raise exception 'Choose father or husband'; end if;
   if v_id is null then
     insert into public.id_staff (name, designation, subject, phone, date_of_birth, address, employee_code, joined_on, photo_data, updated_by,
-                                 gender, rel_type, rel_name, qualification, classes_taught, left_on)
+                                 gender, rel_type, rel_name, qualification, classes_taught, left_on, diploma)
     values (btrim(p->>'name'), coalesce(nullif(btrim(p->>'designation'), ''), 'Teacher'), nullif(btrim(p->>'subject'), ''),
             nullif(btrim(p->>'phone'), ''), nullif(p->>'date_of_birth', '')::date, nullif(btrim(p->>'address'), ''),
             nullif(btrim(p->>'employee_code'), ''), nullif(p->>'joined_on', '')::date, nullif(v_photo, ''), v_me.full_name,
             nullif(p->>'gender', ''), nullif(p->>'rel_type', ''), nullif(btrim(p->>'rel_name'), ''), nullif(btrim(p->>'qualification'), ''),
-            nullif(btrim(p->>'classes_taught'), ''), nullif(p->>'left_on', '')::date)
+            nullif(btrim(p->>'classes_taught'), ''), nullif(p->>'left_on', '')::date, nullif(btrim(p->>'diploma'), ''))
     returning id into v_id;
   else
     update public.id_staff set
@@ -124,6 +126,7 @@ begin
       qualification = case when p ? 'qualification' then nullif(btrim(p->>'qualification'), '') else qualification end,
       classes_taught = case when p ? 'classes_taught' then nullif(btrim(p->>'classes_taught'), '') else classes_taught end,
       left_on = case when p ? 'left_on' then nullif(p->>'left_on', '')::date else left_on end,
+      diploma = case when p ? 'diploma' then nullif(btrim(p->>'diploma'), '') else diploma end,
       updated_at = now(), updated_by = v_me.full_name
      where id = v_id;
     if not found then raise exception 'Staff member not found'; end if;

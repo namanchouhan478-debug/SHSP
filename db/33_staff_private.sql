@@ -105,7 +105,7 @@ begin
   perform public._letters_admin();
   return coalesce((select jsonb_agg(jsonb_build_object(
       'name', t.name, 'designation', t.designation, 'subject', t.subject, 'gender', t.gender, 'rel_type', t.rel_type, 'rel_name', t.rel_name,
-      'date_of_birth', t.date_of_birth, 'phone', t.phone, 'address', t.address, 'qualification', t.qualification, 'joined_on', t.joined_on,
+      'date_of_birth', t.date_of_birth, 'phone', t.phone, 'address', t.address, 'qualification', t.qualification, 'diploma', t.diploma, 'joined_on', t.joined_on,
       'left_on', t.left_on, 'is_active', t.is_active, 'aadhaar', p.aadhaar, 'pan', p.pan, 'bank_name', p.bank_name,
       'bank_account', p.bank_account, 'ifsc', p.ifsc)
       order by t.is_active desc, t.name)

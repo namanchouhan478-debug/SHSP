@@ -9750,7 +9750,7 @@ async function lettersPage(el, params) {
       ${list.length ? `<div class="id-rows">${list.map((t) => `<div class="lt-row">
           <span class="stu-ava id-ava">${(0, utils_js_1.esc)((0, utils_js_1.initials)(t.name))}</span>
           <div class="id-who" data-ed="${t.id}"><b>${(0, utils_js_1.esc)(t.name)}</b>
-            <span class="small muted">${(0, utils_js_1.esc)(t.designation)}${t.subject ? ` · ${(0, utils_js_1.esc)(t.subject)}` : ""}${t.joined_on ? ` · joined ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(t.joined_on))}` : ""}${t.left_on ? ` · left ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(t.left_on))}` : ""}</span>
+            <span class="small muted">${(0, utils_js_1.esc)(t.designation)}${t.subject ? ` · ${(0, utils_js_1.esc)(t.subject)}` : ""}${t.qualification || t.diploma ? ` · ${(0, utils_js_1.esc)([t.qualification, t.diploma].filter(Boolean).join(", "))}` : ""}${t.joined_on ? ` · joined ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(t.joined_on))}` : ""}${t.left_on ? ` · left ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(t.left_on))}` : ""}</span>
             <span class="small">${!t.is_active ? `<span class="chip">left</span> ` : ""}${!t.gender ? `<span class="chip chip-amber">details missing</span> ` : ""}${count(t.id) ? `<span class="chip">${count(t.id)} letter${count(t.id) > 1 ? "s" : ""}</span> ` : ""}${t.aadhaar_last4 ? `<span class="chip">Aadhaar ••${(0, utils_js_1.esc)(t.aadhaar_last4)}</span> ` : ""}${t.pan_last4 ? `<span class="chip">PAN ••${(0, utils_js_1.esc)(t.pan_last4)}</span> ` : ""}${t.bank_last4 ? `<span class="chip">Bank ••${(0, utils_js_1.esc)(t.bank_last4)}</span>` : ""}</span></div>
           <div class="lt-btns">${Object.entries(letterprint_js_1.KINDS).map(([k, v]) => `<button type="button" class="btn btn-sm" data-k="${k}" data-s="${t.id}">${(0, utils_js_1.esc)(v.short)}</button>`).join("")}
             <button type="button" class="btn btn-sm btn-ghost" data-ed="${t.id}">${(0, utils_js_1.icon)("edit", 14)} Details</button></div>
@@ -9762,7 +9762,7 @@ async function lettersPage(el, params) {
             try {
                 const all = await api.staffPrivateAll();
                 const cols = [["name", "Name", 22], ["designation", "Post", 14], ["subject", "Subject", 14], ["gender", "Gender", 8], ["rel", "Father / Husband", 22],
-                    ["dob", "Date of birth", 12], ["phone", "Mobile", 13], ["qualification", "Qualification", 16], ["joined", "Joined on", 12], ["left", "Left on", 12],
+                    ["dob", "Date of birth", 12], ["phone", "Mobile", 13], ["qualification", "Qualification", 16], ["diploma", "Diploma", 14], ["joined", "Joined on", 12], ["left", "Left on", 12],
                     ["aadhaar", "Aadhaar", 16], ["pan", "PAN", 12], ["bank_name", "Bank", 18], ["bank_account", "Account no.", 20], ["ifsc", "IFSC", 13], ["address", "Address", 30]];
                 await (0, exporter_js_1.exportReportExcel)({ title: "Teachers & staff — full details", filename: "Staff details (private)",
                     subtitle: "Contains Aadhaar and bank details. Keep this file safe; do not share it.",
@@ -9795,6 +9795,7 @@ async function lettersPage(el, params) {
           <label class="field"><span>Subject</span><input name="subject" maxlength="60" value="${(0, utils_js_1.esc)(t.subject || "")}" placeholder="e.g. Maths, Hindi"></label>
           <label class="field"><span>Classes taught</span><input name="classes_taught" maxlength="120" value="${(0, utils_js_1.esc)(t.classes_taught || "")}" placeholder="e.g. Class 6 to 10"></label>
           <label class="field"><span>Qualification</span><input name="qualification" maxlength="120" value="${(0, utils_js_1.esc)(t.qualification || "")}" placeholder="e.g. M.Sc., B.Ed."></label>
+          <label class="field"><span>Diploma (if any)</span><input name="diploma" maxlength="120" value="${(0, utils_js_1.esc)(t.diploma || "")}" placeholder="e.g. D.El.Ed., D.Ed."></label>
           <label class="field"><span>Mobile</span><input name="phone" inputmode="tel" maxlength="20" value="${(0, utils_js_1.esc)(t.phone || "")}"></label>
           <label class="field"><span>Date of birth</span><input type="date" name="date_of_birth" value="${(0, utils_js_1.esc)(t.date_of_birth || "")}"></label>
           <label class="field"><span>Joined on</span><input type="date" name="joined_on" value="${(0, utils_js_1.esc)(t.joined_on || "")}"></label>
