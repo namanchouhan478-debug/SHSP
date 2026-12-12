@@ -146,6 +146,8 @@ async function graph(path: string, init: RequestInit = {}) {
   return d;
 }
 
+const KINDS = ["complaint", "monthly", "summary", "documents", "absence", "fees", "fee_receipt"];
+
 /** The record must exist and not be sent yet (documents can be reminded again). */
 // deno-lint-ignore no-explicit-any
 async function checkRecord(sb: any, kind: string, markId: string):
@@ -154,6 +156,18 @@ async function checkRecord(sb: any, kind: string, markId: string):
     const { data: s } = await sb.from("students").select("id, full_name").eq("id", markId).maybeSingle();
     if (!s) return { error: "Student not found", status: 404 };
     return { studentId: s.id, prevStatus: null, studentName: s.full_name };
+  }
+  if (kind === "fees") {
+    const { data: s } = await sb.from("students").select("id, full_name").eq("id", markId).maybeSingle();
+    if (!s) return { error: "Student not found", status: 404 };
+    return { studentId: s.id, prevStatus: null, studentName: s.full_name };
+  }
+  if (kind === "fee_receipt") {
+    if (!/^\d+$/.test(markId)) return { error: "Receipt not found", status: 404 };
+    const { data: p } = await sb.from("fee_payments").select("id, student_id, cancelled").eq("id", Number(markId)).maybeSingle();
+    if (!p || p.cancelled) return { error: "Receipt not found", status: 404 };
+    const { data: s } = await sb.from("students").select("full_name").eq("id", p.student_id).maybeSingle();
+    return { studentId: p.student_id, prevStatus: null, studentName: s?.full_name || "" };
   }
   if (kind === "documents") {
     const { data: s } = await sb.from("students").select("id, full_name").eq("id", markId).maybeSingle();
@@ -215,6 +229,9 @@ Deno.serve(async (req) => {
 
     // ================= OpenWA (school's own number) =================
     if (OPENWA) {
+      if (!OWA_SESSION && action === "send") {
+        return json({ error: "WhatsApp is not linked for your school yet. Admin: Settings → WhatsApp → Show QR." }, 400);
+      }
       if (!OWA_SESSION && action !== "qr") {
         return json({ provider: "openwa", configured: true, connected: false, state: "not linked", error: "WhatsApp is not linked yet. Admin: press Show QR to link the school's number." });
       }
@@ -258,7 +275,7 @@ Deno.serve(async (req) => {
           const t = T[String(body.template)];
           text = t.text.replace(/\{\{(\d+)\}\}/g, (_m, n) => clean(body.params[Number(n) - 1]));
         }
-        if (!["complaint", "monthly", "summary", "documents", "absence"].includes(kind) || !markId) return json({ error: "Bad request" }, 400);
+        if (!KINDS.includes(kind) || !markId) return json({ error: "Bad request" }, 400);
         if (!text || text.length > 4000) return json({ error: "The message is empty or too long." }, 400);
         const to = waPhone(body.phone);
         if (!to) return json({ error: "Parent's mobile number is not valid." }, 400);
@@ -334,7 +351,7 @@ Deno.serve(async (req) => {
       const markId = String(body.markId || "");
       const tname = String(body.template || "");
       const t = T[tname];
-      if (!["complaint", "monthly", "summary", "documents", "absence"].includes(kind) || !markId) return json({ error: "Bad request" }, 400);
+      if (!KINDS.includes(kind) || !markId) return json({ error: "Bad request" }, 400);
       if (!t) return json({ error: "Unknown message template" }, 400);
       const params: string[] = Array.isArray(body.params) ? body.params.map((p: unknown) => clean(p)) : [];
       if (params.length !== t.params) return json({ error: "Wrong message data" }, 400);

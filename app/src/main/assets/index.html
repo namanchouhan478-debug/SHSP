@@ -864,6 +864,34 @@ body:has(.sel-bar:not([hidden])) .main { padding-bottom: 76px; }
 .chip-amber { background: #fef3c7; color: #92400e; }
 .blocked-card { max-width: 460px; margin: 10vh auto; background: #fff; border-radius: 16px; padding: 24px; text-align: center; color: #111; }
 
+/* ---------- Fees ---------- */
+.fee-head { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 4px 0; }
+.fee-head .stu-ava { width: 56px; height: 56px; }
+.fee-head-act { display: flex; gap: 8px; flex-wrap: wrap; }
+.fee-stats .stat-value { font-size: 1.45rem; }
+.stat.stat-bad { --stat-color: #dc2626; }
+.stat.stat-bad .stat-value { color: #b91c1c; }
+.fee-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.fee-grid > .card { margin: 0; }
+.fee-pay { border: 2px solid var(--navy-800); }
+.fee-total { font-size: 1.05rem; padding: 6px 10px; background: var(--grey-100, #f3f4f6); border-radius: var(--radius-sm); }
+.fee-fu-list { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow: auto; }
+.fee-fu { border-left: 3px solid var(--navy-800); padding: 4px 10px; background: #fafafa; border-radius: 4px; }
+.fee-receipt-big { font-size: 2.2rem; font-weight: 800; text-align: center; color: #15803d; }
+tr.is-cancelled td { opacity: .55; text-decoration: line-through; }
+tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration: none; }
+.fee-struct input.fee-cell { width: 92px; padding: 6px 8px; text-align: right; }
+.fee-struct td, .fee-struct th { white-space: nowrap; }
+@media (max-width: 860px) { .fee-grid { grid-template-columns: 1fr; } }
+.fee-page, .fee-page > *, .fee-page .card, .fee-page .card-body { min-width: 0; max-width: 100%; }
+.fee-page .tabs { max-width: 100%; }
+@media (max-width: 600px) {
+  .fee-head { align-items: flex-start; }
+  .fee-head > div:nth-child(2) { flex: 1 1 calc(100% - 72px); }
+  .fee-head-act { flex-basis: 100%; }
+  .fee-head-act .btn { flex: 1; justify-content: center; }
+}
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -1176,6 +1204,18 @@ exports.devSwitchSchool = devSwitchSchool;
 exports.devErrors = devErrors;
 exports.devClearErrors = devClearErrors;
 exports.devSetMaintenance = devSetMaintenance;
+exports.feesSetup = feesSetup;
+exports.feesSaveHead = feesSaveHead;
+exports.feesSaveInstallment = feesSaveInstallment;
+exports.feesSaveStructure = feesSaveStructure;
+exports.feesSaveSettings = feesSaveSettings;
+exports.feesSaveConcession = feesSaveConcession;
+exports.feesStudent = feesStudent;
+exports.feesCollect = feesCollect;
+exports.feesCancel = feesCancel;
+exports.feesAddFollowup = feesAddFollowup;
+exports.feesDues = feesDues;
+exports.feesReport = feesReport;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
 exports.isConfigured = !!window.supabase && config_js_1.SUPABASE_URL.startsWith("https://") && !config_js_1.SUPABASE_URL.includes("YOUR-PROJECT") &&
@@ -1982,6 +2022,38 @@ async function devSwitchSchool(id) { return ok(await exports.sb.rpc("dev_switch_
 async function devErrors(schoolId = null) { return ok(await exports.sb.rpc("dev_errors", { p_school: schoolId, p_limit: 300 })); }
 async function devClearErrors() { return ok(await exports.sb.rpc("dev_clear_errors", {})); }
 async function devSetMaintenance(on, message) { return ok(await exports.sb.rpc("dev_set_maintenance", { p_on: on, p_message: message || "" })); }
+// ---------- fees (admin / office) ----------
+async function feesSetup(session) { return ok(await exports.sb.rpc("fees_setup", { p_session: session || null })); }
+async function feesSaveHead(id, name, kind, active = true) {
+    return ok(await exports.sb.rpc("fees_save_head", { p_id: id || null, p_name: name, p_kind: kind, p_active: active }));
+}
+async function feesSaveInstallment(id, session, name, due, del = false) {
+    return ok(await exports.sb.rpc("fees_save_installment", { p_id: id || null, p_session: session, p_name: name, p_due: due || null, p_delete: del }));
+}
+async function feesSaveStructure(session, classIds, rows) {
+    return ok(await exports.sb.rpc("fees_save_structure", { p_session: session, p_class_ids: classIds, p_rows: rows }));
+}
+async function feesSaveSettings(mode, amount, grace, max) {
+    return ok(await exports.sb.rpc("fees_save_settings", { p_fine_mode: mode, p_fine_amount: amount, p_grace: grace, p_fine_max: max }));
+}
+async function feesSaveConcession(studentId, session, percent, headIds, flat, reason) {
+    return ok(await exports.sb.rpc("fees_save_concession", { p_student: studentId, p_session: session, p_percent: percent,
+        p_head_ids: headIds, p_flat: flat, p_reason: reason }));
+}
+async function feesStudent(studentId, session) { return ok(await exports.sb.rpc("fees_student", { p_student: studentId, p_session: session || null })); }
+async function feesCollect(studentId, session, f) {
+    return ok(await exports.sb.rpc("fees_collect", { p_student: studentId, p_session: session, p_amount: f.amount, p_fine: f.fine,
+        p_mode: f.mode, p_reference: f.reference || null, p_note: f.note || null, p_paid_on: f.paid_on || null }));
+}
+async function feesCancel(paymentId, reason) { return ok(await exports.sb.rpc("fees_cancel_payment", { p_id: paymentId, p_reason: reason })); }
+async function feesAddFollowup(studentId, session, f) {
+    return ok(await exports.sb.rpc("fees_add_followup", { p_student: studentId, p_session: session, p_kind: f.kind, p_note: f.note || null,
+        p_promise_amount: f.promise_amount || null, p_promise_date: f.promise_date || null, p_next_date: f.next_date || null }));
+}
+async function feesDues(session, classId, asof, all = false) {
+    return ok(await exports.sb.rpc("fees_dues", { p_session: session || null, p_class_id: classId || null, p_asof: asof || null, p_all: all }));
+}
+async function feesReport(from, to) { return ok(await exports.sb.rpc("fees_report", { p_from: from, p_to: to })); }
 
 };
 
@@ -2010,6 +2082,7 @@ const documents_js_1 = require("./pages/documents.js");
 const bus_js_1 = require("./pages/bus.js");
 const attendance_js_1 = require("./pages/attendance.js");
 const developer_js_1 = require("./pages/developer.js");
+const fees_js_1 = require("./pages/fees.js");
 const update_js_1 = require("./update.js");
 const ALL = ["admin", "office_staff", "teacher"];
 const OFFICE = ["admin", "office_staff"];
@@ -2025,6 +2098,7 @@ const MENU = [
     { path: "parent-visit", label: "Parent Visit Mode", icon: "parent", roles: OFFICE, page: search_js_1.parentVisitPage },
     { path: "students", label: "Student Records", icon: "students", roles: OFFICE, page: students_js_1.default },
     { path: "reports", label: "Reports", icon: "reports", roles: OFFICE, page: reports_js_1.default },
+    { path: "fees", label: "Fees", icon: "fees", roles: OFFICE, feature: "fees", page: fees_js_1.default },
     { path: "bus", label: "Bus", icon: "bus", roles: ["admin"], feature: "bus", page: bus_js_1.default },
     { path: "teachers", label: "Teacher Management", icon: "teachers", roles: ["admin"], page: teachers_js_1.default },
     { path: "settings", label: "Settings", icon: "settings", roles: ALL, page: settings_js_1.default },
@@ -5001,7 +5075,7 @@ const bus_js_1 = require("./bus.js");
 const WEBSITE = "https://shspirjhalar.netlify.app";
 const num = (n) => Number(n || 0).toLocaleString("en-IN");
 const mb = (b) => `${(Number(b || 0) / 1048576).toFixed(1)} MB`;
-const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"]];
+const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"], ["fees", "Fees"]];
 async function developerPage(el, params) {
     if (!api.isDeveloper()) {
         el.innerHTML = (0, utils_js_1.errorBlock)(new Error("Only the developer can open this page."));
@@ -5647,6 +5721,801 @@ async function documentsPage(el, params, query) {
         return;
     }
     await loadList();
+}
+
+};
+
+__defs["js/pages/fees.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = feesPage;
+// Fees (admin / office only — teachers never see this page)
+//  * Collect: search a student → instalments, paid, balance, late fine →
+//    take fees (cash / UPI / cheque) → receipt (print / PDF / WhatsApp)
+//  * Dues & follow-up: who owes how much, follow-up notes, promises to pay,
+//    next follow-up date, call / WhatsApp reminder (one or many)
+//  * Collection: receipts between two dates, totals by mode, cancel (admin)
+//  * Setup (admin): fee heads, instalments, class-wise fees, late fine
+const api = require("../api.js");
+const api_js_1 = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const components_js_1 = require("../components.js");
+const photos_js_1 = require("../photos.js");
+const whatsapp_js_1 = require("../whatsapp.js");
+const exporter_js_1 = require("../exporter.js");
+const rs = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const num = (v) => { const n = Number(String(v ?? "").replace(/[^0-9.]/g, "")); return Number.isFinite(n) ? n : 0; };
+const MODE = { cash: "Cash", upi: "UPI", cheque: "Cheque" };
+const KIND = { call: "📞 Call", whatsapp: "💬 WhatsApp", visit: "🏫 Parent came", note: "📝 Note", promise: "🤝 Promise" };
+const HEAD_KINDS = [["tuition", "Tuition"], ["admission", "Admission / Annual"], ["exam", "Exam"], ["bus", "Bus (only bus students)"], ["other", "Other"]];
+const addDays = (d, n) => { const x = new Date(d + "T00:00:00"); x.setDate(x.getDate() + n); return x.toLocaleDateString("en-CA"); };
+const monthStart = () => (0, utils_js_1.todayIST)().slice(0, 8) + "01";
+async function feesPage(el, params, query) {
+    const isAdmin = api_js_1.state.profile.role === "admin";
+    let tab = ["collect", "dues", "collection", "setup"].includes(params[0]) ? params[0] : "collect";
+    let session = (0, utils_js_1.currentSession)();
+    const go = (t, extra = "") => { tab = t; history.replaceState(null, "", `#/fees/${t}${extra}`); show(); };
+    el.innerHTML = `
+    <div class="stack fee-page">
+      <div class="card"><div class="card-body" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <h2 style="margin:0;flex:1;display:flex;gap:8px;align-items:center">${(0, utils_js_1.icon)("fees", 20)} Fees</h2>
+        <label class="small muted" style="display:flex;gap:6px;align-items:center">Session
+          <select id="fsess">${(0, utils_js_1.sessionList)(3).map((s) => `<option ${s === session ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+      </div>
+      <div class="fee-today" id="ftoday"></div>
+      <div class="tabs" style="padding:0 16px 12px">
+        <button type="button" data-t="collect">Collect fees</button>
+        <button type="button" data-t="dues">Dues & follow-up</button>
+        <button type="button" data-t="collection">Collection</button>
+        <button type="button" data-t="setup">Setup</button>
+      </div></div>
+      <div id="ftab"></div>
+    </div>`;
+    const box = (0, utils_js_1.$)("#ftab", el);
+    (0, utils_js_1.$)("#fsess", el).onchange = (e) => { session = e.target.value; show(); };
+    (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.onclick = () => go(b.dataset.t));
+    // today's collection at the top
+    api.feesReport((0, utils_js_1.todayIST)(), (0, utils_js_1.todayIST)()).then((r) => {
+        const n = r.payments.filter((p) => !p.cancelled).length;
+        (0, utils_js_1.$)("#ftoday", el).innerHTML = `<div class="small" style="padding:0 20px 8px">Today: <b>${rs(r.total)}</b> received in ${n} receipt${n === 1 ? "" : "s"}
+      ${Object.entries(r.by_mode || {}).map(([m, v]) => `<span class="chip">${MODE[m] || m} ${rs(v)}</span>`).join(" ")}</div>`;
+    }).catch(() => { });
+    function show() {
+        (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
+        if (tab === "dues")
+            return duesTab(box);
+        if (tab === "collection")
+            return collectionTab(box);
+        if (tab === "setup")
+            return setupTab(box);
+        return collectTab(box, query.student || params[1]);
+    }
+    /* =========================== COLLECT =========================== */
+    async function collectTab(box, studentId) {
+        box.innerHTML = `<div class="card"><div class="card-body stack">
+      <div class="search-row">
+        <div class="big-search"><span class="search-ico">${(0, utils_js_1.icon)("search", 22)}</span>
+          <input id="fq" type="search" autocomplete="off" placeholder="Student name or admission no." aria-label="Search student"></div>
+        <select id="fcls" aria-label="Class">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), "", { blank: "All classes" })}</select>
+      </div>
+      <div id="fstu">${studentId ? (0, utils_js_1.loadingBlock)() : `<p class="muted small" style="margin:0">Search a student to see the fees and take payment.</p>`}</div>
+    </div></div>`;
+        (0, components_js_1.attachStudentAutocomplete)((0, utils_js_1.$)("#fq", box), { classSelect: (0, utils_js_1.$)("#fcls", box), onPick: (s) => { history.replaceState(null, "", `#/fees/collect/${s.id}`); openStudent(s.id); } });
+        if (studentId)
+            openStudent(studentId);
+        else
+            setTimeout(() => (0, utils_js_1.$)("#fq", box)?.focus(), 50);
+    }
+    async function openStudent(id) {
+        const out = (0, utils_js_1.$)("#fstu", box);
+        if (!out)
+            return;
+        out.innerHTML = (0, utils_js_1.loadingBlock)("Loading fees…");
+        let d;
+        try {
+            d = await api.feesStudent(id, session);
+        }
+        catch (e) {
+            out.innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        renderStudent(out, d);
+    }
+    function statusChip(i) {
+        if (Number(i.amount) <= 0)
+            return `<span class="chip">No fees</span>`;
+        if (Number(i.balance) <= 0)
+            return `<span class="chip chip-green">Paid</span>`;
+        if (i.overdue)
+            return `<span class="chip chip-red">Overdue ${i.days_late} day${i.days_late === 1 ? "" : "s"}</span>`;
+        if (i.is_due)
+            return `<span class="chip chip-amber">${Number(i.paid) > 0 ? "Part paid" : "Due"}</span>`;
+        return `<span class="chip">${Number(i.paid) > 0 ? "Part paid" : "Upcoming"}</span>`;
+    }
+    function renderStudent(out, d) {
+        const s = d.student;
+        const noFees = Number(d.year_total) <= 0 && Number(d.paid) <= 0;
+        const suggest = Number(d.balance_now) > 0 ? Number(d.balance_now) : Number(d.balance_year);
+        const cRow = d.concession_row;
+        out.innerHTML = `
+      <div class="fee-head">
+        ${(0, photos_js_1.avatar)({ ...s, class_name: s.class_name }, "stu-ava")}
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:700;font-size:1.05rem">${(0, utils_js_1.esc)(s.full_name)}</div>
+          <div class="muted small">Adm. ${(0, utils_js_1.esc)(s.admission_no)} · ${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(s.class_name, s.section))}${s.father_name ? ` · Father: ${(0, utils_js_1.esc)(s.father_name)}` : ""}
+            ${s.parent_phone ? ` · 📞 ${(0, utils_js_1.esc)(s.parent_phone)}` : ""}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
+            ${d.on_bus ? `<span class="chip">${(0, utils_js_1.icon)("bus", 12)} Bus student</span>` : ""}
+            ${cRow ? `<span class="chip chip-green">Concession${Number(cRow.percent) ? ` ${Number(cRow.percent)}%` : ""}${Number(cRow.flat_amount) ? ` + ${rs(cRow.flat_amount)}` : ""}${cRow.reason ? ` · ${(0, utils_js_1.esc)(cRow.reason)}` : ""}</span>` : ""}
+          </div>
+        </div>
+        <div class="fee-head-act">
+          ${s.parent_phone ? `<a class="btn btn-sm" href="tel:${(0, utils_js_1.esc)(String(s.parent_phone).replace(/[^0-9+]/g, ""))}">${(0, utils_js_1.icon)("phone", 15)} Call</a>` : ""}
+          ${Number(d.balance_now) > 0 ? (0, whatsapp_js_1.waButton)(`id="fwa"`, "Reminder") : ""}
+          ${isAdmin ? `<button type="button" class="btn btn-sm" id="fconc">Concession</button>` : ""}
+        </div>
+      </div>
+      ${noFees ? `<div class="alert alert-info">No fees are set for ${(0, utils_js_1.esc)(s.class_name)} in ${(0, utils_js_1.esc)(d.session)}. ${isAdmin ? `Open <a href="#/fees/setup">Setup</a> and enter the class-wise fees first.` : "Ask the admin to set the fee structure."}</div>` : ""}
+      <div class="stats fee-stats">
+        <div class="stat"><div class="stat-label">Year total</div><div class="stat-value">${rs(d.year_total)}</div>${Number(d.concession) ? `<div class="stat-foot">after ${rs(d.concession)} concession</div>` : ""}</div>
+        <div class="stat"><div class="stat-label">Paid</div><div class="stat-value">${rs(d.paid)}</div></div>
+        <div class="stat ${Number(d.balance_now) > 0 ? "stat-bad" : ""}"><div class="stat-label">Due till today</div><div class="stat-value">${rs(d.balance_now)}</div></div>
+        <div class="stat"><div class="stat-label">Balance (full year)</div><div class="stat-value">${rs(d.balance_year)}</div>${Number(d.advance) ? `<div class="stat-foot">Advance ${rs(d.advance)}</div>` : ""}</div>
+        ${Number(d.fine) ? `<div class="stat stat-bad"><div class="stat-label">Late fine (as per rule)</div><div class="stat-value">${rs(d.fine)}</div></div>` : ""}
+      </div>
+      <div class="table-wrap"><table class="table responsive">
+        <thead><tr><th>Instalment</th><th>Last date</th><th>Fees</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead>
+        <tbody>${d.installments.map((i) => `<tr>
+          <td data-label="Instalment"><b>${(0, utils_js_1.esc)(i.name)}</b>${i.heads.length ? `<div class="muted small">${i.heads.map((h) => `${(0, utils_js_1.esc)(h.head)} ${rs(h.amount)}`).join(" · ")}</div>` : ""}</td>
+          <td data-label="Last date">${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(i.due_date))}</td>
+          <td data-label="Fees">${rs(i.amount)}${Number(i.gross) > Number(i.amount) ? `<div class="muted small"><s>${rs(i.gross)}</s></div>` : ""}</td>
+          <td data-label="Paid">${rs(i.paid)}</td>
+          <td data-label="Balance"><b>${rs(i.balance)}</b></td>
+          <td data-label="Status">${statusChip(i)}${Number(i.fine) ? `<div class="muted small">fine ${rs(i.fine)}</div>` : ""}</td></tr>`).join("")}</tbody>
+      </table></div>
+
+      <div class="fee-grid">
+        <form class="card fee-pay form" id="fpay" novalidate><div class="card-body stack">
+          <h3 style="margin:0">Take fees</h3>
+          <div class="grid-2">
+            <label class="field"><span class="req">Amount (₹)</span><input name="amount" inputmode="decimal" value="${suggest > 0 ? suggest : ""}" autocomplete="off"></label>
+            <label class="field"><span>Late fine (₹)</span><input name="fine" inputmode="decimal" value="${Number(d.fine) || ""}" autocomplete="off"></label>
+          </div>
+          <div class="field"><span>Paid by</span>
+            <div class="seg" id="fmode">${Object.entries(MODE).map(([k, v], i) => `<button type="button" data-mode="${k}" class="${i === 0 ? "on" : ""}">${v}</button>`).join("")}</div></div>
+          <label class="field" id="fref" hidden><span class="req" id="freflbl">UPI transaction / UTR no.</span><input name="reference" maxlength="80" autocomplete="off"></label>
+          <div class="grid-2">
+            <label class="field"><span>Date</span><input type="date" name="paid_on" value="${(0, utils_js_1.todayIST)()}" max="${(0, utils_js_1.todayIST)()}"></label>
+            <label class="field"><span>Note (optional)</span><input name="note" maxlength="300" placeholder="e.g. paid by uncle"></label>
+          </div>
+          <div class="fee-total" id="ftot"></div>
+          <div class="alert alert-error" id="fpayerr" hidden></div>
+          <button type="submit" class="btn btn-primary">${(0, utils_js_1.icon)("check", 16)} Save & make receipt</button>
+        </div></form>
+
+        <div class="card"><div class="card-body stack">
+          <h3 style="margin:0">Follow-up</h3>
+          <form class="form stack" id="ffu" novalidate>
+            <div class="seg" id="fkind">${["call", "whatsapp", "visit", "note"].map((k, i) => `<button type="button" data-k="${k}" class="${i === 0 ? "on" : ""}">${KIND[k]}</button>`).join("")}</div>
+            <textarea name="note" rows="2" maxlength="500" placeholder="What did the parent say? e.g. Father said he will pay after harvest"></textarea>
+            <div class="grid-2">
+              <label class="field"><span>Promised amount (₹)</span><input name="promise_amount" inputmode="decimal" placeholder="optional"></label>
+              <label class="field"><span>Promised date</span><input type="date" name="promise_date" min="${(0, utils_js_1.todayIST)()}"></label>
+            </div>
+            <label class="field"><span>Next follow-up date</span><input type="date" name="next_date" min="${(0, utils_js_1.todayIST)()}" value="${addDays((0, utils_js_1.todayIST)(), 7)}"></label>
+            <button type="submit" class="btn">${(0, utils_js_1.icon)("plus", 15)} Save follow-up</button>
+          </form>
+          <div class="fee-fu-list">${d.followups.length ? d.followups.map(fuItem).join("") : `<p class="muted small">No follow-up yet.</p>`}</div>
+        </div></div>
+      </div>
+
+      <div class="card"><div class="card-head"><h3>Receipts (${(0, utils_js_1.esc)(d.session)})</h3></div>
+        ${d.payments.length ? `<div class="table-wrap"><table class="table responsive">
+          <thead><tr><th>Receipt</th><th>Date</th><th>Amount</th><th>Fine</th><th>Mode</th><th>By</th><th></th></tr></thead>
+          <tbody>${d.payments.map((p) => `<tr class="${p.cancelled ? "is-cancelled" : ""}">
+            <td data-label="Receipt"><b>${(0, utils_js_1.esc)(p.receipt_no)}</b>${p.cancelled ? `<div class="small" style="color:#b91c1c">Cancelled: ${(0, utils_js_1.esc)(p.cancel_reason || "")}</div>` : ""}</td>
+            <td data-label="Date">${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(p.paid_on))}</td>
+            <td data-label="Amount">${rs(p.amount)}</td>
+            <td data-label="Fine">${Number(p.fine) ? rs(p.fine) : "—"}</td>
+            <td data-label="Mode">${MODE[p.mode] || p.mode}${p.reference ? `<div class="muted small">${(0, utils_js_1.esc)(p.reference)}</div>` : ""}</td>
+            <td data-label="By">${(0, utils_js_1.esc)(p.received_by || "")}</td>
+            <td data-label="" class="doc-act"><div>
+              <button type="button" class="btn btn-sm" data-print="${p.id}">${(0, utils_js_1.icon)("print", 14)}</button>
+              ${p.cancelled ? "" : (0, whatsapp_js_1.waButton)(`data-rwa="${p.id}"`, p.parent_notified_at ? "Sent ✓" : "WhatsApp")}
+              ${isAdmin && !p.cancelled ? `<button type="button" class="btn btn-sm btn-ghost" data-cancel="${p.id}">Cancel</button>` : ""}
+            </div></td></tr>`).join("")}</tbody></table></div>` : `<div class="card-body"><p class="muted small" style="margin:0">No fees received yet in this session.</p></div>`}
+      </div>`;
+        // payment form
+        const f = (0, utils_js_1.$)("#fpay", out);
+        let mode = "cash";
+        const total = () => { (0, utils_js_1.$)("#ftot", out).innerHTML = `Total receipt: <b>${rs(num(f.amount.value) + num(f.fine.value))}</b>`; };
+        f.amount.oninput = total;
+        f.fine.oninput = total;
+        total();
+        (0, utils_js_1.$$)("#fmode button", out).forEach((b) => b.onclick = () => {
+            mode = b.dataset.mode;
+            (0, utils_js_1.$$)("#fmode button", out).forEach((x) => x.classList.toggle("on", x === b));
+            (0, utils_js_1.$)("#fref", out).hidden = mode === "cash";
+            (0, utils_js_1.$)("#freflbl", out).textContent = mode === "upi" ? "UPI transaction / UTR no." : "Cheque no. & bank";
+        });
+        f.onsubmit = (e) => {
+            e.preventDefault();
+            const btn = f.querySelector("[type=submit]");
+            (0, utils_js_1.withBusy)(btn, async () => {
+                const err = (0, utils_js_1.$)("#fpayerr", out);
+                err.hidden = true;
+                const body = { amount: num(f.amount.value), fine: num(f.fine.value), mode, reference: f.reference.value.trim(), note: f.note.value.trim(), paid_on: f.paid_on.value };
+                try {
+                    if (body.amount + body.fine <= 0)
+                        throw new Error("Write the amount received.");
+                    const ok = await (0, utils_js_1.confirmDialog)({
+                        title: `Save ${rs(body.amount + body.fine)} from ${s.full_name}?`,
+                        message: `${MODE[mode]}${body.reference ? ` (${body.reference})` : ""} · ${(0, utils_js_1.fmtDay)(body.paid_on)}. A receipt number is made and it cannot be edited later (the admin can cancel it).`,
+                        confirmText: "Save",
+                    });
+                    if (!ok)
+                        return;
+                    const r = await api.feesCollect(s.id, d.session, body);
+                    (0, utils_js_1.toast)(`Saved. Receipt ${r.payment.receipt_no}`, "success");
+                    await openStudent(s.id);
+                    receiptDialog(r.payment, s, r.after);
+                }
+                catch (ex) {
+                    err.textContent = ex.message;
+                    err.hidden = false;
+                }
+            }, "Saving…");
+        };
+        // follow-up form
+        const fu = (0, utils_js_1.$)("#ffu", out);
+        let kind = "call";
+        (0, utils_js_1.$$)("#fkind button", out).forEach((b) => b.onclick = () => { kind = b.dataset.k; (0, utils_js_1.$$)("#fkind button", out).forEach((x) => x.classList.toggle("on", x === b)); });
+        fu.onsubmit = (e) => {
+            e.preventDefault();
+            (0, utils_js_1.withBusy)(fu.querySelector("[type=submit]"), async () => {
+                try {
+                    await api.feesAddFollowup(s.id, d.session, { kind, note: fu.note.value.trim(), promise_amount: num(fu.promise_amount.value) || null,
+                        promise_date: fu.promise_date.value || null, next_date: fu.next_date.value || null });
+                    (0, utils_js_1.toast)("Follow-up saved.", "success");
+                    openStudent(s.id);
+                }
+                catch (ex) {
+                    (0, utils_js_1.toast)(ex.message, "error");
+                }
+            }, "Saving…");
+        };
+        (0, utils_js_1.$)("#fwa", out)?.addEventListener("click", () => (0, whatsapp_js_1.sendFeeReminderWhatsApp)({ student_id: s.id, full_name: s.full_name, class_name: s.class_name, section: s.section, balance_now: d.balance_now,
+            oldest_due: d.installments.find((i) => i.is_due && Number(i.balance) > 0)?.due_date }, () => openStudent(s.id)));
+        (0, utils_js_1.$)("#fconc", out)?.addEventListener("click", () => concessionDialog(s, d));
+        (0, utils_js_1.$$)("[data-print]", out).forEach((b) => b.onclick = () => {
+            const p = d.payments.find((x) => String(x.id) === b.dataset.print);
+            if (p)
+                (0, exporter_js_1.printReport)(receiptReport(p, s, d));
+        });
+        (0, utils_js_1.$$)("[data-rwa]", out).forEach((b) => b.onclick = () => {
+            const p = d.payments.find((x) => String(x.id) === b.dataset.rwa);
+            if (p)
+                (0, whatsapp_js_1.sendFeeReceiptWhatsApp)({ ...p, student_id: s.id }, s, d, () => openStudent(s.id));
+        });
+        (0, utils_js_1.$$)("[data-cancel]", out).forEach((b) => b.onclick = () => cancelReceipt(d.payments.find((x) => String(x.id) === b.dataset.cancel), () => openStudent(s.id)));
+    }
+    function fuItem(f) {
+        return `<div class="fee-fu"><div class="small"><b>${KIND[f.kind] || f.kind}</b> · ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(f.created_at))} · ${(0, utils_js_1.esc)(f.created_by || "")}</div>
+      ${f.note ? `<div>${(0, utils_js_1.esc)(f.note)}</div>` : ""}
+      ${f.promise_date ? `<div class="small">🤝 Promised ${f.promise_amount ? rs(f.promise_amount) + " " : ""}by <b>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(f.promise_date))}</b></div>` : ""}
+      ${f.next_date && !f.promise_date ? `<div class="small muted">Next follow-up: ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(f.next_date))}</div>` : ""}</div>`;
+    }
+    function receiptReport(p, s, d) {
+        const after = d || {};
+        return {
+            title: "FEE RECEIPT", subtitle: `Receipt No. ${p.receipt_no}${p.cancelled ? " — CANCELLED" : ""}`, filename: `Receipt_${p.receipt_no}`,
+            info: [["Receipt No.", p.receipt_no], ["Date", (0, utils_js_1.fmtDay)(p.paid_on)], ["Student", s.full_name], ["Adm. No.", s.admission_no],
+                ["Class", (0, utils_js_1.classLabel)(s.class_name, s.section)], ["Father", s.father_name || "—"], ["Session", p.session || session], ["Paid by", `${MODE[p.mode] || p.mode}${p.reference ? ` (${p.reference})` : ""}`]],
+            sections: [{ heading: "Amount", columns: [{ key: "item", label: "Details" }, { key: "amt", label: "Amount", w: "25%" }],
+                    rows: [{ item: "Fees received", amt: rs(p.amount) }, ...(Number(p.fine) ? [{ item: "Late fine", amt: rs(p.fine) }] : []),
+                        { item: "TOTAL", amt: rs(Number(p.amount) + Number(p.fine)) }] }],
+            summary: after.balance_year != null ? [["Balance for the session (after this receipt)", rs(after.balance_year)]] : [],
+            note: p.note ? `Note: ${p.note}` : "",
+            signatures: [`Received by: ${p.received_by || ""}`, "Principal"],
+        };
+    }
+    function receiptDialog(p, s, after) {
+        const m = (0, utils_js_1.openModal)({
+            title: `Receipt ${p.receipt_no}`,
+            body: `<div class="stack"><div class="fee-receipt-big">${rs(Number(p.amount) + Number(p.fine))}</div>
+        <div class="muted" style="text-align:center">${(0, utils_js_1.esc)(s.full_name)} · ${(0, utils_js_1.esc)(MODE[p.mode])}${p.reference ? ` (${(0, utils_js_1.esc)(p.reference)})` : ""} · ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(p.paid_on))}</div>
+        <div style="text-align:center" class="small">Balance for the session now: <b>${rs(after.balance_year)}</b></div></div>`,
+            footer: `<button class="btn" data-a="print">${(0, utils_js_1.icon)("print", 15)} Print</button><button class="btn" data-a="pdf">${(0, utils_js_1.icon)("pdf", 15)} PDF</button>
+        ${(0, whatsapp_js_1.waButton)(`data-a="wa"`, "WhatsApp receipt")}<button class="btn btn-primary" data-a="close">Done</button>`,
+        });
+        const rep = () => receiptReport({ ...p, session: p.session }, s, after);
+        m.el.querySelector("[data-a=print]").onclick = () => (0, exporter_js_1.printReport)(rep());
+        m.el.querySelector("[data-a=pdf]").onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => { try {
+            await (0, exporter_js_1.exportReportPDF)(rep());
+        }
+        catch (ex) {
+            (0, utils_js_1.toast)(ex.message, "error");
+        } }, "PDF…");
+        m.el.querySelector("[data-a=wa]")?.addEventListener("click", () => { m.close(); (0, whatsapp_js_1.sendFeeReceiptWhatsApp)({ ...p, student_id: s.id }, s, after, () => openStudent(s.id)); });
+        m.el.querySelector("[data-a=close]").onclick = m.close;
+    }
+    async function cancelReceipt(p, after) {
+        if (!p)
+            return;
+        const reason = prompt(`Cancel receipt ${p.receipt_no} (${rs(Number(p.amount) + Number(p.fine))})?\nWrite the reason:`);
+        if (reason === null)
+            return;
+        try {
+            await api.feesCancel(p.id, reason);
+            (0, utils_js_1.toast)("Receipt cancelled.", "success");
+            after?.();
+        }
+        catch (e) {
+            (0, utils_js_1.toast)(e.message, "error");
+        }
+    }
+    async function concessionDialog(s, d) {
+        const c = d.concession_row || {};
+        let setup;
+        try {
+            setup = await api.feesSetup(d.session);
+        }
+        catch (e) {
+            (0, utils_js_1.toast)(e.message, "error");
+            return;
+        }
+        const heads = setup.heads.filter((h) => h.is_active);
+        const m = (0, utils_js_1.openModal)({
+            title: `Concession — ${s.full_name}`,
+            body: `<form class="form stack" id="cf" novalidate>
+        <div class="grid-2">
+          <label class="field"><span>Discount %</span><input name="percent" inputmode="decimal" value="${Number(c.percent) || ""}" placeholder="e.g. 50"></label>
+          <label class="field"><span>Flat discount for the year (₹)</span><input name="flat" inputmode="decimal" value="${Number(c.flat_amount) || ""}" placeholder="e.g. 1000"></label>
+        </div>
+        <div class="field"><span>% discount applies to</span>
+          <div style="display:flex;gap:14px;flex-wrap:wrap">${heads.map((h) => `<label class="check"><input type="checkbox" name="h" value="${h.id}"
+            ${!c.head_ids || c.head_ids.includes(h.id) ? "checked" : ""}> ${(0, utils_js_1.esc)(h.name)}</label>`).join("")}</div></div>
+        <label class="field"><span>Reason</span><input name="reason" maxlength="120" value="${(0, utils_js_1.esc)(c.reason || "")}" placeholder="e.g. RTE, two children in school, staff child"></label>
+        <p class="muted small">Make both 0 to remove the concession.</p>
+      </form>`,
+            footer: `<button class="btn" data-close>Cancel</button><button class="btn btn-primary" id="csave">Save</button>`,
+        });
+        m.el.querySelector("[data-close]").onclick = m.close;
+        (0, utils_js_1.$)("#csave", m.el).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            const f = (0, utils_js_1.$)("#cf", m.el);
+            const ids = (0, utils_js_1.$$)("[name=h]:checked", f).map((x) => Number(x.value));
+            try {
+                await api.feesSaveConcession(s.id, d.session, num(f.percent.value), ids.length === heads.length ? null : ids, num(f.flat.value), f.reason.value.trim());
+                (0, utils_js_1.toast)("Concession saved.", "success");
+                m.close();
+                openStudent(s.id);
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        }, "Saving…");
+    }
+    /* ======================== DUES & FOLLOW-UP ======================== */
+    async function duesTab(box) {
+        const F = { cls: "", asof: (0, utils_js_1.todayIST)(), q: "", view: query.view || "all" };
+        const sel = new Set();
+        let rows = [];
+        box.innerHTML = `<div class="card">
+      <div class="filters">
+        <select id="dcls" aria-label="Class">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), "", { blank: "All classes" })}</select>
+        <label class="small muted" style="display:flex;gap:6px;align-items:center">Due till <input type="date" id="dasof" value="${F.asof}"></label>
+        <input id="dq" type="search" placeholder="Name / adm. no. / father" aria-label="Filter">
+      </div>
+      <div class="seg" id="dview" style="margin:0 16px 10px;flex-wrap:wrap">
+        <button type="button" data-v="all">All dues</button>
+        <button type="button" data-v="today">Follow-up today</button>
+        <button type="button" data-v="broken">Promise broken</button>
+        <button type="button" data-v="never">Never followed up</button>
+      </div>
+      <div id="dstats" class="stats" style="padding:0 16px"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;padding:0 16px 8px;flex-wrap:wrap">
+        <button type="button" class="btn btn-sm" id="dpdf">${(0, utils_js_1.icon)("pdf", 15)} PDF</button>
+        <button type="button" class="btn btn-sm" id="dxls">${(0, utils_js_1.icon)("excel", 15)} Excel</button></div>
+      <div id="dlist">${(0, utils_js_1.loadingBlock)("Working out everyone's fees…")}</div>
+      <div class="sel-bar" id="dsel" hidden><span id="dseln"></span>
+        <button type="button" class="btn-link" id="dclr">Clear</button>
+        <button type="button" class="btn btn-wa" id="dgo">${(0, utils_js_1.icon)("whatsapp", 16)} WhatsApp reminder to selected</button></div>
+    </div>`;
+        const list = (0, utils_js_1.$)("#dlist", box);
+        const today = (0, utils_js_1.todayIST)();
+        const isToday = (r) => r.next_date && r.next_date <= today;
+        const broken = (r) => r.promise?.broken;
+        async function load() {
+            list.innerHTML = (0, utils_js_1.loadingBlock)("Working out everyone's fees…");
+            try {
+                rows = (await api.feesDues(session, F.cls || null, F.asof, false)).rows;
+                render();
+            }
+            catch (e) {
+                list.innerHTML = (0, utils_js_1.errorBlock)(e);
+            }
+        }
+        function shown() {
+            const q = F.q.toLowerCase();
+            return rows.filter((r) => (!q || [r.full_name, r.admission_no, r.father_name].some((v) => String(v || "").toLowerCase().includes(q)))
+                && (F.view === "all" || (F.view === "today" && isToday(r)) || (F.view === "broken" && broken(r)) || (F.view === "never" && !r.last_followup)));
+        }
+        function render() {
+            (0, utils_js_1.$$)("#dview button", box).forEach((b) => b.classList.toggle("on", b.dataset.v === F.view));
+            const list2 = shown();
+            const tot = rows.reduce((a, r) => a + Number(r.balance_now), 0);
+            (0, utils_js_1.$)("#dstats", box).innerHTML = `
+        <div class="stat"><div class="stat-label">Students with dues</div><div class="stat-value">${rows.length}</div></div>
+        <div class="stat stat-bad"><div class="stat-label">Total due</div><div class="stat-value">${rs(tot)}</div></div>
+        <div class="stat"><div class="stat-label">Follow-up today</div><div class="stat-value">${rows.filter(isToday).length}</div></div>
+        <div class="stat"><div class="stat-label">Promise broken</div><div class="stat-value">${rows.filter(broken).length}</div></div>`;
+            if (!list2.length) {
+                list.innerHTML = (0, utils_js_1.emptyState)(rows.length ? "No student in this list." : "No dues 🎉", rows.length ? "" : "Everyone has paid the fees due till this date.", "check");
+                selBar();
+                return;
+            }
+            list.innerHTML = `<div class="table-wrap"><table class="table responsive fee-dues">
+        <thead><tr><th class="sel-col"><input type="checkbox" id="dall" aria-label="Select all"></th><th>Student</th><th>Due</th><th>Last follow-up</th><th>Next / promise</th><th></th></tr></thead>
+        <tbody>${list2.map((r) => `<tr>
+          <td class="sel-col" data-label="Select"><input type="checkbox" data-dsel="${r.student_id}" ${sel.has(r.student_id) ? "checked" : ""}></td>
+          <td data-label="Student"><b>${(0, utils_js_1.esc)(r.full_name)}</b><div class="muted small">${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(r.class_name, r.section))} · Adm. ${(0, utils_js_1.esc)(r.admission_no)}${r.father_name ? ` · ${(0, utils_js_1.esc)(r.father_name)}` : ""}</div></td>
+          <td data-label="Due"><b style="color:#b91c1c">${rs(r.balance_now)}</b><div class="muted small">${r.overdue_installments ? `${r.overdue_installments} overdue · ` : ""}year ${rs(r.balance_year)}${r.last_payment ? ` · last paid ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(r.last_payment))}` : ""}</div></td>
+          <td data-label="Last follow-up">${r.last_followup ? `<div class="small"><b>${KIND[r.last_followup.kind] || ""}</b> ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(String(r.last_followup.at).slice(0, 10)))}</div>${r.last_followup.note ? `<div class="muted small">${(0, utils_js_1.esc)(r.last_followup.note)}</div>` : ""}` : `<span class="muted small">Never</span>`}</td>
+          <td data-label="Next / promise">${r.promise ? `<span class="chip ${r.promise.broken ? "chip-red" : r.promise.kept ? "chip-green" : "chip-amber"}">🤝 ${r.promise.amount ? rs(r.promise.amount) + " " : ""}${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(r.promise.date))}${r.promise.broken ? " · broken" : r.promise.kept ? " · kept" : ""}</span>` : ""}
+            ${r.next_date ? `<span class="chip ${r.next_date < today ? "chip-red" : r.next_date === today ? "chip-amber" : ""}">Next ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(r.next_date))}</span>` : ""}</td>
+          <td data-label="" class="doc-act"><div>
+            <a class="btn btn-sm btn-primary" href="#/fees/collect/${r.student_id}">Open</a>
+            ${r.parent_phone ? `<a class="btn btn-sm" href="tel:${(0, utils_js_1.esc)(String(r.parent_phone).replace(/[^0-9+]/g, ""))}" title="Call">${(0, utils_js_1.icon)("phone", 14)}</a>` : ""}
+            <button type="button" class="btn btn-sm" data-fu="${r.student_id}">Follow-up</button>
+            ${(0, whatsapp_js_1.waButton)(`data-wa="${r.student_id}"`, "")}
+          </div></td></tr>`).join("")}</tbody></table></div>`;
+            (0, utils_js_1.$$)("[data-dsel]", list).forEach((cb) => cb.onchange = () => { cb.checked ? sel.add(cb.dataset.dsel) : sel.delete(cb.dataset.dsel); selBar(); });
+            (0, utils_js_1.$)("#dall", list).onchange = (e) => { (0, utils_js_1.$$)("[data-dsel]", list).forEach((b) => { b.checked = e.target.checked; e.target.checked ? sel.add(b.dataset.dsel) : sel.delete(b.dataset.dsel); }); selBar(); };
+            (0, utils_js_1.$$)("[data-wa]", list).forEach((b) => b.onclick = () => { const r = rows.find((x) => x.student_id === b.dataset.wa); if (r)
+                (0, whatsapp_js_1.sendFeeReminderWhatsApp)(r, load); });
+            (0, utils_js_1.$$)("[data-fu]", list).forEach((b) => b.onclick = () => { const r = rows.find((x) => x.student_id === b.dataset.fu); if (r)
+                quickFollowup(r, load); });
+            list.querySelectorAll("a[href^='#/fees/collect/']").forEach((a) => a.onclick = (e) => { e.preventDefault(); tab = "collect"; history.replaceState(null, "", a.getAttribute("href")); (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === "collect")); collectTab(box, a.getAttribute("href").split("/").pop()); });
+            selBar();
+        }
+        function selBar() {
+            const n = rows.filter((r) => sel.has(r.student_id)).length;
+            (0, utils_js_1.$)("#dsel", box).hidden = n === 0;
+            (0, utils_js_1.$)("#dseln", box).innerHTML = `<b>${n}</b> selected`;
+        }
+        (0, utils_js_1.$)("#dclr", box).onclick = () => { sel.clear(); render(); };
+        (0, utils_js_1.$)("#dgo", box).onclick = async () => {
+            const chosen = rows.filter((r) => sel.has(r.student_id) && (0, whatsapp_js_1.waPhone)(r.parent_phone));
+            const skipped = rows.filter((r) => sel.has(r.student_id)).length - chosen.length;
+            if (skipped)
+                (0, utils_js_1.toast)(`${skipped} student(s) have no valid mobile number and are left out.`, "error");
+            await (0, whatsapp_js_1.openWhatsAppQueue)((0, whatsapp_js_1.feeQueueItems)(chosen), { title: "WhatsApp — fee reminder", onDone: () => { sel.clear(); load(); } });
+        };
+        (0, utils_js_1.$)("#dcls", box).onchange = (e) => { F.cls = e.target.value; load(); };
+        (0, utils_js_1.$)("#dasof", box).onchange = (e) => { F.asof = e.target.value || (0, utils_js_1.todayIST)(); load(); };
+        (0, utils_js_1.$)("#dq", box).oninput = (0, utils_js_1.debounce)((e) => { F.q = e.target.value.trim(); render(); }, 200);
+        (0, utils_js_1.$$)("#dview button", box).forEach((b) => b.onclick = () => { F.view = b.dataset.v; render(); });
+        const report = () => ({
+            title: "Fee Dues", subtitle: `Session ${session} · due till ${(0, utils_js_1.fmtDay)(F.asof)}`, filename: `Fee_Dues_${F.asof}`,
+            summary: [["Students", String(shown().length)], ["Total due", rs(shown().reduce((a, r) => a + Number(r.balance_now), 0))]],
+            sections: [{ heading: "Students with dues", columns: [
+                        { key: "name", label: "Student" }, { key: "adm", label: "Adm. No.", w: "9%" }, { key: "cls", label: "Class", w: "10%" },
+                        { key: "father", label: "Father" }, { key: "phone", label: "Mobile", w: "12%" }, { key: "due", label: "Due", w: "10%" },
+                        { key: "year", label: "Year balance", w: "11%" }, { key: "fu", label: "Last follow-up" }
+                    ],
+                    rows: shown().map((r) => ({ name: r.full_name, adm: r.admission_no, cls: (0, utils_js_1.classLabel)(r.class_name, r.section), father: r.father_name || "",
+                        phone: r.parent_phone || "", due: rs(r.balance_now), year: rs(r.balance_year),
+                        fu: r.last_followup ? `${(0, utils_js_1.fmtDay)(String(r.last_followup.at).slice(0, 10))} ${r.last_followup.note || ""}` : "" })) }],
+            landscape: true,
+        });
+        (0, utils_js_1.$)("#dpdf", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => { try {
+            await (0, exporter_js_1.exportReportPDF)(report());
+        }
+        catch (ex) {
+            (0, utils_js_1.toast)(ex.message, "error");
+        } }, "PDF…");
+        (0, utils_js_1.$)("#dxls", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => { try {
+            await (0, exporter_js_1.exportReportExcel)(report());
+        }
+        catch (ex) {
+            (0, utils_js_1.toast)(ex.message, "error");
+        } }, "Excel…");
+        load();
+    }
+    function quickFollowup(r, after) {
+        const m = (0, utils_js_1.openModal)({
+            title: `Follow-up — ${r.full_name} (${rs(r.balance_now)} due)`,
+            body: `<form class="form stack" id="qf" novalidate>
+        <div class="seg" id="qkind">${["call", "whatsapp", "visit", "note"].map((k, i) => `<button type="button" data-k="${k}" class="${i === 0 ? "on" : ""}">${KIND[k]}</button>`).join("")}</div>
+        <textarea name="note" rows="3" maxlength="500" placeholder="What did the parent say?"></textarea>
+        <div class="grid-2">
+          <label class="field"><span>Promised amount (₹)</span><input name="promise_amount" inputmode="decimal"></label>
+          <label class="field"><span>Promised date</span><input type="date" name="promise_date" min="${(0, utils_js_1.todayIST)()}"></label>
+        </div>
+        <label class="field"><span>Next follow-up date</span><input type="date" name="next_date" min="${(0, utils_js_1.todayIST)()}" value="${addDays((0, utils_js_1.todayIST)(), 7)}"></label>
+      </form>`,
+            footer: `${r.parent_phone ? `<a class="btn" href="tel:${(0, utils_js_1.esc)(String(r.parent_phone).replace(/[^0-9+]/g, ""))}">${(0, utils_js_1.icon)("phone", 15)} Call ${(0, utils_js_1.esc)(r.parent_phone)}</a>` : ""}
+        <button class="btn" data-close>Cancel</button><button class="btn btn-primary" id="qsave">Save</button>`,
+        });
+        let kind = "call";
+        (0, utils_js_1.$$)("#qkind button", m.el).forEach((b) => b.onclick = () => { kind = b.dataset.k; (0, utils_js_1.$$)("#qkind button", m.el).forEach((x) => x.classList.toggle("on", x === b)); });
+        m.el.querySelector("[data-close]").onclick = m.close;
+        (0, utils_js_1.$)("#qsave", m.el).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            const f = (0, utils_js_1.$)("#qf", m.el);
+            try {
+                await api.feesAddFollowup(r.student_id, session, { kind, note: f.note.value.trim(), promise_amount: num(f.promise_amount.value) || null,
+                    promise_date: f.promise_date.value || null, next_date: f.next_date.value || null });
+                (0, utils_js_1.toast)("Follow-up saved.", "success");
+                m.close();
+                after?.();
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        }, "Saving…");
+    }
+    /* =========================== COLLECTION =========================== */
+    async function collectionTab(box) {
+        let from = (0, utils_js_1.todayIST)(), to = (0, utils_js_1.todayIST)(), data = null;
+        box.innerHTML = `<div class="card">
+      <div class="filters">
+        <div class="seg" id="cq"><button type="button" data-q="today" class="on">Today</button><button type="button" data-q="month">This month</button><button type="button" data-q="session">Whole session</button></div>
+        <label class="small muted" style="display:flex;gap:6px;align-items:center">From <input type="date" id="cfrom" value="${from}"></label>
+        <label class="small muted" style="display:flex;gap:6px;align-items:center">To <input type="date" id="cto" value="${to}"></label>
+      </div>
+      <div id="cstats" class="stats" style="padding:0 16px"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;padding:0 16px 8px;flex-wrap:wrap">
+        <button type="button" class="btn btn-sm" id="cprint">${(0, utils_js_1.icon)("print", 15)} Print</button>
+        <button type="button" class="btn btn-sm" id="cpdf">${(0, utils_js_1.icon)("pdf", 15)} PDF</button>
+        <button type="button" class="btn btn-sm" id="cxls">${(0, utils_js_1.icon)("excel", 15)} Excel</button></div>
+      <div id="clist">${(0, utils_js_1.loadingBlock)()}</div></div>`;
+        const list = (0, utils_js_1.$)("#clist", box);
+        async function load() {
+            list.innerHTML = (0, utils_js_1.loadingBlock)();
+            try {
+                data = await api.feesReport(from, to);
+                render();
+            }
+            catch (e) {
+                list.innerHTML = (0, utils_js_1.errorBlock)(e);
+            }
+        }
+        function render() {
+            const live = data.payments.filter((p) => !p.cancelled);
+            (0, utils_js_1.$)("#cstats", box).innerHTML = `
+        <div class="stat"><div class="stat-label">Total received</div><div class="stat-value">${rs(data.total)}</div><div class="stat-foot">${live.length} receipts${Number(data.fine_total) ? ` · fine ${rs(data.fine_total)}` : ""}</div></div>
+        ${Object.entries(MODE).map(([k, v]) => `<div class="stat"><div class="stat-label">${v}</div><div class="stat-value">${rs(data.by_mode?.[k] || 0)}</div></div>`).join("")}`;
+            if (!data.payments.length) {
+                list.innerHTML = (0, utils_js_1.emptyState)("No fees received in these dates.", "", "inbox");
+                return;
+            }
+            list.innerHTML = `<div class="table-wrap"><table class="table responsive">
+        <thead><tr><th>Receipt</th><th>Date</th><th>Student</th><th>Amount</th><th>Mode</th><th>By</th><th></th></tr></thead>
+        <tbody>${data.payments.map((p) => `<tr class="${p.cancelled ? "is-cancelled" : ""}">
+          <td data-label="Receipt"><b>${(0, utils_js_1.esc)(p.receipt_no)}</b>${p.cancelled ? `<div class="small" style="color:#b91c1c">Cancelled${p.cancel_reason ? `: ${(0, utils_js_1.esc)(p.cancel_reason)}` : ""}</div>` : ""}</td>
+          <td data-label="Date">${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(p.paid_on))}</td>
+          <td data-label="Student"><a href="#/fees/collect/${p.student_id}">${(0, utils_js_1.esc)(p.full_name)}</a><div class="muted small">${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(p.class_name, p.section))} · ${(0, utils_js_1.esc)(p.admission_no)}</div></td>
+          <td data-label="Amount"><b>${rs(Number(p.amount) + Number(p.fine))}</b>${Number(p.fine) ? `<div class="muted small">incl. fine ${rs(p.fine)}</div>` : ""}</td>
+          <td data-label="Mode">${MODE[p.mode] || p.mode}${p.reference ? `<div class="muted small">${(0, utils_js_1.esc)(p.reference)}</div>` : ""}</td>
+          <td data-label="By">${(0, utils_js_1.esc)(p.received_by || "")}</td>
+          <td data-label="">${isAdmin && !p.cancelled ? `<button type="button" class="btn btn-sm btn-ghost" data-cancel="${p.id}">Cancel</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
+            list.querySelectorAll("a[href^='#/fees/collect/']").forEach((a) => a.onclick = (e) => { e.preventDefault(); tab = "collect"; history.replaceState(null, "", a.getAttribute("href")); (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === "collect")); collectTab(box, a.getAttribute("href").split("/").pop()); });
+            (0, utils_js_1.$$)("[data-cancel]", list).forEach((b) => b.onclick = () => cancelReceipt(data.payments.find((x) => String(x.id) === b.dataset.cancel), load));
+        }
+        const setRange = (f, t) => { from = f; to = t; (0, utils_js_1.$)("#cfrom", box).value = f; (0, utils_js_1.$)("#cto", box).value = t; load(); };
+        (0, utils_js_1.$$)("#cq button", box).forEach((b) => b.onclick = () => {
+            (0, utils_js_1.$$)("#cq button", box).forEach((x) => x.classList.toggle("on", x === b));
+            if (b.dataset.q === "today")
+                setRange((0, utils_js_1.todayIST)(), (0, utils_js_1.todayIST)());
+            else if (b.dataset.q === "month")
+                setRange(monthStart(), (0, utils_js_1.todayIST)());
+            else {
+                const y = Number(session.slice(0, 4));
+                setRange(`${y}-04-01`, (0, utils_js_1.todayIST)() < `${y + 1}-03-31` ? (0, utils_js_1.todayIST)() : `${y + 1}-03-31`);
+            }
+        });
+        (0, utils_js_1.$)("#cfrom", box).onchange = (e) => { from = e.target.value; if (from && to)
+            load(); };
+        (0, utils_js_1.$)("#cto", box).onchange = (e) => { to = e.target.value; if (from && to)
+            load(); };
+        const report = () => ({
+            title: "Fee Collection", subtitle: `${(0, utils_js_1.fmtDay)(from)} to ${(0, utils_js_1.fmtDay)(to)}`, filename: `Fee_Collection_${from}_to_${to}`,
+            summary: [["Total received", rs(data.total)], ...Object.entries(MODE).map(([k, v]) => [v, rs(data.by_mode?.[k] || 0)]), ["Late fine (included)", rs(data.fine_total)]],
+            sections: [{ heading: "Receipts", columns: [
+                        { key: "no", label: "Receipt", w: "12%" }, { key: "date", label: "Date", w: "10%" }, { key: "name", label: "Student" },
+                        { key: "cls", label: "Class", w: "10%" }, { key: "amt", label: "Amount", w: "10%" }, { key: "mode", label: "Mode", w: "12%" }, { key: "by", label: "Received by" }
+                    ],
+                    rows: data.payments.map((p) => ({ no: p.receipt_no + (p.cancelled ? " (cancelled)" : ""), date: (0, utils_js_1.fmtDay)(p.paid_on), name: p.full_name,
+                        cls: (0, utils_js_1.classLabel)(p.class_name, p.section), amt: rs(Number(p.amount) + Number(p.fine)), mode: (MODE[p.mode] || p.mode) + (p.reference ? ` ${p.reference}` : ""), by: p.received_by || "" })) }],
+            signatures: ["Accountant", "Principal"],
+        });
+        (0, utils_js_1.$)("#cprint", box).onclick = () => data && (0, exporter_js_1.printReport)(report());
+        (0, utils_js_1.$)("#cpdf", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => { try {
+            await (0, exporter_js_1.exportReportPDF)(report());
+        }
+        catch (ex) {
+            (0, utils_js_1.toast)(ex.message, "error");
+        } }, "PDF…");
+        (0, utils_js_1.$)("#cxls", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => { try {
+            await (0, exporter_js_1.exportReportExcel)(report());
+        }
+        catch (ex) {
+            (0, utils_js_1.toast)(ex.message, "error");
+        } }, "Excel…");
+        load();
+    }
+    /* ============================== SETUP ============================== */
+    async function setupTab(box) {
+        box.innerHTML = (0, utils_js_1.loadingBlock)("Loading fee setup…");
+        let S;
+        try {
+            S = await api.feesSetup(session);
+        }
+        catch (e) {
+            box.innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        const ro = !isAdmin;
+        const amt = new Map(S.structure.map((x) => [`${x.class_id}:${x.head_id}:${x.installment_id}`, Number(x.amount)]));
+        const heads = S.heads.filter((h) => h.is_active);
+        const inst = S.installments;
+        let cls = String(api_js_1.state.classes[0]?.id || "");
+        const yearTotal = (cid) => heads.reduce((a, h) => a + inst.reduce((b, i) => b + (amt.get(`${cid}:${h.id}:${i.id}`) || 0), 0), 0);
+        const st = S.settings || {};
+        box.innerHTML = `<div class="stack">
+      ${ro ? `<div class="alert alert-info">Only the admin can change the fee setup.</div>` : ""}
+      <div class="card"><div class="card-head"><h3>Class-wise fees (${(0, utils_js_1.esc)(S.session)})</h3></div><div class="card-body stack">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <label class="small muted">Class</label><select id="scls">${api_js_1.state.classes.map((c) => `<option value="${c.id}">${(0, utils_js_1.esc)(c.name)}</option>`).join("")}</select>
+          <span class="muted small">Bus fees are added only for students on a bus route.</span>
+        </div>
+        <div id="sgrid"></div>
+        ${ro ? "" : `<div class="field"><span>Also use the same fees for:</span>
+          <div style="display:flex;gap:10px;flex-wrap:wrap" id="scopy">${api_js_1.state.classes.map((c) => `<label class="check"><input type="checkbox" value="${c.id}"> ${(0, utils_js_1.esc)(c.name)}</label>`).join("")}</div></div>
+          <div><button type="button" class="btn btn-primary" id="ssave">${(0, utils_js_1.icon)("check", 15)} Save fees</button></div>`}
+        <details><summary class="small">Year total of every class</summary><div id="sover"></div></details>
+      </div></div>
+
+      <div class="card"><div class="card-head"><h3>Instalments (${(0, utils_js_1.esc)(S.session)})</h3>${ro ? "" : `<button type="button" class="btn btn-sm" id="iadd">${(0, utils_js_1.icon)("plus", 14)} Add</button>`}</div>
+        <div class="card-body"><div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Last date</th><th></th></tr></thead>
+        <tbody>${inst.map((i) => `<tr><td><input data-iname="${i.id}" value="${(0, utils_js_1.esc)(i.name)}" ${ro ? "disabled" : ""}></td>
+          <td><input type="date" data-idate="${i.id}" value="${(0, utils_js_1.esc)(i.due_date)}" ${ro ? "disabled" : ""}></td>
+          <td>${ro ? "" : `<button type="button" class="btn btn-sm" data-isave="${i.id}">Save</button> <button type="button" class="btn btn-sm btn-ghost" data-idel="${i.id}">Delete</button>`}</td></tr>`).join("")}</tbody></table></div></div></div>
+
+      <div class="card"><div class="card-head"><h3>Fee heads</h3>${ro ? "" : `<button type="button" class="btn btn-sm" id="hadd">${(0, utils_js_1.icon)("plus", 14)} Add</button>`}</div>
+        <div class="card-body"><div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Type</th><th>Active</th><th></th></tr></thead>
+        <tbody>${S.heads.map((h) => `<tr><td><input data-hname="${h.id}" value="${(0, utils_js_1.esc)(h.name)}" ${ro ? "disabled" : ""}></td>
+          <td><select data-hkind="${h.id}" ${ro ? "disabled" : ""}>${HEAD_KINDS.map(([k, l]) => `<option value="${k}" ${k === h.kind ? "selected" : ""}>${l}</option>`).join("")}</select></td>
+          <td><input type="checkbox" data-hact="${h.id}" ${h.is_active ? "checked" : ""} ${ro ? "disabled" : ""}></td>
+          <td>${ro ? "" : `<button type="button" class="btn btn-sm" data-hsave="${h.id}">Save</button>`}</td></tr>`).join("")}</tbody></table></div></div></div>
+
+      <div class="card"><div class="card-head"><h3>Late fine</h3></div><div class="card-body">
+        <form class="form" id="sfine" novalidate><div class="grid-2">
+          <label class="field"><span>Rule</span><select name="mode" ${ro ? "disabled" : ""}>
+            <option value="none" ${st.fine_mode === "none" ? "selected" : ""}>No late fine</option>
+            <option value="fixed" ${st.fine_mode === "fixed" ? "selected" : ""}>Fixed amount per late instalment</option>
+            <option value="per_day" ${st.fine_mode === "per_day" ? "selected" : ""}>Per day after the last date</option></select></label>
+          <label class="field"><span>Fine (₹)</span><input name="amount" inputmode="decimal" value="${Number(st.fine_amount) || ""}" ${ro ? "disabled" : ""}></label>
+          <label class="field"><span>Grace days</span><input name="grace" inputmode="numeric" value="${Number(st.fine_grace_days) || 0}" ${ro ? "disabled" : ""}></label>
+          <label class="field"><span>Maximum fine per instalment (₹)</span><input name="max" inputmode="decimal" value="${st.fine_max ?? ""}" placeholder="no limit" ${ro ? "disabled" : ""}></label>
+        </div>
+        <p class="muted small">The fine is only a suggestion on the "Take fees" form; the office can change or remove it.</p>
+        ${ro ? "" : `<button type="submit" class="btn btn-primary">Save late fine</button>`}</form>
+      </div></div>
+    </div>`;
+        function grid() {
+            (0, utils_js_1.$)("#sgrid", box).innerHTML = !heads.length || !inst.length ? `<div class="alert alert-info">Add fee heads and instalments first.</div>` :
+                `<div class="table-wrap"><table class="table fee-struct"><thead><tr><th>Fee head</th>${inst.map((i) => `<th>${(0, utils_js_1.esc)(i.name)}<div class="muted small">${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(i.due_date))}</div></th>`).join("")}<th>Year</th></tr></thead>
+        <tbody>${heads.map((h) => `<tr><td><b>${(0, utils_js_1.esc)(h.name)}</b></td>${inst.map((i) => `<td><input class="fee-cell" inputmode="decimal" data-h="${h.id}" data-i="${i.id}" value="${amt.get(`${cls}:${h.id}:${i.id}`) || ""}" placeholder="0" ${ro ? "disabled" : ""}></td>`).join("")}
+          <td data-rowtot="${h.id}"></td></tr>`).join("")}
+          <tr><td><b>Total</b></td>${inst.map((i) => `<td data-coltot="${i.id}"></td>`).join("")}<td data-alltot></td></tr></tbody></table></div>`;
+            const sum = () => {
+                let all = 0;
+                heads.forEach((h) => { const t = (0, utils_js_1.$$)(`[data-h="${h.id}"]`, box).reduce((a, x) => a + num(x.value), 0); (0, utils_js_1.$)(`[data-rowtot="${h.id}"]`, box).textContent = rs(t); all += t; });
+                inst.forEach((i) => { (0, utils_js_1.$)(`[data-coltot="${i.id}"]`, box).innerHTML = `<b>${rs((0, utils_js_1.$$)(`[data-i="${i.id}"]`, box).reduce((a, x) => a + num(x.value), 0))}</b>`; });
+                const at = (0, utils_js_1.$)("[data-alltot]", box);
+                if (at)
+                    at.innerHTML = `<b>${rs(all)}</b>`;
+            };
+            (0, utils_js_1.$$)(".fee-cell", box).forEach((x) => x.oninput = sum);
+            sum();
+        }
+        function overview() {
+            (0, utils_js_1.$)("#sover", box).innerHTML = `<div class="table-wrap"><table class="table"><tbody>${api_js_1.state.classes.map((c) => `<tr><td>${(0, utils_js_1.esc)(c.name)}</td><td>${rs(yearTotal(c.id))}</td></tr>`).join("")}</tbody></table></div>`;
+        }
+        (0, utils_js_1.$)("#scls", box).onchange = (e) => { cls = e.target.value; grid(); };
+        grid();
+        overview();
+        if (ro)
+            return;
+        (0, utils_js_1.$)("#ssave", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            const rowsIn = (0, utils_js_1.$$)(".fee-cell", box).map((x) => ({ head_id: Number(x.dataset.h), installment_id: Number(x.dataset.i), amount: num(x.value) }));
+            const ids = [Number(cls), ...(0, utils_js_1.$$)("#scopy input:checked", box).map((x) => Number(x.value)).filter((v) => v !== Number(cls))];
+            try {
+                await api.feesSaveStructure(S.session, ids, rowsIn);
+                ids.forEach((cid) => rowsIn.forEach((r) => amt.set(`${cid}:${r.head_id}:${r.installment_id}`, r.amount)));
+                (0, utils_js_1.$$)("#scopy input", box).forEach((x) => (x.checked = false));
+                overview();
+                (0, utils_js_1.toast)(`Fees saved for ${ids.length} class${ids.length > 1 ? "es" : ""}.`, "success");
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        }, "Saving…");
+        (0, utils_js_1.$$)("[data-isave]", box).forEach((b) => b.onclick = () => (0, utils_js_1.withBusy)(b, async () => {
+            const id = b.dataset.isave;
+            try {
+                await api.feesSaveInstallment(Number(id), S.session, (0, utils_js_1.$)(`[data-iname="${id}"]`, box).value, (0, utils_js_1.$)(`[data-idate="${id}"]`, box).value);
+                (0, utils_js_1.toast)("Saved.", "success");
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        }, "…"));
+        (0, utils_js_1.$$)("[data-idel]", box).forEach((b) => b.onclick = async () => {
+            if (!(await (0, utils_js_1.confirmDialog)({ title: "Delete this instalment?", message: "Only possible when no fees are set in it.", confirmText: "Delete", danger: true })))
+                return;
+            try {
+                await api.feesSaveInstallment(Number(b.dataset.idel), S.session, "", null, true);
+                setupTab(box);
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        });
+        (0, utils_js_1.$)("#iadd", box).onclick = async () => {
+            const name = prompt("Instalment name (e.g. Q5 or Annual):");
+            if (!name)
+                return;
+            const due = prompt("Last date (YYYY-MM-DD):", (0, utils_js_1.todayIST)());
+            if (!due)
+                return;
+            try {
+                await api.feesSaveInstallment(null, S.session, name, due);
+                setupTab(box);
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        };
+        (0, utils_js_1.$$)("[data-hsave]", box).forEach((b) => b.onclick = () => (0, utils_js_1.withBusy)(b, async () => {
+            const id = b.dataset.hsave;
+            try {
+                await api.feesSaveHead(Number(id), (0, utils_js_1.$)(`[data-hname="${id}"]`, box).value, (0, utils_js_1.$)(`[data-hkind="${id}"]`, box).value, (0, utils_js_1.$)(`[data-hact="${id}"]`, box).checked);
+                (0, utils_js_1.toast)("Saved.", "success");
+                setupTab(box);
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        }, "…"));
+        (0, utils_js_1.$)("#hadd", box).onclick = async () => {
+            const name = prompt("Fee head name (e.g. Computer Fees, Sports Fees):");
+            if (!name)
+                return;
+            try {
+                await api.feesSaveHead(null, name, "other", true);
+                setupTab(box);
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        };
+        (0, utils_js_1.$)("#sfine", box).onsubmit = (e) => {
+            e.preventDefault();
+            const f = e.currentTarget;
+            (0, utils_js_1.withBusy)(f.querySelector("[type=submit]"), async () => {
+                try {
+                    await api.feesSaveSettings(f.mode.value, num(f.amount.value), Math.round(num(f.grace.value)), f.max.value.trim() === "" ? null : num(f.max.value));
+                    (0, utils_js_1.toast)("Late fine saved.", "success");
+                }
+                catch (ex) {
+                    (0, utils_js_1.toast)(ex.message, "error");
+                }
+            }, "Saving…");
+        };
+    }
+    show();
 }
 
 };
@@ -8601,6 +9470,8 @@ const P = {
     download: '<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>',
     image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/>',
     refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+    fees: '<path d="M6 4h12M6 9h12"/><path d="M9 4c3.5 0 6 2 6 5s-2.5 5-6 5H7l8 7"/>',
+    phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
 };
 function icon(name, size = 18) {
     return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ""}</svg>`;
@@ -8724,6 +9595,11 @@ exports.documentsQueueItems = documentsQueueItems;
 exports.absenceMessage = absenceMessage;
 exports.sendAbsenceWhatsApp = sendAbsenceWhatsApp;
 exports.absenceQueueItems = absenceQueueItems;
+exports.feeReminderMessage = feeReminderMessage;
+exports.sendFeeReminderWhatsApp = sendFeeReminderWhatsApp;
+exports.feeQueueItems = feeQueueItems;
+exports.feeReceiptMessage = feeReceiptMessage;
+exports.sendFeeReceiptWhatsApp = sendFeeReceiptWhatsApp;
 exports.complaintParams = complaintParams;
 exports.monthlyParams = monthlyParams;
 exports.waApiStatus = waApiStatus;
@@ -8880,6 +9756,59 @@ function absenceQueueItems(rows) {
         build: (_s, f) => absenceMessage(a, f),
         api: (_s, f) => absenceParams(a, f),
     }));
+}
+/* ---------- Fees: reminder (kind "fees") and receipt (kind "fee_receipt") ---------- */
+const rs = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const MODE_HI = { cash: "नकद", upi: "UPI", cheque: "चेक" };
+// r = row from fees_dues(): { student_id, full_name, class_name, section, balance_now, oldest_due }
+function feeReminderMessage(r, f) {
+    const note = String(f.note || "").trim();
+    return `*${school()}*\n\nआदरणीय अभिभावक,\nआपके बच्चे *${r.full_name}* (कक्षा ${clsHi(r.class_name, r.section)}) की ` +
+        `*${rs(r.balance_now)}* फीस अभी बाकी है${r.oldest_due ? ` (${(0, utils_js_1.fmtDay)(r.oldest_due)} की किस्त से)` : ""}।\n\n` +
+        `${note ? `📝 ${note}\n\n` : ""}कृपया जल्द से जल्द फीस स्कूल कार्यालय में जमा करें। ` +
+        `यदि आपने फीस जमा कर दी है तो कृपया इस संदेश को अनदेखा करें।\n\n${signOff()}`;
+}
+const feeParams = (r) => ({ template: "shs_fees_v1", params: [r.full_name, clsHi(r.class_name, r.section), rs(r.balance_now)] });
+function sendFeeReminderWhatsApp(r, onSent) {
+    if (!canSend())
+        return;
+    openDialog({
+        title: `Fee reminder — ${r.full_name}`,
+        kind: "fees", id: r.student_id, studentId: r.student_id,
+        fields: [{ key: "note", label: "Note for parents (optional, e.g. last date)", value: "", ai: "note", rows: 2 }],
+        build: (_s, f) => feeReminderMessage(r, f),
+        apiParams: () => feeParams(r),
+        onSent,
+    });
+}
+function feeQueueItems(rows) {
+    return rows.map((r) => ({
+        key: r.student_id, kind: "fees", markId: r.student_id, studentId: r.student_id,
+        title: `${r.full_name} · ${rs(r.balance_now)} due`,
+        fields: [{ key: "note", value: "", ai: "note" }],
+        build: (_s, f) => feeReminderMessage(r, f),
+        api: () => feeParams(r),
+    }));
+}
+// p = payment row, st = { full_name, class_name, section }, after = fees after this payment
+function feeReceiptMessage(p, st, after) {
+    const bal = Number(after?.balance_year || 0);
+    return `*${school()}*\n\nआदरणीय अभिभावक,\nआपके बच्चे *${st.full_name}* (कक्षा ${clsHi(st.class_name, st.section)}) की फीस प्राप्त हुई। धन्यवाद! 🙏\n\n` +
+        `🧾 रसीद नं.: ${p.receipt_no}\n📅 दिनांक: ${(0, utils_js_1.fmtDay)(p.paid_on)}\n💰 राशि: ${rs(Number(p.amount) + Number(p.fine))}` +
+        `${Number(p.fine) > 0 ? ` (लेट फ़ाइन ${rs(p.fine)} सहित)` : ""}\n💳 माध्यम: ${MODE_HI[p.mode] || p.mode}${p.reference ? ` (${p.reference})` : ""}\n` +
+        `${bal > 0 ? `📌 इस सत्र की बाकी फीस: ${rs(bal)}` : "✅ इस सत्र की पूरी फीस जमा हो गई है।"}\n\n${signOff()}`;
+}
+function sendFeeReceiptWhatsApp(p, st, after, onSent) {
+    if (!canSend())
+        return;
+    openDialog({
+        title: `Receipt ${p.receipt_no} — WhatsApp to parent`,
+        kind: "fee_receipt", id: String(p.id), studentId: p.student_id || st.id,
+        fields: [],
+        build: () => feeReceiptMessage(p, st, after),
+        apiParams: () => ({ template: "shs_fee_receipt_v1", params: [st.full_name, p.receipt_no] }),
+        onSent,
+    });
 }
 /* ---------- Official WhatsApp API: template parameters ---------- */
 // The template text lives in the "whatsapp" edge function; here we only fill the blanks.
@@ -9138,7 +10067,7 @@ function openDialog({ title, kind, id, studentId, fields, build, apiParams, onSe
         function stepConfirm() {
             $("#wa-msg").innerHTML = "";
             foot.innerHTML = `<div class="wa-confirm"><b>Was the message sent on WhatsApp?</b>
-        <span class="small">${kind === "documents" || kind === "absence" ? `After you press "Yes, sent", today's reminder date is saved (you can remind again later).`
+        <span class="small">${["documents", "absence", "fees", "fee_receipt"].includes(kind) ? `After you press "Yes, sent", today's date is saved (you can send again later).`
                 : `After you press "Yes, sent", this record cannot be sent again${kind === "complaint" ? " and a complaint is marked Resolved" : ""}.`}</span></div>
         <button class="btn" data-act="no">Not sent</button>
         <button class="btn btn-primary" data-act="yes">${(0, utils_js_1.icon)("check", 16)} Yes, sent</button>`;
