@@ -10269,12 +10269,13 @@ function openwaPanel(box, admin, st) {
     box.innerHTML = `<div class="stack">
     <div class="owa-status ${ok ? "on" : "off"}">
       <span class="owa-dot"></span>
-      <div><b>${ok ? "WhatsApp connected ✓" : st.state === "unreachable" ? "WhatsApp server not reachable" : "WhatsApp not linked"}</b>
+      <div><b>${ok ? "WhatsApp connected ✓" : st.state === "unreachable" ? "WhatsApp server not reachable"
+        : st.state === "unauthorized" ? "WhatsApp server key changed" : "WhatsApp not linked"}</b>
         <div class="small">${ok ? `Messages go automatically from the school's own number${st.number ? ` (${(0, utils_js_1.esc)(String(st.number).split("@")[0].split(":")[0])})` : ""}.`
-        : st.state === "unreachable" ? (0, utils_js_1.esc)(st.error || "The server may be sleeping. Wait one minute and press Refresh.")
-            : "Link the school's WhatsApp number once by scanning the QR code."}</div></div>
+        : st.state === "unreachable" ? (0, utils_js_1.esc)(st.detail || st.error || "The server may be sleeping. Wait one minute and press Refresh.")
+            : (0, utils_js_1.esc)(st.detail || "Link the school's WhatsApp number once by scanning the QR code.")}</div></div>
     </div>
-    ${!ok && admin && st.state !== "unreachable" ? `<div class="owa-qr-box">
+    ${!ok && admin && !["unreachable", "unauthorized"].includes(st.state) ? `<div class="owa-qr-box">
       <button class="btn btn-primary" id="owa-qr">Show QR to link</button>
       <ol class="small" style="margin:8px 0 0;padding-left:18px">
         <li>On the school phone open <b>WhatsApp → ⋮ → Linked devices → Link a device</b>.</li>

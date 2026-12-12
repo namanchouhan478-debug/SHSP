@@ -254,7 +254,15 @@ Deno.serve(async (req) => {
       if (action === "status") {
         const r = await owa(`/sessions/${encodeURIComponent(OWA_SESSION)}`, {}, 40000);
         console.log(JSON.stringify({ openwa_status: r.status, state: owaState(r.data), host: OWA_URL.replace(/^https?:\/\//, "") }));
-        if (!r.ok) return json({ provider: "openwa", configured: true, connected: false, state: "unreachable", error: owaErr(r.data, r.status) });
+        if (r.status === 401 || r.status === 403) {
+          return json({ provider: "openwa", configured: true, connected: false, state: "unauthorized",
+            detail: "The WhatsApp server (OpenWA) did not accept the API key. It was probably restarted and made a new key: put the new key in OPENWA_KEY." });
+        }
+        if (r.status === 404) {
+          return json({ provider: "openwa", configured: true, connected: false, state: "not linked",
+            detail: "The WhatsApp link was lost (the WhatsApp server was restarted). Press Show QR and scan it again." });
+        }
+        if (!r.ok) return json({ provider: "openwa", configured: true, connected: false, state: "unreachable", detail: owaErr(r.data, r.status) });
         const st = owaState(r.data);
         const x = r.data?.data ?? r.data;
         return json({ provider: "openwa", configured: true, connected: OWA_READY.test(st), state: st || "unknown",
@@ -262,7 +270,14 @@ Deno.serve(async (req) => {
       }
       if (action === "qr") {
         if (prof.role !== "admin") return json({ error: "Only the admin can link the WhatsApp number." }, 403);
-        if (!OWA_SESSION && school) {
+        let needNew = !OWA_SESSION;
+        if (!needNew) {
+          // the session can disappear when the WhatsApp server restarts: make a new one
+          const chk = await owa(`/sessions/${encodeURIComponent(OWA_SESSION)}`, {}, 40000);
+          if (chk.status === 401 || chk.status === 403) return json({ error: "The WhatsApp server did not accept the API key (OPENWA_KEY). Update the key first." }, 502);
+          if (chk.status === 404) needNew = true;
+        }
+        if (needNew && school) {
           // first time for this school: create its own session on the OpenWA server
           const c = await owa(`/sessions`, { method: "POST", body: JSON.stringify({ name: `school-${String(school.code).toLowerCase()}` }) }, 40000);
           const cd = c.data?.data ?? c.data;
