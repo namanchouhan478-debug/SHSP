@@ -964,6 +964,60 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .res-ex input[data-k=name] { min-width: 230px; }
 .res-ex select { min-width: 190px; }
 
+/* ---------- print format chooser ---------- */
+.pf-list { display: grid; gap: 8px; }
+.pf-card { display: flex; gap: 12px; align-items: center; border: 1.5px solid var(--grey-200); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+.pf-card.on { border-color: var(--navy-800); background: #f1f5fb; }
+.pf-card input { accent-color: var(--navy-800); }
+.pf-ico { flex: 0 0 34px; height: 44px; border: 1.5px solid #94a3b8; border-radius: 3px; background: repeating-linear-gradient(#fff 0 6px, #e2e8f0 6px 7px); position: relative; }
+.pf-ms-border, .pf-tt-admit { border: 3px double #b45309; }
+.pf-ms-compact::after, .pf-tt-admit::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1.5px dashed #64748b; }
+.pf-tt-slips::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#64748b, #64748b) 50% 0/1.5px 100% no-repeat, linear-gradient(#64748b, #64748b) 0 50%/100% 1.5px no-repeat; }
+.pf-tt-matrix, .pf-ms-progress { background: repeating-linear-gradient(90deg, #fff 0 7px, #cbd5e1 7px 8px), #fff; }
+.pf-tt-notice { background: #fff; } .pf-tt-notice::after { content: "A"; position: absolute; inset: 0; display: grid; place-items: center; font-weight: 900; color: #0f2a5c; }
+
+/* ---------- print formats ---------- */
+.rp-head-sm img { width: 40px; height: 40px; }
+.rp-head-sm .rp-school .n { font-size: 15px; }
+.rp-head-sm + .rp-title { margin: 2px 0 4px; font-size: 12px; }
+.ms-border .ms-frame { border: 5px double #b45309; outline: 1.5px solid #b45309; outline-offset: -11px; padding: 18px 20px; flex: 1; display: flex; flex-direction: column;
+  background: radial-gradient(circle at 50% 45%, rgba(180,83,9,.05), transparent 60%); }
+.ms-border .rp-title { color: #b45309; font-size: 16px; }
+.ms-border .rp-table th { background: #7c2d12; border-color: #7c2d12; }
+.ms-seal { flex: 0 0 90px !important; height: 90px; border: 1.5px dashed #999 !important; border-radius: 50%; display: grid; place-items: center; font-size: 10px; color: #888; padding: 0 !important; align-self: flex-end; }
+.ms-sheet2 { page-break-after: always; break-after: page; display: flex; flex-direction: column; min-height: 270mm; }
+.ms-sheet2:last-child { page-break-after: auto; break-after: auto; }
+.ms-sheet2 .ms-page { min-height: 0; flex: 1; page-break-after: auto; break-after: auto; font-size: 10.5px; }
+.ms-compact .rp-head { padding-bottom: 4px; margin-bottom: 4px; }
+.ms-compact .ms-info td { padding: 2px 6px; font-size: 10.5px; }
+.ms-compact .ms-marks td, .ms-compact .ms-marks th { padding: 2px 6px; font-size: 10.5px; }
+.ms-compact .ms-res b { font-size: 12px; } .ms-compact .ms-res div { padding: 3px 6px; }
+.ms-compact .rp-sign { padding-top: 26px !important; margin-top: auto; }
+.ms-cut { border-top: 1.5px dashed #888; margin: 8px 0; position: relative; }
+.ms-cut::after { content: "✂"; position: absolute; left: 0; top: -10px; background: #fff; font-size: 13px; }
+.ms-prog td, .ms-prog th { font-size: 11px; }
+.ms-prog small { color: #666; }
+.tt-notice .tt-big-class { text-align: center; font-size: 44px; font-weight: 900; color: #0f2a5c; margin: 6px 0 14px; }
+.tt-big td, .tt-big th { font-size: 20px; padding: 12px 10px; }
+.tt-sheet { page-break-after: always; break-after: page; display: grid; gap: 8mm; }
+.tt-sheet:last-child { page-break-after: auto; break-after: auto; }
+.tt-sheet-slips { grid-template-columns: 1fr 1fr; grid-auto-rows: 128mm; }
+.tt-sheet-admit { grid-template-rows: 1fr 1fr; min-height: 268mm; }
+.tt-slip, .tt-admit { border: 1.5px dashed #777; padding: 8px 10px; overflow: hidden; }
+.tt-slip-h { text-align: center; border-bottom: 1px solid #ccc; padding-bottom: 4px; margin-bottom: 4px; }
+.tt-slip-h b { display: block; font-size: 12px; color: #0f2a5c; } .tt-slip-h span { font-size: 10px; }
+.tt-slip-n { font-size: 11px; margin-bottom: 4px; }
+.tt-sm td, .tt-sm th { font-size: 10px; padding: 3px 5px; }
+.tt-admit { border: 3px double #0f2a5c; display: flex; flex-direction: column; }
+.tt-admit-h { display: flex; gap: 10px; align-items: center; border-bottom: 2px solid #0f2a5c; padding-bottom: 6px; margin-bottom: 6px; }
+.tt-admit-h img { width: 46px; height: 46px; object-fit: contain; }
+.tt-admit-h b { color: #0f2a5c; font-size: 15px; }
+.tt-admit-t { font-weight: 800; letter-spacing: .5px; color: #b45309; margin-top: 2px; }
+.tt-admit-b { display: flex; gap: 10px; margin-bottom: 6px; }
+.tt-admit-b .rp-info { flex: 1; margin: 0; } .tt-admit-b .rp-info td { padding: 3px 6px; font-size: 11px; }
+.tt-admit-b .ms-photo { width: 80px; min-height: 96px; }
+.tt-admit .rp-sign { margin-top: auto; padding-top: 24px; }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -3735,95 +3789,100 @@ exports.DEFAULT_LOGO = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
 __defs["js/marksheet.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.t12 = exports.RESULT_SHORT = exports.RESULT_LABEL = void 0;
-exports.marksheetHTML = marksheetHTML;
+exports.TT_FORMATS = exports.MS_FORMATS = exports.t12 = exports.RESULT_SHORT = void 0;
+exports.chooseFormat = chooseFormat;
 exports.printMarksheets = printMarksheets;
+exports.printProgressCards = printProgressCards;
 exports.printRegister = printRegister;
 exports.printTimetable = printTimetable;
-// Marksheet (report card) + result register + exam timetable printing.
-// Printed as HTML (window.print → "Save as PDF" also works), so Hindi
-// text prints correctly. One A4 page per student.
+// Marksheet (report card), progress card, result register and exam
+// timetable printing — several print formats each, in Hindi + English,
+// Hindi only or English only. Printed as HTML (window.print → "Save as PDF"
+// also works) so Hindi prints correctly.
 const api = require("./api.js");
 const api_js_1 = require("./api.js");
 const logo_js_1 = require("./logo.js");
 const utils_js_1 = require("./utils.js");
-exports.RESULT_LABEL = {
-    pass: "उत्तीर्ण (Pass)", supp: "पूरक (Supplementary)", fail: "अनुत्तीर्ण (Fail)",
-    incomplete: "अपूर्ण (Incomplete)", grades: "—",
-};
 exports.RESULT_SHORT = { pass: "Pass", supp: "Purak", fail: "Fail", incomplete: "Incomplete", grades: "Grades" };
+const RES = { pass: ["उत्तीर्ण", "Pass"], supp: ["पूरक", "Supplementary"], fail: ["अनुत्तीर्ण", "Fail"], incomplete: ["अपूर्ण", "Incomplete"], grades: ["—", "—"] };
 const n2 = (v) => (v == null || v === "" ? "—" : Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 }));
 const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DAY_HI = ["रविवार", "सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"];
 const t12 = (t) => { if (!t)
     return ""; const [h, m] = String(t).split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 exports.t12 = t12;
+/* ---------------- print formats ---------------- */
+exports.MS_FORMATS = [
+    { id: "classic", name: "Classic", hi: "साधारण अंकसूची", desc: "Full A4 page, table of marks, photo, signatures" },
+    { id: "border", name: "Border / certificate", hi: "बॉर्डर वाली", desc: "Coloured double border, school seal place — for the final result" },
+    { id: "compact", name: "Half page (2 per A4)", hi: "आधे पेज की", desc: "Saves paper — two students on one A4 sheet" },
+    { id: "progress", name: "Progress card (all exams)", hi: "पूरे साल का", desc: "Every exam of the session side by side, final result at the end" },
+];
+exports.TT_FORMATS = [
+    { id: "list", name: "Class list", hi: "कक्षा-वार सूची", desc: "One class per page: date, day, time, subject" },
+    { id: "matrix", name: "All classes in one table", hi: "सभी कक्षाएँ एक साथ", desc: "Dates down the side, classes across — for the notice board / office" },
+    { id: "notice", name: "Notice board (big letters)", hi: "नोटिस बोर्ड", desc: "Large text, one class per page — to stick in the classroom" },
+    { id: "slips", name: "Slips for students (4 per A4)", hi: "पर्ची", desc: "Small timetable slip with each student's name — cut and give to children" },
+    { id: "admit", name: "Admit card (2 per A4)", hi: "प्रवेश पत्र", desc: "Student photo, details and timetable, with signature places" },
+];
+const LANGS = [["both", "हिंदी + English"], ["hi", "हिंदी"], ["en", "English"]];
+const PREF = "shs-print-formats";
+function prefs() { try {
+    return JSON.parse(localStorage.getItem(PREF) || "{}");
+}
+catch {
+    return {};
+} }
+function savePref(k, v) { try {
+    localStorage.setItem(PREF, JSON.stringify({ ...prefs(), [k]: v }));
+}
+catch { /* ignore */ } }
+/** asks which format → { fmt, lang } (null = cancelled). kind: "ms" | "tt" */
+function chooseFormat(kind, { title = "Print", only } = {}) {
+    const all = kind === "ms" ? exports.MS_FORMATS : kind === "tt" ? exports.TT_FORMATS
+        : [{ id: "register", name: "Result register", hi: "परिणाम पत्रक", desc: "Whole class on one landscape page" }];
+    const list = all.filter((f) => !only || only.includes(f.id));
+    const p = prefs()[kind] || {};
+    let fmt = list.some((f) => f.id === p.fmt) ? p.fmt : list[0].id, lang = p.lang || "both";
+    return new Promise((resolve) => {
+        let done = false;
+        const m = (0, utils_js_1.openModal)({
+            title,
+            body: `<div class="pf-list">${list.map((f) => `<label class="pf-card ${f.id === fmt ? "on" : ""}">
+          <input type="radio" name="pf" value="${f.id}" ${f.id === fmt ? "checked" : ""}>
+          <span class="pf-ico pf-${kind}-${f.id}"></span>
+          <span><b>${(0, utils_js_1.esc)(f.name)}</b> <span class="muted small">${(0, utils_js_1.esc)(f.hi)}</span><br><span class="small muted">${(0, utils_js_1.esc)(f.desc)}</span></span></label>`).join("")}</div>
+        <div class="field" style="margin-top:12px"><span>Language / भाषा</span>
+          <div class="seg" id="pflang">${LANGS.map(([k, l]) => `<button type="button" data-l="${k}" class="${k === lang ? "on" : ""}">${l}</button>`).join("")}</div></div>
+        <p class="muted small" style="margin-bottom:0">Tip: in the print window choose “Save as PDF” to get a PDF.</p>`,
+            footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-go>Print</button>`,
+            onClose: () => { if (!done)
+                resolve(null); },
+        });
+        m.el.querySelectorAll("[name=pf]").forEach((r) => r.onchange = () => {
+            fmt = r.value;
+            m.el.querySelectorAll(".pf-card").forEach((c) => c.classList.toggle("on", c.querySelector("input").checked));
+        });
+        m.el.querySelectorAll("[data-l]").forEach((b) => b.onclick = () => { lang = b.dataset.l; m.el.querySelectorAll("[data-l]").forEach((x) => x.classList.toggle("on", x === b)); });
+        m.el.querySelector("[data-x]").onclick = m.close;
+        m.el.querySelector("[data-go]").onclick = () => { done = true; savePref(kind, { fmt, lang }); m.close(); resolve({ fmt, lang }); };
+    });
+}
+/* ---------------- shared pieces ---------------- */
+function L(lang) { return (hi, en) => (lang === "hi" ? hi : lang === "en" ? en : `${hi} / ${en}`); }
 function school() {
     const s = api_js_1.state.settings || {};
-    return {
-        name: s.school_name || "SARASWATI HIGH SCHOOL PIRJHALAR", type: s.school_type || "",
-        address: s.address || "", phone: s.phone, udise: s.udise_code, logo: s.logo_url || logo_js_1.DEFAULT_LOGO,
-    };
+    return { name: s.school_name || "SARASWATI HIGH SCHOOL PIRJHALAR", type: s.school_type || "",
+        address: s.address || "", phone: s.phone, udise: s.udise_code, logo: s.logo_url || logo_js_1.DEFAULT_LOGO };
 }
-function head(title, sub = "") {
+function head(title, sub = "", { small = false } = {}) {
     const sc = school();
     const contact = [sc.address, sc.phone && `Ph: ${sc.phone}`, sc.udise && `UDISE: ${sc.udise}`].filter(Boolean).join(" · ");
-    return `<div class="rp-head">
+    return `<div class="rp-head ${small ? "rp-head-sm" : ""}">
       ${sc.logo ? `<img src="${(0, utils_js_1.esc)(sc.logo)}" alt="">` : `<div class="rp-logo-fb">SHS</div>`}
-      <div class="rp-school"><div class="n">${(0, utils_js_1.esc)(sc.name)}</div>${sc.type ? `<div class="s">${(0, utils_js_1.esc)(sc.type)}</div>` : ""}<div class="s">${(0, utils_js_1.esc)(contact)}</div></div>
-      <div style="width:64px"></div></div>
+      <div class="rp-school"><div class="n">${(0, utils_js_1.esc)(sc.name)}</div>${sc.type && !small ? `<div class="s">${(0, utils_js_1.esc)(sc.type)}</div>` : ""}<div class="s">${(0, utils_js_1.esc)(contact)}</div></div>
+      <div style="width:${small ? 40 : 64}px"></div></div>
     <div class="rp-title">${(0, utils_js_1.esc)(title)}</div>${sub ? `<div class="ms-sub">${(0, utils_js_1.esc)(sub)}</div>` : ""}`;
-}
-/** one student's marksheet */
-function marksheetHTML(r, exam, settings = {}, photoUrl = "") {
-    const S = settings || {};
-    const subj = r.subjects || [];
-    const marks = subj.filter((x) => !x.grade_only), grades = subj.filter((x) => x.grade_only);
-    const hasPr = marks.some((x) => Number(x.max_practical) > 0);
-    const showPhoto = S.show_photo !== false;
-    const info = [
-        ["छात्र का नाम / Name", r.full_name], ["कक्षा / Class", (0, utils_js_1.classLabel)(r.class_name, r.section)],
-        ["पिता का नाम / Father", r.father_name || "—"], ["प्रवेश क्र. / Adm. No.", r.admission_no],
-        ["माता का नाम / Mother", r.mother_name || "—"], ["जन्म तिथि / DOB", r.date_of_birth ? (0, utils_js_1.fmtDay)(r.date_of_birth) : "—"],
-    ];
-    const fail = (x) => x.pass === false;
-    return `<div class="rp ms-page">
-    ${head("अंकसूची / MARKSHEET", `${exam.name} · Session ${exam.session}`)}
-    <div class="ms-top">
-      <table class="rp-info ms-info"><tbody>${[0, 2, 4].map((i) => `<tr>
-        <td class="k">${(0, utils_js_1.esc)(info[i][0])}</td><td>${(0, utils_js_1.esc)(info[i][1])}</td>
-        <td class="k">${(0, utils_js_1.esc)(info[i + 1][0])}</td><td>${(0, utils_js_1.esc)(info[i + 1][1])}</td></tr>`).join("")}</tbody></table>
-      ${showPhoto ? `<div class="ms-photo">${photoUrl ? `<img src="${(0, utils_js_1.esc)(photoUrl)}" alt="">` : `<span>Photo</span>`}</div>` : ""}
-    </div>
-    ${marks.length ? `<table class="rp-table ms-marks"><thead><tr>
-        <th>विषय / Subject</th>${hasPr ? `<th class="c">Theory</th><th class="c">Practical</th>` : ""}
-        <th class="c">पूर्णांक<br>Max</th><th class="c">उत्तीर्णांक<br>Pass</th><th class="c">प्राप्तांक<br>Obtained</th>
-        ${S.show_grade !== false ? `<th class="c">Grade</th>` : ""}</tr></thead>
-      <tbody>${marks.map((x) => `<tr class="${fail(x) ? "ms-fail" : ""}">
-        <td>${(0, utils_js_1.esc)(x.subject)}</td>
-        ${hasPr ? `<td class="c">${x.absent ? "AB" : n2(x.theory)}${Number(x.max_theory) ? `<small>/${n2(x.max_theory)}</small>` : ""}</td>
-                   <td class="c">${Number(x.max_practical) ? `${x.absent ? "AB" : n2(x.practical)}<small>/${n2(x.max_practical)}</small>` : "—"}</td>` : ""}
-        <td class="c">${n2(x.max)}</td><td class="c">${n2(Math.ceil(Number(x.pass_marks || 0)))}</td>
-        <td class="c"><b>${x.absent ? "AB" : n2(x.total)}</b>${fail(x) ? " *" : ""}</td>
-        ${S.show_grade !== false ? `<td class="c">${(0, utils_js_1.esc)(x.grade || "—")}</td>` : ""}</tr>`).join("")}
-        <tr class="ms-total"><td>योग / Total</td>${hasPr ? "<td></td><td></td>" : ""}<td class="c">${n2(r.max_total)}</td><td></td>
-          <td class="c"><b>${n2(r.total)}</b></td>${S.show_grade !== false ? `<td class="c"><b>${(0, utils_js_1.esc)(r.grade || "—")}</b></td>` : ""}</tr>
-      </tbody></table>` : ""}
-    ${grades.length ? `<table class="rp-table ms-marks"><thead><tr><th>${marks.length ? "अन्य विषय / Other subjects" : "विषय / Subject"}</th><th class="c">Grade</th></tr></thead>
-      <tbody>${grades.map((x) => `<tr><td>${(0, utils_js_1.esc)(x.subject)}</td><td class="c"><b>${(0, utils_js_1.esc)(x.grade || "—")}</b></td></tr>`).join("")}</tbody></table>` : ""}
-    <div class="ms-res">
-      ${r.result !== "grades" ? `<div><span>प्रतिशत / Percentage</span><b>${n2(r.percent)}%</b></div>` : ""}
-      ${S.show_division !== false && r.result !== "grades" ? `<div><span>श्रेणी / Division</span><b>${(0, utils_js_1.esc)(r.division || "—")}</b></div>` : ""}
-      ${S.show_rank !== false && r.result !== "grades" ? `<div><span>स्थान / Rank</span><b>${r.rank ? (0, utils_js_1.esc)(r.rank) : "—"}</b></div>` : ""}
-      ${S.show_attendance !== false ? `<div><span>उपस्थिति / Attendance</span><b>${r.working_days ? `${n2(r.present_days)} / ${n2(r.working_days)}` : "—"}</b></div>` : ""}
-      ${r.result !== "grades" ? `<div class="ms-final ms-${(0, utils_js_1.esc)(r.result)}"><span>परिणाम / Result</span><b>${(0, utils_js_1.esc)(exports.RESULT_LABEL[r.result] || r.result)}</b></div>` : ""}
-    </div>
-    ${r.result === "supp" && r.failed_subjects?.length ? `<p class="ms-note">पूरक परीक्षा के विषय / Supplementary in: <b>${(0, utils_js_1.esc)(r.failed_subjects.join(", "))}</b></p>` : ""}
-    ${r.remark ? `<p class="ms-remark"><b>टिप्पणी / Remark:</b> ${(0, utils_js_1.esc)(r.remark)}</p>` : ""}
-    ${exam.result_date ? `<p class="ms-note">परिणाम दिनांक / Result date: ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(exam.result_date))}</p>` : ""}
-    <div class="rp-sign"><div>कक्षा शिक्षक<br>Class Teacher</div><div>अभिभावक<br>Parent</div><div>प्राचार्य<br>Principal</div></div>
-    ${marks.length ? `<p class="ms-key">* = उत्तीर्णांक से कम / below pass marks · AB = अनुपस्थित / absent</p>` : ""}
-  </div>`;
 }
 async function photoMap(rows) {
     try {
@@ -3833,6 +3892,7 @@ async function photoMap(rows) {
         return new Map();
     }
 }
+const photoOf = (photos, r) => (r.photo_path ? photos.get(`${r.photo_path}|${r.photo_at || ""}`) || "" : "");
 function printHTML(html) {
     const root = document.getElementById("print-root");
     root.innerHTML = html;
@@ -3846,65 +3906,220 @@ function printHTML(html) {
         return go();
     Promise.all(imgs.map((im) => im.complete ? 0 : new Promise((r2) => { im.onload = im.onerror = r2; setTimeout(r2, 4000); }))).then(go);
 }
-/** print the marksheets of many students (one page each) */
-async function printMarksheets(rows, exam, settings) {
-    const photos = settings?.show_photo !== false ? await photoMap(rows) : new Map();
-    printHTML(rows.map((r) => marksheetHTML(r, exam, settings, r.photo_path ? photos.get(`${r.photo_path}|${r.photo_at || ""}`) || "" : "")).join(""));
+const resLabel = (t, r) => t(...(RES[r] || [r, r]));
+/* ---------------- marksheet: classic / border / compact ---------------- */
+function marksheetHTML(r, exam, S, photoUrl, fmt, lang) {
+    const t = L(lang);
+    const subj = r.subjects || [];
+    const marks = subj.filter((x) => !x.grade_only), grades = subj.filter((x) => x.grade_only);
+    const hasPr = marks.some((x) => Number(x.max_practical) > 0);
+    const compact = fmt === "compact";
+    const showPhoto = S.show_photo !== false;
+    const info = [
+        [t("छात्र का नाम", "Name"), r.full_name], [t("कक्षा", "Class"), (0, utils_js_1.classLabel)(r.class_name, r.section)],
+        [t("पिता का नाम", "Father"), r.father_name || "—"], [t("प्रवेश क्र.", "Adm. No."), r.admission_no],
+        ...(compact ? [] : [[t("माता का नाम", "Mother"), r.mother_name || "—"], [t("जन्म तिथि", "DOB"), r.date_of_birth ? (0, utils_js_1.fmtDay)(r.date_of_birth) : "—"]]),
+    ];
+    const pairs = [];
+    for (let i = 0; i < info.length; i += 2)
+        pairs.push(info.slice(i, i + 2));
+    const fail = (x) => x.pass === false;
+    const g = S.show_grade !== false;
+    const res = r.result !== "grades";
+    const box = (lab, val, cls = "") => `<div class="${cls}"><span>${(0, utils_js_1.esc)(lab)}</span><b>${(0, utils_js_1.esc)(val)}</b></div>`;
+    return `<div class="rp ms-page ms-${fmt}">${fmt === "border" ? `<div class="ms-frame">` : ""}
+    ${head(t("अंकसूची", "MARKSHEET") + (fmt === "border" && exam.is_final ? ` — ${t("वार्षिक परिणाम", "Annual Result")}` : ""), `${exam.name} · ${t("सत्र", "Session")} ${exam.session}`, { small: compact })}
+    <div class="ms-top">
+      <table class="rp-info ms-info"><tbody>${pairs.map((p) => `<tr>${p.map(([k, v]) => `<td class="k">${(0, utils_js_1.esc)(k)}</td><td>${(0, utils_js_1.esc)(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>
+      ${showPhoto && !compact ? `<div class="ms-photo">${photoUrl ? `<img src="${(0, utils_js_1.esc)(photoUrl)}" alt="">` : `<span>Photo</span>`}</div>` : ""}
+    </div>
+    ${marks.length ? `<table class="rp-table ms-marks"><thead><tr>
+        <th>${t("विषय", "Subject")}</th>${hasPr && !compact ? `<th class="c">${t("सैद्धांतिक", "Theory")}</th><th class="c">${t("प्रायोगिक", "Practical")}</th>` : ""}
+        <th class="c">${t("पूर्णांक", "Max")}</th>${compact ? "" : `<th class="c">${t("उत्तीर्णांक", "Pass")}</th>`}<th class="c">${t("प्राप्तांक", "Obtained")}</th>
+        ${g ? `<th class="c">${t("ग्रेड", "Grade")}</th>` : ""}</tr></thead>
+      <tbody>${marks.map((x) => `<tr class="${fail(x) ? "ms-fail" : ""}">
+        <td>${(0, utils_js_1.esc)(x.subject)}</td>
+        ${hasPr && !compact ? `<td class="c">${x.absent ? "AB" : n2(x.theory)}${Number(x.max_theory) ? `<small>/${n2(x.max_theory)}</small>` : ""}</td>
+                   <td class="c">${Number(x.max_practical) ? `${x.absent ? "AB" : n2(x.practical)}<small>/${n2(x.max_practical)}</small>` : "—"}</td>` : ""}
+        <td class="c">${n2(x.max)}</td>${compact ? "" : `<td class="c">${n2(Math.ceil(Number(x.pass_marks || 0)))}</td>`}
+        <td class="c"><b>${x.absent ? "AB" : x.entered ? n2(x.total) : "—"}</b>${fail(x) ? " *" : ""}</td>
+        ${g ? `<td class="c">${(0, utils_js_1.esc)(x.grade || "—")}</td>` : ""}</tr>`).join("")}
+        <tr class="ms-total"><td>${t("योग", "Total")}</td>${hasPr && !compact ? "<td></td><td></td>" : ""}<td class="c">${n2(r.max_total)}</td>${compact ? "" : "<td></td>"}
+          <td class="c"><b>${n2(r.total)}</b></td>${g ? `<td class="c"><b>${(0, utils_js_1.esc)(r.result === "incomplete" ? "—" : r.grade || "—")}</b></td>` : ""}</tr>
+      </tbody></table>` : ""}
+    ${grades.length ? `<table class="rp-table ms-marks"><thead><tr><th>${marks.length ? t("अन्य विषय", "Other subjects") : t("विषय", "Subject")}</th><th class="c">${t("ग्रेड", "Grade")}</th></tr></thead>
+      <tbody>${grades.map((x) => `<tr><td>${(0, utils_js_1.esc)(x.subject)}</td><td class="c"><b>${(0, utils_js_1.esc)(x.grade || "—")}</b></td></tr>`).join("")}</tbody></table>` : ""}
+    <div class="ms-res">
+      ${res ? box(t("प्रतिशत", "Percentage"), r.result === "incomplete" ? "—" : `${n2(r.percent)}%`) : ""}
+      ${S.show_division !== false && res ? box(t("श्रेणी", "Division"), r.division || "—") : ""}
+      ${S.show_rank !== false && res ? box(t("स्थान", "Rank"), r.rank ? String(r.rank) : "—") : ""}
+      ${S.show_attendance !== false ? box(t("उपस्थिति", "Attendance"), r.working_days ? `${n2(r.present_days)} / ${n2(r.working_days)}` : "—") : ""}
+      ${res ? box(t("परिणाम", "Result"), resLabel(t, r.result), `ms-final ms-${r.result}`) : ""}
+    </div>
+    ${r.result === "supp" && r.failed_subjects?.length ? `<p class="ms-note">${t("पूरक परीक्षा के विषय", "Supplementary in")}: <b>${(0, utils_js_1.esc)(r.failed_subjects.join(", "))}</b></p>` : ""}
+    ${r.remark ? `<p class="ms-remark"><b>${t("टिप्पणी", "Remark")}:</b> ${(0, utils_js_1.esc)(r.remark)}</p>` : ""}
+    ${exam.result_date && !compact ? `<p class="ms-note">${t("परिणाम दिनांक", "Result date")}: ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(exam.result_date))}</p>` : ""}
+    <div class="rp-sign">${fmt === "border" ? `<div class="ms-seal">${t("विद्यालय की मुहर", "School seal")}</div>` : ""}
+      <div>${t("कक्षा शिक्षक", "Class Teacher")}</div>${compact ? "" : `<div>${t("अभिभावक", "Parent")}</div>`}<div>${t("प्राचार्य", "Principal")}</div></div>
+    ${marks.length && !compact ? `<p class="ms-key">* = ${t("उत्तीर्णांक से कम", "below pass marks")} · AB = ${t("अनुपस्थित", "absent")}</p>` : ""}
+  ${fmt === "border" ? "</div>" : ""}</div>`;
 }
-/** the class result register (tabulation sheet), landscape */
-function printRegister(data) {
+/** print marksheets of many students (one page each, or two per page) */
+async function printMarksheets(rows, exam, settings, { fmt = "classic", lang = "both" } = {}) {
+    const S = settings || {};
+    const photos = S.show_photo !== false && fmt !== "compact" ? await photoMap(rows) : new Map();
+    const pages = rows.map((r) => marksheetHTML(r, exam, S, photoOf(photos, r), fmt, lang));
+    if (fmt === "compact") {
+        const out = [];
+        for (let i = 0; i < pages.length; i += 2)
+            out.push(`<div class="ms-sheet2">${pages[i]}<div class="ms-cut"></div>${pages[i + 1] || ""}</div>`);
+        return printHTML(out.join(""));
+    }
+    printHTML(pages.join(""));
+}
+/* ---------------- progress card: every exam of the session ---------------- */
+// perExam: [{ exam, rows }] (results_class of one class for each exam); students: rows to print
+async function printProgressCards(students, perExam, settings, { lang = "both" } = {}) {
+    const S = settings || {};
+    const t = L(lang);
+    const photos = S.show_photo !== false ? await photoMap(students) : new Map();
+    const exams = perExam.filter((x) => x.rows.some((r) => r.subjects.some((s) => s.entered)));
+    const final = exams.find((x) => x.exam.is_final) || exams[exams.length - 1];
+    const pages = students.map((st) => {
+        const by = exams.map((x) => ({ exam: x.exam, r: x.rows.find((y) => y.student_id === st.student_id) }));
+        const subjNames = [...new Set(by.flatMap((x) => (x.r?.subjects || []).filter((s) => !s.grade_only).map((s) => s.subject)))];
+        const gradeNames = [...new Set(by.flatMap((x) => (x.r?.subjects || []).filter((s) => s.grade_only).map((s) => s.subject)))];
+        const cell = (x, name) => { const s = x.r?.subjects.find((y) => y.subject === name); if (!s)
+            return "—"; return s.absent ? "AB" : s.entered ? `${n2(s.total)}<small>/${n2(s.max)}</small>` : "—"; };
+        const fr = final ? by.find((x) => x.exam.id === final.exam.id)?.r : null;
+        const ph = photoOf(photos, st);
+        return `<div class="rp ms-page ms-progress">
+      ${head(t("प्रगति पत्रक", "PROGRESS CARD"), `${t("सत्र", "Session")} ${(final || perExam[0]).exam.session}`)}
+      <div class="ms-top">
+        <table class="rp-info ms-info"><tbody>
+          <tr><td class="k">${t("छात्र का नाम", "Name")}</td><td>${(0, utils_js_1.esc)(st.full_name)}</td><td class="k">${t("कक्षा", "Class")}</td><td>${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(st.class_name, st.section))}</td></tr>
+          <tr><td class="k">${t("पिता का नाम", "Father")}</td><td>${(0, utils_js_1.esc)(st.father_name || "—")}</td><td class="k">${t("प्रवेश क्र.", "Adm. No.")}</td><td>${(0, utils_js_1.esc)(st.admission_no)}</td></tr>
+          <tr><td class="k">${t("माता का नाम", "Mother")}</td><td>${(0, utils_js_1.esc)(st.mother_name || "—")}</td><td class="k">${t("जन्म तिथि", "DOB")}</td><td>${st.date_of_birth ? (0, utils_js_1.esc)((0, utils_js_1.fmtDay)(st.date_of_birth)) : "—"}</td></tr>
+        </tbody></table>
+        ${S.show_photo !== false ? `<div class="ms-photo">${ph ? `<img src="${(0, utils_js_1.esc)(ph)}" alt="">` : `<span>Photo</span>`}</div>` : ""}
+      </div>
+      <table class="rp-table ms-marks ms-prog"><thead><tr><th>${t("विषय", "Subject")}</th>${by.map((x) => `<th class="c">${(0, utils_js_1.esc)(x.exam.name)}</th>`).join("")}</tr></thead>
+        <tbody>${subjNames.map((n) => `<tr><td>${(0, utils_js_1.esc)(n)}</td>${by.map((x) => `<td class="c">${cell(x, n)}</td>`).join("")}</tr>`).join("")}
+          ${gradeNames.map((n) => `<tr><td>${(0, utils_js_1.esc)(n)}</td>${by.map((x) => `<td class="c">${(0, utils_js_1.esc)(x.r?.subjects.find((y) => y.subject === n)?.grade || "—")}</td>`).join("")}</tr>`).join("")}
+          <tr class="ms-total"><td>${t("योग", "Total")}</td>${by.map((x) => `<td class="c">${x.r && x.r.result !== "grades" ? `<b>${n2(x.r.total)}</b><small>/${n2(x.r.max_total)}</small>` : "—"}</td>`).join("")}</tr>
+          <tr class="ms-total"><td>${t("प्रतिशत", "Percentage")}</td>${by.map((x) => `<td class="c">${x.r && !["incomplete", "grades"].includes(x.r.result) ? `${n2(x.r.percent)}%` : "—"}</td>`).join("")}</tr>
+          ${S.show_grade !== false ? `<tr><td>${t("ग्रेड", "Grade")}</td>${by.map((x) => `<td class="c">${(0, utils_js_1.esc)(x.r && x.r.result !== "incomplete" ? x.r.grade || "—" : "—")}</td>`).join("")}</tr>` : ""}
+          ${S.show_rank !== false ? `<tr><td>${t("स्थान", "Rank")}</td>${by.map((x) => `<td class="c">${x.r?.rank || "—"}</td>`).join("")}</tr>` : ""}
+          <tr><td>${t("परिणाम", "Result")}</td>${by.map((x) => `<td class="c">${x.r ? (0, utils_js_1.esc)(resLabel(t, x.r.result)) : "—"}</td>`).join("")}</tr>
+        </tbody></table>
+      ${fr ? `<div class="ms-res">
+        ${S.show_division !== false && fr.result !== "grades" ? `<div><span>${t("श्रेणी", "Division")}</span><b>${(0, utils_js_1.esc)(fr.division || "—")}</b></div>` : ""}
+        ${S.show_attendance !== false ? `<div><span>${t("उपस्थिति", "Attendance")}</span><b>${fr.working_days ? `${n2(fr.present_days)} / ${n2(fr.working_days)}` : "—"}</b></div>` : ""}
+        ${fr.result !== "grades" ? `<div class="ms-final ms-${fr.result}"><span>${t("अंतिम परिणाम", "Final result")} (${(0, utils_js_1.esc)(final.exam.name)})</span><b>${(0, utils_js_1.esc)(resLabel(t, fr.result))}</b></div>` : ""}
+      </div>` : ""}
+      ${fr?.remark ? `<p class="ms-remark"><b>${t("टिप्पणी", "Remark")}:</b> ${(0, utils_js_1.esc)(fr.remark)}</p>` : ""}
+      <div class="rp-sign"><div>${t("कक्षा शिक्षक", "Class Teacher")}</div><div>${t("अभिभावक", "Parent")}</div><div>${t("प्राचार्य", "Principal")}</div></div>
+    </div>`;
+    });
+    printHTML(pages.join(""));
+}
+/* ---------------- result register (tabulation sheet) ---------------- */
+function printRegister(data, { lang = "both" } = {}) {
+    const t = L(lang);
     const { exam, rows, subjects } = data;
     const S = data.settings || {};
     const marks = subjects.filter((x) => !x.grade_only);
     const cnt = (k) => rows.filter((r) => r.result === k).length;
     printHTML(`<div class="rp ms-land">
-    ${head(`परीक्षा परिणाम पत्रक / RESULT REGISTER — ${data.class.name}`, `${exam.name} · Session ${exam.session}`)}
-    <div class="rp-sum"><div>Students: <b>${rows.length}</b></div><div>Pass: <b>${cnt("pass")}</b></div>
-      <div>Purak: <b>${cnt("supp")}</b></div><div>Fail: <b>${cnt("fail")}</b></div>${cnt("incomplete") ? `<div>Incomplete: <b>${cnt("incomplete")}</b></div>` : ""}</div>
-    <table class="rp-table ms-reg"><thead><tr><th>#</th><th>Name</th><th>Adm.</th>
+    ${head(`${t("परीक्षा परिणाम पत्रक", "RESULT REGISTER")} — ${data.class.name}`, `${exam.name} · ${t("सत्र", "Session")} ${exam.session}`)}
+    <div class="rp-sum"><div>${t("छात्र", "Students")}: <b>${rows.length}</b></div><div>${t("उत्तीर्ण", "Pass")}: <b>${cnt("pass")}</b></div>
+      <div>${t("पूरक", "Purak")}: <b>${cnt("supp")}</b></div><div>${t("अनुत्तीर्ण", "Fail")}: <b>${cnt("fail")}</b></div>${cnt("incomplete") ? `<div>${t("अपूर्ण", "Incomplete")}: <b>${cnt("incomplete")}</b></div>` : ""}</div>
+    <table class="rp-table ms-reg"><thead><tr><th>#</th><th>${t("नाम", "Name")}</th><th>${t("प्र. क्र.", "Adm.")}</th>
       ${marks.map((x) => `<th class="c">${(0, utils_js_1.esc)(x.subject)}<br><small>${n2(Number(x.max_theory) + Number(x.max_practical))}</small></th>`).join("")}
-      <th class="c">Total</th><th class="c">%</th>${S.show_grade !== false ? `<th class="c">Grade</th>` : ""}
-      ${S.show_division !== false ? `<th>Division</th>` : ""}${S.show_rank !== false ? `<th class="c">Rank</th>` : ""}<th>Result</th></tr></thead>
+      <th class="c">${t("योग", "Total")}</th><th class="c">%</th>${S.show_grade !== false ? `<th class="c">${t("ग्रेड", "Grade")}</th>` : ""}
+      ${S.show_division !== false ? `<th>${t("श्रेणी", "Division")}</th>` : ""}${S.show_rank !== false ? `<th class="c">${t("स्थान", "Rank")}</th>` : ""}<th>${t("परिणाम", "Result")}</th></tr></thead>
     <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${(0, utils_js_1.esc)(r.full_name)}${r.section ? ` <small>(${(0, utils_js_1.esc)(r.section)})</small>` : ""}</td><td>${(0, utils_js_1.esc)(r.admission_no)}</td>
       ${marks.map((x) => {
         const m = r.subjects.find((s) => s.subject_id === x.id) || {};
         return `<td class="c ${m.pass === false ? "ms-failc" : ""}">${m.absent ? "AB" : m.entered ? n2(m.total) : ""}</td>`;
     }).join("")}
-      <td class="c"><b>${r.subjects.some((x) => x.entered && !x.grade_only) ? n2(r.total) : ""}</b></td><td class="c">${r.result === "incomplete" ? "" : n2(r.percent)}</td>${S.show_grade !== false ? `<td class="c">${(0, utils_js_1.esc)(r.grade || "")}</td>` : ""}
+      <td class="c"><b>${r.subjects.some((x) => x.entered && !x.grade_only) ? n2(r.total) : ""}</b></td><td class="c">${r.result === "incomplete" ? "" : n2(r.percent)}</td>
+      ${S.show_grade !== false ? `<td class="c">${(0, utils_js_1.esc)(r.result === "incomplete" ? "" : r.grade || "")}</td>` : ""}
       ${S.show_division !== false ? `<td>${(0, utils_js_1.esc)(r.division || "")}</td>` : ""}${S.show_rank !== false ? `<td class="c">${r.rank || ""}</td>` : ""}
-      <td>${(0, utils_js_1.esc)(exports.RESULT_SHORT[r.result] || r.result)}${r.result === "supp" ? ` <small>(${(0, utils_js_1.esc)(r.failed_subjects.join(", "))})</small>` : ""}</td></tr>`).join("")}</tbody></table>
-    <div class="rp-sign"><div>Class Teacher</div><div>Exam Incharge</div><div>Principal</div></div>
+      <td>${(0, utils_js_1.esc)(resLabel(t, r.result))}${r.result === "supp" ? ` <small>(${(0, utils_js_1.esc)(r.failed_subjects.join(", "))})</small>` : ""}</td></tr>`).join("")}</tbody></table>
+    <div class="rp-sign"><div>${t("कक्षा शिक्षक", "Class Teacher")}</div><div>${t("परीक्षा प्रभारी", "Exam Incharge")}</div><div>${t("प्राचार्य", "Principal")}</div></div>
     <div class="rp-foot"><span>Printed ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(new Date()))}</span><span>Confidential school record</span></div>
   </div>`);
 }
-/** exam timetable: one class, or every class (date-wise matrix) */
-function printTimetable(exam, rows, classNames) {
+/* ---------------- exam timetable ---------------- */
+// rows: timetable_get rows; classNames: which classes, in order;
+// students: Map className → result rows (for slips / admit cards)
+async function printTimetable(exam, rows, classNames, { fmt = "list", lang = "both", students = new Map(), settings = {} } = {}) {
+    const t = L(lang);
     const byClass = new Map();
     for (const r of rows) {
         if (!byClass.has(r.class_name))
             byClass.set(r.class_name, []);
         byClass.get(r.class_name).push(r);
     }
-    const classes = classNames?.length ? classNames.filter((c) => byClass.has(c)) : [...byClass.keys()];
-    const dayLine = (d) => { const x = new Date(d + "T00:00:00"); return `${(0, utils_js_1.fmtDay)(d)}<br><small>${DAY_HI[x.getDay()]} / ${DAY[x.getDay()]}</small>`; };
+    const classes = (classNames?.length ? classNames : [...byClass.keys()]).filter((c) => byClass.has(c));
+    const dayOf = (d) => new Date(d + "T00:00:00").getDay();
+    const dayTxt = (d) => t(DAY_HI[dayOf(d)], DAY[dayOf(d)]);
     const time = (p) => (p.start_time ? `${(0, exports.t12)(p.start_time)}${p.end_time ? ` – ${(0, exports.t12)(p.end_time)}` : ""}` : "");
-    let body;
-    if (classes.length === 1) {
-        const list = byClass.get(classes[0]);
-        body = `<table class="rp-table ms-tt"><thead><tr><th>दिनांक / Date</th><th>समय / Time</th><th>विषय / Subject</th><th>Note</th></tr></thead>
-      <tbody>${list.map((p) => `<tr><td>${dayLine(p.exam_date)}</td><td>${(0, utils_js_1.esc)(time(p))}</td><td><b>${(0, utils_js_1.esc)(p.subject)}</b></td><td>${(0, utils_js_1.esc)(p.note || "")}</td></tr>`).join("")}</tbody></table>`;
+    const title = t("परीक्षा समय सारणी", "EXAM TIME TABLE");
+    const sub = `${exam.name} · ${t("सत्र", "Session")} ${exam.session}`;
+    const listTable = (list, cls = "") => `<table class="rp-table ms-tt ${cls}"><thead><tr><th>${t("दिनांक", "Date")}</th><th>${t("दिन", "Day")}</th><th>${t("समय", "Time")}</th><th>${t("विषय", "Subject")}</th></tr></thead>
+    <tbody>${list.map((p) => `<tr><td>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(p.exam_date))}</td><td>${(0, utils_js_1.esc)(dayTxt(p.exam_date))}</td><td>${(0, utils_js_1.esc)(time(p))}</td><td><b>${(0, utils_js_1.esc)(p.subject)}</b>${p.note ? ` <small>(${(0, utils_js_1.esc)(p.note)})</small>` : ""}</td></tr>`).join("")}</tbody></table>`;
+    const sign = (a = []) => `<div class="rp-sign">${a.map((x) => `<div>${x}</div>`).join("")}</div>`;
+    let html = "";
+    if (fmt === "matrix") {
+        const dates = [...new Set(classes.flatMap((c) => byClass.get(c).map((r) => r.exam_date)))].sort();
+        html = `<div class="rp ${classes.length > 4 ? "ms-land" : ""}">${head(title, sub)}
+      <table class="rp-table ms-tt ms-ttall"><thead><tr><th>${t("दिनांक", "Date")}</th>${classes.map((c) => `<th class="c">${(0, utils_js_1.esc)(c)}</th>`).join("")}</tr></thead>
+      <tbody>${dates.map((d) => `<tr><td>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(d))}<br><small>${(0, utils_js_1.esc)(dayTxt(d))}</small></td>${classes.map((c) => `<td class="c">${byClass.get(c).filter((p) => p.exam_date === d)
+            .map((p) => `<b>${(0, utils_js_1.esc)(p.subject)}</b>${p.start_time ? `<br><small>${(0, utils_js_1.esc)(time(p))}</small>` : ""}`).join("<hr>") || "—"}</td>`).join("")}</tr>`).join("")}</tbody></table>
+      ${sign([t("परीक्षा प्रभारी", "Exam Incharge"), t("प्राचार्य", "Principal")])}</div>`;
+    }
+    else if (fmt === "notice") {
+        html = classes.map((c) => `<div class="rp ms-page tt-notice">${head(title, sub)}
+      <div class="tt-big-class">${t("कक्षा", "Class")} ${(0, utils_js_1.esc)(c.replace(/^Class\s+/i, ""))}</div>
+      ${listTable(byClass.get(c), "tt-big")}
+      ${sign([t("परीक्षा प्रभारी", "Exam Incharge"), t("प्राचार्य", "Principal")])}</div>`).join("");
+    }
+    else if (fmt === "slips" || fmt === "admit") {
+        const photos = fmt === "admit" && settings.show_photo !== false
+            ? await photoMap(classes.flatMap((c) => students.get(c) || [])) : new Map();
+        const sc = school();
+        const cards = classes.flatMap((c) => (students.get(c) || []).map((s) => fmt === "slips"
+            ? `<div class="tt-slip"><div class="tt-slip-h"><b>${(0, utils_js_1.esc)(sc.name)}</b><span>${(0, utils_js_1.esc)(exam.name)} — ${title}</span></div>
+          <div class="tt-slip-n">${t("नाम", "Name")}: <b>${(0, utils_js_1.esc)(s.full_name)}</b> · ${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(s.class_name, s.section))}</div>
+          ${listTable(byClass.get(c), "tt-sm")}</div>`
+            : `<div class="tt-admit">
+          <div class="tt-admit-h">${sc.logo ? `<img src="${(0, utils_js_1.esc)(sc.logo)}" alt="">` : ""}<div><b>${(0, utils_js_1.esc)(sc.name)}</b><div class="small">${(0, utils_js_1.esc)(sc.address || "")}</div>
+            <div class="tt-admit-t">${t("प्रवेश पत्र", "ADMIT CARD")} — ${(0, utils_js_1.esc)(exam.name)}</div></div></div>
+          <div class="tt-admit-b">
+            <table class="rp-info"><tbody>
+              <tr><td class="k">${t("नाम", "Name")}</td><td><b>${(0, utils_js_1.esc)(s.full_name)}</b></td></tr>
+              <tr><td class="k">${t("पिता", "Father")}</td><td>${(0, utils_js_1.esc)(s.father_name || "—")}</td></tr>
+              <tr><td class="k">${t("कक्षा", "Class")}</td><td>${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(s.class_name, s.section))}</td></tr>
+              <tr><td class="k">${t("प्रवेश क्र.", "Adm. No.")}</td><td>${(0, utils_js_1.esc)(s.admission_no)}</td></tr></tbody></table>
+            <div class="ms-photo">${photoOf(photos, s) ? `<img src="${(0, utils_js_1.esc)(photoOf(photos, s))}" alt="">` : `<span>Photo</span>`}</div>
+          </div>
+          ${listTable(byClass.get(c), "tt-sm")}
+          <div class="rp-sign"><div>${t("छात्र", "Student")}</div><div>${t("कक्षा शिक्षक", "Class Teacher")}</div><div>${t("प्राचार्य", "Principal")}</div></div></div>`));
+        if (!cards.length)
+            throw new Error("No students found for these classes.");
+        const per = fmt === "slips" ? 4 : 2;
+        const pages = [];
+        for (let i = 0; i < cards.length; i += per)
+            pages.push(`<div class="tt-sheet tt-sheet-${fmt}">${cards.slice(i, i + per).join("")}</div>`);
+        html = `<div class="rp">${pages.join("")}</div>`;
     }
     else {
-        const dates = [...new Set(rows.map((r) => r.exam_date))].sort();
-        body = `<table class="rp-table ms-tt ms-ttall"><thead><tr><th>दिनांक / Date</th>${classes.map((c) => `<th class="c">${(0, utils_js_1.esc)(c)}</th>`).join("")}</tr></thead>
-      <tbody>${dates.map((d) => `<tr><td>${dayLine(d)}</td>${classes.map((c) => `<td class="c">${(byClass.get(c) || []).filter((p) => p.exam_date === d)
-            .map((p) => `<b>${(0, utils_js_1.esc)(p.subject)}</b>${p.start_time ? `<br><small>${(0, utils_js_1.esc)(time(p))}</small>` : ""}`).join("<hr>") || "—"}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+        html = classes.map((c) => `<div class="rp ms-page">${head(`${title} — ${c}`, sub)}${listTable(byClass.get(c))}
+      ${sign([t("परीक्षा प्रभारी", "Exam Incharge"), t("प्राचार्य", "Principal")])}</div>`).join("");
     }
-    printHTML(`<div class="rp ${classes.length > 4 ? "ms-land" : ""}">
-    ${head(`परीक्षा समय सारणी / EXAM TIME TABLE${classes.length === 1 ? ` — ${classes[0]}` : ""}`, `${exam.name} · Session ${exam.session}`)}
-    ${body}
-    <div class="rp-sign"><div>Exam Incharge</div><div>Principal</div></div>
-  </div>`);
+    printHTML(html);
 }
 
 };
@@ -8039,13 +8254,32 @@ async function resultsPage(el, params, query) {
             <button type="button" class="btn btn-sm" data-ms="${r.student_id}">${(0, utils_js_1.icon)("print", 14)} Marksheet</button>
             ${r.result === "incomplete" ? "" : (0, whatsapp_js_1.waButton)(`data-wa="${r.student_id}"`, r.parent_notified_at ? "Sent ✓" : "WhatsApp")}
           </div></td></tr>`).join("")}</tbody></table></div>`;
-            (0, utils_js_1.$$)("[data-ms]", out).forEach((b) => b.onclick = () => (0, utils_js_1.withBusy)(b, () => (0, marksheet_js_1.printMarksheets)(rows.filter((r) => r.student_id === b.dataset.ms), D.exam, st), "…"));
+            (0, utils_js_1.$$)("[data-ms]", out).forEach((b) => b.onclick = () => printMs(rows.filter((r) => r.student_id === b.dataset.ms), b, "Print marksheet"));
             (0, utils_js_1.$$)("[data-wa]", out).forEach((b) => b.onclick = () => { const r = rows.find((x) => x.student_id === b.dataset.wa); if (r)
                 (0, whatsapp_js_1.sendResultWhatsApp)(r, D.exam, st, () => resultTab()); });
         }
         (0, utils_js_1.$$)("#rf button", out).forEach((b) => b.onclick = () => { filter = b.dataset.f; render(); });
         (0, utils_js_1.$)("#rq", out).oninput = (0, utils_js_1.debounce)((e) => { q = e.target.value.trim().toLowerCase(); render(); }, 200);
-        (0, utils_js_1.$)("#rall", out).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+        // print one or many marksheets in the chosen format
+        async function printMs(list, btn, title) {
+            const f = await (0, marksheet_js_1.chooseFormat)("ms", { title });
+            if (!f)
+                return;
+            await (0, utils_js_1.withBusy)(btn, async () => {
+                try {
+                    if (f.fmt === "progress") {
+                        const per = await Promise.all(S.exams.map(async (e) => ({ exam: e, rows: e.id === D.exam.id ? rows : (await api.resultsClass(e.id, F.cls)).rows })));
+                        await (0, marksheet_js_1.printProgressCards)(list, per, st, f);
+                    }
+                    else
+                        await (0, marksheet_js_1.printMarksheets)(list, D.exam, st, f);
+                }
+                catch (ex) {
+                    (0, utils_js_1.toast)(ex.message, "error");
+                }
+            }, "Preparing…");
+        }
+        (0, utils_js_1.$)("#rall", out).onclick = (e) => {
             const list = shown().filter((r) => r.result !== "incomplete");
             if (!list.length) {
                 (0, utils_js_1.toast)("No complete result in this list.", "error");
@@ -8053,9 +8287,13 @@ async function resultsPage(el, params, query) {
             }
             if (shown().length !== list.length)
                 (0, utils_js_1.toast)(`${shown().length - list.length} student(s) with missing marks are left out.`, "error");
-            await (0, marksheet_js_1.printMarksheets)(list, D.exam, st);
-        }, "Preparing…");
-        (0, utils_js_1.$)("#rreg", out).onclick = () => (0, marksheet_js_1.printRegister)({ ...D, rows: shown() });
+            printMs(list, e.currentTarget, `Print ${list.length} marksheet${list.length > 1 ? "s" : ""}`);
+        };
+        (0, utils_js_1.$)("#rreg", out).onclick = async () => {
+            const f = await (0, marksheet_js_1.chooseFormat)("reg", { title: "Print result register" });
+            if (f)
+                (0, marksheet_js_1.printRegister)({ ...D, rows: shown() }, f);
+        };
         (0, utils_js_1.$)("#rxls", out).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
             try {
                 await (0, exporter_js_1.exportReportExcel)({
@@ -8113,7 +8351,28 @@ async function resultsPage(el, params, query) {
       </div>
       <div class="res-tt-classes">${api_js_1.state.classes.map((c) => `<button type="button" class="chip ${byClass(c.id).length ? "chip-green" : ""}" data-tc="${c.id}">${(0, utils_js_1.esc)(c.name)} ${byClass(c.id).length ? `· ${byClass(c.id).length}` : ""}</button>`).join("")}</div>
       <div id="ted"></div>`;
-        (0, utils_js_1.$)("#tall", out).onclick = () => (0, marksheet_js_1.printTimetable)(ex, T.rows, api_js_1.state.classes.map((c) => c.name));
+        // students are needed for slips / admit cards
+        async function printTT(btn, classIds, title) {
+            const f = await (0, marksheet_js_1.chooseFormat)("tt", { title, only: classIds.length > 1 ? null : ["list", "notice", "slips", "admit"] });
+            if (!f)
+                return;
+            await (0, utils_js_1.withBusy)(btn, async () => {
+                try {
+                    const students = new Map();
+                    if (f.fmt === "slips" || f.fmt === "admit") {
+                        for (const id of classIds) {
+                            const D = await api.resultsClass(F.exam, id);
+                            students.set(clsName(id), D.rows);
+                        }
+                    }
+                    await (0, marksheet_js_1.printTimetable)(ex, T.rows, classIds.map(clsName), { ...f, students, settings: S.settings || {} });
+                }
+                catch (ex2) {
+                    (0, utils_js_1.toast)(ex2.message, "error");
+                }
+            }, "Preparing…");
+        }
+        (0, utils_js_1.$)("#tall", out).onclick = (e) => printTT(e.currentTarget, api_js_1.state.classes.map((c) => Number(c.id)).filter((id) => byClass(id).length), "Print timetable — all classes");
         (0, utils_js_1.$$)("[data-tc]", out).forEach((b) => b.onclick = () => { cls = Number(b.dataset.tc); F.cls = cls; url(); editor(); });
         function editor() {
             (0, utils_js_1.$$)("[data-tc]", out).forEach((b) => b.classList.toggle("on", Number(b.dataset.tc) === cls));
@@ -8191,7 +8450,7 @@ async function resultsPage(el, params, query) {
                         (0, utils_js_1.toast)(ex2.message, "error");
                     }
                 }, "Saving…"));
-                (0, utils_js_1.$)("#tprint", ed)?.addEventListener("click", () => (0, marksheet_js_1.printTimetable)(ex, byClass(cls), [cname]));
+                (0, utils_js_1.$)("#tprint", ed)?.addEventListener("click", (e) => printTT(e.currentTarget, [cls], `Print timetable — ${cname}`));
                 (0, utils_js_1.$)("#twa", ed)?.addEventListener("click", (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
                     const papers = byClass(cls);
                     if (!papers.length) {
