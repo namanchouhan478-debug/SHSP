@@ -1409,6 +1409,68 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .idc-h .id-sign img { height: 4mm; }
 .idc-h-orange .id-body { top: 15.8mm; }
 
+/* ===================== Staff letters ===================== */
+.modal.xl { max-width: 1180px; }
+.lt-row { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px; border-bottom: 1px solid var(--border, #e5e7eb); }
+.lt-row:last-child { border-bottom: 0; }
+.lt-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.lt-act { white-space: nowrap; } .lt-act .btn { margin-left: 2px; }
+@media (max-width: 760px) { .lt-row { grid-template-columns: 42px minmax(0, 1fr); } .lt-btns { grid-column: 1 / -1; justify-content: flex-start; } }
+.lt-edit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 18px; align-items: start; }
+.lt-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+.lt-form .field { margin: 0; } .lt-wide { grid-column: 1 / -1; }
+.lt-form textarea { width: 100%; }
+.lt-prev-wrap { position: sticky; top: 0; }
+.lt-prev { width: 100%; aspect-ratio: 210 / 297; overflow: hidden; border-radius: 6px; box-shadow: 0 1px 8px rgba(0, 0, 0, .2); background: #fff; }
+.lt-prev-in { width: 210mm; transform-origin: 0 0; transform: scale(.5); }
+@media (max-width: 900px) { .lt-edit { grid-template-columns: 1fr; } .lt-prev-wrap { position: static; } }
+@media (max-width: 520px) { .lt-form { grid-template-columns: 1fr; } }
+/* the A4 letter */
+@page letter { size: A4 portrait; margin: 0; }
+.lt-page { page: letter; width: 210mm; min-height: 297mm; box-sizing: border-box; padding: 14mm 18mm 16mm; position: relative; background: #fff; color: #111;
+  font-family: Georgia, "Times New Roman", serif; font-size: 12.2pt; line-height: 1.65; break-after: page; page-break-after: always;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; display: flex; flex-direction: column; }
+.lt-page:last-child { break-after: auto; page-break-after: auto; }
+.lt-page::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5mm; background: linear-gradient(90deg, #16306b, #2b4c9a 60%, #d8ad3f); }
+.lt-hi { font-family: "Noto Serif Devanagari", "Noto Sans Devanagari", "Nirmala UI", Mangal, "Kokila", Georgia, serif; font-size: 12.6pt; line-height: 1.8; }
+.lt-head { text-align: center; padding: 4mm 0 3mm; border-bottom: 2.4pt double #16306b; }
+.lt-school { font-family: Georgia, "Times New Roman", serif; font-size: 23pt; font-weight: 800; letter-spacing: 1.2pt; color: #16306b; text-transform: uppercase; line-height: 1.15; }
+.lt-addr { font-family: "Segoe UI", Roboto, Arial, sans-serif; font-size: 9.5pt; color: #374151; line-height: 1.45; }
+.lt-ref { display: flex; justify-content: space-between; gap: 10mm; margin-top: 5mm; font-size: 11pt; }
+.lt-title { text-align: center; margin: 9mm 0 6mm; font-size: 16pt; font-weight: 800; letter-spacing: 1.5pt; color: #16306b; }
+.lt-title::after { content: ""; display: block; width: 42mm; height: 1.4pt; background: #d8ad3f; margin: 2mm auto 0; }
+.lt-hi .lt-title { letter-spacing: 0; font-size: 17pt; }
+.lt-body { text-align: justify; }
+.lt-body p { margin: 0 0 4mm; } .lt-body ol { margin: 0 0 4mm; padding-left: 7mm; } .lt-body li { margin-bottom: 1.6mm; }
+.lt-lead { text-indent: 10mm; margin-top: 2mm !important; }
+.lt-to { margin-bottom: 5mm; line-height: 1.5; text-align: left; }
+.lt-subj { margin-bottom: 5mm; }
+.lt-twimc { text-align: center; font-weight: 700; letter-spacing: 1pt; margin: -2mm 0 6mm; font-size: 11.5pt; text-decoration: underline; }
+.lt-hi .lt-twimc { letter-spacing: 0; }
+.lt-sign { margin-top: auto; padding-top: 10mm; display: flex; justify-content: space-between; align-items: flex-end; }
+.lt-seal img { width: 30mm; height: 30mm; object-fit: contain; opacity: .9; }
+.lt-sig { text-align: center; min-width: 62mm; }
+.lt-sig img { max-height: 18mm; max-width: 55mm; object-fit: contain; }
+.lt-sig-sp { height: 16mm; }
+.lt-sig-l { border-top: 1pt solid #333; padding-top: 1.5mm; font-size: 11pt; line-height: 1.45; }
+.lt-accept { margin-top: 8mm; padding-top: 4mm; border-top: 1pt dashed #6b7280; font-size: 11pt; }
+.lt-acc-t { font-weight: 800; letter-spacing: 1pt; margin-bottom: 1mm; }
+.lt-accept p { margin: 0 0 6mm; }
+.lt-acc-row { display: flex; justify-content: space-between; gap: 10mm; }
+/* keep every letter on one A4 page */
+.lt-page { padding: 11mm 18mm 12mm; line-height: 1.55; height: 297mm; min-height: 0; overflow: hidden; }
+.lt-hi { line-height: 1.7; }
+.lt-head { padding: 3mm 0 2.5mm; }
+.lt-ref { margin-top: 4mm; }
+.lt-title { margin: 6mm 0 4.5mm; }
+.lt-body p { margin-bottom: 3mm; } .lt-body ol { margin-bottom: 3mm; } .lt-body li { margin-bottom: 1mm; }
+.lt-to { margin-bottom: 3.5mm; } .lt-subj { margin-bottom: 3.5mm; }
+.lt-sign { padding-top: 6mm; }
+.lt-seal img { width: 26mm; height: 26mm; }
+.lt-accept { margin-top: 5mm; padding-top: 3mm; }
+.lt-accept p { margin-bottom: 5mm; }
+.lt-page { height: auto; min-height: 296mm; overflow: visible; }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -1765,6 +1827,10 @@ exports.idcardsPrintStudents = idcardsPrintStudents;
 exports.idcardsPrintStaff = idcardsPrintStaff;
 exports.idcardsRegister = idcardsRegister;
 exports.idcardsCancel = idcardsCancel;
+exports.lettersSetup = lettersSetup;
+exports.lettersSave = lettersSave;
+exports.lettersPrint = lettersPrint;
+exports.lettersCancel = lettersCancel;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
 exports.isConfigured = !!window.supabase && config_js_1.SUPABASE_URL.startsWith("https://") && !config_js_1.SUPABASE_URL.includes("YOUR-PROJECT") &&
@@ -2656,6 +2722,11 @@ async function idcardsPrintStudents(ids, session) { return ok(await exports.sb.r
 async function idcardsPrintStaff(ids, session) { return ok(await exports.sb.rpc("idcards_print_staff", { p_staff_ids: ids, p_session: session || null })); }
 async function idcardsRegister(session) { return ok(await exports.sb.rpc("idcards_register", { p_session: session || null })); }
 async function idcardsCancel(id, reason) { return ok(await exports.sb.rpc("idcards_cancel", { p_id: id, p_reason: reason })); }
+// ---------- staff letters (admin) ----------
+async function lettersSetup() { return ok(await exports.sb.rpc("letters_setup")); }
+async function lettersSave(p) { return ok(await exports.sb.rpc("letters_save", { p })); }
+async function lettersPrint(id) { return ok(await exports.sb.rpc("letters_print", { p_id: id })); }
+async function lettersCancel(id, reason) { return ok(await exports.sb.rpc("letters_cancel", { p_id: id, p_reason: reason })); }
 
 };
 
@@ -2688,6 +2759,7 @@ const fees_js_1 = require("./pages/fees.js");
 const results_js_1 = require("./pages/results.js");
 const certificates_js_1 = require("./pages/certificates.js");
 const idcards_js_1 = require("./pages/idcards.js");
+const letters_js_1 = require("./pages/letters.js");
 const update_js_1 = require("./update.js");
 const ALL = ["admin", "office_staff", "teacher"];
 const OFFICE = ["admin", "office_staff"];
@@ -2707,6 +2779,7 @@ const MENU = [
     { path: "results", label: "Results", icon: "result", roles: OFFICE, feature: "results", page: results_js_1.default },
     { path: "certificates", label: "Certificates", icon: "award", roles: OFFICE, feature: "certificates", page: certificates_js_1.default },
     { path: "idcards", label: "ID Cards", icon: "idcard", roles: OFFICE, feature: "idcards", page: idcards_js_1.default },
+    { path: "letters", label: "Staff Letters", icon: "doc", roles: ["admin"], feature: "letters", page: letters_js_1.default },
     { path: "bus", label: "Bus", icon: "bus", roles: ["admin"], feature: "bus", page: bus_js_1.default },
     { path: "teachers", label: "Teacher Management", icon: "teachers", roles: ["admin"], page: teachers_js_1.default },
     { path: "settings", label: "Settings", icon: "settings", roles: ALL, page: settings_js_1.default },
@@ -5137,6 +5210,239 @@ function printIdCards(items, kind, design, opts) {
 
 };
 
+__defs["js/letterprint.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.DEFAULT_TERMS = exports.CONDUCT = exports.KINDS = void 0;
+exports.longDate = longDate;
+exports.duration = duration;
+exports.rupeesInWords = rupeesInWords;
+exports.letterHTML = letterHTML;
+exports.printLetter = printLetter;
+// Staff letters: appointment letter, joining certificate, experience certificate,
+// relieving letter — Hindi or English, on the school letterhead (A4).
+const api_js_1 = require("./api.js");
+const utils_js_1 = require("./utils.js");
+exports.KINDS = {
+    appointment: { en: "Appointment Letter", hi: "नियुक्ति पत्र", short: "Appointment" },
+    joining: { en: "Joining Certificate", hi: "कार्यभार ग्रहण प्रमाण पत्र", short: "Joining" },
+    experience: { en: "Experience Certificate", hi: "अनुभव प्रमाण पत्र", short: "Experience" },
+    relieving: { en: "Relieving Letter", hi: "कार्यमुक्ति पत्र", short: "Relieving" },
+};
+exports.CONDUCT = {
+    excellent: ["excellent", "उत्कृष्ट"], verygood: ["very good", "बहुत अच्छा"], good: ["good", "अच्छा"], satisfactory: ["satisfactory", "संतोषजनक"],
+};
+exports.DEFAULT_TERMS = {
+    en: ["You will teach the classes and subjects given to you by the Principal and follow all the rules of the school.",
+        "You will reach school on time and will not take leave without permission.",
+        "Either side may end this appointment by giving one month's notice in writing."],
+    hi: ["प्राचार्य द्वारा दी गई कक्षाएँ एवं विषय पढ़ाने होंगे तथा विद्यालय के सभी नियमों का पालन करना होगा।",
+        "विद्यालय समय पर उपस्थित होना होगा तथा बिना अनुमति अवकाश नहीं लिया जा सकेगा।",
+        "दोनों में से कोई भी पक्ष एक माह का लिखित नोटिस देकर यह नियुक्ति समाप्त कर सकता है।"],
+};
+const MON_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function longDate(d, lang) {
+    if (!d)
+        return "____________";
+    const [y, m, day] = String(d).slice(0, 10).split("-").map(Number);
+    if (!y)
+        return "____________";
+    return lang === "hi" ? `${String(day).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}` : `${day} ${MON_EN[m - 1]} ${y}`;
+}
+/** "3 years 4 months" between two dates (to inclusive of the last day) */
+function duration(from, to, lang) {
+    if (!from || !to)
+        return "";
+    const a = new Date(`${from.slice(0, 10)}T00:00:00`), b = new Date(`${to.slice(0, 10)}T00:00:00`);
+    b.setDate(b.getDate() + 1);
+    let m = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
+    if (b.getDate() < a.getDate())
+        m -= 1;
+    if (m < 0)
+        return "";
+    const y = Math.floor(m / 12), mm = m % 12;
+    if (lang === "hi")
+        return [y && `${y} वर्ष`, mm && `${mm} माह`].filter(Boolean).join(" ") || "1 माह से कम";
+    return [y && `${y} year${y > 1 ? "s" : ""}`, mm && `${mm} month${mm > 1 ? "s" : ""}`].filter(Boolean).join(" ") || "less than a month";
+}
+const ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen",
+    "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+function two(n) { return n < 20 ? ONES[n] : `${TENS[Math.floor(n / 10)]}${n % 10 ? ` ${ONES[n % 10]}` : ""}`; }
+/** 125000 → "One Lakh Twenty Five Thousand" (Indian system) */
+function rupeesInWords(n) {
+    n = Math.round(Number(n) || 0);
+    if (!n)
+        return "Zero";
+    const parts = [];
+    const cr = Math.floor(n / 1e7);
+    n %= 1e7;
+    const lk = Math.floor(n / 1e5);
+    n %= 1e5;
+    const th = Math.floor(n / 1e3);
+    n %= 1e3;
+    const hu = Math.floor(n / 100);
+    n %= 100;
+    if (cr)
+        parts.push(`${two(cr)} Crore`);
+    if (lk)
+        parts.push(`${two(lk)} Lakh`);
+    if (th)
+        parts.push(`${two(th)} Thousand`);
+    if (hu)
+        parts.push(`${ONES[hu]} Hundred`);
+    if (n)
+        parts.push(two(n));
+    return parts.join(" ");
+}
+const POST_HI = { "teacher": "शिक्षक", "principal": "प्राचार्य", "vice principal": "उप प्राचार्य", "head teacher": "प्रधान अध्यापक",
+    "office staff": "कार्यालय सहायक", "clerk": "लिपिक", "accountant": "लेखापाल", "librarian": "पुस्तकालयाध्यक्ष", "peon": "भृत्य",
+    "driver": "वाहन चालक", "bus conductor": "बस परिचालक", "guard": "चौकीदार", "aaya": "आया", "sweeper": "सफाईकर्मी" };
+const SUBJ_HI = { "mathematics": "गणित", "maths": "गणित", "math": "गणित", "science": "विज्ञान", "hindi": "हिन्दी", "english": "अंग्रेज़ी",
+    "social science": "सामाजिक विज्ञान", "sst": "सामाजिक विज्ञान", "sanskrit": "संस्कृत", "computer": "कम्प्यूटर", "drawing": "चित्रकला",
+    "art": "चित्रकला", "music": "संगीत", "physical education": "शारीरिक शिक्षा", "sports": "खेलकूद", "gk": "सामान्य ज्ञान", "evs": "पर्यावरण अध्ययन" };
+const hiWord = (map, v) => map[String(v || "").trim().toLowerCase()] || v;
+const money = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}/-`;
+/** words that depend on gender: title, he/she, his/her … */
+function who(d, lang) {
+    const f = d.gender === "female", married = d.rel_type === "husband";
+    if (lang === "hi") {
+        const t = f ? (married ? "श्रीमती" : "सुश्री") : "श्री";
+        const rel = d.rel_name ? `${f ? (married ? "पत्नी" : "पुत्री") : "पुत्र"} श्री ${(0, utils_js_1.esc)(d.rel_name)}` : "";
+        return { full: `${t} ${(0, utils_js_1.esc)(d.name)}`, rel, ga: f ? "गी" : "गे", rahe: f ? "रहीं" : "रहे", rahi: f ? "रही" : "रहे", dear: f ? "महोदया" : "महोदय", karta: f ? "करती" : "करता" };
+    }
+    const t = f ? (married ? "Mrs." : "Ms.") : "Mr.";
+    const rel = d.rel_name ? `${f ? (married ? "W/o" : "D/o") : "S/o"} Shri ${(0, utils_js_1.esc)(d.rel_name)}` : "";
+    return { full: `${t} ${(0, utils_js_1.esc)(d.name)}`, rel, he: f ? "she" : "he", He: f ? "She" : "He", his: f ? "her" : "his", His: f ? "Her" : "His", him: f ? "her" : "him", dear: f ? "Madam" : "Sir" };
+}
+function body(L) {
+    const d = L.data || {}, lang = L.lang, w = who(d, lang);
+    const school = (0, utils_js_1.esc)(api_js_1.state.settings?.school_name || "Saraswati High School Pirjhalar");
+    const post = (0, utils_js_1.esc)(lang === "hi" ? hiWord(POST_HI, d.post || "Teacher") : d.post || "Teacher");
+    const subj = d.subject ? (0, utils_js_1.esc)(lang === "hi" ? hiWord(SUBJ_HI, d.subject) : d.subject) : "";
+    const nameRel = w.rel ? `${w.full}, ${w.rel}` : w.full;
+    const toBlock = `<div class="lt-to">${lang === "hi" ? "प्रति," : "To,"}<br><b>${w.full}</b>${w.rel ? `<br>${w.rel}` : ""}${d.address ? `<br>${(0, utils_js_1.esc)(d.address)}` : ""}</div>`;
+    const note = d.note ? `<p>${(0, utils_js_1.esc)(d.note)}</p>` : "";
+    if (L.kind === "appointment") {
+        const terms = (Array.isArray(d.terms) ? d.terms : exports.DEFAULT_TERMS[lang]).filter((x) => String(x).trim());
+        if (lang === "hi") {
+            const list = [`आप दिनांक <b>${longDate(d.join_date, "hi")}</b> को कार्यभार ग्रहण करें${w.ga}।`,
+                d.salary ? `आपको <b>${money(d.salary)}</b> प्रतिमाह वेतन दिया जाएगा।` : "",
+                Number(d.probation) ? `कार्यभार ग्रहण की तिथि से <b>${Number(d.probation)} माह</b> तक आप परिवीक्षा (प्रोबेशन) पर ${w.rahe === "रहीं" ? "रहेंगी" : "रहेंगे"}।` : "",
+                ...terms.map(utils_js_1.esc)].filter(Boolean);
+            return `${toBlock}<div class="lt-subj"><b>विषय:</b> ${post} पद पर नियुक्ति${subj ? ` (${subj})` : ""}।</div>
+        <p>${w.dear},</p>
+        <p>आपके आवेदन एवं साक्षात्कार के आधार पर आपको <b>${school}</b> में <b>${post}</b>${subj ? ` (${subj})` : ""} के पद पर निम्नलिखित शर्तों पर नियुक्त किया जाता है:</p>
+        <ol>${list.map((x) => `<li>${x}</li>`).join("")}</ol>${note}
+        <p>कृपया इस पत्र की एक प्रति पर हस्ताक्षर कर अपनी स्वीकृति दें तथा निर्धारित तिथि को प्राचार्य के समक्ष उपस्थित हों।</p>`;
+        }
+        const list = [`You will join duty on <b>${longDate(d.join_date, "en")}</b>.`,
+            d.salary ? `Your salary will be <b>${money(d.salary)}</b> (Rupees ${rupeesInWords(d.salary)} only) per month.` : "",
+            Number(d.probation) ? `You will be on probation for <b>${Number(d.probation)} month${Number(d.probation) > 1 ? "s" : ""}</b> from the date of joining.` : "",
+            ...terms.map(utils_js_1.esc)].filter(Boolean);
+        return `${toBlock}<div class="lt-subj"><b>Subject:</b> Appointment as ${post}${subj ? ` (${subj})` : ""}.</div>
+      <p>Dear ${w.dear},</p>
+      <p>With reference to your application and the interview held, we are pleased to appoint you as <b>${post}</b>${subj ? ` (${subj})` : ""} at <b>${school}</b> on the following terms and conditions:</p>
+      <ol>${list.map((x) => `<li>${x}</li>`).join("")}</ol>${note}
+      <p>Please sign a copy of this letter as your acceptance and report to the Principal on the date of joining.</p>`;
+    }
+    if (L.kind === "joining") {
+        const ref = d.apt_no ? (lang === "hi" ? ` यह नियुक्ति पत्र क्रमांक ${(0, utils_js_1.esc)(d.apt_no)}${d.apt_date ? ` दिनांक ${longDate(d.apt_date, "hi")}` : ""} के अनुसार है।` : ` This is as per appointment letter no. ${(0, utils_js_1.esc)(d.apt_no)}${d.apt_date ? ` dated ${longDate(d.apt_date, "en")}` : ""}.`) : "";
+        if (lang === "hi") {
+            return `<p class="lt-lead">प्रमाणित किया जाता है कि <b>${nameRel}</b> ने दिनांक <b>${longDate(d.join_date, "hi")}</b> को ${d.half === "after" ? "अपराह्न" : "पूर्वाह्न"} में <b>${school}</b> में <b>${post}</b>${subj ? ` (${subj})` : ""} के पद पर कार्यभार ग्रहण किया।${ref}</p>
+        ${note}<p>विद्यालय परिवार उनका स्वागत करता है तथा उनके सफल कार्यकाल की कामना करता है।</p>`;
+        }
+        return `<p class="lt-lead">This is to certify that <b>${nameRel}</b> has joined duty at <b>${school}</b> as <b>${post}</b>${subj ? ` (${subj})` : ""} on <b>${longDate(d.join_date, "en")}</b> (${d.half === "after" ? "afternoon" : "forenoon"}).${ref}</p>
+      ${note}<p>We welcome ${w.him} to the school family and wish ${w.him} a successful career with us.</p>`;
+    }
+    if (L.kind === "experience") {
+        const still = !!d.still;
+        const dur = duration(d.from, still ? L.letter_date : d.to, lang);
+        const cls = d.classes ? (0, utils_js_1.esc)(d.classes) : "";
+        const [cEn, cHi] = exports.CONDUCT[d.conduct] || exports.CONDUCT.good;
+        if (lang === "hi") {
+            const what = `${subj ? `<b>${subj}</b> विषय` : ""}${subj && cls ? " " : ""}${cls ? `(${cls})` : ""}`;
+            const main = still
+                ? `<b>${nameRel}</b> दिनांक <b>${longDate(d.from, "hi")}</b> से वर्तमान तक <b>${school}</b> में <b>${post}</b> के पद पर कार्यरत हैं${what ? ` तथा ${what} का अध्यापन कार्य कर ${w.rahi} हैं` : ""} (कुल ${dur})।`
+                : `<b>${nameRel}</b> ने <b>${school}</b> में दिनांक <b>${longDate(d.from, "hi")}</b> से दिनांक <b>${longDate(d.to, "hi")}</b> तक (कुल ${dur}) <b>${post}</b> के पद पर${what ? ` ${what} का` : ""} अध्यापन कार्य किया।`;
+            return `<div class="lt-twimc">जिसे भी यह ज्ञात हो</div>
+        <p class="lt-lead">प्रमाणित किया जाता है कि ${main}</p>
+        <p>इस अवधि में उनका कार्य एवं आचरण <b>${cHi}</b> रहा। वे अपने कार्य के प्रति निष्ठावान एवं परिश्रमी ${still ? "हैं" : w.rahe}।</p>
+        ${note}<p>हम उनके उज्ज्वल भविष्य की कामना करते हैं।</p>`;
+        }
+        const what = `${subj ? ` teaching <b>${subj}</b>` : ""}${cls ? `${subj ? " to" : " teaching"} ${cls}` : ""}`;
+        const main = still
+            ? `<b>${nameRel}</b> has been working at <b>${school}</b> as <b>${post}</b>${what} since <b>${longDate(d.from, "en")}</b> and is working here till date (${dur}).`
+            : `<b>${nameRel}</b> worked at <b>${school}</b> as <b>${post}</b>${what} from <b>${longDate(d.from, "en")}</b> to <b>${longDate(d.to, "en")}</b> (${dur}).`;
+        return `<div class="lt-twimc">TO WHOM IT MAY CONCERN</div>
+      <p class="lt-lead">This is to certify that ${main}</p>
+      <p>During this period ${w.his} work and conduct were found to be <b>${cEn}</b>. ${w.He} is sincere and hardworking.</p>
+      ${note}<p>We wish ${w.him} all the best for ${w.his} future.</p>`;
+    }
+    // relieving
+    const reason = d.reason || "resigned";
+    if (lang === "hi") {
+        const first = reason === "resigned"
+            ? `आपके दिनांक <b>${longDate(d.resign_date, "hi")}</b> के त्यागपत्र को स्वीकार करते हुए आपको`
+            : reason === "contract" ? "आपकी नियुक्ति अवधि पूर्ण होने पर आपको" : `${(0, utils_js_1.esc)(d.reason_text || "")} के कारण आपको`;
+        return `${toBlock}<div class="lt-subj"><b>विषय:</b> कार्यमुक्ति के संबंध में।</div>
+      <p>${w.dear},</p>
+      <p>${first} दिनांक <b>${longDate(d.last_day, "hi")}</b> को कार्य समय समाप्ति के पश्चात <b>${school}</b> के <b>${post}</b> पद से कार्यमुक्त किया जाता है।</p>
+      ${d.no_dues ? `<p>आपके विरुद्ध विद्यालय की कोई राशि अथवा सामग्री बकाया नहीं है।</p>` : ""}
+      ${note}<p>विद्यालय को दी गई आपकी सेवाओं के लिए धन्यवाद। भविष्य के लिए शुभकामनाएँ।</p>`;
+    }
+    const first = reason === "resigned"
+        ? `This is with reference to your resignation dated <b>${longDate(d.resign_date, "en")}</b>, which has been accepted. You are`
+        : reason === "contract" ? "As your term of appointment has ended, you are" : `${(0, utils_js_1.esc)(d.reason_text || "")}. You are`;
+    return `${toBlock}<div class="lt-subj"><b>Subject:</b> Relieving from duties.</div>
+    <p>Dear ${w.dear},</p>
+    <p>${first} relieved from your duties as <b>${post}</b> at <b>${school}</b> at the close of working hours on <b>${longDate(d.last_day, "en")}</b>.</p>
+    ${d.no_dues ? `<p>There are no dues of money or school property pending against you.</p>` : ""}
+    ${note}<p>We thank you for your services to the school and wish you success in the future.</p>`;
+}
+/** one A4 letter. L = { kind, lang, letter_no, letter_date, data }, sign = { sign_name, sign_data, seal_data } */
+function letterHTML(L, sign = {}) {
+    const s = api_js_1.state.settings || {};
+    const hi = L.lang === "hi";
+    const k = exports.KINDS[L.kind];
+    const contact = [s.phone && `${hi ? "फोन" : "Phone"}: ${s.phone}`, s.email && `Email: ${s.email}`].filter(Boolean).join(" · ");
+    const accept = L.kind === "appointment"
+        ? `<div class="lt-accept"><div class="lt-acc-t">${hi ? "स्वीकृति" : "Acceptance"}</div>
+        <p>${hi ? `मैं उपरोक्त सभी शर्तें स्वीकार ${who(L.data || {}, "hi").karta} हूँ।` : "I have read and accept the above terms and conditions."}</p>
+        <div class="lt-acc-row"><span>${hi ? "शिक्षक के हस्ताक्षर" : "Signature"}: ____________________</span><span>${hi ? "दिनांक" : "Date"}: ______________</span></div></div>` : "";
+    return `<div class="lt-page ${hi ? "lt-hi" : ""}">
+    <div class="lt-head">
+      <div class="lt-school">${(0, utils_js_1.esc)(s.school_name || "SARASWATI HIGH SCHOOL PIRJHALAR")}</div>
+      ${s.address ? `<div class="lt-addr">${(0, utils_js_1.esc)(s.address)}</div>` : ""}
+      ${contact ? `<div class="lt-addr">${(0, utils_js_1.esc)(contact)}</div>` : ""}
+    </div>
+    <div class="lt-ref"><span>${hi ? "क्रमांक" : "Ref. No."}: <b>${(0, utils_js_1.esc)(L.letter_no || "—")}</b></span><span>${hi ? "दिनांक" : "Date"}: <b>${longDate(L.letter_date, L.lang)}</b></span></div>
+    <div class="lt-title">${(0, utils_js_1.esc)(hi ? k.hi : k.en.toUpperCase())}</div>
+    <div class="lt-body">${body(L)}</div>
+    <div class="lt-sign">
+      <div class="lt-seal">${sign.seal_data ? `<img src="${(0, utils_js_1.esc)(sign.seal_data)}" alt="">` : ""}</div>
+      <div class="lt-sig">${sign.sign_data ? `<img src="${(0, utils_js_1.esc)(sign.sign_data)}" alt="">` : `<div class="lt-sig-sp"></div>`}
+        <div class="lt-sig-l">${sign.sign_name ? `<b>${(0, utils_js_1.esc)(sign.sign_name)}</b><br>` : ""}${hi ? "प्राचार्य" : "Principal"}<br>${(0, utils_js_1.esc)(s.school_name || "Saraswati High School Pirjhalar")}</div></div>
+    </div>
+    ${accept}
+  </div>`;
+}
+function printLetter(L, sign) {
+    const root = document.getElementById("print-root");
+    root.innerHTML = `<div class="lt-print">${letterHTML(L, sign)}</div>`;
+    const imgs = Array.from(root.querySelectorAll("img"));
+    const go = () => {
+        const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
+        window.addEventListener("afterprint", cleanup);
+        window.print();
+    };
+    if (!imgs.length)
+        return go();
+    Promise.all(imgs.map((im) => im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; setTimeout(r, 4000); }))).then(go);
+}
+
+};
+
 __defs["js/logo.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -7503,7 +7809,7 @@ const bus_js_1 = require("./bus.js");
 const WEBSITE = "https://shspirjhalar.netlify.app";
 const num = (n) => Number(n || 0).toLocaleString("en-IN");
 const mb = (b) => `${(Number(b || 0) / 1048576).toFixed(1)} MB`;
-const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"], ["fees", "Fees"], ["results", "Results"], ["certificates", "Certificates"], ["idcards", "ID Cards"]];
+const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"], ["fees", "Fees"], ["results", "Results"], ["certificates", "Certificates"], ["idcards", "ID Cards"], ["letters", "Staff Letters"]];
 async function developerPage(el, params) {
     if (!api.isDeveloper()) {
         el.innerHTML = (0, utils_js_1.errorBlock)(new Error("Only the developer can open this page."));
@@ -9355,6 +9661,323 @@ async function idcardsPage(el, params) {
                 m.close();
                 S = null;
                 await show();
+            }
+            catch (err) {
+                (0, utils_js_1.toast)(err.message, "error");
+            }
+        });
+    }
+    show();
+}
+
+};
+
+__defs["js/pages/letters.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = lettersPage;
+// Staff letters (admin only): appointment letter, joining certificate,
+// experience certificate and relieving letter for teachers / staff,
+// in Hindi or English, with a live preview, letter numbers and a register.
+const api = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const letterprint_js_1 = require("../letterprint.js");
+const LANG_KEY = "shs-letter-lang";
+const DESIG = ["Principal", "Vice Principal", "Teacher", "Head Teacher", "Office Staff", "Clerk", "Accountant", "Librarian", "Peon", "Driver", "Bus Conductor", "Guard", "Aaya"];
+async function lettersPage(el, params) {
+    let tab = params[0] === "register" ? "register" : "staff";
+    let D = null, showLeft = false;
+    el.innerHTML = `
+    <div class="stack">
+      <div class="card"><div class="card-body" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <h2 style="margin:0;flex:1;display:flex;gap:8px;align-items:center">${(0, utils_js_1.icon)("doc", 20)} Staff Letters</h2>
+        <span class="small muted">Appointment · Joining · Experience · Relieving — only the admin can see this page</span>
+      </div>
+      <div class="tabs" style="padding:0 16px 12px"><button type="button" data-t="staff">Teachers & staff</button><button type="button" data-t="register">Letters issued</button></div></div>
+      <div id="ltab">${(0, utils_js_1.loadingBlock)()}</div>
+    </div>`;
+    const box = (0, utils_js_1.$)("#ltab", el);
+    (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.onclick = () => { tab = b.dataset.t; history.replaceState(null, "", `#/letters/${tab}`); show(); });
+    async function load() { D = await api.lettersSetup(); }
+    async function show() {
+        (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
+        if (!D) {
+            box.innerHTML = (0, utils_js_1.loadingBlock)();
+            try {
+                await load();
+            }
+            catch (e) {
+                box.innerHTML = (0, utils_js_1.errorBlock)(e);
+                return;
+            }
+        }
+        return tab === "register" ? registerTab() : staffTab();
+    }
+    const reload = async () => { D = null; await show(); };
+    /* ========================= STAFF ========================= */
+    function staffTab() {
+        const list = D.staff.filter((t) => showLeft || t.is_active);
+        const left = D.staff.filter((t) => !t.is_active).length;
+        const count = (id) => D.letters.filter((l) => l.staff_id === id && !l.cancelled).length;
+        box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px">
+      ${!D.sign?.sign_data ? `<div class="alert alert-warn small">The principal's signature is not added yet — add it in <a href="#/certificates/sign">Certificates → Signature & seal</a>; letters will then show it (and the seal).</div>` : ""}
+      <div class="id-tools"><button type="button" class="btn btn-sm btn-primary" id="ladd">${(0, utils_js_1.icon)("plus", 14)} Add teacher / staff</button>
+        <span style="flex:1"></span>${left ? `<label class="small"><input type="checkbox" id="lleft" ${showLeft ? "checked" : ""}> Show those who left (${left})</label>` : ""}</div>
+      ${list.length ? `<div class="id-rows">${list.map((t) => `<div class="lt-row">
+          <span class="stu-ava id-ava">${(0, utils_js_1.esc)((0, utils_js_1.initials)(t.name))}</span>
+          <div class="id-who" data-ed="${t.id}"><b>${(0, utils_js_1.esc)(t.name)}</b>
+            <span class="small muted">${(0, utils_js_1.esc)(t.designation)}${t.subject ? ` · ${(0, utils_js_1.esc)(t.subject)}` : ""}${t.joined_on ? ` · joined ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(t.joined_on))}` : ""}${t.left_on ? ` · left ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(t.left_on))}` : ""}</span>
+            <span class="small">${!t.is_active ? `<span class="chip">left</span> ` : ""}${!t.gender ? `<span class="chip chip-amber">details missing</span> ` : ""}${count(t.id) ? `<span class="chip">${count(t.id)} letter${count(t.id) > 1 ? "s" : ""}</span>` : ""}</span></div>
+          <div class="lt-btns">${Object.entries(letterprint_js_1.KINDS).map(([k, v]) => `<button type="button" class="btn btn-sm" data-k="${k}" data-s="${t.id}">${(0, utils_js_1.esc)(v.short)}</button>`).join("")}
+            <button type="button" class="btn btn-sm btn-ghost" data-ed="${t.id}">${(0, utils_js_1.icon)("edit", 14)} Details</button></div>
+        </div>`).join("")}</div>`
+            : (0, utils_js_1.emptyState)("No teacher / staff yet", "Press “Add teacher / staff”. (The same list is used for ID cards.)", "users")}
+    </div></div>`;
+        (0, utils_js_1.$)("#ladd", box).onclick = () => staffForm(null);
+        (0, utils_js_1.$)("#lleft", box) && ((0, utils_js_1.$)("#lleft", box).onchange = (e) => { showLeft = e.target.checked; staffTab(); });
+        (0, utils_js_1.$$)("[data-ed]", box).forEach((b) => b.onclick = () => staffForm(D.staff.find((t) => t.id === Number(b.dataset.ed))));
+        (0, utils_js_1.$$)("[data-k]", box).forEach((b) => b.onclick = () => letterForm(D.staff.find((t) => t.id === Number(b.dataset.s)), b.dataset.k, null));
+    }
+    function staffForm(t) {
+        t = t || { name: "", designation: "Teacher", is_active: true };
+        const m = (0, utils_js_1.openModal)({
+            title: t.id ? `Details · ${t.name}` : "Add teacher / staff",
+            body: `<form id="lsf" class="stack" style="gap:10px">
+        <div class="grid-2">
+          <label class="field"><span>Name *</span><input name="name" required maxlength="80" value="${(0, utils_js_1.esc)(t.name)}"></label>
+          <label class="field"><span>Gender *</span><select name="gender" required><option value="">—</option>
+            <option value="male" ${t.gender === "male" ? "selected" : ""}>Male (Mr. / श्री)</option><option value="female" ${t.gender === "female" ? "selected" : ""}>Female (Mrs. / Ms.)</option></select></label>
+          <label class="field"><span>Father / Husband</span><select name="rel_type"><option value="father" ${t.rel_type !== "husband" ? "selected" : ""}>Father's name</option><option value="husband" ${t.rel_type === "husband" ? "selected" : ""}>Husband's name</option></select></label>
+          <label class="field"><span>Father's / Husband's name</span><input name="rel_name" maxlength="80" value="${(0, utils_js_1.esc)(t.rel_name || "")}"></label>
+          <label class="field"><span>Post *</span><input name="designation" list="lsdes" maxlength="60" value="${(0, utils_js_1.esc)(t.designation || "Teacher")}"></label>
+          <label class="field"><span>Subject</span><input name="subject" maxlength="60" value="${(0, utils_js_1.esc)(t.subject || "")}" placeholder="e.g. Maths, Hindi"></label>
+          <label class="field"><span>Classes taught</span><input name="classes_taught" maxlength="120" value="${(0, utils_js_1.esc)(t.classes_taught || "")}" placeholder="e.g. Class 6 to 10"></label>
+          <label class="field"><span>Qualification</span><input name="qualification" maxlength="120" value="${(0, utils_js_1.esc)(t.qualification || "")}" placeholder="e.g. M.Sc., B.Ed."></label>
+          <label class="field"><span>Mobile</span><input name="phone" inputmode="tel" maxlength="20" value="${(0, utils_js_1.esc)(t.phone || "")}"></label>
+          <label class="field"><span>Date of birth</span><input type="date" name="date_of_birth" value="${(0, utils_js_1.esc)(t.date_of_birth || "")}"></label>
+          <label class="field"><span>Joined on</span><input type="date" name="joined_on" value="${(0, utils_js_1.esc)(t.joined_on || "")}"></label>
+          <label class="field"><span>Left on (if left)</span><input type="date" name="left_on" value="${(0, utils_js_1.esc)(t.left_on || "")}"></label>
+        </div>
+        <label class="field"><span>Address</span><input name="address" maxlength="200" value="${(0, utils_js_1.esc)(t.address || "")}"></label>
+        <datalist id="lsdes">${DESIG.map((x) => `<option value="${x}">`).join("")}</datalist>
+        ${t.id ? `<label class="small"><input type="checkbox" name="left" ${t.is_active ? "" : "checked"}> Has left the school (hide from the list)</label>` : ""}
+      </form>`,
+            footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-save>Save</button>`,
+        });
+        m.el.querySelector("[data-x]").onclick = m.close;
+        m.el.querySelector("[data-save]").onclick = async (e) => {
+            const f = (0, utils_js_1.$)("#lsf", m.el);
+            if (!f.reportValidity())
+                return;
+            const v = Object.fromEntries(new FormData(f));
+            const p = { ...v, id: t.id || null, employee_code: t.employee_code || "", is_active: !(v.left === "on") };
+            delete p.left;
+            await (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+                try {
+                    await api.idcardsSaveStaff(p);
+                    (0, utils_js_1.toast)("Saved", "success");
+                    m.close();
+                    await reload();
+                }
+                catch (err) {
+                    (0, utils_js_1.toast)(err.message, "error");
+                }
+            });
+        };
+    }
+    /* ========================= LETTER FORM + PREVIEW ========================= */
+    function letterForm(t, kind, L) {
+        const lastApt = D.letters.find((l) => l.staff_id === t.id && l.kind === "appointment" && !l.cancelled);
+        let lang = L?.lang || localStorage.getItem(LANG_KEY) || "en";
+        const d0 = L?.data || {};
+        const termsDefault = (lg) => letterprint_js_1.DEFAULT_TERMS[lg].join("\n");
+        const v = {
+            name: d0.name ?? t.name, gender: d0.gender ?? t.gender ?? "", rel_type: d0.rel_type ?? t.rel_type ?? "father", rel_name: d0.rel_name ?? t.rel_name ?? "",
+            address: d0.address ?? t.address ?? "", post: d0.post ?? t.designation ?? "Teacher", subject: d0.subject ?? t.subject ?? "",
+            join_date: d0.join_date ?? t.joined_on ?? "", salary: d0.salary ?? "", probation: d0.probation ?? 12,
+            terms: d0.terms ? d0.terms.join("\n") : termsDefault(lang),
+            half: d0.half ?? "fore", apt_no: d0.apt_no ?? lastApt?.letter_no ?? "", apt_date: d0.apt_date ?? lastApt?.letter_date ?? "",
+            from: d0.from ?? t.joined_on ?? "", to: d0.to ?? t.left_on ?? "", still: d0.still ?? (!t.left_on && t.is_active), classes: d0.classes ?? t.classes_taught ?? "",
+            conduct: d0.conduct ?? "good", reason: d0.reason ?? "resigned", reason_text: d0.reason_text ?? "", resign_date: d0.resign_date ?? "",
+            last_day: d0.last_day ?? t.left_on ?? "", no_dues: d0.no_dues ?? true, note: d0.note ?? "",
+            letter_date: L?.letter_date || (0, utils_js_1.todayIST)(),
+        };
+        let termsTouched = !!d0.terms;
+        const fld = (n, label, type = "text", extra = "") => `<label class="field"><span>${label}</span><input name="${n}" type="${type}" value="${(0, utils_js_1.esc)(v[n] ?? "")}" ${extra}></label>`;
+        const kindFields = {
+            appointment: `${fld("join_date", "Date of joining", "date")}${fld("salary", "Salary per month (₹)", "number", 'min="0" step="100" inputmode="numeric"')}
+        ${fld("probation", "Probation (months, 0 = none)", "number", 'min="0" max="36"')}
+        <label class="field lt-wide"><span>Other conditions (one per line)</span><textarea name="terms" rows="4">${(0, utils_js_1.esc)(v.terms)}</textarea></label>`,
+            joining: `${fld("join_date", "Date of joining", "date")}
+        <label class="field"><span>Joined in the</span><select name="half"><option value="fore" ${v.half !== "after" ? "selected" : ""}>Forenoon (morning)</option><option value="after" ${v.half === "after" ? "selected" : ""}>Afternoon</option></select></label>
+        ${fld("apt_no", "Appointment letter no. (optional)")}${fld("apt_date", "Appointment letter date", "date")}`,
+            experience: `${fld("from", "Worked from", "date")}${fld("to", "Worked till", "date")}
+        <label class="field"><span>&nbsp;</span><label class="small"><input type="checkbox" name="still" ${v.still ? "checked" : ""}> Still working here</label></label>
+        ${fld("classes", "Classes taught", "text", 'placeholder="e.g. Class 6 to 10"')}
+        <label class="field"><span>Work and conduct</span><select name="conduct">${Object.entries(letterprint_js_1.CONDUCT).map(([k, [en, hi]]) => `<option value="${k}" ${v.conduct === k ? "selected" : ""}>${en} / ${hi}</option>`).join("")}</select></label>`,
+            relieving: `<label class="field"><span>Reason</span><select name="reason"><option value="resigned" ${v.reason === "resigned" ? "selected" : ""}>Resigned</option>
+          <option value="contract" ${v.reason === "contract" ? "selected" : ""}>Term of appointment ended</option><option value="other" ${v.reason === "other" ? "selected" : ""}>Other (write below)</option></select></label>
+        ${fld("resign_date", "Resignation letter date", "date")}${fld("last_day", "Last working day", "date")}
+        ${fld("reason_text", "Other reason", "text", 'maxlength="150"')}
+        <label class="field"><span>&nbsp;</span><label class="small"><input type="checkbox" name="no_dues" ${v.no_dues ? "checked" : ""}> No dues pending</label></label>`,
+        };
+        const m = (0, utils_js_1.openModal)({
+            title: `${letterprint_js_1.KINDS[kind].en}${L ? ` · ${L.letter_no}` : ""} · ${t.name}`, size: "xl",
+            body: `<div class="lt-edit">
+        <form id="ltf" class="lt-form">
+          <div class="field lt-wide"><span>Language</span><div class="seg" id="llang"><button type="button" data-l="en" class="${lang === "en" ? "on" : ""}">English</button><button type="button" data-l="hi" class="${lang === "hi" ? "on" : ""}">हिन्दी</button></div></div>
+          ${fld("letter_date", "Letter date", "date")}
+          ${fld("name", "Name")}
+          <label class="field"><span>Gender</span><select name="gender"><option value="">—</option><option value="male" ${v.gender === "male" ? "selected" : ""}>Male</option><option value="female" ${v.gender === "female" ? "selected" : ""}>Female</option></select></label>
+          <label class="field"><span>Father / Husband</span><select name="rel_type"><option value="father" ${v.rel_type !== "husband" ? "selected" : ""}>Father</option><option value="husband" ${v.rel_type === "husband" ? "selected" : ""}>Husband</option></select></label>
+          ${fld("rel_name", "Father's / Husband's name")}
+          ${fld("post", "Post")}${fld("subject", "Subject")}
+          ${kind === "appointment" || kind === "relieving" ? `<label class="field lt-wide"><span>Address (for “To”)</span><input name="address" value="${(0, utils_js_1.esc)(v.address)}" maxlength="200"></label>` : ""}
+          ${kindFields[kind]}
+          <label class="field lt-wide"><span>Extra line (optional)</span><textarea name="note" rows="2" maxlength="600">${(0, utils_js_1.esc)(v.note)}</textarea></label>
+        </form>
+        <div class="lt-prev-wrap"><div class="small muted" style="margin-bottom:6px">Preview</div><div class="lt-prev"><div class="lt-prev-in" id="lpv"></div></div></div>
+      </div>`,
+            footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-go>${(0, utils_js_1.icon)("print", 14)} ${L ? "Save & print" : "Save & print"}</button>`,
+        });
+        const f = (0, utils_js_1.$)("#ltf", m.el);
+        const read = () => {
+            const o = Object.fromEntries(new FormData(f));
+            ["still", "no_dues"].forEach((k) => { if (f.elements[k])
+                o[k] = f.elements[k].checked; });
+            if (o.terms !== undefined)
+                o.terms = o.terms.split("\n").map((x) => x.trim()).filter(Boolean);
+            if (o.salary !== undefined)
+                o.salary = o.salary === "" ? null : Number(o.salary);
+            if (o.probation !== undefined)
+                o.probation = Number(o.probation) || 0;
+            const date = o.letter_date;
+            delete o.letter_date;
+            return { date, data: o };
+        };
+        const preview = () => {
+            const { date, data } = read();
+            const pv = (0, utils_js_1.$)("#lpv", m.el);
+            pv.style.transform = `scale(${(pv.parentElement.clientWidth || 400) / 793.7})`;
+            pv.innerHTML = (0, letterprint_js_1.letterHTML)({ kind, lang, letter_no: L?.letter_no || "(given on saving)", letter_date: date, data }, D.sign || {});
+            if (f.elements.to)
+                f.elements.to.disabled = !!f.elements.still?.checked;
+            if (f.elements.resign_date)
+                f.elements.resign_date.closest(".field").hidden = f.elements.reason.value !== "resigned";
+            if (f.elements.reason_text)
+                f.elements.reason_text.closest(".field").hidden = f.elements.reason.value !== "other";
+        };
+        f.addEventListener("input", (0, utils_js_1.debounce)(preview, 150));
+        f.addEventListener("change", preview);
+        if (f.elements.terms)
+            f.elements.terms.addEventListener("input", () => { termsTouched = true; });
+        (0, utils_js_1.$$)("#llang button", m.el).forEach((b) => b.onclick = () => {
+            lang = b.dataset.l;
+            (0, utils_js_1.$$)("#llang button", m.el).forEach((x) => x.classList.toggle("on", x === b));
+            if (f.elements.terms && !termsTouched)
+                f.elements.terms.value = termsDefault(lang);
+            preview();
+        });
+        preview();
+        const onResize = (0, utils_js_1.debounce)(preview, 150);
+        window.addEventListener("resize", onResize);
+        const close0 = m.close;
+        m.close = () => { window.removeEventListener("resize", onResize); close0(); };
+        m.el.querySelector("[data-x]").onclick = m.close;
+        m.el.querySelector("[data-go]").onclick = async (e) => {
+            const { date, data } = read();
+            if (!data.name?.trim()) {
+                (0, utils_js_1.toast)("Write the name", "error");
+                return;
+            }
+            if (!data.gender) {
+                (0, utils_js_1.toast)("Choose male or female (for Mr./Mrs. and he/she)", "error");
+                return;
+            }
+            const need = { appointment: ["join_date"], joining: ["join_date"], experience: data.still ? ["from"] : ["from", "to"], relieving: ["last_day"] }[kind];
+            const miss = need.filter((k) => !data[k]);
+            if (miss.length) {
+                (0, utils_js_1.toast)("Please fill the dates", "error");
+                return;
+            }
+            if (kind === "experience" && !data.still && data.to < data.from) {
+                (0, utils_js_1.toast)("“Worked till” is before “Worked from”", "error");
+                return;
+            }
+            try {
+                localStorage.setItem(LANG_KEY, lang);
+            }
+            catch { /* ignore */ }
+            await (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+                try {
+                    const saved = await api.lettersSave({ id: L?.id || null, staff_id: t.id, kind, letter_date: date, lang, data });
+                    const printed = await api.lettersPrint(saved.id);
+                    (0, letterprint_js_1.printLetter)(printed, D.sign || {});
+                    // keep the staff details in step with what was written in the letter
+                    if (!t.gender || !t.rel_name) {
+                        api.idcardsSaveStaff({ ...t, gender: data.gender, rel_type: data.rel_type, rel_name: data.rel_name, photo_data: undefined }).catch(() => { });
+                    }
+                    m.close();
+                    (0, utils_js_1.toast)(`${letterprint_js_1.KINDS[kind].en} ${printed.letter_no} saved`, "success");
+                    D = null;
+                    setTimeout(() => show(), 1200);
+                }
+                catch (err) {
+                    (0, utils_js_1.toast)(err.message, "error");
+                }
+            });
+        };
+    }
+    /* ========================= REGISTER ========================= */
+    function registerTab() {
+        let q = "";
+        box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px">
+      <div class="id-tools"><input id="lrq" placeholder="Search letter no. or name" style="flex:1;min-width:180px"></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Letter no.</th><th>Letter</th><th>Name</th><th>Date</th><th>Language</th><th>Printed</th><th></th></tr></thead><tbody id="lrt"></tbody></table></div>
+    </div></div>`;
+        const draw = () => {
+            const ql = q.toLowerCase();
+            const vis = D.letters.filter((l) => !ql || `${l.letter_no} ${l.staff_name}`.toLowerCase().includes(ql));
+            (0, utils_js_1.$)("#lrt", box).innerHTML = vis.map((l) => `<tr class="${l.cancelled ? "muted" : ""}">
+          <td><b>${(0, utils_js_1.esc)(l.letter_no)}</b>${l.cancelled ? ` <span class="chip chip-red">cancelled</span>` : ""}</td><td>${(0, utils_js_1.esc)(letterprint_js_1.KINDS[l.kind].en)}</td>
+          <td>${(0, utils_js_1.esc)(l.staff_name)}${l.cancelled && l.cancel_reason ? `<div class="small muted">${(0, utils_js_1.esc)(l.cancel_reason)}</div>` : ""}</td>
+          <td>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(l.letter_date))}</td><td>${l.lang === "hi" ? "हिन्दी" : "English"}</td><td>${l.print_count}</td>
+          <td class="lt-act">${l.cancelled ? "" : `<button type="button" class="btn btn-sm" data-p="${l.id}">${(0, utils_js_1.icon)("print", 14)}</button>
+            <button type="button" class="btn btn-sm" data-e="${l.id}">${(0, utils_js_1.icon)("edit", 14)}</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-c="${l.id}">Cancel</button>`}</td></tr>`).join("")
+                || `<tr><td colspan="7" class="muted">No letter yet. Go to “Teachers & staff” and press a letter button.</td></tr>`;
+            const byId = (id) => D.letters.find((l) => String(l.id) === id);
+            (0, utils_js_1.$$)("[data-p]", box).forEach((b) => b.onclick = () => (0, utils_js_1.withBusy)(b, async () => {
+                try {
+                    const p = await api.lettersPrint(Number(b.dataset.p));
+                    (0, letterprint_js_1.printLetter)(p, D.sign || {});
+                    Object.assign(byId(b.dataset.p), p);
+                    draw();
+                }
+                catch (err) {
+                    (0, utils_js_1.toast)(err.message, "error");
+                }
+            }));
+            (0, utils_js_1.$$)("[data-e]", box).forEach((b) => b.onclick = () => { const l = byId(b.dataset.e); letterForm(D.staff.find((t) => t.id === l.staff_id), l.kind, l); });
+            (0, utils_js_1.$$)("[data-c]", box).forEach((b) => b.onclick = () => cancelLetter(byId(b.dataset.c)));
+        };
+        (0, utils_js_1.$)("#lrq", box).oninput = (0, utils_js_1.debounce)((e) => { q = e.target.value.trim(); draw(); }, 200);
+        draw();
+    }
+    function cancelLetter(l) {
+        const m = (0, utils_js_1.openModal)({
+            title: `Cancel ${l.letter_no}?`,
+            body: `<p>${(0, utils_js_1.esc)(letterprint_js_1.KINDS[l.kind].en)} of ${(0, utils_js_1.esc)(l.staff_name)} will be marked cancelled and cannot be printed again.</p>
+        <label class="field"><span>Reason *</span><input id="lcx" maxlength="200" placeholder="e.g. Wrong date, made again"></label>`,
+            footer: `<button class="btn" data-x>Keep</button><button class="btn btn-danger" data-go>Cancel letter</button>`,
+        });
+        m.el.querySelector("[data-x]").onclick = m.close;
+        m.el.querySelector("[data-go]").onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            try {
+                await api.lettersCancel(l.id, (0, utils_js_1.$)("#lcx", m.el).value);
+                (0, utils_js_1.toast)("Letter cancelled", "success");
+                m.close();
+                await reload();
             }
             catch (err) {
                 (0, utils_js_1.toast)(err.message, "error");
