@@ -1538,6 +1538,8 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .pr-pick select { min-width: 0; }
 @media (max-width: 640px) { .pr-row .pr-pick { grid-column: 1 / -1; justify-content: flex-start; } }
 .sc-pr .sc-seal { left: -4mm; bottom: 7mm; width: 22mm; height: 22mm; opacity: .8; }
+.adm-age { display: block; min-height: 18px; margin-top: 4px; font-size: 13px; font-weight: 700; color: #0f766e; }
+.adm-age.warn { color: #b45309; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -6446,6 +6448,7 @@ async function activityPage(el, params, query) {
 __defs["js/pages/admissions.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.ageOn = ageOn;
 exports.default = admissionsPage;
 // New admission (admin / office only — teachers never see this page)
 //  * New admission: the form (student details, IDs and documents, previous
@@ -6497,6 +6500,16 @@ async function readIds(form) {
         return null;
     return o;
 }
+/** completed years and months from date of birth to a date (both "YYYY-MM-DD") */
+function ageOn(dob, on) {
+    if (!dob || !/^\d{4}-\d{2}-\d{2}/.test(dob) || Number(dob.slice(0, 4)) < 1900)
+        return null;
+    const [y1, m1, d1] = dob.slice(0, 10).split("-").map(Number), [y2, m2, d2] = on.slice(0, 10).split("-").map(Number);
+    let months = (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0);
+    if (months < 0)
+        return { bad: true };
+    return { y: Math.floor(months / 12), m: months % 12 };
+}
 async function admissionsPage(el, params) {
     let tab = ["new", "register", "ids"].includes(params[0]) ? params[0] : "new";
     let session = (0, utils_js_1.currentSession)();
@@ -6539,7 +6552,7 @@ async function admissionsPage(el, params) {
           <label class="field"><span>Student Name *</span><input name="full_name" required maxlength="100"></label>
           <label class="field"><span>Father Name</span><input name="father_name" maxlength="100"></label>
           <label class="field"><span>Mother Name</span><input name="mother_name" maxlength="100"></label>
-          <label class="field"><span>Date of Birth</span><input type="date" name="date_of_birth" max="${(0, utils_js_1.todayIST)()}"></label>
+          <label class="field"><span>Date of Birth</span><input type="date" name="date_of_birth" max="${(0, utils_js_1.todayIST)()}"><small class="adm-age" id="aage"></small></label>
           <label class="field"><span>Gender</span><select name="gender"><option value="">—</option><option>Male</option><option>Female</option><option>Other</option></select></label>
           <label class="field"><span>Admission Class *</span><select name="class_id" required><option value="">— choose —</option>${cls.map((c) => `<option value="${c.id}">${(0, utils_js_1.esc)(c.name)}</option>`).join("")}</select></label>
           <label class="field"><span>Section</span><select name="section"><option value="">—</option></select></label>
@@ -6566,6 +6579,13 @@ async function admissionsPage(el, params) {
       </div></div>
     </form>`;
         const f = (0, utils_js_1.$)("#af", box);
+        const showAge = () => {
+            const el = (0, utils_js_1.$)("#aage", box), a = ageOn(f.elements.date_of_birth.value, (0, utils_js_1.todayIST)());
+            el.className = "adm-age" + (a && (a.bad || a.y < 2 || a.y > 20) ? " warn" : "");
+            el.textContent = !a ? "" : a.bad ? "Janm tithi aaj ke baad ki hai — check karo" : `Umar (age): ${a.y} saal ${a.m} mahine${a.y < 2 || a.y > 20 ? " — saal check karo" : ""}`;
+        };
+        f.elements.date_of_birth.addEventListener("input", showAge);
+        f.elements.date_of_birth.addEventListener("change", showAge);
         f.elements.class_id.onchange = () => {
             const c = cls.find((x) => String(x.id) === f.elements.class_id.value);
             f.elements.section.innerHTML = `<option value="">—</option>${(c?.sections || []).map((s) => `<option>${(0, utils_js_1.esc)(s)}</option>`).join("")}`;
