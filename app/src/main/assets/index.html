@@ -1086,8 +1086,9 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 /* 2 per A4 (portrait) */
 .cert-sheet2 { page-break-after: always; break-after: page; display: flex; flex-direction: column; gap: 6mm; }
 .cert-sheet2:last-child { page-break-after: auto; break-after: auto; }
-.cert-sheet2 .cert-page.cert-half { page: auto; height: 136mm; page-break-after: auto; break-after: auto; --pt: 9mm; --pb: 6mm; }
-.cert-half.cert-cultural { --pt: 14mm; } .cert-half.cert-national { --pt: 17mm; --pb: 17mm; } .cert-half.cert-kids { --pt: 15mm; }
+.cert-sheet2 .cert-page.cert-half { page: auto; height: 136mm; page-break-after: auto; break-after: auto; }
+.cert-page.cert-half { --pt: 9mm; --pb: 7mm; }
+.cert-page.cert-half.cert-cultural { --pt: 14mm; --pb: 10mm; } .cert-page.cert-half.cert-national { --pt: 17mm; --pb: 17mm; } .cert-page.cert-half.cert-kids { --pt: 14mm; --pb: 9mm; } .cert-page.cert-half.cert-gold, .cert-page.cert-half.cert-merit, .cert-page.cert-half.cert-simple { --pt: 11mm; --pb: 10mm; }
 .cert-half .cert-school { font-size: 15px; } .cert-half .cert-addr { font-size: 9px; } .cert-half .cert-head img { width: 36px; height: 36px; }
 .cert-half .cert-title { font-size: 16px; margin-top: 2px; } .cert-half .cert-title span { font-size: 13px; letter-spacing: 2px; }
 .cert-half .cert-rosette { width: 40px; height: 52px; } .cert-half .cert-presented { font-size: 10px; margin-top: 2px; }
@@ -1114,20 +1115,37 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .el-foot .cert-sig { width: 220px; } .el-foot .cert-sig-l { border-top: 2px solid #b8862e; color: #8a5a1a; font-weight: 800; font-size: 13px; }
 .cert-seal-big { width: 104px; height: 138px; margin-bottom: -6px; }
 .el-stamp { position: absolute; right: 30%; bottom: 13mm; width: 70px; height: 70px; object-fit: contain; opacity: .85; }
-.cert-half.cert-elegant { --pt: 10mm; --pb: 8mm; }
+
 .cert-half .el-big { font-size: 40px; } .cert-half .el-sub { font-size: 16px; } .cert-half .el-sub i { font-size: 12px; } .cert-half .el-pres { font-size: 11px; margin-top: 4px; }
 .cert-half .el-name { font-size: 26px; } .cert-half .cert-seal-big { width: 62px; height: 82px; } .cert-half .el-school { font-size: 11px; } .cert-half .el-school img { width: 26px; height: 26px; }
 .cert-half .el-foot .cert-sig { width: 150px; } .cert-half .el-stamp { width: 42px; height: 42px; bottom: 8mm; }
-/* bigger text on the full-page designs + keep clear of the corner artwork */
-.cert-page:not(.cert-half) .cert-school { font-size: 26px; }
-.cert-page:not(.cert-half) .cert-title { font-size: 28px; } .cert-page:not(.cert-half) .cert-title span { font-size: 23px; }
-.cert-page:not(.cert-half) .cert-rosette { width: 78px; height: 100px; }
-.cert-page:not(.cert-half) .cert-name { font-size: 46px; }
-.cert-page:not(.cert-half) .cert-presented { font-size: 15px; }
-.cert-page:not(.cert-half) .cert-txt { font-size: 17px; } .cert-page:not(.cert-half) .cert-txt-en { font-size: 14px; }
+/* English-only certificates: big, clear text */
+.cert-page:not(.cert-half) .cert-school { font-size: 30px; }
+.cert-page:not(.cert-half) .cert-addr { font-size: 13px; }
+.cert-page:not(.cert-half) .cert-head img { width: 70px; height: 70px; }
+.cert-page:not(.cert-half) .cert-title { font-size: 30px; margin-top: 8px; } .cert-page:not(.cert-half) .cert-title span { font-size: 34px; letter-spacing: 3px; }
+.cert-page:not(.cert-half) .cert-rosette { width: 86px; height: 112px; margin: 6px 0 -2px; }
+.cert-page:not(.cert-half) .cert-presented { font-size: 20px; margin-top: 8px; }
+.cert-page:not(.cert-half) .cert-name { font-size: 56px; padding: 0 50px 4px; }
+.cert-page:not(.cert-half) .cert-txt { font-size: 21px; line-height: 1.55; max-width: 94%; margin-top: 10px; }
+.cert-page:not(.cert-half) .cert-sig { width: 220px; } .cert-page:not(.cert-half) .cert-sig-l { font-size: 15px; }
+.cert-page:not(.cert-half) .cert-no { font-size: 12px; }
+.cert-half .cert-title span { font-size: 19px; } .cert-half .cert-presented { font-size: 12.5px; } .cert-half .cert-name { font-size: 32px; }
+.cert-half .cert-txt { font-size: 14px; } .cert-half .cert-school { font-size: 18px; } .cert-half .cert-sig-l { font-size: 11px; }
+.cert-page:not(.cert-half).cert-elegant .el-school { font-size: 20px; } .cert-page:not(.cert-half).cert-elegant .el-school img { width: 48px; height: 48px; }
+.cert-page:not(.cert-half) .el-big { font-size: 84px; } .cert-page:not(.cert-half) .el-sub { font-size: 34px; }
+.cert-page:not(.cert-half) .el-pres { font-size: 22px; margin-top: 14px; } .cert-page:not(.cert-half) .el-name { font-size: 54px; }
+.cert-page:not(.cert-half).cert-elegant .cert-txt { font-size: 21px; }
+.cert-half .el-big { font-size: 50px; } .cert-half .el-sub { font-size: 20px; } .cert-half .el-pres { font-size: 13px; } .cert-half .el-name { font-size: 30px; }
+.cert-half.cert-elegant .cert-txt { font-size: 13.5px; }
+.cf-paper button { padding: 10px 14px; }
 .cert-sports .cert-in { padding-right: 22%; padding-bottom: 22mm; }
 .cert-participation .cert-in { padding-left: 19%; padding-right: 21%; padding-bottom: 24mm; }
 .cert-half.cert-sports .cert-in { padding-bottom: 14mm; } .cert-half.cert-participation .cert-in { padding-bottom: 15mm; }
+.cert-page:not(.cert-half).cert-elegant { --pb: 17mm; }
+.cert-page.cert-half.cert-elegant { --pb: 13mm; --pt: 11mm; }
+.cert-page:not(.cert-half).cert-sports .cert-school, .cert-page:not(.cert-half).cert-kids .cert-school, .cert-page:not(.cert-half).cert-participation .cert-school { font-size: 25px; }
+.cert-no { white-space: nowrap; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -3173,7 +3191,8 @@ function chooseCertFormat(defaultDesign = "gold", count = 1) {
         p = JSON.parse(localStorage.getItem(PREF) || "{}");
     }
     catch { /* ignore */ }
-    let design = defaultDesign, lang = p.lang || "both", layout = p.layout || "full";
+    let design = defaultDesign, layout = p.layout || "full";
+    const lang = "en"; // certificates are printed in English
     return new Promise((resolve) => {
         let done = false;
         const m = (0, utils_js_1.openModal)({
@@ -3181,26 +3200,21 @@ function chooseCertFormat(defaultDesign = "gold", count = 1) {
             body: `<div class="cf-designs">${exports.DESIGNS.map((d) => `<label class="cf-d ${d.id === design ? "on" : ""}">
           <input type="radio" name="cd" value="${d.id}" ${d.id === design ? "checked" : ""}>
           <span class="cf-thumb">${(0, certdecor_js_1.certArt)(d.id)}</span>
-          <span><b>${(0, utils_js_1.esc)(d.name)}</b> <span class="muted small">${(0, utils_js_1.esc)(d.hi)}</span><br><span class="small muted">${(0, utils_js_1.esc)(d.desc)}</span></span></label>`).join("")}</div>
-        <div class="grid-2" style="margin-top:12px">
-          <div class="field"><span>Language / भाषा</span><div class="seg" id="cfl">${[["both", "हिंदी + English"], ["hi", "हिंदी"], ["en", "English"]]
-                .map(([k, l]) => `<button type="button" data-l="${k}" class="${k === lang ? "on" : ""}">${l}</button>`).join("")}</div></div>
-          <div class="field"><span>Paper</span><div class="seg" id="cfp">${[["full", "1 per A4 (landscape)"], ["half", "2 per A4"]]
+          <span><b>${(0, utils_js_1.esc)(d.name)}</b><br><span class="small muted">${(0, utils_js_1.esc)(d.desc)}</span></span></label>`).join("")}</div>
+        <div class="field" style="margin-top:12px"><span>Print size</span><div class="seg cf-paper" id="cfp">${[["full", "1 certificate per page (A4)"], ["half", "2 certificates per page (A4)"]]
                 .map(([k, l]) => `<button type="button" data-p="${k}" class="${k === layout ? "on" : ""}">${l}</button>`).join("")}</div></div>
-        </div>
         <p class="muted small" style="margin-bottom:0">Tip: in the print window choose “Save as PDF” to get a PDF. For colour designs, turn on “Background graphics”.</p>`,
             footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-go>Print</button>`,
             onClose: () => { if (!done)
                 resolve(null); },
         });
         m.el.querySelectorAll("[name=cd]").forEach((r) => r.onchange = () => { design = r.value; m.el.querySelectorAll(".cf-d").forEach((c) => c.classList.toggle("on", c.querySelector("input").checked)); });
-        m.el.querySelectorAll("[data-l]").forEach((b) => b.onclick = () => { lang = b.dataset.l; m.el.querySelectorAll("[data-l]").forEach((x) => x.classList.toggle("on", x === b)); });
         m.el.querySelectorAll("[data-p]").forEach((b) => b.onclick = () => { layout = b.dataset.p; m.el.querySelectorAll("[data-p]").forEach((x) => x.classList.toggle("on", x === b)); });
         m.el.querySelector("[data-x]").onclick = m.close;
         m.el.querySelector("[data-go]").onclick = () => {
             done = true;
             try {
-                localStorage.setItem(PREF, JSON.stringify({ lang, layout }));
+                localStorage.setItem(PREF, JSON.stringify({ layout }));
             }
             catch { /* ignore */ }
             m.close();
@@ -3234,11 +3248,14 @@ function certSentence(c, ev, lang) {
     if (ev.line_en)
         en = fill(ev.line_en, { ...v, position: c.position === "special" ? c.title : pos[1] });
     else {
-        const who = `<b>${(0, utils_js_1.esc)(c.full_name)}</b>${c.father_name ? `, ${relEn} Shri ${(0, utils_js_1.esc)(c.father_name)}` : ""}, Class ${(0, utils_js_1.esc)(clsHi)}`;
-        const where = `${c.item ? `<b>${(0, utils_js_1.esc)(c.item)}</b> at ` : ""}<b>${(0, utils_js_1.esc)(ev.name)}</b>${ev.venue ? ` at ${(0, utils_js_1.esc)(ev.venue)}` : ""}${date ? ` held on ${(0, utils_js_1.esc)(date)}` : ""}`;
+        const rel = relEn.charAt(0).toUpperCase() + relEn.slice(1);
+        const who = c.father_name ? `${rel} Shri ${(0, utils_js_1.esc)(c.father_name)}, Class ${(0, utils_js_1.esc)(clsHi)}` : `Of Class ${(0, utils_js_1.esc)(clsHi)}`;
+        const where = `${c.item ? `<b>${(0, utils_js_1.esc)(c.item)}</b> at ` : ""}<b>${(0, utils_js_1.esc)(ev.name)}</b>${ev.venue || date ? "," : ""}${ev.venue ? ` held at ${(0, utils_js_1.esc)(ev.venue)}` : ""}${date ? `${ev.venue ? "" : " held"} on ${(0, utils_js_1.esc)(date)}` : ""}`;
         en = c.position === "participation"
-            ? `This is to certify that ${who} participated with enthusiasm in ${where}.`
-            : `This is to certify that ${who} has won ${(0, utils_js_1.esc)(posEn)} in ${where}.`;
+            ? `${who}, for participating with great enthusiasm in ${where}.`
+            : c.position === "special"
+                ? `${who}, for receiving the <b>&ldquo;${(0, utils_js_1.esc)(c.title)}&rdquo;</b> award in ${where}.`
+                : `${who}, for winning the <b>${(0, utils_js_1.esc)(pos[1])}</b> in ${where}.`;
     }
     if (ev.line_hi)
         hi = (0, utils_js_1.esc)(hi);
@@ -6159,9 +6176,9 @@ async function certificatesPage(el, params, query) {
           <input type="radio" name="design" value="${d.id}" ${d.id === e.design ? "checked" : ""}><span class="cf-thumb">${(0, certdecor_js_1.certArt)(d.id)}</span>
           <span class="small"><b>${(0, utils_js_1.esc)(d.name)}</b></span></label>`).join("")}</div></div>
         <details ${e.line_hi || e.line_en ? "open" : ""}><summary class="small"><b>Own sentence (optional)</b> — leave empty to use the ready sentence</summary>
-          <p class="muted small">You can use: {name} {father} {class} {item} {position} {event} {date} {venue}</p>
-          <label class="field"><span>Hindi</span><textarea name="line_hi" rows="2" maxlength="400" placeholder="यह प्रमाणित किया जाता है कि {name} ने {event} में {item} में {position} प्राप्त किया।">${(0, utils_js_1.esc)(e.line_hi || "")}</textarea></label>
-          <label class="field"><span>English</span><textarea name="line_en" rows="2" maxlength="400" placeholder="This is to certify that {name} has won {position} in {item} at {event}.">${(0, utils_js_1.esc)(e.line_en || "")}</textarea></label>
+          <p class="muted small">This line is printed under the student's name. You can use: {father} {class} {item} {position} {event} {date} {venue}</p>
+          <input type="hidden" name="line_hi" value="">
+          <label class="field"><span>English</span><textarea name="line_en" rows="2" maxlength="400" placeholder="Class {class}, for winning the {position} in {item} at {event} on {date}.">${(0, utils_js_1.esc)(e.line_en || "")}</textarea></label>
         </details></form>`,
             footer: `${ev ? `<button class="btn btn-ghost" data-del style="margin-right:auto">Delete</button>` : ""}<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-s>Save</button>`,
         });

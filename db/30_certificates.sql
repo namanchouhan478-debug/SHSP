@@ -353,7 +353,7 @@ end $$;
 -- class toppers (rank 1 – 3 of every class) of an exam → a new "academic" event
 create or replace function public.certs_import_toppers(p_exam integer, p_design text default 'merit')
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare v_me public.profiles; ex public.result_exams; v_ev int; c record; x jsonb; v_rows jsonb := '[]'::jsonb;
+declare v_me public.profiles; ex public.result_exams; v_ev int; c record; x jsonb; v_rows jsonb := '[]'::jsonb; v_name text;
 begin
   v_me := public._cert_office();
   select * into ex from public.result_exams where id = p_exam;
@@ -367,13 +367,13 @@ begin
     end loop;
   end loop;
   if jsonb_array_length(v_rows) = 0 then raise exception 'No ranks yet in this exam (lock / complete the marks first).'; end if;
-  select id into v_ev from public.cert_events where session = ex.session and kind = 'academic' and name = ex.name;
+  v_name := case ex.kind when 'annual' then 'Annual Examination ' || ex.session when 'half_yearly' then 'Half Yearly Examination ' || ex.session
+                         when 'quarterly' then 'Quarterly Examination ' || ex.session else ex.name end;
+  select id into v_ev from public.cert_events where session = ex.session and kind = 'academic' and name = v_name;
   if v_ev is null then
-    insert into public.cert_events (session, name, kind, event_date, design, line_hi, line_en, created_by)
-    values (ex.session, ex.name, 'academic', coalesce(ex.result_date, (now() at time zone 'Asia/Kolkata')::date),
-            coalesce(p_design, 'merit'),
-            'यह प्रमाणित किया जाता है कि {name} ने कक्षा {class} की {event} में {position} प्राप्त किया।',
-            'This is to certify that {name} of {class} has secured {position} in {event}.', v_me.full_name)
+    insert into public.cert_events (session, name, kind, event_date, design, line_en, created_by)
+    values (ex.session, v_name, 'academic', coalesce(ex.result_date, (now() at time zone 'Asia/Kolkata')::date),
+            coalesce(p_design, 'merit'), '{class}, for securing the {position} in the {event}.', v_me.full_name)
     returning id into v_ev;
   end if;
   perform public.certs_add(v_ev, v_rows);
