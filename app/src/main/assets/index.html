@@ -1473,6 +1473,46 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .lt-priv { border: 1px dashed #f59e0b; border-radius: 10px; padding: 8px 12px 10px; margin: 0; background: #fffbeb; }
 .lt-priv legend { font-size: 13px; font-weight: 700; color: #92400e; padding: 0 6px; display: flex; gap: 6px; align-items: center; }
 
+/* ===================== New admission ===================== */
+.adm-h { margin: 0 0 12px; font-size: 17px; } .adm-h span { font-weight: 500; color: #6b7280; font-size: 14px; }
+.adm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px 14px; }
+.adm-grid .field { margin: 0; } .adm-wide { grid-column: 1 / -1; }
+.adm-foot { display: flex; justify-content: flex-end; margin-top: 14px; }
+.adm-row { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px; border-bottom: 1px solid var(--border, #e5e7eb); }
+.adm-row:last-child { border-bottom: 0; }
+@media (max-width: 640px) { .adm-row { grid-template-columns: 42px minmax(0, 1fr); } .adm-row .lt-btns { grid-column: 2; justify-content: flex-start; } }
+/* the printed admission form (A4) */
+.af-page { page: letter; width: 210mm; min-height: 296mm; box-sizing: border-box; padding: 9mm 14mm 10mm; position: relative; background: #fff; color: #111;
+  font-family: "Segoe UI", Roboto, "Noto Sans Devanagari", "Nirmala UI", Mangal, Arial, sans-serif; font-size: 10.5pt; display: flex; flex-direction: column;
+  break-after: page; page-break-after: always; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.af-page::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4mm; background: linear-gradient(90deg, #16306b, #2b4c9a 60%, #d8ad3f); }
+.af-page .lt-school { font-size: 20pt; }
+.af-top { display: flex; gap: 6mm; align-items: flex-start; margin-top: 3mm; }
+.af-meta { flex: 1; }
+.af-title { font-size: 17pt; font-weight: 800; color: #16306b; margin: 2mm 0 3mm; } .af-title span { font-size: 13pt; letter-spacing: 1pt; }
+.af-row3 { display: flex; flex-wrap: wrap; gap: 2mm 8mm; font-size: 10.5pt; }
+.af-photo { width: 32mm; height: 40mm; border: 1pt solid #444; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 8.5pt; color: #6b7280; overflow: hidden; flex: 0 0 auto; }
+.af-photo img { width: 100%; height: 100%; object-fit: cover; }
+.af-sec { margin-top: 3.2mm; }
+.af-sec-h { background: #16306b; color: #fff; font-weight: 700; padding: 1.2mm 3mm; font-size: 10.5pt; border-radius: 1mm 1mm 0 0; }
+.af-sec-h span { font-weight: 500; opacity: .85; }
+.af-tbl { width: 100%; border-collapse: collapse; }
+.af-tbl th, .af-tbl td { border: .6pt solid #9ca3af; padding: 1.5mm 3mm; text-align: left; vertical-align: middle; height: 7.4mm; box-sizing: border-box; }
+.af-tbl th { width: 62mm; background: #f3f5f9; font-weight: 600; font-size: 10pt; }
+.af-tbl td { font-weight: 700; font-size: 11pt; }
+.af-blank { display: block; height: 4mm; }
+.af-decl { margin-top: 4mm; font-size: 9.6pt; line-height: 1.5; }
+.af-signs { margin-top: auto; padding-top: 12mm; display: flex; justify-content: space-between; text-align: center; font-size: 10pt; font-weight: 700; }
+.af-signs div { width: 48mm; border-top: .8pt solid #333; padding-top: 1.5mm; } .af-signs span { font-weight: 500; color: #4b5563; }
+.af-tbl { table-layout: fixed; }
+.af-tbl th { width: 36mm; font-size: 9.4pt; padding: 1.4mm 2mm; } .af-tbl td { font-size: 10.5pt; padding: 1.4mm 2.5mm; height: 8.6mm; }
+.af-tbl th:empty { background: #fff; }
+.af-sec { margin-top: 4mm; }
+.af-tbl td { height: 7.8mm; } .af-signs { padding-top: 9mm; } .af-decl { margin-top: 3.5mm; }
+.af-photo { width: 29mm; height: 35mm; } .af-page .lt-head { padding: 2mm 0 2mm; }
+.adm-grid { grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); } .adm-grid input, .adm-grid select { min-width: 0; width: 100%; }
+.adm-tabs { overflow-x: auto; max-width: 100%; flex-wrap: nowrap; } .adm-tabs button { white-space: nowrap; }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -1595,6 +1635,93 @@ function __load(id) {
   __defs[id](module, module.exports, req);
   return module.exports;
 }
+
+__defs["js/admprint.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.admissionFormHTML = admissionFormHTML;
+exports.printAdmissionForm = printAdmissionForm;
+// New-admission form on A4: filled (after saving) or blank (for parents to fill by hand).
+const api_js_1 = require("./api.js");
+const utils_js_1 = require("./utils.js");
+const ids_js_1 = require("./ids.js");
+// [label, value, wide?] — wide fields take the whole row, the others go two in a row
+const SECTIONS = (r) => [
+    ["बच्चे की जानकारी", "Student details", [
+            ["Student Name", r.full_name, 1], ["Father Name", r.father_name, 1], ["Mother Name", r.mother_name, 1],
+            ["Date of Birth", r.date_of_birth && (0, utils_js_1.fmtDay)(r.date_of_birth)], ["Gender", r.gender],
+            ["Admission Class", r.class_name ? `${r.class_name}${r.section ? ` – ${r.section}` : ""}` : ""], ["Medium", r.medium]
+        ]],
+    ["ID एवं डॉक्यूमेंट जानकारी", "IDs and documents", [
+            ["APAAR ID", r.apaar_id], ["PEN Number", r.pen], ["SSSM ID", r.sssm_id], ["Family ID", r.family_id],
+            ["Student Aadhaar No.", (0, ids_js_1.fmtAadhaar)(r.aadhaar || "")], ["Father Aadhaar No.", (0, ids_js_1.fmtAadhaar)(r.father_aadhaar || "")],
+            ["Mother Aadhaar No.", (0, ids_js_1.fmtAadhaar)(r.mother_aadhaar || "")], ["Birth Certificate No.", r.birth_cert_no],
+            ["Caste Certificate No.", r.caste_cert_no]
+        ]],
+    ["पिछले स्कूल की जानकारी", "Previous school", [["Previous School Name", r.prev_school, 1]]],
+    ["संपर्क", "Contact", [["Mobile Number", r.parent_phone], ["", ""], ["Address", r.address, 1]]],
+];
+function rowsHTML(rows, val) {
+    const out = [];
+    let pair = [];
+    const cell = ([k, v]) => (k ? `<th>${(0, utils_js_1.esc)(k)}</th><td>${val(v)}</td>` : `<th></th><td></td>`);
+    const flush = () => { if (pair.length)
+        out.push(`<tr>${cell(pair[0])}${pair[1] ? cell(pair[1]) : "<th></th><td></td>"}</tr>`); pair = []; };
+    for (const f of rows) {
+        if (f[2]) {
+            flush();
+            out.push(`<tr><th>${(0, utils_js_1.esc)(f[0])}</th><td colspan="3">${val(f[1])}</td></tr>`);
+        }
+        else {
+            pair.push(f);
+            if (pair.length === 2)
+                flush();
+        }
+    }
+    flush();
+    return out.join("");
+}
+/** r = student row with ID fields (filled form) or {} (blank form); photo = image url */
+function admissionFormHTML(r = {}, { blank = false, photo = "", session = "" } = {}) {
+    const s = api_js_1.state.settings || {};
+    const contact = [s.phone && `Phone: ${s.phone}`, s.email && `Email: ${s.email}`].filter(Boolean).join(" · ");
+    const val = (v) => (blank || !v ? `<span class="af-blank"></span>` : (0, utils_js_1.esc)(v));
+    return `<div class="af-page">
+    <div class="lt-head">
+      <div class="lt-school">${(0, utils_js_1.esc)(s.school_name || "SARASWATI HIGH SCHOOL PIRJHALAR")}</div>
+      ${s.address ? `<div class="lt-addr">${(0, utils_js_1.esc)(s.address)}</div>` : ""}${contact ? `<div class="lt-addr">${(0, utils_js_1.esc)(contact)}</div>` : ""}
+    </div>
+    <div class="af-top">
+      <div class="af-meta">
+        <div class="af-title">प्रवेश फॉर्म <span>/ ADMISSION FORM</span></div>
+        <div class="af-row3"><span>Session: <b>${blank ? "__________" : (0, utils_js_1.esc)(session || "")}</b></span>
+          <span>Admission No.: <b>${blank ? "__________" : (0, utils_js_1.esc)(r.admission_no || "")}</b></span>
+          <span>Admission Date: <b>${blank ? "__________" : (0, utils_js_1.esc)(r.admission_date ? (0, utils_js_1.fmtDay)(r.admission_date) : "")}</b></span></div>
+      </div>
+      <div class="af-photo">${photo ? `<img src="${(0, utils_js_1.esc)(photo)}" alt="">` : "<span>Photo<br>पासपोर्ट साइज़ फोटो</span>"}</div>
+    </div>
+    ${SECTIONS(r).map(([hi, en, rows]) => `<div class="af-sec"><div class="af-sec-h">${(0, utils_js_1.esc)(hi)} <span>/ ${(0, utils_js_1.esc)(en)}</span></div>
+      <table class="af-tbl">${rowsHTML(rows, val)}</table></div>`).join("")}
+    <div class="af-decl">घोषणा: मैं प्रमाणित करता/करती हूँ कि ऊपर दी गई सभी जानकारी सही है तथा मैं विद्यालय के सभी नियमों का पालन करवाऊँगा/करवाऊँगी।
+      <br><i>I certify that the above details are correct and I will follow the rules of the school.</i></div>
+    <div class="af-signs"><div>अभिभावक के हस्ताक्षर<br><span>Parent / Guardian</span></div><div>कक्षा शिक्षक<br><span>Class Teacher</span></div><div>प्राचार्य<br><span>Principal</span></div></div>
+  </div>`;
+}
+function printAdmissionForm(r, opts) {
+    const root = document.getElementById("print-root");
+    root.innerHTML = `<div class="lt-print">${admissionFormHTML(r, opts)}</div>`;
+    const imgs = Array.from(root.querySelectorAll("img"));
+    const go = () => {
+        const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
+        window.addEventListener("afterprint", cleanup);
+        window.print();
+    };
+    if (!imgs.length)
+        return go();
+    Promise.all(imgs.map((im) => im.complete ? 0 : new Promise((res) => { im.onload = im.onerror = res; setTimeout(res, 4000); }))).then(go);
+}
+
+};
 
 __defs["js/aisummary.js"] = function (module, exports, require) {
 "use strict";
@@ -1836,6 +1963,12 @@ exports.lettersCancel = lettersCancel;
 exports.staffPrivateGet = staffPrivateGet;
 exports.staffPrivateSave = staffPrivateSave;
 exports.staffPrivateAll = staffPrivateAll;
+exports.admissionSetup = admissionSetup;
+exports.admissionCreate = admissionCreate;
+exports.admissionRegister = admissionRegister;
+exports.studentIdsGet = studentIdsGet;
+exports.studentIdsSave = studentIdsSave;
+exports.studentIdsExport = studentIdsExport;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
 exports.isConfigured = !!window.supabase && config_js_1.SUPABASE_URL.startsWith("https://") && !config_js_1.SUPABASE_URL.includes("YOUR-PROJECT") &&
@@ -2735,6 +2868,13 @@ async function lettersCancel(id, reason) { return ok(await exports.sb.rpc("lette
 async function staffPrivateGet(id) { return ok(await exports.sb.rpc("staff_private_get", { p_staff: id })); }
 async function staffPrivateSave(p) { return ok(await exports.sb.rpc("staff_private_save", { p })); }
 async function staffPrivateAll() { return ok(await exports.sb.rpc("staff_private_all")); }
+// ---------- new admission + student ID numbers (admin / office) ----------
+async function admissionSetup() { return ok(await exports.sb.rpc("admission_setup")); }
+async function admissionCreate(p) { return ok(await exports.sb.rpc("admission_create", { p })); }
+async function admissionRegister(session) { return ok(await exports.sb.rpc("admission_register", { p_session: session || null })); }
+async function studentIdsGet(id) { return ok(await exports.sb.rpc("student_ids_get", { p_student: id })); }
+async function studentIdsSave(id, p) { return ok(await exports.sb.rpc("student_ids_save", { p_student: id, p })); }
+async function studentIdsExport(classIds) { return ok(await exports.sb.rpc("student_ids_export", { p_classes: classIds?.length ? classIds : null })); }
 
 };
 
@@ -2768,6 +2908,7 @@ const results_js_1 = require("./pages/results.js");
 const certificates_js_1 = require("./pages/certificates.js");
 const idcards_js_1 = require("./pages/idcards.js");
 const letters_js_1 = require("./pages/letters.js");
+const admissions_js_1 = require("./pages/admissions.js");
 const update_js_1 = require("./update.js");
 const ALL = ["admin", "office_staff", "teacher"];
 const OFFICE = ["admin", "office_staff"];
@@ -2786,6 +2927,7 @@ const MENU = [
     { path: "fees", label: "Fees", icon: "fees", roles: OFFICE, feature: "fees", page: fees_js_1.default },
     { path: "results", label: "Results", icon: "result", roles: OFFICE, feature: "results", page: results_js_1.default },
     { path: "certificates", label: "Certificates", icon: "award", roles: OFFICE, feature: "certificates", page: certificates_js_1.default },
+    { path: "admission", label: "New Admission", icon: "plus", roles: OFFICE, feature: "admissions", page: admissions_js_1.default },
     { path: "idcards", label: "ID Cards", icon: "idcard", roles: OFFICE, feature: "idcards", page: idcards_js_1.default },
     { path: "letters", label: "Staff Letters", icon: "doc", roles: ["admin"], feature: "letters", page: letters_js_1.default },
     { path: "bus", label: "Bus", icon: "bus", roles: ["admin"], feature: "bus", page: bus_js_1.default },
@@ -5218,6 +5360,33 @@ function printIdCards(items, kind, design, opts) {
 
 };
 
+__defs["js/ids.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.USUAL_LEN = exports.maskAadhaar = exports.fmtAadhaar = void 0;
+exports.aadhaarOk = aadhaarOk;
+// Indian ID numbers: Aadhaar check digit (Verhoeff), display helpers, usual lengths
+// Aadhaar check digit (Verhoeff) — catches most typing mistakes
+const VD = [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 2, 3, 4, 0, 6, 7, 8, 9, 5], [2, 3, 4, 0, 1, 7, 8, 9, 5, 6], [3, 4, 0, 1, 2, 8, 9, 5, 6, 7], [4, 0, 1, 2, 3, 9, 5, 6, 7, 8],
+    [5, 9, 8, 7, 6, 0, 4, 3, 2, 1], [6, 5, 9, 8, 7, 1, 0, 4, 3, 2], [7, 6, 5, 9, 8, 2, 1, 0, 4, 3], [8, 7, 6, 5, 9, 3, 2, 1, 0, 4], [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]];
+const VP = [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 5, 7, 6, 2, 8, 3, 0, 9, 4], [5, 8, 0, 3, 7, 9, 6, 1, 4, 2], [8, 9, 1, 6, 0, 4, 3, 5, 2, 7], [9, 4, 5, 3, 1, 2, 6, 8, 7, 0],
+    [4, 2, 8, 6, 5, 7, 3, 9, 0, 1], [2, 7, 9, 3, 8, 0, 6, 4, 1, 5], [7, 0, 4, 6, 9, 1, 3, 2, 5, 8]];
+function aadhaarOk(n) {
+    if (!/^[2-9][0-9]{11}$/.test(n))
+        return false;
+    let c = 0;
+    n.split("").reverse().forEach((d, i) => { c = VD[c][VP[i % 8][Number(d)]]; });
+    return c === 0;
+}
+const fmtAadhaar = (a) => (a ? a.replace(/(\d{4})(?=\d)/g, "$1 ") : "");
+exports.fmtAadhaar = fmtAadhaar;
+const maskAadhaar = (a) => (a ? `XXXX XXXX ${String(a).slice(-4)}` : "");
+exports.maskAadhaar = maskAadhaar;
+/** usual number of digits (used only to warn, never to block) */
+exports.USUAL_LEN = { apaar_id: [12, "APAAR ID"], pen: [11, "PEN"], sssm_id: [9, "SSSM ID"], family_id: [8, "Family ID"] };
+
+};
+
 __defs["js/letterprint.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -6216,6 +6385,313 @@ async function activityPage(el, params, query) {
         }
     }, "PDF…");
     setTab(tab);
+}
+
+};
+
+__defs["js/pages/admissions.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = admissionsPage;
+// New admission (admin / office only — teachers never see this page)
+//  * New admission: the form (student details, IDs and documents, previous
+//    school, contact) → makes the student and keeps the ID numbers; then
+//    print the filled admission form, add the photo
+//  * Register: admissions of the session
+//  * Student IDs: fill APAAR / PEN / SSSM / Aadhaar … for students already in the app, Excel
+//  * Blank form: print an empty admission form for parents to fill by hand
+const api = require("../api.js");
+const api_js_1 = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const ids_js_1 = require("../ids.js");
+const admprint_js_1 = require("../admprint.js");
+const exporter_js_1 = require("../exporter.js");
+const photos_js_1 = require("../photos.js");
+const ID_FIELDS = [
+    ["apaar_id", "APAAR ID", "12 digits"], ["pen", "PEN Number", "11 digits"], ["sssm_id", "SSSM ID", "Samagra member ID, 9 digits"],
+    ["family_id", "Family ID", "Samagra family ID, 8 digits"], ["aadhaar", "Student Aadhaar Number", "12 digits"],
+    ["father_aadhaar", "Father Aadhaar Number", "12 digits"], ["mother_aadhaar", "Mother Aadhaar Number", "12 digits"],
+    ["birth_cert_no", "Birth Certificate Number", ""], ["caste_cert_no", "Caste Certificate Number", ""],
+];
+const AADHAAR = { aadhaar: "Student", father_aadhaar: "Father", mother_aadhaar: "Mother" };
+function idsHTML(r = {}) {
+    return `<div class="adm-grid">${ID_FIELDS.map(([k, label, hint]) => `<label class="field"><span>${label}</span>
+      <input name="${k}" value="${(0, utils_js_1.esc)(AADHAAR[k] ? (0, ids_js_1.fmtAadhaar)(r[k] || "") : r[k] || "")}" ${k.endsWith("_no") ? 'maxlength="40"' : 'inputmode="numeric" maxlength="18"'} placeholder="${(0, utils_js_1.esc)(hint)}" autocomplete="off"></label>`).join("")}</div>`;
+}
+/** checks the ID numbers; returns the cleaned values or null (after telling the user) */
+async function readIds(form) {
+    const o = {};
+    for (const [k] of ID_FIELDS)
+        o[k] = k.endsWith("_no") ? form.elements[k].value.trim() : form.elements[k].value.replace(/[\s-]/g, "");
+    o.prev_school = form.elements.prev_school?.value.trim() ?? undefined;
+    for (const k of Object.keys(AADHAAR)) {
+        if (o[k] && !(0, ids_js_1.aadhaarOk)(o[k])) {
+            (0, utils_js_1.toast)(`${AADHAAR[k]} Aadhaar number is not right — please check the 12 digits`, "error");
+            form.elements[k].focus();
+            return null;
+        }
+    }
+    for (const [k, [len, label]] of Object.entries(ids_js_1.USUAL_LEN)) {
+        if (o[k] && !/^[0-9]+$/.test(o[k])) {
+            (0, utils_js_1.toast)(`${label} should be only digits`, "error");
+            form.elements[k].focus();
+            return null;
+        }
+    }
+    const odd = Object.entries(ids_js_1.USUAL_LEN).filter(([k, [len]]) => o[k] && o[k].length !== len).map(([k, [len, label]]) => `${label}: ${o[k].length} digits (usually ${len})`);
+    if (odd.length && !(await (0, utils_js_1.confirmDialog)({ title: "Please check", message: `${odd.join(" · ")}. Save anyway?`, confirmText: "Save anyway" })))
+        return null;
+    return o;
+}
+async function admissionsPage(el, params) {
+    let tab = ["new", "register", "ids"].includes(params[0]) ? params[0] : "new";
+    let session = (0, utils_js_1.currentSession)();
+    el.innerHTML = `
+    <div class="stack">
+      <div class="card"><div class="card-body" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <h2 style="margin:0;flex:1;display:flex;gap:8px;align-items:center">${(0, utils_js_1.icon)("plus", 20)} New Admission</h2>
+        <button type="button" class="btn btn-sm" id="ablank">${(0, utils_js_1.icon)("print", 14)} Print blank form</button>
+      </div>
+      <div class="tabs adm-tabs" style="padding:0 16px 12px"><button type="button" data-t="new">New admission</button><button type="button" data-t="register">Register</button><button type="button" data-t="ids">Student IDs</button></div></div>
+      <div id="atab">${(0, utils_js_1.loadingBlock)()}</div>
+    </div>`;
+    const box = (0, utils_js_1.$)("#atab", el);
+    (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.onclick = () => { tab = b.dataset.t; history.replaceState(null, "", `#/admission/${tab}`); show(); });
+    (0, utils_js_1.$)("#ablank", el).onclick = () => (0, admprint_js_1.printAdmissionForm)({}, { blank: true });
+    function show() {
+        (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
+        if (tab === "register")
+            return registerTab();
+        if (tab === "ids")
+            return idsTab();
+        return newTab();
+    }
+    /* ========================= NEW ADMISSION ========================= */
+    async function newTab() {
+        box.innerHTML = (0, utils_js_1.loadingBlock)();
+        let setup;
+        try {
+            setup = await api.admissionSetup();
+        }
+        catch (e) {
+            box.innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        const cls = api_js_1.state.classes || [];
+        box.innerHTML = `<form id="af" class="stack" autocomplete="off">
+      <div class="card"><div class="card-body">
+        <h3 class="adm-h">बच्चे की जानकारी <span>/ Student details</span></h3>
+        <div class="adm-grid">
+          <label class="field"><span>Student Name *</span><input name="full_name" required maxlength="100"></label>
+          <label class="field"><span>Father Name</span><input name="father_name" maxlength="100"></label>
+          <label class="field"><span>Mother Name</span><input name="mother_name" maxlength="100"></label>
+          <label class="field"><span>Date of Birth</span><input type="date" name="date_of_birth" max="${(0, utils_js_1.todayIST)()}"></label>
+          <label class="field"><span>Gender</span><select name="gender"><option value="">—</option><option>Male</option><option>Female</option><option>Other</option></select></label>
+          <label class="field"><span>Admission Class *</span><select name="class_id" required><option value="">— choose —</option>${cls.map((c) => `<option value="${c.id}">${(0, utils_js_1.esc)(c.name)}</option>`).join("")}</select></label>
+          <label class="field"><span>Section</span><select name="section"><option value="">—</option></select></label>
+          <label class="field"><span>Medium</span><select name="medium"><option>English</option><option>Hindi</option></select></label>
+        </div></div></div>
+      <div class="card"><div class="card-body">
+        <h3 class="adm-h">ID एवं डॉक्यूमेंट जानकारी <span>/ IDs and documents</span></h3>
+        ${idsHTML()}
+        <p class="small muted" style="margin:8px 0 0">Only admin and office can see these numbers; teachers cannot. Aadhaar numbers are checked for typing mistakes.</p>
+      </div></div>
+      <div class="card"><div class="card-body">
+        <h3 class="adm-h">पिछले स्कूल की जानकारी <span>/ Previous school</span></h3>
+        <div class="adm-grid"><label class="field adm-wide"><span>Previous School Name</span><input name="prev_school" maxlength="150"></label></div>
+      </div></div>
+      <div class="card"><div class="card-body">
+        <h3 class="adm-h">प्रवेश एवं संपर्क <span>/ Admission and contact</span></h3>
+        <div class="adm-grid">
+          <label class="field"><span>Admission No. *</span><input name="admission_no" required maxlength="30" value="${(0, utils_js_1.esc)(setup.next_no)}"></label>
+          <label class="field"><span>Admission Date</span><input type="date" name="admission_date" value="${(0, utils_js_1.todayIST)()}"></label>
+          <label class="field"><span>Mobile Number (parent)</span><input name="parent_phone" inputmode="tel" maxlength="20"></label>
+          <label class="field adm-wide"><span>Address</span><input name="address" maxlength="200"></label>
+        </div>
+        <div class="adm-foot"><button type="submit" class="btn btn-primary" id="asave">${(0, utils_js_1.icon)("check", 16)} Save admission</button></div>
+      </div></div>
+    </form>`;
+        const f = (0, utils_js_1.$)("#af", box);
+        f.elements.class_id.onchange = () => {
+            const c = cls.find((x) => String(x.id) === f.elements.class_id.value);
+            f.elements.section.innerHTML = `<option value="">—</option>${(c?.sections || []).map((s) => `<option>${(0, utils_js_1.esc)(s)}</option>`).join("")}`;
+            if (c?.sections?.length === 1)
+                f.elements.section.value = c.sections[0];
+        };
+        f.onsubmit = async (e) => {
+            e.preventDefault();
+            if (!f.reportValidity())
+                return;
+            const ids = await readIds(f);
+            if (!ids)
+                return;
+            const v = Object.fromEntries(new FormData(f));
+            const p = { ...v, ...ids, admission_no: v.admission_no.trim().toUpperCase() };
+            await (0, utils_js_1.withBusy)((0, utils_js_1.$)("#asave", box), async () => {
+                try {
+                    const r = await api.admissionCreate(p);
+                    api.logAudit("STUDENT_ADMITTED", "student", r.admission_no).catch(() => { });
+                    done(r);
+                }
+                catch (err) {
+                    (0, utils_js_1.toast)(err.message, "error");
+                }
+            });
+        };
+    }
+    function done(r) {
+        box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px;align-items:flex-start">
+      <div class="alert alert-success" style="width:100%">${(0, utils_js_1.icon)("check", 16)} <b>${(0, utils_js_1.esc)(r.full_name)}</b> admitted — Admission No. <b>${(0, utils_js_1.esc)(r.admission_no)}</b>, ${(0, utils_js_1.esc)(r.class_name)}${r.section ? ` – ${(0, utils_js_1.esc)(r.section)}` : ""}.</div>
+      <div class="id-tools">
+        <button type="button" class="btn btn-primary" id="dprint">${(0, utils_js_1.icon)("print", 16)} Print admission form</button>
+        <label class="btn">${(0, utils_js_1.icon)("camera", 16)} Add photo<input type="file" accept="image/*" capture="environment" hidden id="dphoto"></label>
+        <button type="button" class="btn" id="dnew">${(0, utils_js_1.icon)("plus", 16)} Next admission</button>
+      </div><div id="dph" class="small muted"></div></div></div>`;
+        let photo = "";
+        (0, utils_js_1.$)("#dprint", box).onclick = () => (0, admprint_js_1.printAdmissionForm)(r, { photo, session: (0, utils_js_1.currentSession)() });
+        (0, utils_js_1.$)("#dnew", box).onclick = () => newTab();
+        (0, utils_js_1.$)("#dphoto", box).onchange = async (e) => {
+            const file = e.target.files?.[0];
+            if (!file)
+                return;
+            try {
+                (0, utils_js_1.$)("#dph", box).textContent = "Uploading photo…";
+                const saved = await api.uploadStudentPhoto({ id: r.id, admission_no: r.admission_no }, file);
+                Object.assign(r, saved);
+                photo = (await api.photoUrls([saved])).get(`${saved.photo_path}|${saved.photo_at || ""}`) || "";
+                (0, utils_js_1.$)("#dph", box).textContent = "Photo saved — it will also show on the ID card and marksheet.";
+            }
+            catch (err) {
+                (0, utils_js_1.$)("#dph", box).textContent = "";
+                (0, utils_js_1.toast)(err.message, "error");
+            }
+        };
+    }
+    /* ========================= REGISTER ========================= */
+    async function registerTab() {
+        box.innerHTML = (0, utils_js_1.loadingBlock)();
+        let list;
+        try {
+            list = await api.admissionRegister(session);
+        }
+        catch (e) {
+            box.innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        const adm = list.filter((r) => r.admitted);
+        box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px">
+      <div class="id-tools"><label class="small muted" style="display:flex;gap:6px;align-items:center">Session
+        <select id="asess">${(0, utils_js_1.sessionList)(3).map((s) => `<option ${s === session ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+        <span class="small muted">${adm.length} new admission${adm.length === 1 ? "" : "s"}</span></div>
+      ${adm.length ? `<div class="id-rows">${adm.map((r) => `<div class="adm-row" data-id="${r.id}">${(0, photos_js_1.avatar)(r, "stu-ava id-ava")}
+          <div class="id-who"><b>${(0, utils_js_1.esc)(r.full_name)}</b><span class="small muted">Adm ${(0, utils_js_1.esc)(r.admission_no)} · ${(0, utils_js_1.esc)(r.class_name)}${r.section ? ` – ${(0, utils_js_1.esc)(r.section)}` : ""} · ${(0, utils_js_1.esc)(r.admission_date ? (0, utils_js_1.fmtDay)(r.admission_date) : "")}</span>
+            <span class="small">${chips(r)}</span></div>
+          <div class="lt-btns"><button type="button" class="btn btn-sm" data-pr="${r.id}">${(0, utils_js_1.icon)("print", 14)} Form</button><button type="button" class="btn btn-sm" data-ed="${r.id}">${(0, utils_js_1.icon)("edit", 14)} IDs</button></div></div>`).join("")}</div>`
+            : (0, utils_js_1.emptyState)("No admission yet in this session", "Use the “New admission” tab.", "students")}
+    </div></div>`;
+        (0, photos_js_1.hydratePhotos)(box);
+        (0, utils_js_1.$)("#asess", box).onchange = (e) => { session = e.target.value; registerTab(); };
+        (0, utils_js_1.$$)("[data-ed]", box).forEach((b) => b.onclick = () => editIds(b.dataset.ed, registerTab));
+        (0, utils_js_1.$$)("[data-pr]", box).forEach((b) => b.onclick = () => (0, utils_js_1.withBusy)(b, async () => {
+            try {
+                const r = await api.studentIdsGet(b.dataset.pr);
+                let photo = "";
+                if (r.photo_path) {
+                    try {
+                        photo = (await api.photoUrls([r])).get(`${r.photo_path}|${r.photo_at || ""}`) || "";
+                    }
+                    catch { /* no photo */ }
+                }
+                (0, admprint_js_1.printAdmissionForm)(r, { photo, session });
+            }
+            catch (err) {
+                (0, utils_js_1.toast)(err.message, "error");
+            }
+        }));
+    }
+    const chips = (r) => [["APAAR", r.apaar_id], ["PEN", r.pen], ["SSSM", r.sssm_id], ["Family", r.family_id]]
+        .map(([l, v]) => `<span class="chip ${v ? "chip-green" : ""}">${l} ${v ? "✓" : "—"}</span>`).join(" ")
+        + ` <span class="chip ${r.aadhaar_last4 ? "chip-green" : ""}">Aadhaar ${r.aadhaar_last4 ? `••${(0, utils_js_1.esc)(r.aadhaar_last4)}` : "—"}</span>`;
+    /* ========================= IDS OF ALL STUDENTS ========================= */
+    let idsClass = 0;
+    async function idsTab() {
+        const cls = api_js_1.state.classes || [];
+        box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px">
+      <div class="id-bar"><label class="field" style="margin:0;min-width:220px;flex:1"><span>Class</span>
+        <select id="icl"><option value="0">— choose a class —</option>${cls.map((c) => `<option value="${c.id}" ${c.id === idsClass ? "selected" : ""}>${(0, utils_js_1.esc)(c.name)}</option>`).join("")}</select></label>
+        <button type="button" class="btn btn-sm" id="ixl" ${idsClass ? "" : "disabled"}>${(0, utils_js_1.icon)("download", 14)} Excel (all IDs)</button></div>
+      <div id="ilst">${idsClass ? (0, utils_js_1.loadingBlock)() : (0, utils_js_1.emptyState)("Choose a class", "Fill APAAR ID, PEN, SSSM ID, Aadhaar … for students already in the app.", "students")}</div>
+    </div></div>`;
+        (0, utils_js_1.$)("#icl", box).onchange = (e) => { idsClass = Number(e.target.value); idsTab(); };
+        if (!idsClass)
+            return;
+        let rows;
+        try {
+            rows = await api.studentIdsExport([idsClass]);
+        }
+        catch (e) {
+            (0, utils_js_1.$)("#ilst", box).innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        const missing = (r) => ["apaar_id", "pen", "sssm_id", "aadhaar"].filter((k) => !r[k]).length;
+        (0, utils_js_1.$)("#ilst", box).innerHTML = `<p class="small muted" style="margin:0">${rows.filter((r) => !missing(r)).length} of ${rows.length} students have APAAR, PEN, SSSM and Aadhaar filled.</p>
+      <div class="id-rows">${rows.map((r) => `<div class="adm-row">${(0, photos_js_1.avatar)(r, "stu-ava id-ava")}
+        <div class="id-who" data-ed="${r.id}"><b>${(0, utils_js_1.esc)(r.full_name)}</b><span class="small muted">Adm ${(0, utils_js_1.esc)(r.admission_no)}${r.section ? ` · ${(0, utils_js_1.esc)(r.section)}` : ""}${r.father_name ? ` · ${(0, utils_js_1.esc)(r.father_name)}` : ""}</span>
+          <span class="small">${chips({ ...r, aadhaar_last4: r.aadhaar ? String(r.aadhaar).slice(-4) : "" })}</span></div>
+        <div class="lt-btns"><button type="button" class="btn btn-sm" data-ed="${r.id}">${(0, utils_js_1.icon)("edit", 14)} IDs</button></div></div>`).join("")}</div>`;
+        (0, photos_js_1.hydratePhotos)(box);
+        (0, utils_js_1.$$)("[data-ed]", box).forEach((b) => b.onclick = () => editIds(b.dataset.ed, idsTab));
+        (0, utils_js_1.$)("#ixl", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            try {
+                const cols = [["full_name", "Name", 22], ["admission_no", "Adm No", 9], ["cls", "Class", 10], ["father_name", "Father", 20], ["mother_name", "Mother", 18],
+                    ["dob", "Date of birth", 12], ["gender", "Gender", 8], ["apaar_id", "APAAR ID", 15], ["pen", "PEN", 14], ["sssm_id", "SSSM ID", 12], ["family_id", "Family ID", 11],
+                    ["aadhaar", "Student Aadhaar", 16], ["father_aadhaar", "Father Aadhaar", 16], ["mother_aadhaar", "Mother Aadhaar", 16],
+                    ["birth_cert_no", "Birth cert. no.", 16], ["caste_cert_no", "Caste cert. no.", 16], ["prev_school", "Previous school", 24], ["parent_phone", "Mobile", 13]];
+                const cname = (api_js_1.state.classes.find((c) => c.id === idsClass) || {}).name || "";
+                await (0, exporter_js_1.exportReportExcel)({ title: `Student IDs — ${cname}`, filename: `Student IDs ${cname}`,
+                    subtitle: "Contains Aadhaar numbers. Keep this file safe; do not share it.",
+                    sections: [{ heading: cname, columns: cols.map(([key, label, xw]) => ({ key, label, xw })),
+                            rows: rows.map((r) => ({ ...r, cls: `${r.class_name}${r.section ? ` ${r.section}` : ""}`, dob: r.date_of_birth ? (0, utils_js_1.fmtDay)(r.date_of_birth) : "",
+                                aadhaar: (0, ids_js_1.fmtAadhaar)(r.aadhaar || ""), father_aadhaar: (0, ids_js_1.fmtAadhaar)(r.father_aadhaar || ""), mother_aadhaar: (0, ids_js_1.fmtAadhaar)(r.mother_aadhaar || "") })) }] });
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        }, "…");
+    }
+    async function editIds(id, after) {
+        let r;
+        try {
+            r = await api.studentIdsGet(id);
+        }
+        catch (e) {
+            (0, utils_js_1.toast)(e.message, "error");
+            return;
+        }
+        const m = (0, utils_js_1.openModal)({
+            title: `IDs · ${r.full_name} (Adm ${r.admission_no})`, size: "lg",
+            body: `<form id="ief">${idsHTML(r)}<div class="adm-grid" style="margin-top:8px"><label class="field adm-wide"><span>Previous School Name</span><input name="prev_school" maxlength="150" value="${(0, utils_js_1.esc)(r.prev_school || "")}"></label></div></form>`,
+            footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-save>Save</button>`,
+        });
+        m.el.querySelector("[data-x]").onclick = m.close;
+        m.el.querySelector("[data-save]").onclick = async (e) => {
+            const ids = await readIds((0, utils_js_1.$)("#ief", m.el));
+            if (!ids)
+                return;
+            await (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+                try {
+                    await api.studentIdsSave(id, ids);
+                    (0, utils_js_1.toast)("Saved", "success");
+                    m.close();
+                    after();
+                }
+                catch (err) {
+                    (0, utils_js_1.toast)(err.message, "error");
+                }
+            });
+        };
+    }
+    show();
 }
 
 };
@@ -7817,7 +8293,7 @@ const bus_js_1 = require("./bus.js");
 const WEBSITE = "https://shspirjhalar.netlify.app";
 const num = (n) => Number(n || 0).toLocaleString("en-IN");
 const mb = (b) => `${(Number(b || 0) / 1048576).toFixed(1)} MB`;
-const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"], ["fees", "Fees"], ["results", "Results"], ["certificates", "Certificates"], ["idcards", "ID Cards"], ["letters", "Staff Letters"]];
+const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"], ["fees", "Fees"], ["results", "Results"], ["certificates", "Certificates"], ["idcards", "ID Cards"], ["letters", "Staff Letters"], ["admissions", "Admissions"]];
 async function developerPage(el, params) {
     if (!api.isDeveloper()) {
         el.innerHTML = (0, utils_js_1.errorBlock)(new Error("Only the developer can open this page."));
@@ -9683,7 +10159,6 @@ async function idcardsPage(el, params) {
 __defs["js/pages/letters.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.aadhaarOk = aadhaarOk;
 exports.default = lettersPage;
 // Staff letters (admin only): appointment letter, joining certificate,
 // experience certificate and relieving letter for teachers / staff,
@@ -9692,20 +10167,8 @@ const api = require("../api.js");
 const utils_js_1 = require("../utils.js");
 const letterprint_js_1 = require("../letterprint.js");
 const exporter_js_1 = require("../exporter.js");
+const ids_js_1 = require("../ids.js");
 const LANG_KEY = "shs-letter-lang";
-// Aadhaar check digit (Verhoeff) — catches most typing mistakes
-const VD = [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 2, 3, 4, 0, 6, 7, 8, 9, 5], [2, 3, 4, 0, 1, 7, 8, 9, 5, 6], [3, 4, 0, 1, 2, 8, 9, 5, 6, 7], [4, 0, 1, 2, 3, 9, 5, 6, 7, 8],
-    [5, 9, 8, 7, 6, 0, 4, 3, 2, 1], [6, 5, 9, 8, 7, 1, 0, 4, 3, 2], [7, 6, 5, 9, 8, 2, 1, 0, 4, 3], [8, 7, 6, 5, 9, 3, 2, 1, 0, 4], [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]];
-const VP = [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 5, 7, 6, 2, 8, 3, 0, 9, 4], [5, 8, 0, 3, 7, 9, 6, 1, 4, 2], [8, 9, 1, 6, 0, 4, 3, 5, 2, 7], [9, 4, 5, 3, 1, 2, 6, 8, 7, 0],
-    [4, 2, 8, 6, 5, 7, 3, 9, 0, 1], [2, 7, 9, 3, 8, 0, 6, 4, 1, 5], [7, 0, 4, 6, 9, 1, 3, 2, 5, 8]];
-function aadhaarOk(n) {
-    if (!/^[2-9][0-9]{11}$/.test(n))
-        return false;
-    let c = 0;
-    n.split("").reverse().forEach((d, i) => { c = VD[c][VP[i % 8][Number(d)]]; });
-    return c === 0;
-}
-const fmtAadhaar = (a) => (a ? a.replace(/(\d{4})(?=\d)/g, "$1 ") : "");
 const DESIG = ["Principal", "Vice Principal", "Teacher", "Head Teacher", "Office Staff", "Clerk", "Accountant", "Librarian", "Peon", "Driver", "Bus Conductor", "Guard", "Aaya"];
 async function lettersPage(el, params) {
     let tab = params[0] === "register" ? "register" : "staff";
@@ -9770,7 +10233,7 @@ async function lettersPage(el, params) {
                             rows: all.map((r) => ({ ...r, gender: r.gender === "female" ? "Female" : r.gender === "male" ? "Male" : "",
                                 rel: r.rel_name ? `${r.rel_type === "husband" ? "W/o" : r.gender === "female" ? "D/o" : "S/o"} ${r.rel_name}` : "",
                                 dob: r.date_of_birth ? (0, utils_js_1.fmtDay)(r.date_of_birth) : "", joined: r.joined_on ? (0, utils_js_1.fmtDay)(r.joined_on) : "", left: r.left_on ? (0, utils_js_1.fmtDay)(r.left_on) : "",
-                                aadhaar: fmtAadhaar(r.aadhaar || ""), pan: r.pan || "", bank_name: r.bank_name || "", bank_account: r.bank_account || "", ifsc: r.ifsc || "" })) }] });
+                                aadhaar: (0, ids_js_1.fmtAadhaar)(r.aadhaar || ""), pan: r.pan || "", bank_name: r.bank_name || "", bank_account: r.bank_account || "", ifsc: r.ifsc || "" })) }] });
             }
             catch (ex) {
                 (0, utils_js_1.toast)(ex.message, "error");
@@ -9819,7 +10282,7 @@ async function lettersPage(el, params) {
         let privLoaded = !t.id;
         if (t.id) {
             api.staffPrivateGet(t.id).then((pv) => {
-                pf.elements.p_aadhaar.value = fmtAadhaar(pv.aadhaar || "");
+                pf.elements.p_aadhaar.value = (0, ids_js_1.fmtAadhaar)(pv.aadhaar || "");
                 pf.elements.p_pan.value = pv.pan || "";
                 pf.elements.p_bank_name.value = pv.bank_name || "";
                 pf.elements.p_bank_account.value = pv.bank_account || "";
@@ -9836,7 +10299,7 @@ async function lettersPage(el, params) {
             const v = Object.fromEntries(new FormData(f));
             const priv = { aadhaar: v.p_aadhaar.replace(/[\s-]/g, ""), pan: v.p_pan.trim().toUpperCase(), bank_name: v.p_bank_name.trim(),
                 bank_account: v.p_bank_account.replace(/[\s-]/g, ""), ifsc: v.p_ifsc.trim().toUpperCase() };
-            if (priv.aadhaar && !aadhaarOk(priv.aadhaar)) {
+            if (priv.aadhaar && !(0, ids_js_1.aadhaarOk)(priv.aadhaar)) {
                 (0, utils_js_1.toast)("This Aadhaar number is not right — please check the 12 digits", "error");
                 return;
             }
