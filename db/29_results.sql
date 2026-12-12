@@ -110,6 +110,47 @@ create table if not exists public.exam_timetable (
 );
 create index if not exists exam_timetable_exam_idx on public.exam_timetable (exam_id, class_id, exam_date);
 
+-- ---------------------------------------------------------------------
+--  class of a student in a session. When a session is closed by the
+--  promotion (35), every student's class / section of that session is kept
+--  in student_sessions, so the old results stay with the old class. A
+--  session without such a row uses the student's present class.
+-- ---------------------------------------------------------------------
+create table if not exists public.student_sessions (
+  student_id  uuid not null references public.students(id) on delete cascade,
+  session     text not null check (session ~ '^[0-9]{4}-[0-9]{2}$'),
+  school_id   uuid not null default public.current_school_id() references public.schools(id) on delete cascade,
+  class_id    smallint not null references public.classes(id) on delete restrict,
+  section     text,
+  outcome     text not null default 'promoted' check (outcome in ('promoted', 'detained', 'passed_out', 'left')),
+  to_class_id smallint references public.classes(id) on delete set null,
+  to_section  text,
+  was_active  boolean not null default true,
+  done_by     text,
+  done_at     timestamptz not null default now(),
+  primary key (student_id, session)
+);
+create index if not exists student_sessions_class_idx on public.student_sessions (school_id, session, class_id);
+
+-- students of a class in a session (the kept class if the session is closed, else the present class of active students)
+create or replace function public._class_students(p_class integer, p_session text)
+returns setof uuid language sql stable set search_path = public as $$
+  select s.id from public.students s
+    left join public.student_sessions h on h.student_id = s.id and h.session = p_session
+   where case when h.student_id is not null then h.class_id = p_class else s.class_id = p_class and s.is_active end
+$$;
+create or replace function public._stu_class(p_student uuid, p_session text)
+returns smallint language sql stable set search_path = public as $$
+  select coalesce((select class_id from public.student_sessions where student_id = p_student and session = p_session),
+                  (select class_id from public.students where id = p_student))
+$$;
+create or replace function public._stu_section(p_student uuid, p_session text)
+returns text language sql stable set search_path = public as $$
+  select case when exists (select 1 from public.student_sessions where student_id = p_student and session = p_session)
+              then (select section from public.student_sessions where student_id = p_student and session = p_session)
+              else (select section from public.students where id = p_student) end
+$$;
+
 create index if not exists result_exams_school_idx on public.result_exams (school_id, session);
 create index if not exists result_marks_school_idx on public.result_marks (school_id);
 create index if not exists result_students_school_idx on public.result_students (school_id);
@@ -124,7 +165,7 @@ begin
   case tg_table_name
     when 'complaints', 'monthly_progress', 'monthly_summary', 'attendance_marks', 'attendance_alerts',
          'student_documents', 'ai_summaries', 'bus_students', 'bus_attendance_marks',
-         'fee_concessions', 'fee_payments', 'fee_followups', 'result_marks', 'result_students' then
+         'fee_concessions', 'fee_payments', 'fee_followups', 'result_marks', 'result_students', 'student_sessions' then
       select school_id into v from public.students where id = new.student_id;
     when 'wa_messages' then
       if new.student_id is not null then select school_id into v from public.students where id = new.student_id; end if;
@@ -180,7 +221,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['result_settings','result_exams','result_subjects','result_marks','result_students',
-                           'result_locks','exam_timetable']
+                           'result_locks','exam_timetable','student_sessions']
   loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon', t);
@@ -279,10 +320,10 @@ begin
   v_to := coalesce(e.att_to, e.result_date, (now() at time zone 'Asia/Kolkata')::date);
 
   with stu as (
-    select s.id, s.full_name, s.admission_no, s.section, s.father_name, s.mother_name, s.date_of_birth,
-           s.parent_phone, s.photo_path, s.photo_at, s.class_id, c.name as class_name, c.sort_order
-      from public.students s join public.classes c on c.id = s.class_id
-     where s.class_id = p_class and s.is_active and s.school_id = e.school_id
+    select s.id, s.full_name, s.admission_no, public._stu_section(s.id, e.session) as section, s.father_name, s.mother_name, s.date_of_birth,
+           s.parent_phone, s.photo_path, s.photo_at, c.id as class_id, c.name as class_name, c.sort_order
+      from public.students s join public.classes c on c.id = p_class
+     where s.id in (select public._class_students(p_class, e.session)) and s.school_id = e.school_id
        and (p_student is null or s.id = p_student)
   ), sub as (
     select r.*, r.max_theory + r.max_practical as mx,
@@ -378,11 +419,11 @@ begin
                              'subjects', r.n_sub, 'filled', r.n_fill, 'students', r.n_stu))
                             from (select rs.exam_id, rs.class_id, count(distinct rs.id) as n_sub,
                                          count(m.id) filter (where m.absent or m.theory is not null or m.practical is not null or m.grade is not null) as n_fill,
-                                         (select count(*) from public.students s where s.class_id = rs.class_id and s.is_active) as n_stu
+                                         (select count(*) from public._class_students(rs.class_id, (select x.session from public.result_exams x where x.id = rs.exam_id))) as n_stu
                                     from public.result_subjects rs join public.result_exams e on e.id = rs.exam_id
                                     left join public.result_marks m on m.subject_id = rs.id
                                     left join public.students s2 on s2.id = m.student_id
-                                   where e.session = v_s and (m.id is null or s2.is_active)
+                                   where e.session = v_s and (m.id is null or s2.id in (select public._class_students(rs.class_id, e.session)))
                                    group by rs.exam_id, rs.class_id) r), '[]'),
     'timetable_count', coalesce((select jsonb_object_agg(t.exam_id::text, t.n)
                                   from (select tt.exam_id, count(*) n from public.exam_timetable tt
@@ -520,8 +561,10 @@ end $$;
 -- ---------------------------------------------------------------------
 create or replace function public.results_sheet(p_exam integer, p_class integer)
 returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_sess text;
 begin
   perform public._res_office();
+  select session into v_sess from public.result_exams where id = p_exam;
   if not exists (select 1 from public.result_exams where id = p_exam) then raise exception 'Exam not found'; end if;
   if not exists (select 1 from public.classes where id = p_class) then raise exception 'Class not found'; end if;
   return jsonb_build_object(
@@ -529,15 +572,16 @@ begin
     'subjects', coalesce((select jsonb_agg(to_jsonb(r) - 'school_id' order by r.sort, r.subject)
                             from public.result_subjects r where r.exam_id = p_exam and r.class_id = p_class), '[]'),
     'students', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'full_name', s.full_name, 'admission_no', s.admission_no,
-                            'section', s.section, 'father_name', s.father_name) order by s.section nulls first, s.full_name)
-                            from public.students s where s.class_id = p_class and s.is_active), '[]'),
+                            'section', s.sec, 'father_name', s.father_name) order by s.sec nulls first, s.full_name)
+                            from (select s.*, public._stu_section(s.id, v_sess) as sec from public.students s
+                                   where s.id in (select public._class_students(p_class, v_sess))) s), '[]'),
     'marks', coalesce((select jsonb_agg(jsonb_build_object('subject_id', m.subject_id, 'student_id', m.student_id,
                           'theory', m.theory, 'practical', m.practical, 'absent', m.absent, 'grade', m.grade))
                          from public.result_marks m join public.result_subjects r on r.id = m.subject_id
                         where r.exam_id = p_exam and r.class_id = p_class), '[]'),
     'remarks', coalesce((select jsonb_object_agg(x.student_id::text, x.remark)
                            from public.result_students x join public.students s on s.id = x.student_id
-                          where x.exam_id = p_exam and s.class_id = p_class and x.remark is not null), '{}'),
+                          where x.exam_id = p_exam and s.id in (select public._class_students(p_class, v_sess)) and x.remark is not null), '{}'),
     'lock', (select jsonb_build_object('locked_by', l.locked_by, 'locked_at', l.locked_at)
                from public.result_locks l where l.exam_id = p_exam and l.class_id = p_class));
 end $$;
@@ -547,9 +591,10 @@ end $$;
 create or replace function public.results_save_marks(p_exam integer, p_class integer, p_rows jsonb, p_remarks jsonb default '[]')
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare v_me public.profiles; r jsonb; s public.result_subjects; v_t numeric; v_p numeric; v_ab boolean; v_g text;
-        v_n int := 0; v_sid uuid; v_name text;
+        v_n int := 0; v_sid uuid; v_name text; v_sess text;
 begin
   v_me := public._res_office();
+  select session into v_sess from public.result_exams where id = p_exam;
   if not exists (select 1 from public.result_exams where id = p_exam) then raise exception 'Exam not found'; end if;
   if exists (select 1 from public.result_locks where exam_id = p_exam and class_id = p_class) then
     raise exception 'The marks of this class are locked. Ask the admin to unlock.';
@@ -559,7 +604,7 @@ begin
     select * into s from public.result_subjects where id = (r->>'subject_id')::int and exam_id = p_exam and class_id = p_class;
     if s.id is null then raise exception 'Subject not found'; end if;
     v_sid := (r->>'student_id')::uuid;
-    select full_name into v_name from public.students where id = v_sid and class_id = p_class;
+    select full_name into v_name from public.students where id = v_sid and id in (select public._class_students(p_class, v_sess));
     if v_name is null then raise exception 'Student not found in this class'; end if;
     v_ab := coalesce((r->>'absent')::boolean, false);
     v_t := nullif(r->>'theory', '')::numeric; v_p := nullif(r->>'practical', '')::numeric;
@@ -586,7 +631,7 @@ begin
   end loop;
   for r in select * from jsonb_array_elements(coalesce(p_remarks, '[]')) loop
     v_sid := (r->>'student_id')::uuid;
-    if not exists (select 1 from public.students where id = v_sid and class_id = p_class) then raise exception 'Student not found in this class'; end if;
+    if not exists (select 1 from public.students where id = v_sid and id in (select public._class_students(p_class, v_sess))) then raise exception 'Student not found in this class'; end if;
     insert into public.result_students (exam_id, student_id, remark)
     values (p_exam, v_sid, nullif(btrim(coalesce(r->>'remark', '')), ''))
     on conflict (exam_id, student_id) do update set remark = excluded.remark, updated_at = now();
@@ -638,9 +683,9 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare v_class smallint; v jsonb;
 begin
   perform public._res_office();
-  select class_id into v_class from public.students where id = p_student;
-  if v_class is null then raise exception 'Student not found'; end if;
   if not exists (select 1 from public.result_exams where id = p_exam) then raise exception 'Exam not found'; end if;
+  v_class := public._stu_class(p_student, (select session from public.result_exams where id = p_exam));
+  if v_class is null or not exists (select 1 from public.students where id = p_student) then raise exception 'Student not found'; end if;
   -- rank needs the whole class
   select x into v from jsonb_array_elements(public._result_calc(p_exam, v_class, null)) x where x->>'student_id' = p_student::text;
   return jsonb_build_object(

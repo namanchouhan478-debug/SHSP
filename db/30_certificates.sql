@@ -73,7 +73,7 @@ begin
   case tg_table_name
     when 'complaints', 'monthly_progress', 'monthly_summary', 'attendance_marks', 'attendance_alerts',
          'student_documents', 'ai_summaries', 'bus_students', 'bus_attendance_marks',
-         'fee_concessions', 'fee_payments', 'fee_followups', 'result_marks', 'result_students', 'certificates' then
+         'fee_concessions', 'fee_payments', 'fee_followups', 'result_marks', 'result_students', 'certificates', 'student_sessions' then
       select school_id into v from public.students where id = new.student_id;
     when 'wa_messages' then
       if new.student_id is not null then select school_id into v from public.students where id = new.student_id; end if;

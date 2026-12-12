@@ -1513,6 +1513,32 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .adm-grid { grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); } .adm-grid input, .adm-grid select { min-width: 0; width: 100%; }
 .adm-tabs { overflow-x: auto; max-width: 100%; flex-wrap: nowrap; } .adm-tabs button { white-space: nowrap; }
 
+/* ===================== TC & certificates ===================== */
+.tc-hit { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; text-align: left; padding: 9px 12px; border: 0; border-bottom: 1px solid var(--border, #e5e7eb); background: #fff; cursor: pointer; font: inherit; width: 100%; }
+.tc-hit:hover { background: #f3f6fb; }
+.tc-stu { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--border, #e5e7eb); border-radius: 12px; background: #fbfcfe; }
+.sc-sub { font-size: 11pt; font-weight: 600; letter-spacing: .5pt; color: #374151; margin-top: 1mm; }
+.sc-tc .lt-title { margin: 4mm 0 3mm; }
+.sc-tc .lt-body { text-align: left; }
+.sc-tbl { width: 100%; border-collapse: collapse; font-size: 10.6pt; line-height: 1.3; }
+.sc-tbl th, .sc-tbl td { border: .6pt solid #9ca3af; padding: 1.25mm 2.2mm; vertical-align: middle; text-align: left; }
+.sc-tbl th { width: 72mm; font-weight: 600; background: #f3f5f9; }
+.sc-tbl td.sc-n { width: 7mm; text-align: center; color: #4b5563; }
+.lt-hi .sc-tbl { font-size: 10.8pt; }
+.sc-blank { display: inline-block; min-width: 40mm; border-bottom: .6pt dotted #6b7280; height: 1em; vertical-align: bottom; }
+.sc-cert { margin: 3mm 0 0 !important; font-size: 10.5pt; }
+.sc-signs { margin-top: auto; padding-top: 8mm; display: flex; justify-content: space-between; align-items: flex-end; text-align: center; font-size: 10.5pt; font-weight: 700; }
+.sc-signs > div { width: 50mm; border-top: .8pt solid #333; padding-top: 1.5mm; }
+.sc-signs .sc-pr { border-top: 0; position: relative; display: flex; flex-direction: column; align-items: center; }
+.sc-pr span { border-top: .8pt solid #333; padding-top: 1.5mm; width: 100%; }
+.sc-pr .sc-sig { max-height: 15mm; max-width: 48mm; object-fit: contain; }
+.sc-pr .sc-seal { position: absolute; left: -26mm; bottom: 2mm; width: 24mm; height: 24mm; object-fit: contain; opacity: .9; }
+/* ===================== Promotion ===================== */
+.pr-pick { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.pr-pick select { min-width: 0; }
+@media (max-width: 640px) { .pr-row .pr-pick { grid-column: 1 / -1; justify-content: flex-start; } }
+.sc-pr .sc-seal { left: -4mm; bottom: 7mm; width: 22mm; height: 22mm; opacity: .8; }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -1969,6 +1995,17 @@ exports.admissionRegister = admissionRegister;
 exports.studentIdsGet = studentIdsGet;
 exports.studentIdsSave = studentIdsSave;
 exports.studentIdsExport = studentIdsExport;
+exports.scertSetup = scertSetup;
+exports.scertSearch = scertSearch;
+exports.scertPrefill = scertPrefill;
+exports.scertSave = scertSave;
+exports.scertPrint = scertPrint;
+exports.scertList = scertList;
+exports.scertCancel = scertCancel;
+exports.promotionStatus = promotionStatus;
+exports.promotionPreview = promotionPreview;
+exports.promotionApply = promotionApply;
+exports.promotionUndo = promotionUndo;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
 exports.isConfigured = !!window.supabase && config_js_1.SUPABASE_URL.startsWith("https://") && !config_js_1.SUPABASE_URL.includes("YOUR-PROJECT") &&
@@ -2875,6 +2912,19 @@ async function admissionRegister(session) { return ok(await exports.sb.rpc("admi
 async function studentIdsGet(id) { return ok(await exports.sb.rpc("student_ids_get", { p_student: id })); }
 async function studentIdsSave(id, p) { return ok(await exports.sb.rpc("student_ids_save", { p_student: id, p })); }
 async function studentIdsExport(classIds) { return ok(await exports.sb.rpc("student_ids_export", { p_classes: classIds?.length ? classIds : null })); }
+// ---------- TC / character / bonafide (admin / office) ----------
+async function scertSetup() { return ok(await exports.sb.rpc("scert_setup")); }
+async function scertSearch(q) { return ok(await exports.sb.rpc("scert_search", { p_q: q })); }
+async function scertPrefill(id) { return ok(await exports.sb.rpc("scert_prefill", { p_student: id })); }
+async function scertSave(p) { return ok(await exports.sb.rpc("scert_save", { p })); }
+async function scertPrint(id) { return ok(await exports.sb.rpc("scert_print", { p_id: id })); }
+async function scertList(session) { return ok(await exports.sb.rpc("scert_list", { p_session: session || null })); }
+async function scertCancel(id, reason, back) { return ok(await exports.sb.rpc("scert_cancel", { p_id: id, p_reason: reason, p_back: !!back })); }
+// ---------- promotion (admin) ----------
+async function promotionStatus(session) { return ok(await exports.sb.rpc("promotion_status", { p_session: session })); }
+async function promotionPreview(session, classId) { return ok(await exports.sb.rpc("promotion_preview", { p_session: session, p_class: classId })); }
+async function promotionApply(session, classId, rows) { return ok(await exports.sb.rpc("promotion_apply", { p_session: session, p_class: classId, p_rows: rows })); }
+async function promotionUndo(session, ids) { return ok(await exports.sb.rpc("promotion_undo", { p_session: session, p_students: ids })); }
 
 };
 
@@ -2909,6 +2959,8 @@ const certificates_js_1 = require("./pages/certificates.js");
 const idcards_js_1 = require("./pages/idcards.js");
 const letters_js_1 = require("./pages/letters.js");
 const admissions_js_1 = require("./pages/admissions.js");
+const tc_js_1 = require("./pages/tc.js");
+const promotion_js_1 = require("./pages/promotion.js");
 const update_js_1 = require("./update.js");
 const ALL = ["admin", "office_staff", "teacher"];
 const OFFICE = ["admin", "office_staff"];
@@ -2928,6 +2980,8 @@ const MENU = [
     { path: "results", label: "Results", icon: "result", roles: OFFICE, feature: "results", page: results_js_1.default },
     { path: "certificates", label: "Certificates", icon: "award", roles: OFFICE, feature: "certificates", page: certificates_js_1.default },
     { path: "admission", label: "New Admission", icon: "plus", roles: OFFICE, feature: "admissions", page: admissions_js_1.default },
+    { path: "tc", label: "TC & Certificates", icon: "doc", roles: OFFICE, feature: "tc", page: tc_js_1.default },
+    { path: "promotion", label: "Promotion", icon: "refresh", roles: ["admin"], feature: "promotion", page: promotion_js_1.default },
     { path: "idcards", label: "ID Cards", icon: "idcard", roles: OFFICE, feature: "idcards", page: idcards_js_1.default },
     { path: "letters", label: "Staff Letters", icon: "doc", roles: ["admin"], feature: "letters", page: letters_js_1.default },
     { path: "bus", label: "Bus", icon: "bus", roles: ["admin"], feature: "bus", page: bus_js_1.default },
@@ -8293,7 +8347,7 @@ const bus_js_1 = require("./bus.js");
 const WEBSITE = "https://shspirjhalar.netlify.app";
 const num = (n) => Number(n || 0).toLocaleString("en-IN");
 const mb = (b) => `${(Number(b || 0) / 1048576).toFixed(1)} MB`;
-const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"], ["fees", "Fees"], ["results", "Results"], ["certificates", "Certificates"], ["idcards", "ID Cards"], ["letters", "Staff Letters"], ["admissions", "Admissions"]];
+const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"], ["fees", "Fees"], ["results", "Results"], ["certificates", "Certificates"], ["idcards", "ID Cards"], ["letters", "Staff Letters"], ["admissions", "Admissions"], ["tc", "TC"], ["promotion", "Promotion"]];
 async function developerPage(el, params) {
     if (!api.isDeveloper()) {
         el.innerHTML = (0, utils_js_1.errorBlock)(new Error("Only the developer can open this page."));
@@ -11067,6 +11121,155 @@ async function monthlyPage(el, params, query) {
 
 };
 
+__defs["js/pages/promotion.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = promotionPage;
+// Promotion — closing a session (admin only)
+// Every class: pass → next class, fail → same class, last class → passed out.
+// Last year's class is kept, so old results / marksheets / fee dues stay right.
+const api = require("../api.js");
+const api_js_1 = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const OUT = { promoted: "Promote", detained: "Same class (detain)", passed_out: "Passed out (leaves)", left: "Left the school" };
+const RES = { pass: ["Pass", "chip-green"], grades: ["Pass (grades)", "chip-green"], supp: ["Supplementary", "chip-amber"], fail: ["Fail", "chip-red"], incomplete: ["Marks incomplete", "chip-amber"] };
+function defaultSession() {
+    const now = new Date(), y = now.getFullYear(), mo = now.getMonth() + 1;
+    const start = mo >= 4 && mo <= 7 ? y - 1 : mo >= 8 ? y : y - 1; // Apr–Jul: the session that just ended
+    return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
+}
+async function promotionPage(el, params) {
+    let session = defaultSession(), classId = Number(params[0]) || 0;
+    el.innerHTML = `<div class="stack">
+    <div class="card"><div class="card-body" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <h2 style="margin:0;flex:1;display:flex;gap:8px;align-items:center">${(0, utils_js_1.icon)("refresh", 20)} Promotion — new session</h2>
+      <label class="small muted" style="display:flex;gap:6px;align-items:center">Closing session
+        <select id="psess">${[...new Set([defaultSession(), ...(0, utils_js_1.sessionList)(3)])].map((s) => `<option ${s === session ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+    </div></div>
+    <div id="pbox">${(0, utils_js_1.loadingBlock)()}</div></div>`;
+    const box = (0, utils_js_1.$)("#pbox", el);
+    (0, utils_js_1.$)("#psess", el).onchange = (e) => { session = e.target.value; classId = 0; overview(); };
+    async function overview() {
+        history.replaceState(null, "", "#/promotion");
+        box.innerHTML = (0, utils_js_1.loadingBlock)();
+        let st;
+        try {
+            st = await api.promotionStatus(session);
+        }
+        catch (e) {
+            box.innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px">
+      <div class="alert ${st.final_exam ? "alert-success" : "alert-warn"} small">${st.final_exam
+            ? `Results are taken from <b>${(0, utils_js_1.esc)(st.final_exam.name)}</b> (${(0, utils_js_1.esc)(st.session)}). Pass → next class, fail → same class; you can change any student before saving.`
+            : `No final exam is set for ${(0, utils_js_1.esc)(st.session)} in Results — every student will be shown as “promote”; change the ones who failed by hand.`}</div>
+      <p class="small muted" style="margin:0">Session <b>${(0, utils_js_1.esc)(st.session)}</b> → <b>${(0, utils_js_1.esc)(st.next_session)}</b>. Old results, marksheets and fee dues stay with the old class. A promotion can be undone student by student.</p>
+      <div class="id-rows">${st.classes.map((c) => `<div class="adm-row pr-cls">
+          <span class="stu-ava id-ava">${(0, utils_js_1.esc)(c.class_name.replace(/^Class\s+/i, "").slice(0, 3))}</span>
+          <div class="id-who"><b>${(0, utils_js_1.esc)(c.class_name)}</b><span class="small muted">${c.students} student${c.students === 1 ? "" : "s"} → ${c.next_class_name ? (0, utils_js_1.esc)(c.next_class_name) : "pass out (last class)"}</span>
+            <span class="small">${c.students && c.done >= c.students ? `<span class="chip chip-green">done</span>` : c.done ? `<span class="chip chip-amber">${c.done} of ${c.students} done</span>` : `<span class="chip">not done</span>`}</span></div>
+          <div class="lt-btns"><button type="button" class="btn btn-sm ${c.done < c.students ? "btn-primary" : ""}" data-c="${c.class_id}">${c.done < c.students ? "Promote" : "Open"}</button></div></div>`).join("")}</div>
+      <p class="small muted" style="margin:0">Tip: start from the highest class (so the last class leaves first), then go down.</p>
+    </div></div>`;
+        (0, utils_js_1.$$)("[data-c]", box).forEach((b) => b.onclick = () => { classId = Number(b.dataset.c); openClass(); });
+    }
+    async function openClass() {
+        history.replaceState(null, "", `#/promotion/${classId}`);
+        box.innerHTML = (0, utils_js_1.loadingBlock)();
+        let P;
+        try {
+            P = await api.promotionPreview(session, classId);
+        }
+        catch (e) {
+            box.innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        const cls = api_js_1.state.classes || [];
+        const target = cls.find((c) => c.id === P.next_class_id);
+        const secs = (id) => (cls.find((c) => c.id === id)?.sections || []);
+        const todo = P.rows.filter((r) => !r.done);
+        const choice = new Map(todo.map((r) => [r.student_id, { outcome: r.suggest, to_class_id: r.suggest === "promoted" ? P.next_class_id : null,
+                to_section: secs(P.next_class_id).includes(r.section) ? r.section : secs(P.next_class_id)[0] || r.section || "" }]));
+        const draw = () => {
+            const n = (o) => [...choice.values()].filter((x) => x.outcome === o).length;
+            box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px">
+        <div class="id-tools"><button type="button" class="btn btn-sm" id="pback">← All classes</button>
+          <h3 style="margin:0;flex:1">${(0, utils_js_1.esc)(P.class_name)} · ${(0, utils_js_1.esc)(P.session)} → ${(0, utils_js_1.esc)(P.next_session)}</h3></div>
+        ${P.final_exam ? "" : `<div class="alert alert-warn small">No final exam result for this session — check every student.</div>`}
+        ${todo.length ? `<div class="small">${n("promoted") ? `<b>${n("promoted")}</b> to ${(0, utils_js_1.esc)(target?.name || "next class")} · ` : ""}${n("detained") ? `<b>${n("detained")}</b> stay in ${(0, utils_js_1.esc)(P.class_name)} · ` : ""}${n("passed_out") ? `<b>${n("passed_out")}</b> pass out · ` : ""}${n("left") ? `<b>${n("left")}</b> left` : ""}</div>` : ""}
+        <div class="id-rows">${P.rows.map((r) => {
+                const res = RES[r.result] || ["No result", ""];
+                if (r.done) {
+                    return `<div class="adm-row"><span class="stu-ava id-ava">✓</span><div class="id-who"><b>${(0, utils_js_1.esc)(r.full_name)}</b>
+              <span class="small muted">Adm ${(0, utils_js_1.esc)(r.admission_no)}${r.section ? ` · ${(0, utils_js_1.esc)(r.section)}` : ""} · <span class="chip ${res[1]}">${res[0]}${r.percent != null ? ` ${r.percent}%` : ""}</span></span>
+              <span class="small"><b>${(0, utils_js_1.esc)(OUT[r.done] || r.done)}</b>${r.done_to_class ? ` → ${(0, utils_js_1.esc)(r.done_to_class)}${r.done_to_section ? ` – ${(0, utils_js_1.esc)(r.done_to_section)}` : ""}` : ""}</span></div>
+              <div class="lt-btns">${r.done === "passed_out" || r.done === "left" ? `<a class="btn btn-sm" href="#/tc/issue?student=${r.student_id}">${(0, utils_js_1.icon)("doc", 14)} TC</a>` : ""}
+                <button type="button" class="btn btn-sm btn-ghost" data-undo="${r.student_id}">Undo</button></div></div>`;
+                }
+                const c = choice.get(r.student_id);
+                return `<div class="adm-row pr-row"><span class="stu-ava id-ava">${(0, utils_js_1.esc)((r.section || "–").slice(0, 2))}</span>
+            <div class="id-who"><b>${(0, utils_js_1.esc)(r.full_name)}</b><span class="small muted">Adm ${(0, utils_js_1.esc)(r.admission_no)}${r.father_name ? ` · ${(0, utils_js_1.esc)(r.father_name)}` : ""}</span>
+              <span class="small"><span class="chip ${res[1]}">${res[0]}${r.percent != null ? ` ${r.percent}%` : ""}</span>${r.failed_subjects?.length ? ` <span class="muted">(${(0, utils_js_1.esc)(r.failed_subjects.join(", "))})</span>` : ""}</span></div>
+            <div class="pr-pick"><select data-o="${r.student_id}">${Object.entries(OUT).filter(([k]) => k !== "promoted" || P.next_class_id).map(([k, l]) => `<option value="${k}" ${c.outcome === k ? "selected" : ""}>${k === "promoted" ? `Promote → ${(0, utils_js_1.esc)(target?.name || "")}` : (0, utils_js_1.esc)(l)}</option>`).join("")}</select>
+              ${(c.outcome === "promoted" ? secs(P.next_class_id) : c.outcome === "detained" ? secs(P.class_id) : []).length > 1
+                    ? `<select data-s="${r.student_id}">${(c.outcome === "promoted" ? secs(P.next_class_id) : secs(P.class_id)).map((s) => `<option ${c.to_section === s ? "selected" : ""}>${(0, utils_js_1.esc)(s)}</option>`).join("")}</select>` : ""}</div>
+          </div>`;
+            }).join("") || (0, utils_js_1.emptyState)("No student in this class", "", "students")}</div>
+        ${todo.length ? `<div class="adm-foot"><button type="button" class="btn btn-primary" id="papply">${(0, utils_js_1.icon)("check", 16)} Save — move ${todo.length} student${todo.length === 1 ? "" : "s"}</button></div>` : ""}
+      </div></div>`;
+            (0, utils_js_1.$)("#pback", box).onclick = overview;
+            (0, utils_js_1.$$)("[data-o]", box).forEach((s) => s.onchange = () => {
+                const c = choice.get(s.dataset.o);
+                c.outcome = s.value;
+                c.to_class_id = s.value === "promoted" ? P.next_class_id : s.value === "detained" ? P.class_id : null;
+                const list = s.value === "promoted" ? secs(P.next_class_id) : secs(P.class_id);
+                const row = P.rows.find((x) => x.student_id === s.dataset.o);
+                c.to_section = list.includes(row.section) ? row.section : list[0] || row.section || "";
+                draw();
+            });
+            (0, utils_js_1.$$)("[data-s]", box).forEach((s) => s.onchange = () => { choice.get(s.dataset.s).to_section = s.value; });
+            (0, utils_js_1.$$)("[data-undo]", box).forEach((b) => b.onclick = async () => {
+                if (!(await (0, utils_js_1.confirmDialog)({ title: "Undo?", message: "This student goes back to the old class (and back to the list if marked as left).", confirmText: "Undo" })))
+                    return;
+                (0, utils_js_1.withBusy)(b, async () => { try {
+                    await api.promotionUndo(session, [b.dataset.undo]);
+                    (0, utils_js_1.toast)("Undone", "success");
+                    openClass();
+                }
+                catch (e) {
+                    (0, utils_js_1.toast)(e.message, "error");
+                } });
+            });
+            (0, utils_js_1.$)("#papply", box)?.addEventListener("click", async (e) => {
+                const btn = e.currentTarget;
+                const rows = [...choice.entries()].map(([student_id, c]) => ({ student_id, ...c }));
+                const msg = `${P.class_name}: ${n("promoted")} promoted to ${target?.name || "-"}, ${n("detained")} stay, ${n("passed_out")} pass out, ${n("left")} left. Continue?`;
+                if (!(await (0, utils_js_1.confirmDialog)({ title: "Save promotion", message: msg, confirmText: "Yes, save" })))
+                    return;
+                (0, utils_js_1.withBusy)(btn, async () => {
+                    try {
+                        const r = await api.promotionApply(session, classId, rows);
+                        (0, utils_js_1.toast)(`${r.done} students moved${r.skipped ? ` (${r.skipped} skipped)` : ""}`, "success");
+                        api.loadClasses?.().catch(() => { });
+                        openClass();
+                    }
+                    catch (err) {
+                        (0, utils_js_1.toast)(err.message, "error");
+                    }
+                });
+            });
+        };
+        draw();
+    }
+    if (classId)
+        openClass();
+    else
+        overview();
+}
+
+};
+
 __defs["js/pages/reports.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -13707,6 +13910,294 @@ function newStudentDialog(prefill, onCreated) {
 
 };
 
+__defs["js/pages/tc.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = tcPage;
+// TC, character certificate, bonafide certificate (admin / office; cancel = admin)
+const api = require("../api.js");
+const api_js_1 = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const scertprint_js_1 = require("../scertprint.js");
+const LANG_KEY = "shs-scert-lang";
+const PURPOSES = ["Scholarship", "Bank account", "Aadhaar card", "Caste certificate", "Income / domicile certificate", "Samagra ID", "Bus pass", "Sports competition"];
+const money = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
+function nextClassName(name) {
+    const cls = [...(api_js_1.state.classes || [])].sort((a, b) => a.sort_order - b.sort_order);
+    const i = cls.findIndex((c) => c.name === name);
+    return i >= 0 && cls[i + 1] ? cls[i + 1].name : "";
+}
+async function tcPage(el, params, query) {
+    const isAdmin = api_js_1.state.profile.role === "admin";
+    let tab = params[0] === "register" ? "register" : "issue";
+    let S = null, session = (0, utils_js_1.currentSession)(), picked = null;
+    el.innerHTML = `
+    <div class="stack">
+      <div class="card"><div class="card-body" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <h2 style="margin:0;flex:1;display:flex;gap:8px;align-items:center">${(0, utils_js_1.icon)("doc", 20)} TC & Certificates</h2>
+        <span class="small muted">Transfer certificate · Character certificate · Bonafide certificate</span>
+      </div>
+      <div class="tabs adm-tabs" style="padding:0 16px 12px"><button type="button" data-t="issue">Make certificate</button><button type="button" data-t="register">Register</button></div></div>
+      <div id="ttab">${(0, utils_js_1.loadingBlock)()}</div>
+    </div>`;
+    const box = (0, utils_js_1.$)("#ttab", el);
+    (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.onclick = () => { tab = b.dataset.t; history.replaceState(null, "", `#/tc/${tab}`); show(); });
+    async function show() {
+        (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
+        if (!S) {
+            box.innerHTML = (0, utils_js_1.loadingBlock)();
+            try {
+                S = await api.scertSetup();
+            }
+            catch (e) {
+                box.innerHTML = (0, utils_js_1.errorBlock)(e);
+                return;
+            }
+        }
+        return tab === "register" ? registerTab() : issueTab();
+    }
+    /* ========================= MAKE ========================= */
+    function issueTab() {
+        box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px">
+      ${!S.sign?.sign_data ? `<div class="alert alert-warn small">The principal's signature is not added yet — add it in Certificates → Signature & seal (admin).</div>` : ""}
+      <label class="field" style="margin:0"><span>Find the student</span><input id="tq" placeholder="Name, admission no. or father's name — students who have left are found too" autocomplete="off"></label>
+      <div id="tres"></div><div id="tstu"></div></div></div>`;
+        const q = (0, utils_js_1.$)("#tq", box);
+        q.oninput = (0, utils_js_1.debounce)(async () => {
+            const t = q.value.trim();
+            if (!t) {
+                (0, utils_js_1.$)("#tres", box).innerHTML = "";
+                return;
+            }
+            try {
+                const list = await api.scertSearch(t);
+                (0, utils_js_1.$)("#tres", box).innerHTML = list.length ? `<div class="id-rows">${list.map((s) => `<button type="button" class="tc-hit" data-id="${s.id}">
+            <b>${(0, utils_js_1.esc)(s.full_name)}</b> <span class="small muted">Adm ${(0, utils_js_1.esc)(s.admission_no)} · ${(0, utils_js_1.esc)(s.class_name)}${s.section ? ` – ${(0, utils_js_1.esc)(s.section)}` : ""}${s.father_name ? ` · ${(0, utils_js_1.esc)(s.father_name)}` : ""}</span>
+            ${s.is_active ? "" : `<span class="chip">left</span>`}</button>`).join("")}</div>` : `<p class="small muted">No student found.</p>`;
+                (0, utils_js_1.$$)("[data-id]", box).forEach((b) => b.onclick = () => { (0, utils_js_1.$)("#tres", box).innerHTML = ""; q.value = ""; openStudent(b.dataset.id); });
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+        }, 250);
+        if (picked)
+            openStudent(picked.student.id);
+        else if (query.student)
+            openStudent(query.student);
+    }
+    async function openStudent(id) {
+        const tb = (0, utils_js_1.$)("#tstu", box);
+        tb.innerHTML = (0, utils_js_1.loadingBlock)();
+        try {
+            picked = await api.scertPrefill(id);
+        }
+        catch (e) {
+            tb.innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        const s = picked.student, r = picked.last_result, f = picked.fees;
+        tb.innerHTML = `<div class="tc-stu">
+      <div><h3 style="margin:0">${(0, utils_js_1.esc)(s.full_name)} ${s.is_active ? "" : `<span class="chip">left</span>`}</h3>
+        <div class="small muted">Adm ${(0, utils_js_1.esc)(s.admission_no)} · ${(0, utils_js_1.esc)(s.class_name)}${s.section ? ` – ${(0, utils_js_1.esc)(s.section)}` : ""}${s.father_name ? ` · Father: ${(0, utils_js_1.esc)(s.father_name)}` : ""}${s.date_of_birth ? ` · DOB ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(s.date_of_birth))}` : ""}</div>
+        <div class="small">${r ? `Last result: <b>${(0, utils_js_1.esc)((scertprint_js_1.RESULT_SC[r.result] || scertprint_js_1.RESULT_SC.na)[0])}</b> ${r.percent != null ? `(${(0, utils_js_1.esc)(r.percent)}%)` : ""} — ${(0, utils_js_1.esc)(r.class_name)}, ${(0, utils_js_1.esc)(r.session)}` : "No final result in the app"}</div></div>
+      ${f && Number(f.balance_now) > 0 ? `<div class="alert alert-warn small">${(0, utils_js_1.icon)("alert", 14)} Fees due: <b>${money(f.balance_now)}</b> (session ${(0, utils_js_1.esc)(f.session)}). Check before giving a TC.</div>` : ""}
+      ${picked.certs.length ? `<div class="small">Already issued: ${picked.certs.map((c) => `<span class="chip ${c.cancelled ? "chip-red" : ""}">${(0, utils_js_1.esc)(scertprint_js_1.SC_KINDS[c.kind].short)} ${(0, utils_js_1.esc)(c.cert_no)}</span>`).join(" ")}</div>` : ""}
+      <div class="id-tools">${Object.entries(scertprint_js_1.SC_KINDS).map(([k, x]) => `<button type="button" class="btn ${k === "tc" ? "btn-primary" : ""}" data-k="${k}">${(0, utils_js_1.icon)("doc", 15)} ${(0, utils_js_1.esc)(x.en)}</button>`).join("")}</div>
+    </div>`;
+        (0, utils_js_1.$$)("[data-k]", tb).forEach((b) => b.onclick = () => certForm(b.dataset.k, null));
+    }
+    function prefillData(kind) {
+        const s = picked.student, ids = picked.ids || {}, r = picked.last_result, hist = picked.history || [];
+        const passedOut = hist.some((h) => h.outcome === "passed_out");
+        const lastClass = r ? `${r.class_name}${r.section ? ` – ${r.section}` : ""}` : `${s.class_name}${s.section ? ` – ${s.section}` : ""}`;
+        const base = { name: s.full_name, father: s.father_name || "", mother: s.mother_name || "", gender: s.gender || "", dob: s.date_of_birth || "",
+            admission_no: s.admission_no, admission_date: ids.admission_date || "" };
+        if (kind === "tc") {
+            return { ...base, nationality: "Indian", category: "", admission_class: "", last_class: lastClass, last_session: r?.session || (0, utils_js_1.currentSession)(),
+                result: r ? (["pass", "fail", "supp"].includes(r.result) ? r.result : r.result === "grades" ? "pass" : "appearing") : "appearing",
+                result_note: r && r.percent != null ? `${r.percent}%` : "", promoted_to: r && ["pass", "grades"].includes(r.result) ? nextClassName(r.class_name) || "—" : "",
+                fees_upto: "", work_days: "", present_days: "", conduct: "good", leaving_date: (0, utils_js_1.todayIST)(), applied_on: (0, utils_js_1.todayIST)(),
+                reason: passedOut ? "passed" : "request", reason_text: "", pen: ids.pen || "", apaar: ids.apaar_id || "", sssm: ids.sssm_id || "", remarks: "" };
+        }
+        if (kind === "character") {
+            return { ...base, last_class: lastClass, last_session: r?.session || (0, utils_js_1.currentSession)(), from: base.admission_date, to: s.is_active ? "" : (0, utils_js_1.todayIST)(),
+                still: !!s.is_active, conduct: "good", note: "" };
+        }
+        return { ...base, last_class: `${s.class_name}${s.section ? ` – ${s.section}` : ""}`, last_session: (0, utils_js_1.currentSession)(), purpose: "", note: "" };
+    }
+    function certForm(kind, C) {
+        let lang = C?.lang || localStorage.getItem(LANG_KEY) || "en";
+        const v = C ? { ...C.data } : prefillData(kind);
+        const studentActive = C ? true : !!picked.student.is_active;
+        const fld = (n, label, type = "text", extra = "") => `<label class="field"><span>${label}</span><input name="${n}" type="${type}" value="${(0, utils_js_1.esc)(v[n] ?? "")}" ${extra}></label>`;
+        const sel = (n, label, map) => `<label class="field"><span>${label}</span><select name="${n}">${Object.entries(map).map(([k, x]) => `<option value="${k}" ${v[n] === k ? "selected" : ""}>${(0, utils_js_1.esc)(Array.isArray(x) ? x[0] || "Other (write below)" : x)}</option>`).join("")}</select></label>`;
+        const common = `${fld("name", "Student name")}${fld("father", "Father's name")}
+      <label class="field"><span>Gender</span><select name="gender"><option value="">—</option>${["Male", "Female"].map((g) => `<option ${v.gender === g ? "selected" : ""}>${g}</option>`).join("")}</select></label>`;
+        const fields = {
+            tc: `${common}${fld("mother", "Mother's name")}${fld("dob", "Date of birth", "date")}${fld("nationality", "Nationality")}${fld("category", "Category (optional)")}
+        ${fld("admission_no", "Admission no.")}${fld("admission_date", "Date of admission", "date")}${fld("admission_class", "Class at admission")}
+        ${fld("last_class", "Class last studied in")}${fld("last_session", "Session")}${sel("result", "Result of last exam", scertprint_js_1.RESULT_SC)}
+        ${fld("result_note", "Result note (e.g. 72%)")}${fld("promoted_to", "Qualified for class")}${fld("fees_upto", "Fees paid up to (month)", "text", 'placeholder="e.g. March 2027"')}
+        ${fld("work_days", "Total working days", "number", 'min="0" max="366"')}${fld("present_days", "Days present", "number", 'min="0" max="366"')}${sel("conduct", "Conduct", scertprint_js_1.CONDUCT_SC)}
+        ${fld("leaving_date", "Date of leaving", "date")}${fld("applied_on", "Date of application", "date")}${sel("reason", "Reason for leaving", scertprint_js_1.REASONS)}
+        ${fld("reason_text", "Other reason", "text", 'maxlength="150"')}${fld("pen", "PEN")}${fld("apaar", "APAAR ID")}${fld("sssm", "SSSM (Samagra) ID")}
+        <label class="field lt-wide"><span>Remarks</span><input name="remarks" maxlength="200" value="${(0, utils_js_1.esc)(v.remarks || "")}"></label>
+        ${!C && studentActive ? `<label class="small lt-wide"><input type="checkbox" name="mark_left" checked> Mark the student as left (remove from class lists, attendance and fees)</label>` : ""}`,
+            character: `${common}${fld("last_class", "Class")}${fld("last_session", "Session")}${fld("from", "Student from", "date")}${fld("to", "Student till", "date")}
+        <label class="field"><span>&nbsp;</span><label class="small"><input type="checkbox" name="still" ${v.still ? "checked" : ""}> Still studying here</label></label>${sel("conduct", "Character and conduct", scertprint_js_1.CONDUCT_SC)}
+        <label class="field lt-wide"><span>Extra line (optional)</span><textarea name="note" rows="2" maxlength="400">${(0, utils_js_1.esc)(v.note || "")}</textarea></label>`,
+            bonafide: `${common}${fld("mother", "Mother's name")}${fld("dob", "Date of birth", "date")}${fld("admission_no", "Admission no.")}
+        ${fld("last_class", "Class")}${fld("last_session", "Session")}
+        <label class="field"><span>Purpose</span><input name="purpose" list="tcp" maxlength="100" value="${(0, utils_js_1.esc)(v.purpose || "")}" placeholder="e.g. Scholarship"></label>
+        <datalist id="tcp">${PURPOSES.map((p) => `<option value="${(0, utils_js_1.esc)(p)}">`).join("")}</datalist>
+        <label class="field lt-wide"><span>Extra line (optional)</span><textarea name="note" rows="2" maxlength="400">${(0, utils_js_1.esc)(v.note || "")}</textarea></label>`,
+        };
+        const m = (0, utils_js_1.openModal)({
+            title: `${scertprint_js_1.SC_KINDS[kind].en}${C ? ` · ${C.cert_no}` : ""} · ${v.name}`, size: "xl",
+            body: `<div class="lt-edit"><form id="scf" class="lt-form">
+          <div class="field lt-wide"><span>Language</span><div class="seg" id="sclang"><button type="button" data-l="en" class="${lang === "en" ? "on" : ""}">English</button><button type="button" data-l="hi" class="${lang === "hi" ? "on" : ""}">हिन्दी</button></div></div>
+          ${fld("issue_date", "Date of issue", "date")}${fields[kind]}</form>
+        <div class="lt-prev-wrap"><div class="small muted" style="margin-bottom:6px">Preview</div><div class="lt-prev"><div class="lt-prev-in" id="scpv"></div></div></div></div>`,
+            footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-go>${(0, utils_js_1.icon)("print", 14)} Save & print</button>`,
+        });
+        const f = (0, utils_js_1.$)("#scf", m.el);
+        if (!C)
+            f.elements.issue_date.value = (0, utils_js_1.todayIST)();
+        else
+            f.elements.issue_date.value = C.issue_date;
+        const read = () => {
+            const o = Object.fromEntries(new FormData(f));
+            if (f.elements.still)
+                o.still = f.elements.still.checked;
+            const markLeft = !!f.elements.mark_left?.checked;
+            delete o.mark_left;
+            const date = o.issue_date;
+            delete o.issue_date;
+            return { date, data: o, markLeft };
+        };
+        const preview = () => {
+            const { date, data } = read();
+            const pv = (0, utils_js_1.$)("#scpv", m.el);
+            pv.style.transform = `scale(${(pv.parentElement.clientWidth || 400) / 793.7})`;
+            pv.innerHTML = (0, scertprint_js_1.schoolCertHTML)({ kind, lang, cert_no: C?.cert_no || "(given on saving)", issue_date: date, data }, S.sign || {});
+            if (f.elements.reason_text)
+                f.elements.reason_text.closest(".field").hidden = f.elements.reason.value !== "other";
+            if (f.elements.to)
+                f.elements.to.disabled = !!f.elements.still?.checked;
+        };
+        f.addEventListener("input", (0, utils_js_1.debounce)(preview, 150));
+        f.addEventListener("change", preview);
+        (0, utils_js_1.$$)("#sclang button", m.el).forEach((b) => b.onclick = () => { lang = b.dataset.l; (0, utils_js_1.$$)("#sclang button", m.el).forEach((x) => x.classList.toggle("on", x === b)); preview(); });
+        preview();
+        m.el.querySelector("[data-x]").onclick = m.close;
+        m.el.querySelector("[data-go]").onclick = async (e) => {
+            const { date, data, markLeft } = read();
+            if (!data.name?.trim()) {
+                (0, utils_js_1.toast)("Write the name", "error");
+                return;
+            }
+            if (kind === "tc" && !data.leaving_date) {
+                (0, utils_js_1.toast)("Write the date of leaving", "error");
+                return;
+            }
+            try {
+                localStorage.setItem(LANG_KEY, lang);
+            }
+            catch { /* ignore */ }
+            await (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+                try {
+                    const saved = await api.scertSave({ id: C?.id || null, student_id: C?.student_id || picked.student.id, kind, issue_date: date, lang, data, mark_left: markLeft });
+                    const printed = await api.scertPrint(saved.id);
+                    (0, scertprint_js_1.printSchoolCert)(printed, S.sign || {});
+                    m.close();
+                    (0, utils_js_1.toast)(`${scertprint_js_1.SC_KINDS[kind].en} ${printed.cert_no} saved`, "success");
+                    if (tab === "register")
+                        setTimeout(registerTab, 1200);
+                    else if (picked)
+                        setTimeout(() => openStudent(picked.student.id), 1200);
+                }
+                catch (err) {
+                    (0, utils_js_1.toast)(err.message, "error");
+                }
+            });
+        };
+    }
+    /* ========================= REGISTER ========================= */
+    async function registerTab() {
+        box.innerHTML = (0, utils_js_1.loadingBlock)();
+        let list;
+        try {
+            list = await api.scertList(session);
+        }
+        catch (e) {
+            box.innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        let q = "", kind = "";
+        box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px">
+      <div class="id-tools"><label class="small muted" style="display:flex;gap:6px;align-items:center">Session
+          <select id="rs">${(0, utils_js_1.sessionList)(3).map((s) => `<option ${s === session ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+        <select id="rk"><option value="">All</option>${Object.entries(scertprint_js_1.SC_KINDS).map(([k, x]) => `<option value="${k}">${(0, utils_js_1.esc)(x.en)}</option>`).join("")}</select>
+        <input id="rq" placeholder="Search no. or name" style="flex:1;min-width:160px"></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>No.</th><th>Certificate</th><th>Student</th><th>Date</th><th>Printed</th><th></th></tr></thead><tbody id="rt"></tbody></table></div>
+    </div></div>`;
+        const draw = () => {
+            const ql = q.toLowerCase();
+            const vis = list.filter((c) => (!kind || c.kind === kind) && (!ql || `${c.cert_no} ${c.full_name} ${c.admission_no}`.toLowerCase().includes(ql)));
+            (0, utils_js_1.$)("#rt", box).innerHTML = vis.map((c) => `<tr class="${c.cancelled ? "muted" : ""}">
+          <td><b>${(0, utils_js_1.esc)(c.cert_no)}</b>${c.cancelled ? ` <span class="chip chip-red">cancelled</span>` : ""}</td><td>${(0, utils_js_1.esc)(scertprint_js_1.SC_KINDS[c.kind].en)}${c.lang === "hi" ? " (हिन्दी)" : ""}</td>
+          <td>${(0, utils_js_1.esc)(c.full_name)} <span class="small muted">Adm ${(0, utils_js_1.esc)(c.admission_no)}</span>${c.cancelled && c.cancel_reason ? `<div class="small muted">${(0, utils_js_1.esc)(c.cancel_reason)}</div>` : ""}</td>
+          <td>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(c.issue_date))}</td><td>${c.print_count}</td>
+          <td class="lt-act">${c.cancelled ? "" : `<button type="button" class="btn btn-sm" data-p="${c.id}">${(0, utils_js_1.icon)("print", 14)}</button>
+            <button type="button" class="btn btn-sm" data-e="${c.id}">${(0, utils_js_1.icon)("edit", 14)}</button>
+            ${isAdmin ? `<button type="button" class="btn btn-sm btn-ghost" data-c="${c.id}">Cancel</button>` : ""}`}</td></tr>`).join("")
+                || `<tr><td colspan="6" class="muted">Nothing issued in ${(0, utils_js_1.esc)(session)} yet.</td></tr>`;
+            const byId = (id) => list.find((c) => String(c.id) === id);
+            (0, utils_js_1.$$)("[data-p]", box).forEach((b) => b.onclick = () => (0, utils_js_1.withBusy)(b, async () => {
+                try {
+                    const p = await api.scertPrint(Number(b.dataset.p));
+                    (0, scertprint_js_1.printSchoolCert)(p, S.sign || {});
+                    Object.assign(byId(b.dataset.p), p);
+                    draw();
+                }
+                catch (err) {
+                    (0, utils_js_1.toast)(err.message, "error");
+                }
+            }));
+            (0, utils_js_1.$$)("[data-e]", box).forEach((b) => b.onclick = () => { const c = byId(b.dataset.e); certForm(c.kind, c); });
+            (0, utils_js_1.$$)("[data-c]", box).forEach((b) => b.onclick = () => cancelCert(byId(b.dataset.c)));
+        };
+        (0, utils_js_1.$)("#rs", box).onchange = (e) => { session = e.target.value; registerTab(); };
+        (0, utils_js_1.$)("#rk", box).onchange = (e) => { kind = e.target.value; draw(); };
+        (0, utils_js_1.$)("#rq", box).oninput = (0, utils_js_1.debounce)((e) => { q = e.target.value.trim(); draw(); }, 200);
+        draw();
+    }
+    function cancelCert(c) {
+        const m = (0, utils_js_1.openModal)({
+            title: `Cancel ${c.cert_no}?`,
+            body: `<p>${(0, utils_js_1.esc)(scertprint_js_1.SC_KINDS[c.kind].en)} of ${(0, utils_js_1.esc)(c.full_name)} will be marked cancelled.</p>
+        <label class="field"><span>Reason *</span><input id="cxr" maxlength="200" placeholder="e.g. Wrong details, made again"></label>
+        ${c.marked_left ? `<label class="small"><input type="checkbox" id="cxb" checked> Bring ${(0, utils_js_1.esc)(c.full_name)} back to the class list (this TC had marked the student as left)</label>` : ""}`,
+            footer: `<button class="btn" data-x>Keep</button><button class="btn btn-danger" data-go>Cancel it</button>`,
+        });
+        m.el.querySelector("[data-x]").onclick = m.close;
+        m.el.querySelector("[data-go]").onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            try {
+                await api.scertCancel(c.id, (0, utils_js_1.$)("#cxr", m.el).value, !!(0, utils_js_1.$)("#cxb", m.el)?.checked);
+                (0, utils_js_1.toast)("Cancelled", "success");
+                m.close();
+                registerTab();
+            }
+            catch (err) {
+                (0, utils_js_1.toast)(err.message, "error");
+            }
+        });
+    }
+    show();
+}
+
+};
+
 __defs["js/pages/teachers.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -14066,6 +14557,168 @@ function watchPhotos() {
         t = setTimeout(() => { t = null; if (document.querySelector("[data-photo]:not([data-hyd])"))
             hydratePhotos(document); }, 60);
     }).observe(document.body, { childList: true, subtree: true });
+}
+
+};
+
+__defs["js/scertprint.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.REASONS = exports.RESULT_SC = exports.CONDUCT_SC = exports.SC_KINDS = void 0;
+exports.dobWords = dobWords;
+exports.schoolCertHTML = schoolCertHTML;
+exports.printSchoolCert = printSchoolCert;
+// Transfer certificate (TC), character certificate and bonafide certificate — Hindi or English, A4.
+const api_js_1 = require("./api.js");
+const utils_js_1 = require("./utils.js");
+const letterprint_js_1 = require("./letterprint.js");
+exports.SC_KINDS = {
+    tc: { en: "Transfer Certificate", hi: "स्थानांतरण प्रमाण पत्र", sub_en: "(School Leaving Certificate)", sub_hi: "(Transfer Certificate)", short: "TC" },
+    character: { en: "Character Certificate", hi: "चरित्र प्रमाण पत्र", short: "Character" },
+    bonafide: { en: "Bonafide Certificate", hi: "अध्ययनरत प्रमाण पत्र", sub_hi: "(Bonafide Certificate)", short: "Bonafide" },
+};
+exports.CONDUCT_SC = { excellent: ["Excellent", "उत्कृष्ट"], verygood: ["Very good", "बहुत अच्छा"], good: ["Good", "अच्छा"], satisfactory: ["Satisfactory", "संतोषजनक"] };
+exports.RESULT_SC = { pass: ["Passed", "उत्तीर्ण"], fail: ["Failed", "अनुत्तीर्ण"], supp: ["Supplementary", "पूरक"], appearing: ["Appearing / Studying", "अध्ययनरत"], na: ["—", "—"] };
+exports.REASONS = {
+    request: ["On parent's request", "अभिभावक के आवेदन पर"], passed: ["Passed the last class of the school", "विद्यालय की अंतिम कक्षा उत्तीर्ण करने पर"],
+    shift: ["Family shifted to another place", "परिवार के अन्यत्र स्थानांतरण के कारण"], other: ["", ""],
+};
+/* ---------- date of birth in words ---------- */
+const ORD = ["", "First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth", "Eleventh", "Twelfth", "Thirteenth",
+    "Fourteenth", "Fifteenth", "Sixteenth", "Seventeenth", "Eighteenth", "Nineteenth", "Twentieth"];
+const ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen",
+    "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const two = (n) => (n < 20 ? ONES[n] : `${TENS[Math.floor(n / 10)]}${n % 10 ? `-${ONES[n % 10]}` : ""}`);
+const HI = ("शून्य एक दो तीन चार पाँच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस बीस " +
+    "इक्कीस बाईस तेईस चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस उनतीस तीस इकतीस बत्तीस तैंतीस चौंतीस पैंतीस छत्तीस सैंतीस अड़तीस उनतालीस चालीस " +
+    "इकतालीस बयालीस तैंतालीस चवालीस पैंतालीस छियालीस सैंतालीस अड़तालीस उनचास पचास इक्यावन बावन तिरेपन चौवन पचपन छप्पन सत्तावन अट्ठावन उनसठ साठ " +
+    "इकसठ बासठ तिरेसठ चौंसठ पैंसठ छियासठ सड़सठ अड़सठ उनहत्तर सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर पचहत्तर छिहत्तर सतहत्तर अठहत्तर उन्यासी अस्सी " +
+    "इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी अट्ठासी नवासी नब्बे इक्यानबे बानबे तिरानबे चौरानबे पंचानबे छियानबे सत्तानबे अट्ठानबे निन्यानबे").split(" ");
+const MON_HI = ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"];
+function dobWords(d, lang) {
+    if (!d)
+        return "";
+    const [y, m, day] = String(d).slice(0, 10).split("-").map(Number);
+    if (!y)
+        return "";
+    if (lang === "hi") {
+        const yr = y >= 2000 ? `दो हज़ार${y % 100 ? ` ${HI[y % 100]}` : ""}` : `उन्नीस सौ ${HI[y % 100]}`;
+        return `${HI[day]} ${MON_HI[m - 1]} ${yr}`;
+    }
+    const dd = day <= 20 ? ORD[day] : day === 30 ? "Thirtieth" : `${TENS[Math.floor(day / 10)]}-${ORD[day % 10]}`;
+    const yr = y >= 2000 ? `Two Thousand${y % 100 ? ` ${two(y % 100)}` : ""}` : `Nineteen ${two(y % 100)}`;
+    return `${dd} ${MON[m - 1]} ${yr}`;
+}
+function who(d, lang) {
+    const f = String(d.gender || "").toLowerCase().startsWith("f");
+    if (lang === "hi")
+        return { rel: f ? "पुत्री" : "पुत्र", chhatra: f ? "छात्रा" : "छात्र", rahe: f ? "रहीं" : "रहे", hain: "हैं" };
+    return { rel: f ? "D/o" : "S/o", he: f ? "she" : "he", He: f ? "She" : "He", his: f ? "her" : "his", His: f ? "Her" : "His", him: f ? "her" : "him" };
+}
+const v = (x) => (x === undefined || x === null || x === "" ? "" : (0, utils_js_1.esc)(x));
+const blank = (x) => v(x) || `<span class="sc-blank"></span>`;
+function tcBody(C) {
+    const d = C.data || {}, hi = C.lang === "hi";
+    const res = exports.RESULT_SC[d.result] || exports.RESULT_SC.na;
+    const [rEn, rHi] = exports.REASONS[d.reason] || exports.REASONS.other;
+    const reason = d.reason === "other" || !d.reason ? d.reason_text : hi ? rHi : rEn;
+    const L = (en, h) => (hi ? h : en);
+    const rows = [
+        [L("Name of the student", "विद्यार्थी का नाम"), `<b>${blank(d.name)}</b>`],
+        [L("Father's name", "पिता का नाम"), blank(d.father)],
+        [L("Mother's name", "माता का नाम"), blank(d.mother)],
+        [L("Date of birth (in figures)", "जन्म तिथि (अंकों में)"), blank(d.dob ? (0, letterprint_js_1.longDate)(d.dob, C.lang) : "")],
+        [L("Date of birth (in words)", "जन्म तिथि (शब्दों में)"), blank(dobWords(d.dob, C.lang))],
+        [L("Nationality", "राष्ट्रीयता"), blank(d.nationality || L("Indian", "भारतीय"))],
+        [L("Category", "वर्ग"), blank(d.category)],
+        [L("Admission no. and date of admission", "प्रवेश क्रमांक एवं प्रवेश तिथि"), `${blank(d.admission_no)}${d.admission_date ? ` · ${(0, letterprint_js_1.longDate)(d.admission_date, C.lang)}` : ""}`],
+        [L("Class at admission", "प्रवेश के समय कक्षा"), blank(d.admission_class)],
+        [L("Class last studied in (session)", "अंतिम अध्ययनरत कक्षा (सत्र)"), `${blank(d.last_class)}${d.last_session ? ` (${v(d.last_session)})` : ""}`],
+        [L("Result of the last examination", "अंतिम परीक्षा का परिणाम"), `${hi ? res[1] : res[0]}${d.result_note ? ` — ${v(d.result_note)}` : ""}`],
+        [L("Qualified for promotion to class", "अगली कक्षा में प्रवेश की पात्रता"), blank(d.promoted_to)],
+        [L("School fees paid up to", "शुल्क जमा किया गया (माह तक)"), blank(d.fees_upto)],
+        [L("Total working days / days present", "कुल कार्य दिवस / उपस्थित दिवस"), `${blank(d.work_days)} / ${blank(d.present_days)}`],
+        [L("General conduct", "सामान्य आचरण"), (exports.CONDUCT_SC[d.conduct] || exports.CONDUCT_SC.good)[hi ? 1 : 0]],
+        [L("Date of leaving the school", "विद्यालय छोड़ने की तिथि"), blank(d.leaving_date ? (0, letterprint_js_1.longDate)(d.leaving_date, C.lang) : "")],
+        [L("Date of application for TC", "टी.सी. हेतु आवेदन की तिथि"), blank(d.applied_on ? (0, letterprint_js_1.longDate)(d.applied_on, C.lang) : "")],
+        [L("Reason for leaving", "विद्यालय छोड़ने का कारण"), blank(reason)],
+        [L("PEN / APAAR ID", "पेन / अपार आईडी"), `${blank(d.pen)} / ${blank(d.apaar)}`],
+        [L("SSSM (Samagra) ID", "समग्र आईडी"), blank(d.sssm)],
+        [L("Remarks", "अन्य विवरण"), blank(d.remarks)],
+    ];
+    return `<table class="sc-tbl">${rows.map(([k, val], i) => `<tr><td class="sc-n">${i + 1}.</td><th>${(0, utils_js_1.esc)(k)}</th><td>${val}</td></tr>`).join("")}</table>
+    <p class="sc-cert">${hi ? "प्रमाणित किया जाता है कि उपरोक्त विवरण विद्यालय के अभिलेखों के अनुसार सही है।" : "Certified that the above information is in accordance with the school records."}</p>`;
+}
+function textBody(C) {
+    const d = C.data || {}, hi = C.lang === "hi", w = who(d, C.lang);
+    const name = `<b>${blank(d.name)}</b>`, father = d.father ? (hi ? ` ${w.rel} श्री ${v(d.father)}` : `, ${w.rel} Shri ${v(d.father)}`) : "";
+    const mother = d.mother ? (hi ? ` एवं श्रीमती ${v(d.mother)}` : ` and Smt. ${v(d.mother)}`) : "";
+    const cls = `<b>${blank(d.last_class)}</b>`, sess = blank(d.last_session);
+    const note = d.note ? `<p>${v(d.note)}</p>` : "";
+    if (C.kind === "character") {
+        const [cEn, cHi] = exports.CONDUCT_SC[d.conduct] || exports.CONDUCT_SC.good;
+        const from = d.from ? (0, letterprint_js_1.longDate)(d.from, C.lang) : "", to = d.to ? (0, letterprint_js_1.longDate)(d.to, C.lang) : "";
+        if (hi) {
+            return `<p class="lt-lead">प्रमाणित किया जाता है कि ${name}${father} इस विद्यालय के नियमित ${w.chhatra} ${d.still ? "हैं" : w.rahe}${from ? ` (दिनांक <b>${from}</b> से ${d.still ? "वर्तमान तक" : `दिनांक <b>${blank(to)}</b> तक`})` : ""}। सत्र ${sess} में वे कक्षा ${cls} में अध्ययनरत ${d.still ? "हैं" : w.rahe}।</p>
+        <p>इस अवधि में उनका चरित्र एवं आचरण <b>${cHi}</b> रहा। विद्यालय की जानकारी में उनके विरुद्ध कोई प्रतिकूल बात नहीं है।</p>${note}
+        <p>हम उनके उज्ज्वल भविष्य की कामना करते हैं।</p>`;
+        }
+        return `<p class="lt-lead">This is to certify that ${name}${father} ${d.still ? "is" : "was"} a bonafide student of this school${from ? ` from <b>${from}</b> ${d.still ? "till date" : `to <b>${blank(to)}</b>`}` : ""}. ${w.He} ${d.still ? "is studying" : "studied"} in Class ${cls} in the session ${sess}.</p>
+      <p>${w.His} character and conduct during this period ${d.still ? "have been" : "were"} <b>${cEn.toLowerCase()}</b>. Nothing adverse is known to the school against ${w.him}.</p>${note}
+      <p>We wish ${w.him} every success in life.</p>`;
+    }
+    // bonafide
+    const dob = d.dob ? `<b>${(0, letterprint_js_1.longDate)(d.dob, C.lang)}</b> (${dobWords(d.dob, C.lang)})` : blank("");
+    const purpose = d.purpose ? (hi ? ` <b>${v(d.purpose)}</b> हेतु` : ` for the purpose of <b>${v(d.purpose)}</b>`) : "";
+    if (hi) {
+        return `<p class="lt-lead">प्रमाणित किया जाता है कि ${name}${father}${mother} इस विद्यालय के नियमित ${w.chhatra} हैं तथा सत्र ${sess} में कक्षा ${cls} में अध्ययनरत हैं।</p>
+      <p>विद्यालय के अभिलेख के अनुसार उनका प्रवेश क्रमांक <b>${blank(d.admission_no)}</b> तथा जन्म तिथि ${dob} है।</p>${note}
+      <p>यह प्रमाण पत्र आवेदन पर${purpose} जारी किया जाता है।</p>`;
+    }
+    return `<p class="lt-lead">This is to certify that ${name}${father}${mother} is a bonafide student of this school, studying in Class ${cls} in the session ${sess}.</p>
+    <p>As per the school records, ${w.his} admission number is <b>${blank(d.admission_no)}</b> and ${w.his} date of birth is ${dob}.</p>${note}
+    <p>This certificate is issued on request${purpose}.</p>`;
+}
+/** one A4 page. C = { kind, lang, cert_no, issue_date, data }, sign = { sign_name, sign_data, seal_data } */
+function schoolCertHTML(C, sign = {}) {
+    const s = api_js_1.state.settings || {}, hi = C.lang === "hi", k = exports.SC_KINDS[C.kind];
+    const contact = [s.phone && `${hi ? "फोन" : "Phone"}: ${s.phone}`, s.email && `Email: ${s.email}`].filter(Boolean).join(" · ");
+    const sub = hi ? k.sub_hi : k.sub_en;
+    const tc = C.kind === "tc";
+    const signs = tc
+        ? `<div class="sc-signs"><div>${hi ? "कक्षा शिक्षक" : "Class Teacher"}</div><div>${hi ? "जाँचकर्ता (कार्यालय)" : "Checked by (Office)"}</div>
+        <div class="sc-pr">${sign.seal_data ? `<img class="sc-seal" src="${(0, utils_js_1.esc)(sign.seal_data)}" alt="">` : ""}${sign.sign_data ? `<img class="sc-sig" src="${(0, utils_js_1.esc)(sign.sign_data)}" alt="">` : ""}
+          <span>${sign.sign_name ? `${(0, utils_js_1.esc)(sign.sign_name)}<br>` : ""}${hi ? "प्राचार्य" : "Principal"}</span></div></div>`
+        : `<div class="lt-sign"><div class="lt-seal">${sign.seal_data ? `<img src="${(0, utils_js_1.esc)(sign.seal_data)}" alt="">` : ""}</div>
+        <div class="lt-sig">${sign.sign_data ? `<img src="${(0, utils_js_1.esc)(sign.sign_data)}" alt="">` : `<div class="lt-sig-sp"></div>`}
+          <div class="lt-sig-l">${sign.sign_name ? `<b>${(0, utils_js_1.esc)(sign.sign_name)}</b><br>` : ""}${hi ? "प्राचार्य" : "Principal"}<br>${(0, utils_js_1.esc)(s.school_name || "Saraswati High School Pirjhalar")}</div></div></div>`;
+    return `<div class="lt-page ${hi ? "lt-hi" : ""} ${tc ? "sc-tc" : ""}">
+    <div class="lt-head">
+      <div class="lt-school">${(0, utils_js_1.esc)(s.school_name || "SARASWATI HIGH SCHOOL PIRJHALAR")}</div>
+      ${s.address ? `<div class="lt-addr">${(0, utils_js_1.esc)(s.address)}</div>` : ""}${contact ? `<div class="lt-addr">${(0, utils_js_1.esc)(contact)}</div>` : ""}
+    </div>
+    <div class="lt-ref"><span>${hi ? "क्रमांक" : tc ? "TC No." : "Ref. No."}: <b>${(0, utils_js_1.esc)(C.cert_no || "—")}</b></span>
+      ${tc ? `<span>${hi ? "प्रवेश क्रमांक" : "Admission No."}: <b>${v((C.data || {}).admission_no) || "—"}</b></span>` : ""}
+      <span>${hi ? "दिनांक" : "Date"}: <b>${(0, letterprint_js_1.longDate)(C.issue_date, C.lang)}</b></span></div>
+    <div class="lt-title">${(0, utils_js_1.esc)(hi ? k.hi : k.en.toUpperCase())}${sub ? `<div class="sc-sub">${(0, utils_js_1.esc)(sub)}</div>` : ""}</div>
+    <div class="lt-body">${tc ? tcBody(C) : textBody(C)}</div>
+    ${signs}
+  </div>`;
+}
+function printSchoolCert(C, sign) {
+    const root = document.getElementById("print-root");
+    root.innerHTML = `<div class="lt-print">${schoolCertHTML(C, sign)}</div>`;
+    const imgs = Array.from(root.querySelectorAll("img"));
+    const go = () => {
+        const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
+        window.addEventListener("afterprint", cleanup);
+        window.print();
+    };
+    if (!imgs.length)
+        return go();
+    Promise.all(imgs.map((im) => im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; setTimeout(r, 4000); }))).then(go);
 }
 
 };
