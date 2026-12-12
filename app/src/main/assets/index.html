@@ -6594,6 +6594,7 @@ async function admissionsPage(el, params) {
         };
     }
     function done(r) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
         box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px;align-items:flex-start">
       <div class="alert alert-success" style="width:100%">${(0, utils_js_1.icon)("check", 16)} <b>${(0, utils_js_1.esc)(r.full_name)}</b> admitted — Admission No. <b>${(0, utils_js_1.esc)(r.admission_no)}</b>, ${(0, utils_js_1.esc)(r.class_name)}${r.section ? ` – ${(0, utils_js_1.esc)(r.section)}` : ""}.</div>
       <div class="id-tools">
