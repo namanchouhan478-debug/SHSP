@@ -5,7 +5,8 @@
 --  only admin and office can read (teachers never):
 --    APAAR ID, PEN, SSSM (Samagra member) ID, Family (Samagra) ID,
 --    student / father / mother Aadhaar, birth certificate no.,
---    caste certificate no., previous school, admission date.
+--    caste certificate no., category (ST / SC / OBC / General),
+--    previous school, admission date.
 --  The ID numbers can also be filled later for students already in the app.
 --  Teachers do not use any of this (their app does not change).
 -- =====================================================================
@@ -22,6 +23,7 @@ create table if not exists public.student_ids (
   mother_aadhaar  text check (mother_aadhaar is null or mother_aadhaar ~ '^[2-9][0-9]{11}$'),
   birth_cert_no   text check (birth_cert_no is null or char_length(birth_cert_no) <= 40),
   caste_cert_no   text check (caste_cert_no is null or char_length(caste_cert_no) <= 40),
+  category        text check (category is null or category in ('ST', 'SC', 'OBC', 'General')),
   prev_school     text check (prev_school is null or char_length(prev_school) <= 150),
   admission_date  date,
   admitted        boolean not null default false,   -- made with the new-admission form
@@ -30,6 +32,8 @@ create table if not exists public.student_ids (
   updated_at      timestamptz not null default now(),
   updated_by      text
 );
+alter table public.student_ids add column if not exists category text
+  check (category is null or category in ('ST', 'SC', 'OBC', 'General'));
 create index if not exists student_ids_school_idx on public.student_ids (school_id, admission_date);
 
 create or replace function public._student_ids_check()
@@ -88,6 +92,7 @@ returns void language plpgsql security definer set search_path = public as $$
 declare
   v_apaar text := public._digits(p->>'apaar_id'); v_pen text := public._digits(p->>'pen');
   v_sssm text := public._digits(p->>'sssm_id'); v_fam text := public._digits(p->>'family_id');
+  v_cat text := nullif(btrim(coalesce(p->>'category', '')), '');
   v_a text := public._digits(p->>'aadhaar'); v_fa text := public._digits(p->>'father_aadhaar'); v_ma text := public._digits(p->>'mother_aadhaar');
 begin
   if v_apaar is not null and v_apaar !~ '^[0-9]{6,15}$' then raise exception 'APAAR ID should be only digits'; end if;
@@ -98,15 +103,17 @@ begin
   if v_fa is not null and v_fa !~ '^[2-9][0-9]{11}$' then raise exception 'Father Aadhaar must be 12 digits'; end if;
   if v_ma is not null and v_ma !~ '^[2-9][0-9]{11}$' then raise exception 'Mother Aadhaar must be 12 digits'; end if;
   if char_length(coalesce(p->>'birth_cert_no', '')) > 40 or char_length(coalesce(p->>'caste_cert_no', '')) > 40 then raise exception 'Certificate number is too long'; end if;
+  if v_cat is not null and v_cat not in ('ST', 'SC', 'OBC', 'General') then raise exception 'Category should be ST, SC, OBC or General'; end if;
   if char_length(coalesce(p->>'prev_school', '')) > 150 then raise exception 'Previous school name is too long'; end if;
   insert into public.student_ids as x (student_id, apaar_id, pen, sssm_id, family_id, aadhaar, father_aadhaar, mother_aadhaar,
-                                       birth_cert_no, caste_cert_no, prev_school, admission_date, admitted, created_by, updated_by)
+                                       birth_cert_no, caste_cert_no, category, prev_school, admission_date, admitted, created_by, updated_by)
   values (p_student, v_apaar, v_pen, v_sssm, v_fam, v_a, v_fa, v_ma,
-          nullif(btrim(p->>'birth_cert_no'), ''), nullif(btrim(p->>'caste_cert_no'), ''), nullif(btrim(p->>'prev_school'), ''),
+          nullif(btrim(p->>'birth_cert_no'), ''), nullif(btrim(p->>'caste_cert_no'), ''), v_cat, nullif(btrim(p->>'prev_school'), ''),
           nullif(p->>'admission_date', '')::date, p_admitted, p_by, p_by)
   on conflict (student_id) do update set apaar_id = excluded.apaar_id, pen = excluded.pen, sssm_id = excluded.sssm_id,
     family_id = excluded.family_id, aadhaar = excluded.aadhaar, father_aadhaar = excluded.father_aadhaar, mother_aadhaar = excluded.mother_aadhaar,
-    birth_cert_no = excluded.birth_cert_no, caste_cert_no = excluded.caste_cert_no, prev_school = excluded.prev_school,
+    birth_cert_no = excluded.birth_cert_no, caste_cert_no = excluded.caste_cert_no,
+    category = case when p ? 'category' then excluded.category else x.category end, prev_school = excluded.prev_school,
     admission_date = coalesce(excluded.admission_date, x.admission_date), admitted = x.admitted or excluded.admitted,
     updated_at = now(), updated_by = excluded.updated_by;
 end $$;
@@ -119,7 +126,7 @@ returns jsonb language sql stable set search_path = public as $$
   select to_jsonb(s) - 'school_id' - 'created_by' || jsonb_build_object('class_name', k.name, 'class_sort', k.sort_order)
     || case when p_full then coalesce(to_jsonb(x) - 'school_id' - 'student_id', '{}'::jsonb)
        else jsonb_build_object('apaar_id', x.apaar_id, 'pen', x.pen, 'sssm_id', x.sssm_id, 'family_id', x.family_id,
-              'aadhaar_last4', right(x.aadhaar, 4), 'prev_school', x.prev_school, 'admission_date', x.admission_date, 'admitted', x.admitted,
+              'aadhaar_last4', right(x.aadhaar, 4), 'category', x.category, 'prev_school', x.prev_school, 'admission_date', x.admission_date, 'admitted', x.admitted,
               'has_ids', x.student_id is not null) end
     from public.students s join public.classes k on k.id = s.class_id
     left join public.student_ids x on x.student_id = s.id

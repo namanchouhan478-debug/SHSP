@@ -1622,6 +1622,26 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .fr-kist .r { text-align: right; white-space: nowrap; }
 .fr-kist .fr-ktot td { font-weight: 800; background: #eef2fb; }
 
+/* ---------- roll numbers ---------- */
+.rl-edit td { vertical-align: middle; }
+.rl-edit .rl-roll { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rl-cat { min-width: 92px; padding: 4px 6px; }
+@page rollA4 { size: A4; margin: 10mm 11mm; }
+.rl-page { page: rollA4; break-after: page; page-break-after: always; color: #111; font-family: Inter, Arial, sans-serif; font-size: 9.6pt; }
+.rl-page:last-child { break-after: auto; page-break-after: auto; }
+.rl-school { text-align: center; font: 800 17pt Georgia, "Times New Roman", serif; color: #16306b; letter-spacing: .3px; }
+.rl-addr { text-align: center; font-size: 8.6pt; color: #444; margin-top: 1mm; }
+.rl-title { margin: 3mm 0 2.5mm; padding: 1.6mm 0; border-top: .5mm solid #16306b; border-bottom: .5mm solid #16306b; text-align: center; font-weight: 800; letter-spacing: 1px; color: #16306b; }
+.rl-title span { font-weight: 600; letter-spacing: 0; color: #333; margin-left: 4mm; }
+.rl-tab { width: 100%; border-collapse: collapse; }
+.rl-tab th, .rl-tab td { border: .25mm solid #9ca3af; padding: 1.15mm 1.8mm; text-align: left; }
+.rl-tab th { background: #eef2fb; font-weight: 700; font-size: 8.8pt; }
+.rl-tab tr { break-inside: avoid; }
+.rl-tab .rl-roll { font-weight: 800; white-space: nowrap; }
+.rl-sec { color: #555; font-size: .9em; }
+.rl-foot { display: flex; justify-content: space-between; margin-top: 12mm; font-size: 9pt; }
+.rl-foot span + span { border-top: .25mm solid #555; padding-top: 1mm; min-width: 40mm; text-align: center; }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -1765,7 +1785,7 @@ const SECTIONS = (r) => [
             ["APAAR ID", r.apaar_id], ["PEN Number", r.pen], ["SSSM ID", r.sssm_id], ["Family ID", r.family_id],
             ["Student Aadhaar No.", (0, ids_js_1.fmtAadhaar)(r.aadhaar || "")], ["Father Aadhaar No.", (0, ids_js_1.fmtAadhaar)(r.father_aadhaar || "")],
             ["Mother Aadhaar No.", (0, ids_js_1.fmtAadhaar)(r.mother_aadhaar || "")], ["Birth Certificate No.", r.birth_cert_no],
-            ["Caste Certificate No.", r.caste_cert_no]
+            ["Caste Certificate No.", r.caste_cert_no], ["Category", r.category]
         ]],
     ["पिछले स्कूल की जानकारी", "Previous school", [["Previous School Name", r.prev_school, 1]]],
     ["संपर्क", "Contact", [["Mobile Number", r.parent_phone], ["", ""], ["Address", r.address, 1]]],
@@ -2089,6 +2109,13 @@ exports.promotionStatus = promotionStatus;
 exports.promotionPreview = promotionPreview;
 exports.promotionApply = promotionApply;
 exports.promotionUndo = promotionUndo;
+exports.rollsSetup = rollsSetup;
+exports.rollsClass = rollsClass;
+exports.rollsSaveCategory = rollsSaveCategory;
+exports.rollsGenerate = rollsGenerate;
+exports.rollsSet = rollsSet;
+exports.rollsList = rollsList;
+exports.rollsGet = rollsGet;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
 exports.isConfigured = !!window.supabase && config_js_1.SUPABASE_URL.startsWith("https://") && !config_js_1.SUPABASE_URL.includes("YOUR-PROJECT") &&
@@ -3008,6 +3035,26 @@ async function promotionStatus(session) { return ok(await exports.sb.rpc("promot
 async function promotionPreview(session, classId) { return ok(await exports.sb.rpc("promotion_preview", { p_session: session, p_class: classId })); }
 async function promotionApply(session, classId, rows) { return ok(await exports.sb.rpc("promotion_apply", { p_session: session, p_class: classId, p_rows: rows })); }
 async function promotionUndo(session, ids) { return ok(await exports.sb.rpc("promotion_undo", { p_session: session, p_students: ids })); }
+// ---------- roll numbers (admin / office; rollsGet for prints) ----------
+async function rollsSetup(session) { return ok(await exports.sb.rpc("rolls_setup", { p_session: session || null })); }
+async function rollsClass(session, classId) { return ok(await exports.sb.rpc("rolls_class", { p_session: session || null, p_class: classId })); }
+async function rollsSaveCategory(rows) { return ok(await exports.sb.rpc("rolls_save_category", { p_rows: rows })); }
+async function rollsGenerate(session, classId, mode) { return ok(await exports.sb.rpc("rolls_generate", { p_session: session || null, p_class: classId, p_mode: mode })); }
+async function rollsSet(session, studentId, seq) { return ok(await exports.sb.rpc("rolls_set", { p_session: session || null, p_student: studentId, p_seq: seq })); }
+async function rollsList(session, classIds) { return ok(await exports.sb.rpc("rolls_list", { p_session: session || null, p_classes: classIds })); }
+/** {student_id: roll_no}; never throws (prints go on without roll numbers when the feature is not there yet) */
+async function rollsGet(studentIds, session) {
+    const ids = [...new Set((studentIds || []).filter(Boolean))];
+    if (!ids.length)
+        return {};
+    try {
+        const { data, error } = await exports.sb.rpc("rolls_get", { p_student_ids: ids, p_session: session || null });
+        return error ? {} : (data || {});
+    }
+    catch {
+        return {};
+    }
+}
 
 };
 
@@ -3044,6 +3091,7 @@ const letters_js_1 = require("./pages/letters.js");
 const admissions_js_1 = require("./pages/admissions.js");
 const tc_js_1 = require("./pages/tc.js");
 const promotion_js_1 = require("./pages/promotion.js");
+const rolls_js_1 = require("./pages/rolls.js");
 const update_js_1 = require("./update.js");
 const ALL = ["admin", "office_staff", "teacher"];
 const OFFICE = ["admin", "office_staff"];
@@ -3064,6 +3112,7 @@ const MENU = [
     { path: "certificates", label: "Certificates", icon: "award", roles: OFFICE, feature: "certificates", page: certificates_js_1.default },
     { path: "admission", label: "New Admission", icon: "plus", roles: OFFICE, feature: "admissions", page: admissions_js_1.default },
     { path: "tc", label: "TC & Certificates", icon: "doc", roles: OFFICE, feature: "tc", page: tc_js_1.default },
+    { path: "rolls", label: "Roll Numbers", icon: "users", roles: OFFICE, feature: "rolls", page: rolls_js_1.default },
     { path: "promotion", label: "Promotion", icon: "refresh", roles: ["admin"], feature: "promotion", page: promotion_js_1.default },
     { path: "idcards", label: "ID Cards", icon: "idcard", roles: OFFICE, feature: "idcards", page: idcards_js_1.default },
     { path: "letters", label: "Staff Letters", icon: "doc", roles: ["admin"], feature: "letters", page: letters_js_1.default },
@@ -4091,8 +4140,8 @@ function certSentence(c, ev, lang) {
     const g = String(c.gender || "").toLowerCase();
     const relHi = g.startsWith("f") ? "पुत्री" : g.startsWith("m") ? "पुत्र" : "पुत्र/पुत्री";
     const relEn = g.startsWith("f") ? "daughter of" : g.startsWith("m") ? "son of" : "son/daughter of";
-    const cls = (0, utils_js_1.classLabel)(c.class_name, c.section);
-    const clsHi = cls.replace(/^Class\s+/i, "");
+    const cls = (0, utils_js_1.classLabel)(c.class_name, c.section) + (c.roll_no ? ` (Roll No. ${c.roll_no})` : "");
+    const clsHi = (0, utils_js_1.classLabel)(c.class_name, c.section).replace(/^Class\s+/i, "") + (c.roll_no ? ` (अनुक्रमांक ${c.roll_no})` : "");
     const date = ev.event_date ? (0, utils_js_1.fmtDay)(ev.event_date) : "";
     const pos = exports.POS[c.position] || exports.POS.participation;
     const posHi = c.position === "special" ? `"${c.title}" सम्मान` : pos[0];
@@ -5369,6 +5418,7 @@ exports.printFeeReceipt = printFeeReceipt;
 // Fee receipt: Office copy and Student copy on one A5 sheet.
 //  * "a5v" (used): A5 landscape, the two copies side by side, each copy standing (tall)
 //  * "a5" / "a4": copies one above the other (kept in the code, not offered)
+const api = require("./api.js");
 const api_js_1 = require("./api.js");
 const utils_js_1 = require("./utils.js");
 const letterprint_js_1 = require("./letterprint.js");
@@ -5413,12 +5463,12 @@ function copyHTML(p, s, calc, label, size, balanceLabel, reason) {
     </div>
     <div class="fr-title">FEE RECEIPT${p.cancelled ? ` <span class="fr-cx">CANCELLED</span>` : ""}</div>
     ${size === "a5v" ? `<table class="fr-info">${[["Receipt No.", `<b>${(0, utils_js_1.esc)(p.receipt_no)}</b>`], ["Date", (0, utils_js_1.esc)((0, utils_js_1.fmtDay)(p.paid_on))], ["Student", `<b>${(0, utils_js_1.esc)(s.full_name)}</b>`],
-        ["Adm. No.", (0, utils_js_1.esc)(s.admission_no || "")], ["Class", (0, utils_js_1.esc)((0, utils_js_1.classLabel)(s.class_name, s.section))], ["Father", (0, utils_js_1.esc)(s.father_name || "—")],
+        ["Adm. No.", (0, utils_js_1.esc)(s.admission_no || "")], ["Class", `${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(s.class_name, s.section))}${s.roll_no ? ` · Roll <b>${(0, utils_js_1.esc)(s.roll_no)}</b>` : ""}`], ["Father", (0, utils_js_1.esc)(s.father_name || "—")],
         ["Session", (0, utils_js_1.esc)(p.session || calc?.session || "")], ["Paid by", `${(0, utils_js_1.esc)(MODE[p.mode] || p.mode)}${p.reference ? ` · ${(0, utils_js_1.esc)(p.reference)}` : ""}`]]
         .map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("")}</table>`
         : `<table class="fr-info"><tr><th>Receipt No.</th><td><b>${(0, utils_js_1.esc)(p.receipt_no)}</b></td><th>Date</th><td>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(p.paid_on))}</td></tr>
       <tr><th>Student</th><td><b>${(0, utils_js_1.esc)(s.full_name)}</b></td><th>Adm. No.</th><td>${(0, utils_js_1.esc)(s.admission_no || "")}</td></tr>
-      <tr><th>Class</th><td>${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(s.class_name, s.section))}</td><th>Session</th><td>${(0, utils_js_1.esc)(p.session || calc?.session || "")}</td></tr>
+      <tr><th>Class</th><td>${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(s.class_name, s.section))}${s.roll_no ? ` · Roll <b>${(0, utils_js_1.esc)(s.roll_no)}</b>` : ""}</td><th>Session</th><td>${(0, utils_js_1.esc)(p.session || calc?.session || "")}</td></tr>
       <tr><th>Father</th><td>${(0, utils_js_1.esc)(s.father_name || "—")}</td><th>Paid by</th><td>${(0, utils_js_1.esc)(MODE[p.mode] || p.mode)}${p.reference ? ` · ${(0, utils_js_1.esc)(p.reference)}` : ""}</td></tr></table>`}
     <table class="fr-amt"><tr><td>Fees received</td><td class="r">${rs(p.amount)}</td></tr>
       ${Number(p.fine) ? `<tr><td>Late fine</td><td class="r">${rs(p.fine)}</td></tr>` : ""}
@@ -5461,7 +5511,13 @@ function chooseReceiptSize() {
     });
 }
 /** p = payment, s = student, calc = fee calculation (after the receipt, or today), afterReceipt = true right after collecting */
-function printFeeReceipt(p, s, calc, size, afterReceipt, reason) {
+async function printFeeReceipt(p, s, calc, size, afterReceipt, reason) {
+    const sid = s.id || s.student_id;
+    if (sid && !s.roll_no) {
+        const r = await api.rollsGet([sid], p.session || calc?.session);
+        if (r[sid])
+            s = { ...s, roll_no: r[sid] };
+    }
     const label = size === "a5v" ? (afterReceipt ? "Balance after this receipt" : `Balance on ${(0, utils_js_1.fmtDay)(calc?.as_of || new Date().toISOString().slice(0, 10))}`)
         : afterReceipt ? "Balance for the session after this receipt" : `Balance for the session (as on ${(0, utils_js_1.fmtDay)(calc?.as_of || new Date().toISOString().slice(0, 10))})`;
     const root = document.getElementById("print-root");
@@ -5522,7 +5578,7 @@ function idCardHTML(p, kind, design, { session, sign, photo }) {
     const rows = kind === "staff"
         ? [["Post", p.designation], ["Subject", p.subject], ["Emp. Code", p.employee_code], ["Mobile", p.phone],
             ["D.O.B.", p.date_of_birth && (0, utils_js_1.fmtDay)(p.date_of_birth)], ["Address", p.address]]
-        : [["Class", (0, utils_js_1.classLabel)(p.class_name, p.section).replace(/^Class\s+/i, "")], ["Adm. No.", p.admission_no],
+        : [["Class", (0, utils_js_1.classLabel)(p.class_name, p.section).replace(/^Class\s+/i, "") + (p.roll_no ? `  ·  Roll ${p.roll_no}` : "")], ["Adm. No.", p.admission_no],
             ["Father", p.father_name && `Shri ${p.father_name}`], ["D.O.B.", p.date_of_birth && (0, utils_js_1.fmtDay)(p.date_of_birth)],
             ["Mobile", p.parent_phone], ["Address", p.address]];
     const table = rows.filter(([, v]) => v).map(([k, v]) => `<div class="id-r ${k === "Address" ? "id-addr" : ""}"><span>${k}</span><b>${(0, utils_js_1.esc)(v)}</b></div>`).join("");
@@ -5977,6 +6033,13 @@ function head(title, sub = "", { small = false } = {}) {
       <div style="width:${small ? 40 : 64}px"></div></div>
     <div class="rp-title">${(0, utils_js_1.esc)(title)}</div>${sub ? `<div class="ms-sub">${(0, utils_js_1.esc)(sub)}</div>` : ""}`;
 }
+/** adds roll_no (of the exam's session) to each row that has student_id */
+async function addRolls(rows, session) {
+    const m = await api.rollsGet(rows.map((r) => r.student_id), session);
+    for (const r of rows)
+        if (m[r.student_id])
+            r.roll_no = m[r.student_id];
+}
 async function photoMap(rows) {
     try {
         return await api.photoUrls(rows.filter((r) => r.photo_path));
@@ -6008,11 +6071,17 @@ function marksheetHTML(r, exam, S, photoUrl, fmt, lang) {
     const hasPr = marks.some((x) => Number(x.max_practical) > 0);
     const compact = fmt === "compact";
     const showPhoto = S.show_photo !== false;
-    const info = [
+    const info = r.roll_no ? [
+        [t("छात्र का नाम", "Name"), r.full_name], [t("कक्षा", "Class"), (0, utils_js_1.classLabel)(r.class_name, r.section)],
+        [t("अनुक्रमांक", "Roll No."), r.roll_no], [t("प्रवेश क्र.", "Adm. No."), r.admission_no], [t("पिता का नाम", "Father"), r.father_name || "—"],
+        ...(compact ? [] : [[t("माता का नाम", "Mother"), r.mother_name || "—"], [t("जन्म तिथि", "DOB"), r.date_of_birth ? (0, utils_js_1.fmtDay)(r.date_of_birth) : "—"]]),
+    ] : [
         [t("छात्र का नाम", "Name"), r.full_name], [t("कक्षा", "Class"), (0, utils_js_1.classLabel)(r.class_name, r.section)],
         [t("पिता का नाम", "Father"), r.father_name || "—"], [t("प्रवेश क्र.", "Adm. No."), r.admission_no],
         ...(compact ? [] : [[t("माता का नाम", "Mother"), r.mother_name || "—"], [t("जन्म तिथि", "DOB"), r.date_of_birth ? (0, utils_js_1.fmtDay)(r.date_of_birth) : "—"]]),
     ];
+    if (info.length % 2)
+        info.push(["", ""]);
     const pairs = [];
     for (let i = 0; i < info.length; i += 2)
         pairs.push(info.slice(i, i + 2));
@@ -6060,6 +6129,7 @@ function marksheetHTML(r, exam, S, photoUrl, fmt, lang) {
 /** print marksheets of many students (one page each, or two per page) */
 async function printMarksheets(rows, exam, settings, { fmt = "classic", lang = "both" } = {}) {
     const S = settings || {};
+    await addRolls(rows, exam.session);
     const photos = S.show_photo !== false && fmt !== "compact" ? await photoMap(rows) : new Map();
     const pages = rows.map((r) => marksheetHTML(r, exam, S, photoOf(photos, r), fmt, lang));
     if (fmt === "compact") {
@@ -6075,6 +6145,7 @@ async function printMarksheets(rows, exam, settings, { fmt = "classic", lang = "
 async function printProgressCards(students, perExam, settings, { lang = "both" } = {}) {
     const S = settings || {};
     const t = L(lang);
+    await addRolls(students, perExam[0]?.exam?.session);
     const photos = S.show_photo !== false ? await photoMap(students) : new Map();
     const exams = perExam.filter((x) => x.rows.some((r) => r.subjects.some((s) => s.entered)));
     const final = exams.find((x) => x.exam.is_final) || exams[exams.length - 1];
@@ -6090,7 +6161,7 @@ async function printProgressCards(students, perExam, settings, { lang = "both" }
       ${head(t("प्रगति पत्रक", "PROGRESS CARD"), `${t("सत्र", "Session")} ${(final || perExam[0]).exam.session}`)}
       <div class="ms-top">
         <table class="rp-info ms-info"><tbody>
-          <tr><td class="k">${t("छात्र का नाम", "Name")}</td><td>${(0, utils_js_1.esc)(st.full_name)}</td><td class="k">${t("कक्षा", "Class")}</td><td>${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(st.class_name, st.section))}</td></tr>
+          <tr><td class="k">${t("छात्र का नाम", "Name")}</td><td>${(0, utils_js_1.esc)(st.full_name)}</td><td class="k">${t("कक्षा", "Class")}</td><td>${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(st.class_name, st.section))}${st.roll_no ? ` · ${t("अनुक्रमांक", "Roll No.")} <b>${(0, utils_js_1.esc)(st.roll_no)}</b>` : ""}</td></tr>
           <tr><td class="k">${t("पिता का नाम", "Father")}</td><td>${(0, utils_js_1.esc)(st.father_name || "—")}</td><td class="k">${t("प्रवेश क्र.", "Adm. No.")}</td><td>${(0, utils_js_1.esc)(st.admission_no)}</td></tr>
           <tr><td class="k">${t("माता का नाम", "Mother")}</td><td>${(0, utils_js_1.esc)(st.mother_name || "—")}</td><td class="k">${t("जन्म तिथि", "DOB")}</td><td>${st.date_of_birth ? (0, utils_js_1.esc)((0, utils_js_1.fmtDay)(st.date_of_birth)) : "—"}</td></tr>
         </tbody></table>
@@ -6117,9 +6188,11 @@ async function printProgressCards(students, perExam, settings, { lang = "both" }
     printHTML(pages.join(""));
 }
 /* ---------------- result register (tabulation sheet) ---------------- */
-function printRegister(data, { lang = "both" } = {}) {
+async function printRegister(data, { lang = "both" } = {}) {
     const t = L(lang);
     const { exam, rows, subjects } = data;
+    await addRolls(rows, exam.session);
+    const hasRoll = rows.some((r) => r.roll_no);
     const S = data.settings || {};
     const marks = subjects.filter((x) => !x.grade_only);
     const cnt = (k) => rows.filter((r) => r.result === k).length;
@@ -6127,11 +6200,11 @@ function printRegister(data, { lang = "both" } = {}) {
     ${head(`${t("परीक्षा परिणाम पत्रक", "RESULT REGISTER")} — ${data.class.name}`, `${exam.name} · ${t("सत्र", "Session")} ${exam.session}`)}
     <div class="rp-sum"><div>${t("छात्र", "Students")}: <b>${rows.length}</b></div><div>${t("उत्तीर्ण", "Pass")}: <b>${cnt("pass")}</b></div>
       <div>${t("पूरक", "Purak")}: <b>${cnt("supp")}</b></div><div>${t("अनुत्तीर्ण", "Fail")}: <b>${cnt("fail")}</b></div>${cnt("incomplete") ? `<div>${t("अपूर्ण", "Incomplete")}: <b>${cnt("incomplete")}</b></div>` : ""}</div>
-    <table class="rp-table ms-reg"><thead><tr><th>#</th><th>${t("नाम", "Name")}</th><th>${t("प्र. क्र.", "Adm.")}</th>
+    <table class="rp-table ms-reg"><thead><tr><th>${hasRoll ? t("अनु.", "Roll") : "#"}</th><th>${t("नाम", "Name")}</th><th>${t("प्र. क्र.", "Adm.")}</th>
       ${marks.map((x) => `<th class="c">${(0, utils_js_1.esc)(x.subject)}<br><small>${n2(Number(x.max_theory) + Number(x.max_practical))}</small></th>`).join("")}
       <th class="c">${t("योग", "Total")}</th><th class="c">%</th>${S.show_grade !== false ? `<th class="c">${t("ग्रेड", "Grade")}</th>` : ""}
       ${S.show_division !== false ? `<th>${t("श्रेणी", "Division")}</th>` : ""}${S.show_rank !== false ? `<th class="c">${t("स्थान", "Rank")}</th>` : ""}<th>${t("परिणाम", "Result")}</th></tr></thead>
-    <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${(0, utils_js_1.esc)(r.full_name)}${r.section ? ` <small>(${(0, utils_js_1.esc)(r.section)})</small>` : ""}</td><td>${(0, utils_js_1.esc)(r.admission_no)}</td>
+    <tbody>${rows.map((r, i) => `<tr><td>${hasRoll ? (0, utils_js_1.esc)(r.roll_no || "—") : i + 1}</td><td>${(0, utils_js_1.esc)(r.full_name)}${r.section ? ` <small>(${(0, utils_js_1.esc)(r.section)})</small>` : ""}</td><td>${(0, utils_js_1.esc)(r.admission_no)}</td>
       ${marks.map((x) => {
         const m = r.subjects.find((s) => s.subject_id === x.id) || {};
         return `<td class="c ${m.pass === false ? "ms-failc" : ""}">${m.absent ? "AB" : m.entered ? n2(m.total) : ""}</td>`;
@@ -6180,12 +6253,13 @@ async function printTimetable(exam, rows, classNames, { fmt = "list", lang = "bo
       ${sign([t("परीक्षा प्रभारी", "Exam Incharge"), t("प्राचार्य", "Principal")])}</div>`).join("");
     }
     else if (fmt === "slips" || fmt === "admit") {
+        await addRolls(classes.flatMap((c) => students.get(c) || []), exam.session);
         const photos = fmt === "admit" && settings.show_photo !== false
             ? await photoMap(classes.flatMap((c) => students.get(c) || [])) : new Map();
         const sc = school();
         const cards = classes.flatMap((c) => (students.get(c) || []).map((s) => fmt === "slips"
             ? `<div class="tt-slip"><div class="tt-slip-h"><b>${(0, utils_js_1.esc)(sc.name)}</b><span>${(0, utils_js_1.esc)(exam.name)} — ${title}</span></div>
-          <div class="tt-slip-n">${t("नाम", "Name")}: <b>${(0, utils_js_1.esc)(s.full_name)}</b> · ${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(s.class_name, s.section))}</div>
+          <div class="tt-slip-n">${t("नाम", "Name")}: <b>${(0, utils_js_1.esc)(s.full_name)}</b> · ${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(s.class_name, s.section))}${s.roll_no ? ` · ${t("अनुक्रमांक", "Roll No.")} <b>${(0, utils_js_1.esc)(s.roll_no)}</b>` : ""}</div>
           ${listTable(byClass.get(c), "tt-sm")}</div>`
             : `<div class="tt-admit">
           <div class="tt-admit-h">${sc.logo ? `<img src="${(0, utils_js_1.esc)(sc.logo)}" alt="">` : ""}<div><b>${(0, utils_js_1.esc)(sc.name)}</b><div class="small">${(0, utils_js_1.esc)(sc.address || "")}</div>
@@ -6195,6 +6269,7 @@ async function printTimetable(exam, rows, classNames, { fmt = "list", lang = "bo
               <tr><td class="k">${t("नाम", "Name")}</td><td><b>${(0, utils_js_1.esc)(s.full_name)}</b></td></tr>
               <tr><td class="k">${t("पिता", "Father")}</td><td>${(0, utils_js_1.esc)(s.father_name || "—")}</td></tr>
               <tr><td class="k">${t("कक्षा", "Class")}</td><td>${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(s.class_name, s.section))}</td></tr>
+              ${s.roll_no ? `<tr><td class="k">${t("अनुक्रमांक", "Roll No.")}</td><td><b class="tt-roll">${(0, utils_js_1.esc)(s.roll_no)}</b></td></tr>` : ""}
               <tr><td class="k">${t("प्रवेश क्र.", "Adm. No.")}</td><td>${(0, utils_js_1.esc)(s.admission_no)}</td></tr></tbody></table>
             <div class="ms-photo">${photoOf(photos, s) ? `<img src="${(0, utils_js_1.esc)(photoOf(photos, s))}" alt="">` : `<span>Photo</span>`}</div>
           </div>
@@ -6642,6 +6717,7 @@ async function activityPage(el, params, query) {
 __defs["js/pages/admissions.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.CATEGORIES = void 0;
 exports.ageOn = ageOn;
 exports.default = admissionsPage;
 // New admission (admin / office only — teachers never see this page)
@@ -6664,10 +6740,12 @@ const ID_FIELDS = [
     ["father_aadhaar", "Father Aadhaar Number", "12 digits"], ["mother_aadhaar", "Mother Aadhaar Number", "12 digits"],
     ["birth_cert_no", "Birth Certificate Number", ""], ["caste_cert_no", "Caste Certificate Number", ""],
 ];
+exports.CATEGORIES = ["ST", "SC", "OBC", "General"];
 const AADHAAR = { aadhaar: "Student", father_aadhaar: "Father", mother_aadhaar: "Mother" };
 function idsHTML(r = {}) {
     return `<div class="adm-grid">${ID_FIELDS.map(([k, label, hint]) => `<label class="field"><span>${label}</span>
-      <input name="${k}" value="${(0, utils_js_1.esc)(AADHAAR[k] ? (0, ids_js_1.fmtAadhaar)(r[k] || "") : r[k] || "")}" ${k.endsWith("_no") ? 'maxlength="40"' : 'inputmode="numeric" maxlength="18"'} placeholder="${(0, utils_js_1.esc)(hint)}" autocomplete="off"></label>`).join("")}</div>`;
+      <input name="${k}" value="${(0, utils_js_1.esc)(AADHAAR[k] ? (0, ids_js_1.fmtAadhaar)(r[k] || "") : r[k] || "")}" ${k.endsWith("_no") ? 'maxlength="40"' : 'inputmode="numeric" maxlength="18"'} placeholder="${(0, utils_js_1.esc)(hint)}" autocomplete="off"></label>`).join("")}
+    <label class="field"><span>Category</span><select name="category"><option value="">—</option>${exports.CATEGORIES.map((c) => `<option ${r.category === c ? "selected" : ""}>${c}</option>`).join("")}</select></label></div>`;
 }
 /** checks the ID numbers; returns the cleaned values or null (after telling the user) */
 async function readIds(form) {
@@ -6675,6 +6753,7 @@ async function readIds(form) {
     for (const [k] of ID_FIELDS)
         o[k] = k.endsWith("_no") ? form.elements[k].value.trim() : form.elements[k].value.replace(/[\s-]/g, "");
     o.prev_school = form.elements.prev_school?.value.trim() ?? undefined;
+    o.category = form.elements.category?.value || "";
     for (const k of Object.keys(AADHAAR)) {
         if (o[k] && !(0, ids_js_1.aadhaarOk)(o[k])) {
             (0, utils_js_1.toast)(`${AADHAAR[k]} Aadhaar number is not right — please check the 12 digits`, "error");
@@ -6915,7 +6994,7 @@ async function admissionsPage(el, params) {
                 const cols = [["full_name", "Name", 22], ["admission_no", "Adm No", 9], ["cls", "Class", 10], ["father_name", "Father", 20], ["mother_name", "Mother", 18],
                     ["dob", "Date of birth", 12], ["gender", "Gender", 8], ["apaar_id", "APAAR ID", 15], ["pen", "PEN", 14], ["sssm_id", "SSSM ID", 12], ["family_id", "Family ID", 11],
                     ["aadhaar", "Student Aadhaar", 16], ["father_aadhaar", "Father Aadhaar", 16], ["mother_aadhaar", "Mother Aadhaar", 16],
-                    ["birth_cert_no", "Birth cert. no.", 16], ["caste_cert_no", "Caste cert. no.", 16], ["prev_school", "Previous school", 24], ["parent_phone", "Mobile", 13]];
+                    ["birth_cert_no", "Birth cert. no.", 16], ["caste_cert_no", "Caste cert. no.", 16], ["category", "Category", 9], ["prev_school", "Previous school", 24], ["parent_phone", "Mobile", 13]];
                 const cname = (api_js_1.state.classes.find((c) => c.id === idsClass) || {}).name || "";
                 await (0, exporter_js_1.exportReportExcel)({ title: `Student IDs — ${cname}`, filename: `Student IDs ${cname}`,
                     subtitle: "Contains Aadhaar numbers. Keep this file safe; do not share it.",
@@ -8215,6 +8294,10 @@ async function certificatesPage(el, params, query) {
             await (0, utils_js_1.withBusy)(btn, async () => {
                 try {
                     const r = await api.certsPrint(ids);
+                    const rolls = await api.rollsGet(r.rows.map((x) => x.student_id), ev.session);
+                    for (const x of r.rows)
+                        if (rolls[x.student_id])
+                            x.roll_no = rolls[x.student_id];
                     (0, certprint_js_1.printCertificates)(r.rows, ev, S.settings || {}, f);
                     setTimeout(async () => { await load(); refreshSide(); }, 500);
                 }
@@ -8562,7 +8645,7 @@ const bus_js_1 = require("./bus.js");
 const WEBSITE = "https://shspirjhalar.netlify.app";
 const num = (n) => Number(n || 0).toLocaleString("en-IN");
 const mb = (b) => `${(Number(b || 0) / 1048576).toFixed(1)} MB`;
-const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"], ["fees", "Fees"], ["results", "Results"], ["certificates", "Certificates"], ["idcards", "ID Cards"], ["letters", "Staff Letters"], ["admissions", "Admissions"], ["tc", "TC"], ["promotion", "Promotion"]];
+const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"], ["fees", "Fees"], ["results", "Results"], ["certificates", "Certificates"], ["idcards", "ID Cards"], ["letters", "Staff Letters"], ["admissions", "Admissions"], ["tc", "TC"], ["rolls", "Roll Numbers"], ["promotion", "Promotion"]];
 async function developerPage(el, params) {
     if (!api.isDeveloper()) {
         el.innerHTML = (0, utils_js_1.errorBlock)(new Error("Only the developer can open this page."));
@@ -10178,6 +10261,10 @@ async function idcardsPage(el, params) {
         await (0, utils_js_1.withBusy)(btn, async () => {
             try {
                 const out = await api.idcardsPrintStudents(ids, session);
+                const rolls = await api.rollsGet(out.map((r) => r.student_id), session);
+                for (const r of out)
+                    if (rolls[r.student_id])
+                        r.roll_no = rolls[r.student_id];
                 let urls = new Map();
                 try {
                     urls = await api.photoUrls(out.filter((r) => r.photo_path));
@@ -12225,7 +12312,7 @@ async function resultsPage(el, params, query) {
         (0, utils_js_1.$)("#rreg", out).onclick = async () => {
             const f = await (0, marksheet_js_1.chooseFormat)("reg", { title: "Print result register" });
             if (f)
-                (0, marksheet_js_1.printRegister)({ ...D, rows: shown() }, f);
+                (0, marksheet_js_1.printRegister)({ ...D, rows: shown() }, f).catch((err) => (0, utils_js_1.toast)(err.message, "error"));
         };
         (0, utils_js_1.$)("#rxls", out).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
             try {
@@ -12625,6 +12712,214 @@ async function resultsPage(el, params, query) {
         e.returnValue = "";
     } });
     show();
+}
+
+};
+
+__defs["js/pages/rolls.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = rollsPage;
+// Roll numbers (admin / office). Order inside a class:
+// ST girls, ST boys, SC girls, SC boys, OBC girls, OBC boys, General girls, General boys, then category not filled.
+// Number = class prefix + 2 digits (N01, L01, U01, 101, 501, 1001). Given numbers stay; only admin renumbers.
+const api = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const admissions_js_1 = require("./admissions.js");
+const rollprint_js_1 = require("../rollprint.js");
+const ORDER_TEXT = "ST girls → ST boys → SC girls → SC boys → OBC girls → OBC boys → General girls → General boys (A→Z by name in each group)";
+const g = (x) => (/^f/i.test(x || "") ? "Girl" : /^m/i.test(x || "") ? "Boy" : x || "—");
+async function rollsPage(el, params) {
+    let session = (0, utils_js_1.currentSession)(), classId = Number(params[0]) || 0;
+    el.innerHTML = `<div class="stack">
+    <div class="card"><div class="card-body" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <h2 style="margin:0;flex:1;display:flex;gap:8px;align-items:center">${(0, utils_js_1.icon)("users", 20)} Roll Numbers</h2>
+      <label class="small muted" style="display:flex;gap:6px;align-items:center">Session
+        <select id="rsess">${(0, utils_js_1.sessionList)(3).map((s) => `<option ${s === session ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+    </div></div>
+    <div id="rbox">${(0, utils_js_1.loadingBlock)()}</div></div>`;
+    const box = (0, utils_js_1.$)("#rbox", el);
+    (0, utils_js_1.$)("#rsess", el).onchange = (e) => { session = e.target.value; classId = 0; overview(); };
+    async function overview() {
+        history.replaceState(null, "", "#/rolls");
+        box.innerHTML = (0, utils_js_1.loadingBlock)();
+        let S;
+        try {
+            S = await api.rollsSetup(session);
+        }
+        catch (e) {
+            box.innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        if (!S.classes.length) {
+            box.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("No students in this session")}</div>`;
+            return;
+        }
+        box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px">
+      <div class="alert alert-info small"><b>Order:</b> ${ORDER_TEXT}. Students whose category is not filled come last.<br>
+        Numbers: Nursery N01, LKG L01, UKG U01, Class 1 → 101, Class 5 → 501, Class 10 → 1001.</div>
+      <div class="id-rows">${S.classes.map((c) => `<div class="adm-row">
+          <span class="stu-ava id-ava">${(0, utils_js_1.esc)(c.prefix)}</span>
+          <div class="id-who"><b>${(0, utils_js_1.esc)(c.name)}</b><span class="small muted">${c.students} student${c.students === 1 ? "" : "s"}</span>
+            <span class="small">${c.with_roll >= c.students ? `<span class="chip chip-green">roll numbers given</span>` : c.with_roll ? `<span class="chip chip-amber">${c.students - c.with_roll} without roll no.</span>` : `<span class="chip">not given</span>`}
+              ${c.no_category ? `<span class="chip chip-amber">${c.no_category} category not filled</span>` : ""}</span></div>
+          <div class="lt-btns"><button type="button" class="btn btn-sm ${c.with_roll < c.students ? "btn-primary" : ""}" data-c="${c.id}">Open</button></div></div>`).join("")}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="rpall">${(0, utils_js_1.icon)("print", 16)} Print roll lists (all classes)</button></div>
+    </div></div>`;
+        (0, utils_js_1.$$)("[data-c]", box).forEach((b) => b.onclick = () => { classId = Number(b.dataset.c); openClass(); });
+        (0, utils_js_1.$)("#rpall", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            try {
+                (0, rollprint_js_1.printRollLists)(await api.rollsList(session, S.classes.map((c) => c.id)));
+            }
+            catch (err) {
+                (0, utils_js_1.toast)(err.message, "error");
+            }
+        });
+    }
+    async function openClass(C) {
+        history.replaceState(null, "", `#/rolls/${classId}`);
+        if (!C) {
+            box.innerHTML = (0, utils_js_1.loadingBlock)();
+            try {
+                C = await api.rollsClass(session, classId);
+            }
+            catch (e) {
+                box.innerHTML = (0, utils_js_1.errorBlock)(e);
+                return;
+            }
+        }
+        const stu = C.students;
+        const given = stu.filter((s) => s.roll_no).length, missing = stu.length - given, noCat = stu.filter((s) => !s.category).length;
+        const changed = new Map(); // student_id → category
+        const preview = given === 0;
+        box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="btn btn-sm" id="rback">${(0, utils_js_1.icon)("chevL", 14)} All classes</button>
+        <h3 style="margin:0;flex:1">${(0, utils_js_1.esc)(C.class_name)} <span class="small muted">· ${stu.length} students · session ${(0, utils_js_1.esc)(C.session)}</span></h3>
+      </div>
+      <div class="alert ${preview ? "alert-warn" : "alert-info"} small">${preview
+            ? `Roll numbers are not given yet. The list below shows what they will be. <b>Fill the category</b> of every student first, then press <b>Give roll numbers</b>.`
+            : missing ? `<b>${missing}</b> student${missing === 1 ? " has" : "s have"} no roll number (new admission). They will get the next numbers after the last one; other numbers do not change.`
+                : `All students have roll numbers.`}<br><span class="muted">Order: ${ORDER_TEXT}.</span></div>
+      ${noCat ? `<div class="small" style="color:#b45309"><b>${noCat}</b> student${noCat === 1 ? "" : "s"} without category — they go at the end.</div>` : ""}
+      <div class="table-wrap"><table class="table rl-edit"><thead><tr><th>Roll no.</th><th>Student</th><th>Gender</th><th>Category</th>${C.is_admin ? "<th></th>" : ""}</tr></thead>
+        <tbody>${stu.map((s) => `<tr data-id="${s.student_id}">
+          <td class="rl-roll">${s.roll_no ? `<b>${(0, utils_js_1.esc)(s.roll_no)}</b>` : preview ? `<span class="muted" title="Preview">${(0, utils_js_1.esc)(s.new_roll)}</span>` : `<span class="chip chip-amber">new</span>`}</td>
+          <td><b>${(0, utils_js_1.esc)(s.full_name)}</b><br><span class="small muted">Adm ${(0, utils_js_1.esc)(s.admission_no || "—")}${s.father_name ? ` · ${(0, utils_js_1.esc)(s.father_name)}` : ""}${C.multi_section && s.section ? ` · Sec ${(0, utils_js_1.esc)(s.section)}` : ""}</span></td>
+          <td>${(0, utils_js_1.esc)(g(s.gender))}</td>
+          <td><select class="rl-cat" data-cat="${s.student_id}"><option value="">—</option>${admissions_js_1.CATEGORIES.map((c) => `<option ${s.category === c ? "selected" : ""}>${c}</option>`).join("")}</select></td>
+          ${C.is_admin ? `<td>${s.roll_no ? `<button type="button" class="btn btn-sm btn-ghost" data-ed="${s.student_id}" title="Change roll number">${(0, utils_js_1.icon)("edit", 14)}</button>` : ""}</td>` : ""}</tr>`).join("")}</tbody></table></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn" id="rcat" disabled>${(0, utils_js_1.icon)("check", 16)} Save categories</button>
+        ${missing ? `<button type="button" class="btn btn-primary" id="rgen">${(0, utils_js_1.icon)("users", 16)} Give roll numbers${given ? ` to ${missing} new` : ""}</button>` : ""}
+        <button type="button" class="btn" id="rprint">${(0, utils_js_1.icon)("print", 16)} Print roll list</button>
+        ${C.is_admin && given ? `<button type="button" class="btn btn-ghost" id="rall">${(0, utils_js_1.icon)("refresh", 16)} Number the whole class again</button>` : ""}
+      </div>
+      ${!C.is_admin && given ? `<p class="small muted" style="margin:0">Only admin can change a roll number once it is given.</p>` : ""}
+    </div></div>`;
+        (0, utils_js_1.$)("#rback", box).onclick = () => { classId = 0; overview(); };
+        const catBtn = (0, utils_js_1.$)("#rcat", box);
+        (0, utils_js_1.$$)("[data-cat]", box).forEach((sel) => sel.onchange = () => {
+            const was = stu.find((s) => s.student_id === sel.dataset.cat)?.category || "";
+            if (sel.value === was)
+                changed.delete(sel.dataset.cat);
+            else
+                changed.set(sel.dataset.cat, sel.value);
+            catBtn.disabled = !changed.size;
+            catBtn.classList.toggle("btn-primary", !!changed.size);
+            catBtn.innerHTML = `${(0, utils_js_1.icon)("check", 16)} Save categories${changed.size ? ` (${changed.size})` : ""}`;
+        });
+        const saveCats = async () => {
+            if (!changed.size)
+                return;
+            await api.rollsSaveCategory([...changed].map(([student_id, category]) => ({ student_id, category })));
+            changed.clear();
+        };
+        catBtn.onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            try {
+                await saveCats();
+                (0, utils_js_1.toast)("Categories saved", "success");
+                openClass();
+            }
+            catch (err) {
+                (0, utils_js_1.toast)(err.message, "error");
+            }
+        });
+        const gen = (0, utils_js_1.$)("#rgen", box);
+        if (gen)
+            gen.onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+                try {
+                    await saveCats();
+                    const r = await api.rollsGenerate(session, classId, "new");
+                    (0, utils_js_1.toast)(`${r.given} roll number${r.given === 1 ? "" : "s"} given`, "success");
+                    api.logAudit("ROLL_NUMBERS_GIVEN", "class", String(classId)).catch(() => { });
+                    openClass(r);
+                }
+                catch (err) {
+                    (0, utils_js_1.toast)(err.message, "error");
+                }
+            });
+        (0, utils_js_1.$)("#rprint", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            try {
+                (0, rollprint_js_1.printRollLists)(await api.rollsList(session, [classId]));
+            }
+            catch (err) {
+                (0, utils_js_1.toast)(err.message, "error");
+            }
+        });
+        const all = (0, utils_js_1.$)("#rall", box);
+        if (all)
+            all.onclick = async (e) => {
+                if (!(await (0, utils_js_1.confirmDialog)({ title: "Number the whole class again?", danger: true, confirmText: "Number again",
+                    message: `Every student of ${C.class_name} gets a new roll number in the order ${ORDER_TEXT}. Roll numbers already printed (ID cards, admit cards) will not match any more.` })))
+                    return;
+                (0, utils_js_1.withBusy)(e.target.closest("button"), async () => {
+                    try {
+                        await saveCats();
+                        const r = await api.rollsGenerate(session, classId, "all");
+                        (0, utils_js_1.toast)("Roll numbers given again", "success");
+                        api.logAudit("ROLL_NUMBERS_RENUMBERED", "class", String(classId)).catch(() => { });
+                        openClass(r);
+                    }
+                    catch (err) {
+                        (0, utils_js_1.toast)(err.message, "error");
+                    }
+                });
+            };
+        (0, utils_js_1.$$)("[data-ed]", box).forEach((b) => b.onclick = () => {
+            const s = stu.find((x) => x.student_id === b.dataset.ed);
+            const prefix = String(s.roll_no).replace(/\d{2,3}$/, "");
+            const m = (0, utils_js_1.openModal)({
+                title: `Roll number — ${s.full_name}`,
+                body: `<label class="field"><span>New roll number</span>
+          <div style="display:flex;align-items:center;gap:6px"><b>${(0, utils_js_1.esc)(prefix)}</b><input id="rseq" type="number" min="1" max="999" value="${s.seq}" style="max-width:110px"></div></label>
+          <p class="small muted" style="margin:8px 0 0">Now: <b>${(0, utils_js_1.esc)(s.roll_no)}</b>. The number must not be given to another student of the class.</p>`,
+                footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-go>Save</button>`,
+            });
+            m.el.querySelector("[data-x]").onclick = m.close;
+            m.el.querySelector("[data-go]").onclick = (ev) => (0, utils_js_1.withBusy)(ev.currentTarget, async () => {
+                const n = Number(m.el.querySelector("#rseq").value);
+                if (!(n >= 1 && n <= 999)) {
+                    (0, utils_js_1.toast)("Write a number from 1 to 999", "error");
+                    return;
+                }
+                try {
+                    const r = await api.rollsSet(session, s.student_id, n);
+                    api.logAudit("ROLL_NUMBER_CHANGED", "student", s.admission_no || s.student_id).catch(() => { });
+                    m.close();
+                    (0, utils_js_1.toast)("Roll number changed", "success");
+                    openClass(r);
+                }
+                catch (err) {
+                    (0, utils_js_1.toast)(err.message, "error");
+                }
+            });
+        });
+    }
+    if (classId)
+        openClass();
+    else
+        overview();
 }
 
 };
@@ -14211,6 +14506,10 @@ async function tcPage(el, params, query) {
             tb.innerHTML = (0, utils_js_1.errorBlock)(e);
             return;
         }
+        {
+            const sid = picked.student?.id || picked.student?.student_id;
+            picked.roll = sid ? (await api.rollsGet([sid]))[sid] || "" : "";
+        }
         const s = picked.student, r = picked.last_result, f = picked.fees;
         tb.innerHTML = `<div class="tc-stu">
       <div><h3 style="margin:0">${(0, utils_js_1.esc)(s.full_name)} ${s.is_active ? "" : `<span class="chip">left</span>`}</h3>
@@ -14227,9 +14526,9 @@ async function tcPage(el, params, query) {
         const passedOut = hist.some((h) => h.outcome === "passed_out");
         const lastClass = r ? `${r.class_name}${r.section ? ` – ${r.section}` : ""}` : `${s.class_name}${s.section ? ` – ${s.section}` : ""}`;
         const base = { name: s.full_name, father: s.father_name || "", mother: s.mother_name || "", gender: s.gender || "", dob: s.date_of_birth || "",
-            admission_no: s.admission_no, admission_date: ids.admission_date || "" };
+            admission_no: s.admission_no, admission_date: ids.admission_date || "", roll_no: picked.roll || "" };
         if (kind === "tc") {
-            return { ...base, nationality: "Indian", category: "", admission_class: "", last_class: lastClass, last_session: r?.session || (0, utils_js_1.currentSession)(),
+            return { ...base, nationality: "Indian", category: ids.category || "", admission_class: "", last_class: lastClass, last_session: r?.session || (0, utils_js_1.currentSession)(),
                 result: r ? (["pass", "fail", "supp"].includes(r.result) ? r.result : r.result === "grades" ? "pass" : "appearing") : "appearing",
                 result_note: r && r.percent != null ? `${r.percent}%` : "", promoted_to: r && ["pass", "grades"].includes(r.result) ? nextClassName(r.class_name) || "—" : "",
                 fees_upto: "", work_days: "", present_days: "", conduct: "good", leaving_date: (0, utils_js_1.todayIST)(), applied_on: (0, utils_js_1.todayIST)(),
@@ -14252,18 +14551,18 @@ async function tcPage(el, params, query) {
         const fields = {
             tc: `${common}${fld("mother", "Mother's name")}${fld("dob", "Date of birth", "date")}${fld("nationality", "Nationality")}${fld("category", "Category (optional)")}
         ${fld("admission_no", "Admission no.")}${fld("admission_date", "Date of admission", "date")}${fld("admission_class", "Class at admission")}
-        ${fld("last_class", "Class last studied in")}${fld("last_session", "Session")}${sel("result", "Result of last exam", scertprint_js_1.RESULT_SC)}
+        ${fld("last_class", "Class last studied in")}${fld("roll_no", "Roll no.")}${fld("last_session", "Session")}${sel("result", "Result of last exam", scertprint_js_1.RESULT_SC)}
         ${fld("result_note", "Result note (e.g. 72%)")}${fld("promoted_to", "Qualified for class")}${fld("fees_upto", "Fees paid up to (month)", "text", 'placeholder="e.g. March 2027"')}
         ${fld("work_days", "Total working days", "number", 'min="0" max="366"')}${fld("present_days", "Days present", "number", 'min="0" max="366"')}${sel("conduct", "Conduct", scertprint_js_1.CONDUCT_SC)}
         ${fld("leaving_date", "Date of leaving", "date")}${fld("applied_on", "Date of application", "date")}${sel("reason", "Reason for leaving", scertprint_js_1.REASONS)}
         ${fld("reason_text", "Other reason", "text", 'maxlength="150"')}${fld("pen", "PEN")}${fld("apaar", "APAAR ID")}${fld("sssm", "SSSM (Samagra) ID")}
         <label class="field lt-wide"><span>Remarks</span><input name="remarks" maxlength="200" value="${(0, utils_js_1.esc)(v.remarks || "")}"></label>
         ${!C && studentActive ? `<label class="small lt-wide"><input type="checkbox" name="mark_left" checked> Mark the student as left (remove from class lists, attendance and fees)</label>` : ""}`,
-            character: `${common}${fld("last_class", "Class")}${fld("last_session", "Session")}${fld("from", "Student from", "date")}${fld("to", "Student till", "date")}
+            character: `${common}${fld("last_class", "Class")}${fld("roll_no", "Roll no.")}${fld("last_session", "Session")}${fld("from", "Student from", "date")}${fld("to", "Student till", "date")}
         <label class="field"><span>&nbsp;</span><label class="small"><input type="checkbox" name="still" ${v.still ? "checked" : ""}> Still studying here</label></label>${sel("conduct", "Character and conduct", scertprint_js_1.CONDUCT_SC)}
         <label class="field lt-wide"><span>Extra line (optional)</span><textarea name="note" rows="2" maxlength="400">${(0, utils_js_1.esc)(v.note || "")}</textarea></label>`,
             bonafide: `${common}${fld("mother", "Mother's name")}${fld("dob", "Date of birth", "date")}${fld("admission_no", "Admission no.")}
-        ${fld("last_class", "Class")}${fld("last_session", "Session")}
+        ${fld("last_class", "Class")}${fld("roll_no", "Roll no.")}${fld("last_session", "Session")}
         <label class="field"><span>Purpose</span><input name="purpose" list="tcp" maxlength="100" value="${(0, utils_js_1.esc)(v.purpose || "")}" placeholder="e.g. Scholarship"></label>
         <datalist id="tcp">${PURPOSES.map((p) => `<option value="${(0, utils_js_1.esc)(p)}">`).join("")}</datalist>
         <label class="field lt-wide"><span>Extra line (optional)</span><textarea name="note" rows="2" maxlength="400">${(0, utils_js_1.esc)(v.note || "")}</textarea></label>`,
@@ -14777,6 +15076,37 @@ function watchPhotos() {
 
 };
 
+__defs["js/rollprint.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.printRollLists = printRollLists;
+// Class roll lists on A4 (one class per page).
+const api_js_1 = require("./api.js");
+const utils_js_1 = require("./utils.js");
+function printRollLists(data) {
+    const st = api_js_1.state.settings || {};
+    const school = st.school_name || "SARASWATI HIGH SCHOOL PIRJHALAR";
+    const contact = [st.address, st.phone && `Ph: ${st.phone}`].filter(Boolean).join(" · ");
+    const pages = (data.classes || []).filter((c) => c.students?.length).map((c) => {
+        const girls = c.students.filter((s) => /^f/i.test(s.gender || "")).length, boys = c.students.filter((s) => /^m/i.test(s.gender || "")).length;
+        return `<div class="rl-page">
+      <div class="rl-school">${(0, utils_js_1.esc)(school)}</div>${contact ? `<div class="rl-addr">${(0, utils_js_1.esc)(contact)}</div>` : ""}
+      <div class="rl-title">ROLL LIST — ${(0, utils_js_1.esc)(c.name)} <span>Session ${(0, utils_js_1.esc)(data.session)}</span></div>
+      <table class="rl-tab"><thead><tr><th>Roll No.</th><th>Adm. No.</th><th>Student name</th><th>Father's name</th><th>Gender</th><th>Category</th><th>Date of birth</th></tr></thead>
+      <tbody>${c.students.map((s) => `<tr><td class="rl-roll">${(0, utils_js_1.esc)(s.roll_no || "—")}</td><td>${(0, utils_js_1.esc)(s.admission_no || "")}</td><td><b>${(0, utils_js_1.esc)(s.full_name)}</b>${s.section ? ` <span class="rl-sec">(${(0, utils_js_1.esc)(s.section)})</span>` : ""}</td>
+        <td>${(0, utils_js_1.esc)(s.father_name || "")}</td><td>${(0, utils_js_1.esc)(s.gender || "")}</td><td>${(0, utils_js_1.esc)(s.category || "—")}</td><td>${s.date_of_birth ? (0, utils_js_1.esc)((0, utils_js_1.fmtDay)(s.date_of_birth)) : ""}</td></tr>`).join("")}</tbody></table>
+      <div class="rl-foot"><span>Total ${c.students.length} · Girls ${girls} · Boys ${boys}</span><span>Class teacher</span><span>Principal</span></div>
+    </div>`;
+    });
+    const root = document.getElementById("print-root");
+    root.innerHTML = pages.join("");
+    const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
+    window.addEventListener("afterprint", cleanup);
+    window.print();
+}
+
+};
+
 __defs["js/scertprint.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -14851,7 +15181,7 @@ function tcBody(C) {
         [L("Category", "वर्ग"), blank(d.category)],
         [L("Admission no. and date of admission", "प्रवेश क्रमांक एवं प्रवेश तिथि"), `${blank(d.admission_no)}${d.admission_date ? ` · ${(0, letterprint_js_1.longDate)(d.admission_date, C.lang)}` : ""}`],
         [L("Class at admission", "प्रवेश के समय कक्षा"), blank(d.admission_class)],
-        [L("Class last studied in (session)", "अंतिम अध्ययनरत कक्षा (सत्र)"), `${blank(d.last_class)}${d.last_session ? ` (${v(d.last_session)})` : ""}`],
+        [L("Class last studied in (session)", "अंतिम अध्ययनरत कक्षा (सत्र)"), `${blank(d.last_class)}${d.roll_no ? (C.lang === "hi" ? `, अनुक्रमांक ${v(d.roll_no)}` : `, Roll No. ${v(d.roll_no)}`) : ""}${d.last_session ? ` (${v(d.last_session)})` : ""}`],
         [L("Result of the last examination", "अंतिम परीक्षा का परिणाम"), `${hi ? res[1] : res[0]}${d.result_note ? ` — ${v(d.result_note)}` : ""}`],
         [L("Qualified for promotion to class", "अगली कक्षा में प्रवेश की पात्रता"), blank(d.promoted_to)],
         [L("School fees paid up to", "शुल्क जमा किया गया (माह तक)"), blank(d.fees_upto)],
@@ -14871,7 +15201,7 @@ function textBody(C) {
     const d = C.data || {}, hi = C.lang === "hi", w = who(d, C.lang);
     const name = `<b>${blank(d.name)}</b>`, father = d.father ? (hi ? ` ${w.rel} श्री ${v(d.father)}` : `, ${w.rel} Shri ${v(d.father)}`) : "";
     const mother = d.mother ? (hi ? ` एवं श्रीमती ${v(d.mother)}` : ` and Smt. ${v(d.mother)}`) : "";
-    const cls = `<b>${blank(d.last_class)}</b>`, sess = blank(d.last_session);
+    const cls = `<b>${blank(d.last_class)}</b>${d.roll_no ? (hi ? ` (अनुक्रमांक <b>${v(d.roll_no)}</b>)` : ` (Roll No. <b>${v(d.roll_no)}</b>)`) : ""}`, sess = blank(d.last_session);
     const note = d.note ? `<p>${v(d.note)}</p>` : "";
     if (C.kind === "character") {
         const [cEn, cHi] = exports.CONDUCT_SC[d.conduct] || exports.CONDUCT_SC.good;
