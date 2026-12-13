@@ -12755,6 +12755,9 @@ async function rollsPage(el, params) {
             box.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("No students in this session")}</div>`;
             return;
         }
+        const todo = S.classes.filter((c) => c.with_roll < c.students);
+        const todoN = todo.reduce((t, c) => t + c.students - c.with_roll, 0);
+        const noCat = todo.reduce((t, c) => t + c.no_category, 0);
         box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px">
       <div class="alert alert-info small"><b>Order:</b> ${ORDER_TEXT}. Students whose category is not filled come last.<br>
         Numbers: Nursery N01, LKG L01, UKG U01, Class 1 → 101, Class 5 → 501, Class 10 → 1001.</div>
@@ -12764,9 +12767,37 @@ async function rollsPage(el, params) {
             <span class="small">${c.with_roll >= c.students ? `<span class="chip chip-green">roll numbers given</span>` : c.with_roll ? `<span class="chip chip-amber">${c.students - c.with_roll} without roll no.</span>` : `<span class="chip">not given</span>`}
               ${c.no_category ? `<span class="chip chip-amber">${c.no_category} category not filled</span>` : ""}</span></div>
           <div class="lt-btns"><button type="button" class="btn btn-sm ${c.with_roll < c.students ? "btn-primary" : ""}" data-c="${c.id}">Open</button></div></div>`).join("")}</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="rpall">${(0, utils_js_1.icon)("print", 16)} Print roll lists (all classes)</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${todo.length ? `<button type="button" class="btn btn-primary" id="rgall">${(0, utils_js_1.icon)("users", 16)} Give roll numbers — all classes (${todoN})</button>` : ""}
+        <button type="button" class="btn" id="rpall">${(0, utils_js_1.icon)("print", 16)} Print roll lists (all classes)</button></div>
     </div></div>`;
         (0, utils_js_1.$$)("[data-c]", box).forEach((b) => b.onclick = () => { classId = Number(b.dataset.c); openClass(); });
+        const gall = (0, utils_js_1.$)("#rgall", box);
+        if (gall)
+            gall.onclick = async () => {
+                if (!(await (0, utils_js_1.confirmDialog)({ title: "Give roll numbers to all classes?", confirmText: "Give roll numbers",
+                    message: `${todoN} student${todoN === 1 ? "" : "s"} in ${todo.length} class${todo.length === 1 ? "" : "es"} will get roll numbers in the order ${ORDER_TEXT}. Numbers already given do not change.`
+                        + (noCat ? ` Warning: in these classes ${noCat} student${noCat === 1 ? " has" : "s have"} no category yet — they will be put at the end of their class (girls first, then boys). Fill the categories first to get the ST / SC / OBC / General order.` : "") })))
+                    return;
+                gall.disabled = true;
+                let done = 0, given = 0;
+                const failed = [];
+                for (const c of todo) {
+                    gall.innerHTML = `${(0, utils_js_1.icon)("users", 16)} ${(0, utils_js_1.esc)(c.name)}… (${++done}/${todo.length})`;
+                    try {
+                        given += (await api.rollsGenerate(session, c.id, "new")).given || 0;
+                    }
+                    catch (err) {
+                        failed.push(`${c.name}: ${err.message}`);
+                    }
+                }
+                api.logAudit("ROLL_NUMBERS_GIVEN", "class", "all").catch(() => { });
+                if (failed.length)
+                    (0, utils_js_1.toast)(`${given} roll numbers given. Not done — ${failed.join(" · ")}`, "error", 9000);
+                else
+                    (0, utils_js_1.toast)(`${given} roll numbers given in ${todo.length} class${todo.length === 1 ? "" : "es"}`, "success");
+                overview();
+            };
         (0, utils_js_1.$)("#rpall", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
             try {
                 (0, rollprint_js_1.printRollLists)(await api.rollsList(session, S.classes.map((c) => c.id)));
