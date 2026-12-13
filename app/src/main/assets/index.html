@@ -5327,9 +5327,8 @@ __defs["js/feeprint.js"] = function (module, exports, require) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.chooseReceiptSize = chooseReceiptSize;
 exports.printFeeReceipt = printFeeReceipt;
-// Fee receipt with an Office copy and a Student copy on one sheet:
-//  * "a5": A5 paper, the two copies one above the other (each A6 size)
-//  * "a4": A4 paper, the two copies one above the other (each A5 size, with the instalment table)
+// Fee receipt: Office copy and Student copy on one A5 sheet, one above the other,
+// with a cut line in the middle. (An "a4" layout is kept in the code but not offered.)
 const api_js_1 = require("./api.js");
 const utils_js_1 = require("./utils.js");
 const letterprint_js_1 = require("./letterprint.js");
@@ -9407,7 +9406,7 @@ async function feesPage(el, params, query) {
         (0, utils_js_1.$$)("[data-print]", out).forEach((b) => b.onclick = () => {
             const p = d.payments.find((x) => String(x.id) === b.dataset.print);
             if (p)
-                (0, feeprint_js_1.chooseReceiptSize)().then((size) => size && (0, feeprint_js_1.printFeeReceipt)(p, s, d, size, false));
+                (0, feeprint_js_1.printFeeReceipt)(p, s, d, "a5", false);
         });
         (0, utils_js_1.$$)("[data-rwa]", out).forEach((b) => b.onclick = () => {
             const p = d.payments.find((x) => String(x.id) === b.dataset.rwa);
@@ -9446,8 +9445,7 @@ async function feesPage(el, params, query) {
         ${(0, whatsapp_js_1.waButton)(`data-a="wa"`, "WhatsApp receipt")}<button class="btn btn-primary" data-a="close">Done</button>`,
         });
         const rep = () => receiptReport({ ...p, session: p.session }, s, after);
-        m.el.querySelector("[data-a=print]").onclick = async () => { const size = await (0, feeprint_js_1.chooseReceiptSize)(); if (size)
-            (0, feeprint_js_1.printFeeReceipt)(p, s, after, size, true); };
+        m.el.querySelector("[data-a=print]").onclick = () => (0, feeprint_js_1.printFeeReceipt)(p, s, after, "a5", true);
         m.el.querySelector("[data-a=pdf]").onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => { try {
             await (0, exporter_js_1.exportReportPDF)(rep());
         }
