@@ -1582,6 +1582,34 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .fr-a4 .fr-sign { padding-top: 5mm; }
 .fr-a4 { font-size: 8.9pt; }
 .fr-a4 .fr-title { margin: 1mm 0 .8mm; } .fr-a4 .fr-amt, .fr-a4 .fr-inst { margin-top: 1.1mm; } .fr-a4 .fr-sign { padding-top: 4mm; }
+/* A5 landscape: two standing copies side by side */
+@page frA5L { size: A5 landscape; margin: 5mm; }
+.fr-a5v { page: frA5L; width: 200mm; height: 137mm; flex-direction: row; font-size: 7.4pt; }
+.fr-a5v .fr-copy { padding: 2.4mm 3mm; }
+.fr-a5v .fr-cut { width: 6mm; height: auto; flex-direction: column; }
+.fr-a5v .fr-cut::before { left: 50%; right: auto; top: 0; bottom: 0; border-top: 0; border-left: .3mm dashed #6b7280; }
+.fr-a5v .fr-cut span { padding: 1.5mm 0; }
+.fr-a5v .fr-head { flex-direction: column; align-items: stretch; gap: 1mm; text-align: center; }
+.fr-a5v .fr-school { font-size: 1.45em; }
+.fr-a5v .fr-tag { align-self: center; }
+.fr-a5v .fr-title { margin: 1mm 0 .8mm; }
+.fr-a5v .fr-info th { width: 30%; }
+.fr-a5v .fr-info th, .fr-a5v .fr-info td, .fr-a5v .fr-amt td { padding: .55mm 1.4mm; }
+.fr-a5v .fr-amt { margin-top: 1mm; }
+.fr-a5v .fr-words, .fr-a5v .fr-bal { margin-top: .8mm; }
+.fr-a5v .fr-sign { gap: 2mm; font-size: .85em; }
+.fr-a5v { font-size: 8pt; }
+.fr-a5v .fr-inst { margin-top: 1.2mm; } .fr-a5v .fr-inst th, .fr-a5v .fr-inst td { padding: .5mm 1.4mm; }
+.fr-a5v .fr-sign { padding-top: 3mm; }
+.fr-a5v { font-size: 7.3pt; }
+.fr-a5v .fr-copy { padding: 2mm 2.8mm; }
+.fr-a5v .fr-head { gap: .6mm; padding-bottom: 1mm; }
+.fr-a5v .fr-title { margin: .7mm 0 .6mm; }
+.fr-a5v .fr-info th, .fr-a5v .fr-info td, .fr-a5v .fr-amt td, .fr-a5v .fr-inst th, .fr-a5v .fr-inst td { padding: .38mm 1.3mm; }
+.fr-a5v .fr-amt, .fr-a5v .fr-inst { margin-top: .8mm; }
+.fr-a5v .fr-words, .fr-a5v .fr-bal, .fr-a5v .fr-note { margin-top: .5mm; }
+.fr-a5v .fr-sign { padding-top: 2mm; }
+.fr-a5v .fr-tag { padding: .5mm 2mm; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -5327,8 +5355,9 @@ __defs["js/feeprint.js"] = function (module, exports, require) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.chooseReceiptSize = chooseReceiptSize;
 exports.printFeeReceipt = printFeeReceipt;
-// Fee receipt: Office copy and Student copy on one A5 sheet, one above the other,
-// with a cut line in the middle. (An "a4" layout is kept in the code but not offered.)
+// Fee receipt: Office copy and Student copy on one A5 sheet.
+//  * "a5v" (used): A5 landscape, the two copies side by side, each copy standing (tall)
+//  * "a5" / "a4": copies one above the other (kept in the code, not offered)
 const api_js_1 = require("./api.js");
 const utils_js_1 = require("./utils.js");
 const letterprint_js_1 = require("./letterprint.js");
@@ -5338,7 +5367,7 @@ const rs = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximumFraction
 function copyHTML(p, s, calc, label, size, balanceLabel) {
     const st = api_js_1.state.settings || {};
     const total = Number(p.amount) + Number(p.fine || 0);
-    const inst = size === "a4" ? (calc?.installments || []) : [];
+    const inst = size === "a4" || size === "a5v" ? (calc?.installments || []) : [];
     const contact = [st.address, st.phone && `Ph: ${st.phone}`].filter(Boolean).join(" · ");
     return `<div class="fr-copy">
     <div class="fr-head">
@@ -5346,10 +5375,14 @@ function copyHTML(p, s, calc, label, size, balanceLabel) {
       <div class="fr-tag">${(0, utils_js_1.esc)(label)}</div>
     </div>
     <div class="fr-title">FEE RECEIPT${p.cancelled ? ` <span class="fr-cx">CANCELLED</span>` : ""}</div>
-    <table class="fr-info"><tr><th>Receipt No.</th><td><b>${(0, utils_js_1.esc)(p.receipt_no)}</b></td><th>Date</th><td>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(p.paid_on))}</td></tr>
+    ${size === "a5v" ? `<table class="fr-info">${[["Receipt No.", `<b>${(0, utils_js_1.esc)(p.receipt_no)}</b>`], ["Date", (0, utils_js_1.esc)((0, utils_js_1.fmtDay)(p.paid_on))], ["Student", `<b>${(0, utils_js_1.esc)(s.full_name)}</b>`],
+        ["Adm. No.", (0, utils_js_1.esc)(s.admission_no || "")], ["Class", (0, utils_js_1.esc)((0, utils_js_1.classLabel)(s.class_name, s.section))], ["Father", (0, utils_js_1.esc)(s.father_name || "—")],
+        ["Session", (0, utils_js_1.esc)(p.session || calc?.session || "")], ["Paid by", `${(0, utils_js_1.esc)(MODE[p.mode] || p.mode)}${p.reference ? ` · ${(0, utils_js_1.esc)(p.reference)}` : ""}`]]
+        .map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("")}</table>`
+        : `<table class="fr-info"><tr><th>Receipt No.</th><td><b>${(0, utils_js_1.esc)(p.receipt_no)}</b></td><th>Date</th><td>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(p.paid_on))}</td></tr>
       <tr><th>Student</th><td><b>${(0, utils_js_1.esc)(s.full_name)}</b></td><th>Adm. No.</th><td>${(0, utils_js_1.esc)(s.admission_no || "")}</td></tr>
       <tr><th>Class</th><td>${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(s.class_name, s.section))}</td><th>Session</th><td>${(0, utils_js_1.esc)(p.session || calc?.session || "")}</td></tr>
-      <tr><th>Father</th><td>${(0, utils_js_1.esc)(s.father_name || "—")}</td><th>Paid by</th><td>${(0, utils_js_1.esc)(MODE[p.mode] || p.mode)}${p.reference ? ` · ${(0, utils_js_1.esc)(p.reference)}` : ""}</td></tr></table>
+      <tr><th>Father</th><td>${(0, utils_js_1.esc)(s.father_name || "—")}</td><th>Paid by</th><td>${(0, utils_js_1.esc)(MODE[p.mode] || p.mode)}${p.reference ? ` · ${(0, utils_js_1.esc)(p.reference)}` : ""}</td></tr></table>`}
     <table class="fr-amt"><tr><td>Fees received</td><td class="r">${rs(p.amount)}</td></tr>
       ${Number(p.fine) ? `<tr><td>Late fine</td><td class="r">${rs(p.fine)}</td></tr>` : ""}
       <tr class="fr-tot"><td>TOTAL</td><td class="r">${rs(total)}</td></tr></table>
@@ -5394,7 +5427,7 @@ function printFeeReceipt(p, s, calc, size, afterReceipt) {
     const label = afterReceipt ? "Balance for the session after this receipt" : `Balance for the session (as on ${(0, utils_js_1.fmtDay)(calc?.as_of || new Date().toISOString().slice(0, 10))})`;
     const root = document.getElementById("print-root");
     root.innerHTML = `<div class="fr-sheet fr-${size}">${copyHTML(p, s, calc, "OFFICE COPY", size, label)}
-    <div class="fr-cut"><span>✂ cut here</span></div>${copyHTML(p, s, calc, "STUDENT COPY", size, label)}</div>`;
+    <div class="fr-cut"><span>✂</span></div>${copyHTML(p, s, calc, "STUDENT COPY", size, label)}</div>`;
     const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
     window.addEventListener("afterprint", cleanup);
     window.print();
@@ -9406,7 +9439,7 @@ async function feesPage(el, params, query) {
         (0, utils_js_1.$$)("[data-print]", out).forEach((b) => b.onclick = () => {
             const p = d.payments.find((x) => String(x.id) === b.dataset.print);
             if (p)
-                (0, feeprint_js_1.printFeeReceipt)(p, s, d, "a5", false);
+                (0, feeprint_js_1.printFeeReceipt)(p, s, d, "a5v", false);
         });
         (0, utils_js_1.$$)("[data-rwa]", out).forEach((b) => b.onclick = () => {
             const p = d.payments.find((x) => String(x.id) === b.dataset.rwa);
@@ -9445,7 +9478,7 @@ async function feesPage(el, params, query) {
         ${(0, whatsapp_js_1.waButton)(`data-a="wa"`, "WhatsApp receipt")}<button class="btn btn-primary" data-a="close">Done</button>`,
         });
         const rep = () => receiptReport({ ...p, session: p.session }, s, after);
-        m.el.querySelector("[data-a=print]").onclick = () => (0, feeprint_js_1.printFeeReceipt)(p, s, after, "a5", true);
+        m.el.querySelector("[data-a=print]").onclick = () => (0, feeprint_js_1.printFeeReceipt)(p, s, after, "a5v", true);
         m.el.querySelector("[data-a=pdf]").onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => { try {
             await (0, exporter_js_1.exportReportPDF)(rep());
         }
