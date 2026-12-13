@@ -1610,6 +1610,12 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .fr-a5v .fr-words, .fr-a5v .fr-bal, .fr-a5v .fr-note { margin-top: .5mm; }
 .fr-a5v .fr-sign { padding-top: 2mm; }
 .fr-a5v .fr-tag { padding: .5mm 2mm; }
+.fr-sumh { margin-top: 1mm; font-weight: 800; color: #16306b; font-size: .95em; }
+.fr-sum { width: 100%; border-collapse: collapse; margin-top: .4mm; }
+.fr-sum th, .fr-sum td { border: .25mm solid #9ca3af; padding: .38mm 1.3mm; text-align: left; }
+.fr-sum th { background: #f3f5f9; font-weight: 600; } .fr-sum th:empty { background: #fff; }
+.fr-sum .r { text-align: right; white-space: nowrap; }
+.fr-instline { margin-top: .6mm; font-size: .92em; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -5364,7 +5370,27 @@ const letterprint_js_1 = require("./letterprint.js");
 const PREF = "shs-fee-receipt-size";
 const MODE = { cash: "Cash", upi: "UPI", cheque: "Cheque" };
 const rs = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
-function copyHTML(p, s, calc, label, size, balanceLabel) {
+/** session fees in short: each fee head (bus too), discount, total, paid, balance — 2 pairs per row */
+function sessionSummary(calc, balanceLabel, reason) {
+    if (!calc?.installments?.length)
+        return "";
+    const heads = new Map();
+    for (const i of calc.installments)
+        for (const h of i.heads || [])
+            heads.set(h.head, (heads.get(h.head) || 0) + Number(h.amount || 0));
+    const cells = [...heads].filter(([, a]) => a > 0).map(([h, a]) => [h, rs(a)]);
+    if (Number(calc.concession) > 0)
+        cells.push([`Discount${reason ? ` (${reason})` : ""}`, `− ${rs(calc.concession)}`]);
+    cells.push(["Total for the year", `<b>${rs(calc.year_total)}</b>`], ["Paid till now", rs(calc.paid)], [balanceLabel, `<b>${rs(calc.balance_year)}</b>`]);
+    const rows = [];
+    for (let i = 0; i < cells.length; i += 2) {
+        const [a, b] = [cells[i], cells[i + 1]];
+        rows.push(`<tr><th>${(0, utils_js_1.esc)(a[0])}</th><td class="r">${a[1]}</td>${b ? `<th>${(0, utils_js_1.esc)(b[0])}</th><td class="r">${b[1]}</td>` : "<th></th><td></td>"}</tr>`);
+    }
+    const inst = calc.installments.map((i) => `${(0, utils_js_1.esc)(String(i.name).replace(/\s*\(.*\)\s*$/, ""))} ${Number(i.balance) > 0 ? `<b>${rs(i.balance)} due</b>` : "✓"}`).join(" · ");
+    return `<div class="fr-sumh">Session ${(0, utils_js_1.esc)(calc.session || "")} fees</div><table class="fr-sum">${rows.join("")}</table><div class="fr-instline">${inst}</div>`;
+}
+function copyHTML(p, s, calc, label, size, balanceLabel, reason) {
     const st = api_js_1.state.settings || {};
     const total = Number(p.amount) + Number(p.fine || 0);
     const inst = size === "a4" || size === "a5v" ? (calc?.installments || []) : [];
@@ -5387,9 +5413,10 @@ function copyHTML(p, s, calc, label, size, balanceLabel) {
       ${Number(p.fine) ? `<tr><td>Late fine</td><td class="r">${rs(p.fine)}</td></tr>` : ""}
       <tr class="fr-tot"><td>TOTAL</td><td class="r">${rs(total)}</td></tr></table>
     <div class="fr-words">Rupees ${(0, utils_js_1.esc)((0, letterprint_js_1.rupeesInWords)(total))} only</div>
-    ${inst.length ? `<table class="fr-inst"><tr><th>Instalment</th><th class="r">Fees</th><th class="r">Paid</th><th class="r">Balance</th></tr>
+    ${size === "a5v" ? sessionSummary(calc, balanceLabel, reason) : ""}
+    ${inst.length && size !== "a5v" ? `<table class="fr-inst"><tr><th>Instalment</th><th class="r">Fees</th><th class="r">Paid</th><th class="r">Balance</th></tr>
       ${inst.map((i) => `<tr><td>${(0, utils_js_1.esc)(i.name)}</td><td class="r">${rs(i.amount)}</td><td class="r">${rs(i.paid)}</td><td class="r">${Number(i.balance) > 0 ? `<b>${rs(i.balance)}</b>` : "✓"}</td></tr>`).join("")}</table>` : ""}
-    ${calc?.balance_year != null ? `<div class="fr-bal">${(0, utils_js_1.esc)(balanceLabel)}: <b>${rs(calc.balance_year)}</b></div>` : ""}
+    ${calc?.balance_year != null && size !== "a5v" ? `<div class="fr-bal">${(0, utils_js_1.esc)(balanceLabel)}: <b>${rs(calc.balance_year)}</b></div>` : ""}
     ${p.note ? `<div class="fr-note">Note: ${(0, utils_js_1.esc)(p.note)}</div>` : ""}
     <div class="fr-sign"><div>Received by${p.received_by ? `<br><b>${(0, utils_js_1.esc)(p.received_by)}</b>` : ""}</div><div>Parent's signature</div><div>Principal / Accountant</div></div>
   </div>`;
@@ -5423,11 +5450,12 @@ function chooseReceiptSize() {
     });
 }
 /** p = payment, s = student, calc = fee calculation (after the receipt, or today), afterReceipt = true right after collecting */
-function printFeeReceipt(p, s, calc, size, afterReceipt) {
-    const label = afterReceipt ? "Balance for the session after this receipt" : `Balance for the session (as on ${(0, utils_js_1.fmtDay)(calc?.as_of || new Date().toISOString().slice(0, 10))})`;
+function printFeeReceipt(p, s, calc, size, afterReceipt, reason) {
+    const label = size === "a5v" ? (afterReceipt ? "Balance after this receipt" : `Balance on ${(0, utils_js_1.fmtDay)(calc?.as_of || new Date().toISOString().slice(0, 10))}`)
+        : afterReceipt ? "Balance for the session after this receipt" : `Balance for the session (as on ${(0, utils_js_1.fmtDay)(calc?.as_of || new Date().toISOString().slice(0, 10))})`;
     const root = document.getElementById("print-root");
-    root.innerHTML = `<div class="fr-sheet fr-${size}">${copyHTML(p, s, calc, "OFFICE COPY", size, label)}
-    <div class="fr-cut"><span>✂</span></div>${copyHTML(p, s, calc, "STUDENT COPY", size, label)}</div>`;
+    root.innerHTML = `<div class="fr-sheet fr-${size}">${copyHTML(p, s, calc, "OFFICE COPY", size, label, reason)}
+    <div class="fr-cut"><span>✂</span></div>${copyHTML(p, s, calc, "STUDENT COPY", size, label, reason)}</div>`;
     const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
     window.addEventListener("afterprint", cleanup);
     window.print();
@@ -9407,7 +9435,7 @@ async function feesPage(el, params, query) {
                     const r = await api.feesCollect(s.id, d.session, body);
                     (0, utils_js_1.toast)(`Saved. Receipt ${r.payment.receipt_no}`, "success");
                     await openStudent(s.id);
-                    receiptDialog(r.payment, s, r.after);
+                    receiptDialog(r.payment, s, r.after, d.concession_row?.reason);
                 }
                 catch (ex) {
                     err.textContent = ex.message;
@@ -9439,7 +9467,7 @@ async function feesPage(el, params, query) {
         (0, utils_js_1.$$)("[data-print]", out).forEach((b) => b.onclick = () => {
             const p = d.payments.find((x) => String(x.id) === b.dataset.print);
             if (p)
-                (0, feeprint_js_1.printFeeReceipt)(p, s, d, "a5v", false);
+                (0, feeprint_js_1.printFeeReceipt)(p, s, d, "a5v", false, d.concession_row?.reason);
         });
         (0, utils_js_1.$$)("[data-rwa]", out).forEach((b) => b.onclick = () => {
             const p = d.payments.find((x) => String(x.id) === b.dataset.rwa);
@@ -9468,7 +9496,7 @@ async function feesPage(el, params, query) {
             signatures: [`Received by: ${p.received_by || ""}`, "Principal"],
         };
     }
-    function receiptDialog(p, s, after) {
+    function receiptDialog(p, s, after, concReason) {
         const m = (0, utils_js_1.openModal)({
             title: `Receipt ${p.receipt_no}`,
             body: `<div class="stack"><div class="fee-receipt-big">${rs(Number(p.amount) + Number(p.fine))}</div>
@@ -9478,7 +9506,7 @@ async function feesPage(el, params, query) {
         ${(0, whatsapp_js_1.waButton)(`data-a="wa"`, "WhatsApp receipt")}<button class="btn btn-primary" data-a="close">Done</button>`,
         });
         const rep = () => receiptReport({ ...p, session: p.session }, s, after);
-        m.el.querySelector("[data-a=print]").onclick = () => (0, feeprint_js_1.printFeeReceipt)(p, s, after, "a5v", true);
+        m.el.querySelector("[data-a=print]").onclick = () => (0, feeprint_js_1.printFeeReceipt)(p, s, after, "a5v", true, concReason);
         m.el.querySelector("[data-a=pdf]").onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => { try {
             await (0, exporter_js_1.exportReportPDF)(rep());
         }
