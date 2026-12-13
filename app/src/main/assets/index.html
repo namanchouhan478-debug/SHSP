@@ -1616,6 +1616,11 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .fr-sum th { background: #f3f5f9; font-weight: 600; } .fr-sum th:empty { background: #fff; }
 .fr-sum .r { text-align: right; white-space: nowrap; }
 .fr-instline { margin-top: .6mm; font-size: .92em; }
+.fr-kist { width: 100%; border-collapse: collapse; margin-top: .4mm; }
+.fr-kist th, .fr-kist td { border: .25mm solid #9ca3af; padding: .38mm 1.3mm; text-align: left; }
+.fr-kist th { background: #f3f5f9; font-weight: 700; }
+.fr-kist .r { text-align: right; white-space: nowrap; }
+.fr-kist .fr-ktot td { font-weight: 800; background: #eef2fb; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -5371,24 +5376,30 @@ const PREF = "shs-fee-receipt-size";
 const MODE = { cash: "Cash", upi: "UPI", cheque: "Cheque" };
 const rs = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 /** session fees in short: each fee head (bus too), discount, total, paid, balance — 2 pairs per row */
+const isBus = (h) => /\bbus\b/i.test(String(h || ""));
+const instName = (n) => String(n || "").replace(/\s*\(.*\)\s*$/, "");
 function sessionSummary(calc, balanceLabel, reason) {
     if (!calc?.installments?.length)
         return "";
-    const heads = new Map();
-    for (const i of calc.installments)
+    const rows = calc.installments.map((i) => {
+        let bus = 0, school = 0;
         for (const h of i.heads || [])
-            heads.set(h.head, (heads.get(h.head) || 0) + Number(h.amount || 0));
-    const cells = [...heads].filter(([, a]) => a > 0).map(([h, a]) => [h, rs(a)]);
+            (isBus(h.head) ? (bus += Number(h.amount || 0)) : (school += Number(h.amount || 0)));
+        return { name: instName(i.name), school, bus, paid: Number(i.paid || 0), bal: Number(i.balance || 0) };
+    }).filter((r) => r.school || r.bus || r.paid || r.bal);
+    const hasBus = rows.some((r) => r.bus);
+    const sum = (k) => rows.reduce((t, r) => t + r[k], 0);
+    const n = (v) => (v ? rs(v) : "—");
+    const tr = (r, tag = "td") => `<tr><${tag}>${(0, utils_js_1.esc)(r.name)}</${tag}><td class="r">${n(r.school)}</td>${hasBus ? `<td class="r">${n(r.bus)}</td>` : ""}<td class="r">${n(r.paid)}</td><td class="r">${r.bal > 0 ? `<b>${rs(r.bal)}</b>` : "✓"}</td></tr>`;
+    const extra = [];
     if (Number(calc.concession) > 0)
-        cells.push([`Discount${reason ? ` (${reason})` : ""}`, `− ${rs(calc.concession)}`]);
-    cells.push(["Total for the year", `<b>${rs(calc.year_total)}</b>`], ["Paid till now", rs(calc.paid)], [balanceLabel, `<b>${rs(calc.balance_year)}</b>`]);
-    const rows = [];
-    for (let i = 0; i < cells.length; i += 2) {
-        const [a, b] = [cells[i], cells[i + 1]];
-        rows.push(`<tr><th>${(0, utils_js_1.esc)(a[0])}</th><td class="r">${a[1]}</td>${b ? `<th>${(0, utils_js_1.esc)(b[0])}</th><td class="r">${b[1]}</td>` : "<th></th><td></td>"}</tr>`);
-    }
-    const inst = calc.installments.map((i) => `${(0, utils_js_1.esc)(String(i.name).replace(/\s*\(.*\)\s*$/, ""))} ${Number(i.balance) > 0 ? `<b>${rs(i.balance)} due</b>` : "✓"}`).join(" · ");
-    return `<div class="fr-sumh">Session ${(0, utils_js_1.esc)(calc.session || "")} fees</div><table class="fr-sum">${rows.join("")}</table><div class="fr-instline">${inst}</div>`;
+        extra.push(`Discount${reason ? ` (${(0, utils_js_1.esc)(reason)})` : ""}: <b>− ${rs(calc.concession)}</b>`);
+    extra.push(`Total for the year: <b>${rs(calc.year_total)}</b>`, `${(0, utils_js_1.esc)(balanceLabel)}: <b>${rs(calc.balance_year)}</b>`);
+    return `<div class="fr-sumh">Session ${(0, utils_js_1.esc)(calc.session || "")} fees</div>
+    <table class="fr-kist"><tr><th>Instalment</th><th class="r">School fees</th>${hasBus ? `<th class="r">Bus fees</th>` : ""}<th class="r">Paid</th><th class="r">Due</th></tr>
+    ${rows.map((r) => tr(r)).join("")}
+    ${tr({ name: "Total", school: sum("school"), bus: sum("bus"), paid: sum("paid"), bal: sum("bal") }).replace("<tr>", '<tr class="fr-ktot">')}</table>
+    <div class="fr-instline">${extra.join(" &nbsp;·&nbsp; ")}</div>`;
 }
 function copyHTML(p, s, calc, label, size, balanceLabel, reason) {
     const st = api_js_1.state.settings || {};
