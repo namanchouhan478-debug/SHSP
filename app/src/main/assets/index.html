@@ -1657,6 +1657,118 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .hd-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 @media (max-width: 600px) { .hd-row { flex-wrap: wrap; } .hd-time { flex-direction: row; gap: 8px; min-width: 0; } .hd-btns { width: 100%; justify-content: flex-start; } }
 
+/* ---------- premium report card + final result card (A4) ---------- */
+@page pmA4 { size: A4; margin: 6mm; }
+.pm-page { page: pmA4; width: 198mm; height: 285mm; box-sizing: border-box; margin: 0 auto; page-break-after: always; break-after: page;
+  border: 2.2mm solid #13294b; padding: 1.2mm; background: #fff; color: #1b2430; font-family: "Noto Sans Devanagari", "Noto Sans", "Segoe UI", Arial, sans-serif; }
+.pm-page:last-child { page-break-after: auto; break-after: auto; }
+.pm-in { position: relative; height: 100%; box-sizing: border-box; border: .6mm solid #c9a227; padding: 4.5mm 6mm 4mm; overflow: hidden;
+  background: linear-gradient(180deg, #fbf8ef 0, #fff 34mm); }
+.pm-c { position: absolute; width: 9mm; height: 9mm; border: .9mm solid #c9a227; z-index: 1; }
+.pm-c.tl { top: 1.5mm; left: 1.5mm; border-right: 0; border-bottom: 0; }
+.pm-c.tr { top: 1.5mm; right: 1.5mm; border-left: 0; border-bottom: 0; }
+.pm-c.bl { bottom: 1.5mm; left: 1.5mm; border-right: 0; border-top: 0; }
+.pm-c.br { bottom: 1.5mm; right: 1.5mm; border-left: 0; border-top: 0; }
+.pm-wm { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 0; }
+.pm-wm img { width: 105mm; height: 105mm; object-fit: contain; opacity: .055; filter: grayscale(1); }
+.pm-body { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; }
+.pm-head { display: flex; align-items: center; gap: 4mm; }
+.pm-logo { width: 19mm; height: 19mm; flex: 0 0 19mm; border-radius: 50%; border: .7mm solid #c9a227; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; background: #fff; font-weight: 800; color: #13294b; }
+.pm-logo img { width: 100%; height: 100%; object-fit: contain; }
+.pm-logo.pm-ghost { visibility: hidden; width: 10mm; flex-basis: 10mm; }
+.pm-school { flex: 1; text-align: center; }
+.pm-sn { font-family: Georgia, "Times New Roman", "Noto Serif Devanagari", serif; font-size: 18.5pt; font-weight: 800; letter-spacing: .2px; white-space: nowrap; color: #13294b; line-height: 1.1; text-transform: uppercase; }
+.pm-st { font-size: 9pt; color: #8a6d12; font-weight: 700; margin-top: .6mm; letter-spacing: .4px; }
+.pm-ss { font-size: 7.8pt; color: #4b5563; margin-top: .6mm; }
+.pm-rule { height: 1.1mm; margin: 2.2mm 0 0; background: linear-gradient(90deg, transparent, #c9a227 12%, #c9a227 88%, transparent); border-radius: 1mm; }
+.pm-title { margin: 2.2mm auto 2.4mm; text-align: center; }
+.pm-title b { display: inline-block; background: #13294b; color: #fff; padding: 1.3mm 9mm; border-radius: 5mm; font-size: 12.5pt; letter-spacing: 1.2px;
+  box-shadow: inset 0 0 0 .5mm #c9a227; }
+.pm-title .ex { display: block; margin-top: 1.2mm; font-size: 10pt; font-weight: 700; color: #8a6d12; }
+.pm-stu { display: flex; gap: 4mm; border: .35mm solid #d8cfae; border-left: 1.6mm solid #13294b; border-radius: 2mm; padding: 2mm 3mm; background: rgba(255, 255, 255, .85); }
+.pm-kv { flex: 1; display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 1.3mm 4mm; align-content: center; }
+.pm-kv > div { display: flex; flex-direction: column; border-bottom: .25mm dashed #e3dcc3; padding-bottom: .8mm; }
+.pm-kv > div.wide { grid-column: 1 / -1; }
+.pm-kv > div.half { grid-column: span 1; }
+.pm-kv span { font-size: 7.5pt; color: #6b7280; text-transform: uppercase; letter-spacing: .3px; }
+.pm-kv b { font-size: 10.5pt; color: #111827; }
+.pm-kv .wide b { font-size: 12.5pt; color: #13294b; }
+.pm-ph { width: 22mm; height: 27mm; flex: 0 0 22mm; border: .5mm solid #c9a227; border-radius: 1.5mm; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #f6f3e8; }
+.pm-ph img { width: 100%; height: 100%; object-fit: cover; }
+.pm-ph span { font-size: 8pt; color: #9ca3af; }
+.pm-tab { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 3mm; font-size: 10pt; border: .35mm solid #13294b; border-radius: 2mm; overflow: hidden; background: rgba(255,255,255,.9); }
+.pm-tab th { background: #13294b; color: #fff; font-weight: 700; font-size: 8.4pt; padding: 1.6mm 1.2mm; text-align: center; line-height: 1.25; border-left: .25mm solid #2c4672; }
+.pm-tab th:first-child { text-align: left; padding-left: 3mm; border-left: 0; }
+.pm-tab td { padding: 1.15mm 1.5mm; text-align: center; border-top: .25mm solid #e5e7eb; border-left: .25mm solid #eef0f3; }
+.pm-tab td:first-child { text-align: left; padding-left: 3mm; font-weight: 600; border-left: 0; }
+.pm-tab tbody tr:nth-child(even) td { background: #f5f7fb; }
+.pm-tab .pm-ob { font-weight: 800; color: #13294b; }
+.pm-tab .pm-max { font-size: 7.5pt; color: #6b7280; font-weight: 500; }
+.pm-tab .pm-thmax { display: block; font-size: 7.5pt; font-weight: 500; color: #c9d4ea; }
+.pm-hi { display: block; font-size: 8pt; font-weight: 600; color: #e6d48f; }
+.pm-tab tr.pm-fail td { color: #b91c1c; }
+.pm-tab tr.pm-fail td.pm-ob { color: #b91c1c; }
+.pm-tab tr.pm-tot td { background: #fdf6dc !important; font-weight: 800; border-top: .45mm solid #c9a227; color: #13294b; }
+.pm-tab tr.pm-tot2 td { border-top: .25mm solid #eadfb2; font-weight: 700; }
+.pm-tab tr.pm-sec td { background: #eef2f8 !important; color: #13294b; font-weight: 700; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .4px; text-align: left; padding-left: 3mm; border-top: .35mm solid #13294b; }
+.pm-tab-annual { font-size: 9.4pt; }
+.pm-tab-annual th, .pm-tab-annual td { padding-left: 1mm; padding-right: 1mm; }
+.pm-tab .pm-gt { background: #fff8e1; }
+.pm-tab th.pm-gt { background: #8a6d12; }
+.pm-tab tbody tr:nth-child(even) td.pm-gt { background: #fbf0cc; }
+.pm-g { display: inline-block; min-width: 7.5mm; padding: .35mm 1.5mm; border-radius: 3mm; font-weight: 800; font-size: 8.5pt; color: #fff; line-height: 1.4; text-align: center; }
+.pm-g-ap { background: #047857; } .pm-g-a { background: #16a34a; } .pm-g-b { background: #0284c7; }
+.pm-g-c { background: #d97706; } .pm-g-d { background: #ea580c; } .pm-g-e { background: #dc2626; }
+.pm-sum { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2mm; margin-top: 3mm; }
+.pm-tile { border: .35mm solid #d8cfae; border-top: 1.2mm solid #13294b; border-radius: 1.8mm; padding: 1.6mm 1.5mm 1.8mm; text-align: center; background: #fff; }
+.pm-tile > span { display: block; font-size: 7.2pt; color: #6b7280; text-transform: uppercase; letter-spacing: .2px; line-height: 1.2; }
+.pm-tile > b { display: block; font-size: 13pt; color: #13294b; margin-top: .6mm; }
+.pm-tile > b .pm-g { font-size: 11pt; padding: .3mm 3mm; }
+.pm-tile b small { font-size: 8pt; color: #6b7280; font-weight: 600; }
+.pm-bar { height: 1.4mm; background: #e5e7eb; border-radius: 1mm; margin-top: 1mm; overflow: hidden; }
+.pm-bar i { display: block; height: 100%; background: linear-gradient(90deg, #c9a227, #13294b); }
+.pm-res { display: flex; gap: 4mm; align-items: stretch; margin-top: 3mm; }
+.pm-stamp { flex: 0 0 31mm; height: 26mm; border-radius: 50%; border: 1.1mm double currentColor; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  transform: rotate(-9deg); text-align: center; align-self: center; }
+.pm-stamp small { font-size: 7pt; letter-spacing: 1px; text-transform: uppercase; }
+.pm-stamp b { font-size: 10.5pt; line-height: 1.2; letter-spacing: .5px; }
+.pm-st-pass { color: #15803d; } .pm-st-supp { color: #c2410c; } .pm-st-fail { color: #b91c1c; } .pm-st-incomplete { color: #6b7280; }
+.pm-remark { flex: 1; border: .35mm solid #d8cfae; border-radius: 2mm; padding: 2mm 3mm; background: #fffdf6; }
+.pm-remark .lab { font-size: 8pt; font-weight: 700; color: #8a6d12; text-transform: uppercase; letter-spacing: .3px; }
+.pm-remark .txt { font-size: 10.5pt; margin-top: 1mm; font-style: italic; color: #1f2937; }
+.pm-lines { border-bottom: .25mm dotted #b8ab7a; height: 5mm; }
+.pm-promo { margin-top: 2mm; font-weight: 800; color: #15803d; font-size: 10.5pt; }
+.pm-warn { color: #c2410c; }
+.pm-note { font-size: 7.8pt; color: #6b7280; margin: 2mm 0 0; }
+.pm-scale { margin-top: 2.5mm; font-size: 7.8pt; color: #374151; display: flex; flex-wrap: wrap; gap: 1mm 2.5mm; align-items: center; }
+.pm-scale .pm-g { font-size: 7pt; min-width: 6mm; margin-right: .6mm; }
+.pm-sign { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 4mm; padding-top: 4mm; }
+.pm-sign > div { flex: 1; text-align: center; border-top: .35mm solid #13294b; padding-top: 1mm; font-size: 8.6pt; font-weight: 700; color: #13294b; }
+.pm-sign > .pm-seal { flex: 0 0 19mm; height: 19mm; border: .4mm dashed #c9a227; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 7pt; font-weight: 600; color: #b8a463; padding: 0 2mm; }
+.pm-foot { display: flex; justify-content: space-between; margin-top: 2mm; padding-top: 1.4mm; border-top: .25mm solid #e3dcc3; font-size: 7.4pt; color: #6b7280; }
+@media screen { #print-root .pm-page { margin-bottom: 8mm; } }
+.pm-tab-annual td { padding-top: .8mm; padding-bottom: .8mm; }
+.pm-tab-annual .pm-g { font-size: 7.8pt; line-height: 1.3; }
+/* step-by-step tightening when a card is too long for its page */
+.pm-tight .pm-tab td { padding-top: .6mm; padding-bottom: .6mm; }
+.pm-tight .pm-tab { font-size: 9.2pt; }
+.pm-tight .pm-stu { padding: 1.4mm 3mm; }
+.pm-tight .pm-sum, .pm-tight .pm-res, .pm-tight .pm-tab { margin-top: 2mm; }
+.pm-tight .pm-sign { padding-top: 2mm; }
+.pm-tighter .pm-ph { width: 19mm; height: 23mm; flex-basis: 19mm; }
+.pm-tighter .pm-title { margin: 1.5mm auto; }
+.pm-tighter .pm-stamp { height: 22mm; flex-basis: 27mm; }
+.pm-tighter .pm-tile { padding: 1mm; }
+.pm-tighter .pm-tile > b { font-size: 11pt; }
+.pm-tighter .pm-scale { display: none; }
+.pm-tightest .pm-tab { font-size: 8.4pt; }
+.pm-tightest .pm-tab th { padding: 1mm; font-size: 7.6pt; }
+.pm-tightest .pm-tab td { padding-top: .35mm; padding-bottom: .35mm; }
+.pm-tightest .pm-wm { display: none; }
+.pm-tightest .pm-remark .pm-lines + .pm-lines { display: none; }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -5970,6 +6082,7 @@ exports.printMarksheets = printMarksheets;
 exports.printProgressCards = printProgressCards;
 exports.printRegister = printRegister;
 exports.printTimetable = printTimetable;
+exports.printAnnualCards = printAnnualCards;
 // Marksheet (report card), progress card, result register and exam
 // timetable printing — several print formats each, in Hindi + English,
 // Hindi only or English only. Printed as HTML (window.print → "Save as PDF"
@@ -5988,6 +6101,8 @@ const t12 = (t) => { if (!t)
 exports.t12 = t12;
 /* ---------------- print formats ---------------- */
 exports.MS_FORMATS = [
+    { id: "premium", name: "Premium report card", hi: "सुंदर अंकसूची", desc: "Professional A4 design — coloured header, grade badges, result stamp, remark box" },
+    { id: "annual", name: "Final result card (all exams)", hi: "वार्षिक परिणाम पत्रक", desc: "Every exam's marks and total side by side, grand total, overall %, rank and final result" },
     { id: "classic", name: "Classic", hi: "साधारण अंकसूची", desc: "Full A4 page, table of marks, photo, signatures" },
     { id: "border", name: "Border / certificate", hi: "बॉर्डर वाली", desc: "Coloured double border, school seal place — for the final result" },
     { id: "compact", name: "Half page (2 per A4)", hi: "आधे पेज की", desc: "Saves paper — two students on one A4 sheet" },
@@ -6001,7 +6116,7 @@ exports.TT_FORMATS = [
     { id: "admit", name: "Admit card (2 per A4)", hi: "प्रवेश पत्र", desc: "Student photo, details and timetable, with signature places" },
 ];
 const LANGS = [["both", "हिंदी + English"], ["hi", "हिंदी"], ["en", "English"]];
-const PREF = "shs-print-formats";
+const PREF = "shs-print-formats-v2";
 function prefs() { try {
     return JSON.parse(localStorage.getItem(PREF) || "{}");
 }
@@ -6013,12 +6128,13 @@ function savePref(k, v) { try {
 }
 catch { /* ignore */ } }
 /** asks which format → { fmt, lang } (null = cancelled). kind: "ms" | "tt" */
-function chooseFormat(kind, { title = "Print", only } = {}) {
+function chooseFormat(kind, { title = "Print", only, prefer, prefKey } = {}) {
     const all = kind === "ms" ? exports.MS_FORMATS : kind === "tt" ? exports.TT_FORMATS
         : [{ id: "register", name: "Result register", hi: "परिणाम पत्रक", desc: "Whole class on one landscape page" }];
     const list = all.filter((f) => !only || only.includes(f.id));
-    const p = prefs()[kind] || {};
-    let fmt = list.some((f) => f.id === p.fmt) ? p.fmt : list[0].id, lang = p.lang || "both";
+    const key = prefKey || kind;
+    const p = prefs()[key] || {};
+    let fmt = list.some((f) => f.id === p.fmt) ? p.fmt : list.some((f) => f.id === prefer) ? prefer : list[0].id, lang = p.lang || "both";
     return new Promise((resolve) => {
         let done = false;
         const m = (0, utils_js_1.openModal)({
@@ -6040,7 +6156,7 @@ function chooseFormat(kind, { title = "Print", only } = {}) {
         });
         m.el.querySelectorAll("[data-l]").forEach((b) => b.onclick = () => { lang = b.dataset.l; m.el.querySelectorAll("[data-l]").forEach((x) => x.classList.toggle("on", x === b)); });
         m.el.querySelector("[data-x]").onclick = m.close;
-        m.el.querySelector("[data-go]").onclick = () => { done = true; savePref(kind, { fmt, lang }); m.close(); resolve({ fmt, lang }); };
+        m.el.querySelector("[data-go]").onclick = () => { done = true; savePref(key, { fmt, lang }); m.close(); resolve({ fmt, lang }); };
     });
 }
 /* ---------------- shared pieces ---------------- */
@@ -6075,11 +6191,17 @@ async function photoMap(rows) {
     }
 }
 const photoOf = (photos, r) => (r.photo_path ? photos.get(`${r.photo_path}|${r.photo_at || ""}`) || "" : "");
-function printHTML(html) {
+function printHTML(html, fit) {
     const root = document.getElementById("print-root");
     root.innerHTML = html;
     const imgs = Array.from(root.querySelectorAll("img"));
     const go = () => {
+        if (fit) {
+            try {
+                fit(root);
+            }
+            catch { /* print as it is */ }
+        }
         const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
         window.addEventListener("afterprint", cleanup);
         window.print();
@@ -6157,7 +6279,9 @@ async function printMarksheets(rows, exam, settings, { fmt = "classic", lang = "
     const S = settings || {};
     await addRolls(rows, exam.session);
     const photos = S.show_photo !== false && fmt !== "compact" ? await photoMap(rows) : new Map();
-    const pages = rows.map((r) => marksheetHTML(r, exam, S, photoOf(photos, r), fmt, lang));
+    const pages = rows.map((r) => (fmt === "premium" ? premiumHTML(r, exam, S, photoOf(photos, r), lang) : marksheetHTML(r, exam, S, photoOf(photos, r), fmt, lang)));
+    if (fmt === "premium")
+        return printHTML(pages.join(""), fitPages);
     if (fmt === "compact") {
         const out = [];
         for (let i = 0; i < pages.length; i += 2)
@@ -6314,6 +6438,291 @@ async function printTimetable(exam, rows, classNames, { fmt = "list", lang = "bo
       ${sign([t("परीक्षा प्रभारी", "Exam Incharge"), t("प्राचार्य", "Principal")])}</div>`).join("");
     }
     printHTML(html);
+}
+/* =====================================================================
+   PREMIUM REPORT CARD (one exam) and FINAL RESULT CARD (all exams)
+   ===================================================================== */
+const pmPick = (scale, pct, key) => {
+    if (pct == null || !Array.isArray(scale))
+        return "";
+    const s = [...scale].sort((a, b) => Number(b.min) - Number(a.min)).find((g) => pct >= Number(g.min || 0));
+    return s ? s[key] || "" : "";
+};
+const gradeCls = (g) => {
+    const x = String(g || "").trim().toUpperCase();
+    return x === "A+" || x === "A1" ? "ap" : x.startsWith("A") ? "a" : x.startsWith("B") ? "b" : x.startsWith("C") ? "c" : x.startsWith("D") ? "d" : x ? "e" : "";
+};
+const chip = (g) => (g ? `<span class="pm-g pm-g-${gradeCls(g)}">${(0, utils_js_1.esc)(g)}</span>` : "—");
+const STAMP = { pass: ["उत्तीर्ण", "PASSED"], supp: ["पूरक", "SUPPLEMENTARY"], fail: ["अनुत्तीर्ण", "NOT PASSED"], incomplete: ["अपूर्ण", "INCOMPLETE"] };
+function examShort(e, lang) {
+    const KIND = { half_yearly: ["अर्धवार्षिक", "Half Yearly"], annual: ["वार्षिक", "Annual"], quarterly: ["त्रैमासिक", "Quarterly"] };
+    let hi, en;
+    if (KIND[e.kind])
+        [hi, en] = KIND[e.kind];
+    else {
+        const m = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(e.name || "");
+        if (m) {
+            hi = m[1];
+            en = m[2];
+        }
+        else {
+            hi = en = e.name || "";
+        }
+        const n = /^\s*(?:unit\s*)?test\s*(\d+)/i.exec(en);
+        if (n && hi === en)
+            hi = `टेस्ट ${n[1]}`;
+    }
+    return lang === "hi" ? (0, utils_js_1.esc)(hi) : lang === "en" ? (0, utils_js_1.esc)(en) : hi === en ? (0, utils_js_1.esc)(en) : `<span class="pm-hi">${(0, utils_js_1.esc)(hi)}</span>${(0, utils_js_1.esc)(en)}`;
+}
+function pmFrame(inner, logo) {
+    return `<div class="pm-page"><div class="pm-in">
+    <i class="pm-c tl"></i><i class="pm-c tr"></i><i class="pm-c bl"></i><i class="pm-c br"></i>
+    ${logo ? `<div class="pm-wm"><img src="${(0, utils_js_1.esc)(logo)}" alt=""></div>` : ""}
+    <div class="pm-body">${inner}</div></div></div>`;
+}
+function pmHead(t, title, sub) {
+    const sc = school();
+    const contact = [sc.address, sc.phone && `📞 ${sc.phone}`, sc.udise && `UDISE: ${sc.udise}`].filter(Boolean).join("  ·  ");
+    return `<div class="pm-head">
+      <div class="pm-logo">${sc.logo ? `<img src="${(0, utils_js_1.esc)(sc.logo)}" alt="">` : "SHS"}</div>
+      <div class="pm-school"><div class="pm-sn">${(0, utils_js_1.esc)(sc.name)}</div>
+        ${sc.type ? `<div class="pm-st">${(0, utils_js_1.esc)(sc.type)}</div>` : ""}<div class="pm-ss">${(0, utils_js_1.esc)(contact)}</div></div>
+      <div class="pm-logo pm-ghost"></div></div>
+    <div class="pm-rule"></div>
+    <div class="pm-title"><b>${title}</b><span class="ex">${sub}</span></div>`;
+}
+function pmStudent(t, st, photo, showPhoto) {
+    const kv = [
+        [t("छात्र का नाम", "Student's Name"), st.full_name, "wide"],
+        [t("पिता का नाम", "Father's Name"), st.father_name || "—"],
+        [t("माता का नाम", "Mother's Name"), st.mother_name || "—"],
+        [t("जन्म तिथि", "Date of Birth"), st.date_of_birth ? (0, utils_js_1.fmtDay)(st.date_of_birth) : "—"],
+        [t("कक्षा", "Class"), (0, utils_js_1.classLabel)(st.class_name, st.section)],
+        [t("अनुक्रमांक", "Roll No."), st.roll_no || "—"],
+        [t("प्रवेश क्रमांक", "Admission No."), st.admission_no || "—"],
+    ];
+    return `<div class="pm-stu"><div class="pm-kv">${kv.map(([k, v, w]) => `<div class="${w || ""}"><span>${k}</span><b>${(0, utils_js_1.esc)(v)}</b></div>`).join("")}</div>
+    ${showPhoto ? `<div class="pm-ph">${photo ? `<img src="${(0, utils_js_1.esc)(photo)}" alt="">` : `<span>Photo</span>`}</div>` : ""}</div>`;
+}
+const pmTile = (lab, val, extra = "") => `<div class="pm-tile"><span>${lab}</span><b>${val}</b>${extra}</div>`;
+const pmBar = (pct) => `<div class="pm-bar"><i style="width:${Math.max(0, Math.min(100, Number(pct) || 0))}%"></i></div>`;
+function pmStamp(t, result) {
+    const s = STAMP[result];
+    if (!s)
+        return "";
+    return `<div class="pm-stamp pm-st-${result}"><small>${t("परिणाम", "Result")}</small><b>${t(...s).replace(" / ", "<br>")}</b></div>`;
+}
+function pmRemark(t, remark, promo) {
+    return `<div class="pm-remark"><div class="lab">${t("कक्षा शिक्षक की टिप्पणी", "Class Teacher's Remark")}</div>
+    ${remark ? `<div class="txt">${(0, utils_js_1.esc)(remark)}</div>` : `<div class="pm-lines"></div><div class="pm-lines"></div>`}
+    ${promo ? `<div class="pm-promo">${promo}</div>` : ""}</div>`;
+}
+function pmScale(t, S) {
+    const g = Array.isArray(S.grades) ? [...S.grades].sort((a, b) => Number(b.min) - Number(a.min)) : [];
+    if (!g.length || S.show_grade === false)
+        return "";
+    const parts = g.map((x, i) => `${chip(x.grade)} ${i ? `${n2(x.min)}–${n2(Number(g[i - 1].min) - 1)}` : `${n2(x.min)}–100`}%`);
+    return `<div class="pm-scale"><b>${t("ग्रेड मापदंड", "Grading scale")}:</b> ${parts.join("")}</div>`;
+}
+function pmSign(t, seal) {
+    return `<div class="pm-sign"><div>${t("कक्षा शिक्षक", "Class Teacher")}</div><div>${t("अभिभावक", "Parent")}</div>
+    ${seal ? `<div class="pm-seal">${t("विद्यालय की मुहर", "School Seal")}</div>` : ""}<div>${t("प्राचार्य", "Principal")}</div></div>`;
+}
+function pmFoot(t, resultDate) {
+    return `<div class="pm-foot"><span>${resultDate ? `${t("परिणाम दिनांक", "Result date")}: ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(resultDate))}` : ""}</span>
+    <span>AB = ${t("अनुपस्थित", "Absent")} · * = ${t("उत्तीर्णांक से कम", "below pass marks")}</span><span>${t("मुद्रण", "Printed")}: ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(new Date().toISOString().slice(0, 10)))}</span></div>`;
+}
+function promoText(t, className, result, failed) {
+    if (result === "pass") {
+        const cls = (api_js_1.state.classes || []).slice().sort((a, b) => (a.sort_order ?? a.id) - (b.sort_order ?? b.id));
+        const i = cls.findIndex((c) => c.name === className);
+        const next = i >= 0 ? cls[i + 1] : null;
+        return next ? `✔ ${t(`कक्षा ${next.name.replace(/^Class\s+/i, "")} में प्रोन्नत`, `Promoted to ${next.name}`)}` : `✔ ${t("उत्तीर्ण", "Passed")}`;
+    }
+    if (result === "supp" && failed?.length)
+        return `<span class="pm-warn">${t("पूरक परीक्षा", "Supplementary exam")}: ${(0, utils_js_1.esc)(failed.join(", "))}</span>`;
+    return "";
+}
+// A card that does not fit its A4 page is made a little tighter, step by step.
+function fitPages(root) {
+    const old = root.getAttribute("style") || "";
+    root.setAttribute("style", "display:block;position:absolute;left:-20000px;top:0;visibility:hidden");
+    try {
+        for (const body of root.querySelectorAll(".pm-body")) {
+            const page = body.closest(".pm-page");
+            for (const cls of ["pm-tight", "pm-tighter", "pm-tightest"]) {
+                if (body.scrollHeight <= body.clientHeight + 1)
+                    break;
+                page.classList.add(cls);
+            }
+        }
+    }
+    finally {
+        root.setAttribute("style", old);
+        if (!old)
+            root.removeAttribute("style");
+    }
+}
+/* ---------- premium: one exam ---------- */
+function premiumHTML(r, exam, S, photo, lang) {
+    const t = L(lang);
+    const subj = r.subjects || [];
+    const marks = subj.filter((x) => !x.grade_only), grades = subj.filter((x) => x.grade_only);
+    const hasPr = marks.some((x) => Number(x.max_practical) > 0);
+    const g = S.show_grade !== false;
+    const res = r.result !== "grades";
+    const inc = r.result === "incomplete";
+    const cols = 3 + (hasPr ? 2 : 0) + (g ? 1 : 0);
+    const body = `
+    ${pmHead(t, t("अंकसूची", "REPORT CARD"), `${(0, utils_js_1.esc)(exam.name)}  ·  ${t("सत्र", "Session")} ${(0, utils_js_1.esc)(exam.session)}`)}
+    ${pmStudent(t, r, photo, S.show_photo !== false)}
+    ${marks.length || grades.length ? `<table class="pm-tab"><thead><tr><th>${t("विषय", "Subject")}</th>
+        ${hasPr ? `<th>${t("सैद्धांतिक", "Theory")}</th><th>${t("प्रायोगिक", "Practical")}</th>` : ""}
+        <th>${t("पूर्णांक", "Max. Marks")}</th><th>${t("उत्तीर्णांक", "Pass Marks")}</th><th>${t("प्राप्तांक", "Marks Obtained")}</th>${g ? `<th>${t("ग्रेड", "Grade")}</th>` : ""}</tr></thead>
+      <tbody>${marks.map((x) => `<tr class="${x.pass === false ? "pm-fail" : ""}"><td>${(0, utils_js_1.esc)(x.subject)}</td>
+          ${hasPr ? `<td>${x.absent ? "AB" : n2(x.theory)}<span class="pm-max">/${n2(x.max_theory)}</span></td>
+                     <td>${Number(x.max_practical) ? `${x.absent ? "AB" : n2(x.practical)}<span class="pm-max">/${n2(x.max_practical)}</span>` : "—"}</td>` : ""}
+          <td>${n2(x.max)}</td><td>${n2(Math.ceil(Number(x.pass_marks || 0)))}</td>
+          <td class="pm-ob">${x.absent ? "AB" : x.entered ? n2(x.total) : "—"}${x.pass === false ? " *" : ""}</td>${g ? `<td>${chip(x.grade)}</td>` : ""}</tr>`).join("")}
+        ${marks.length ? `<tr class="pm-tot"><td>${t("कुल योग", "Grand Total")}</td>${hasPr ? "<td></td><td></td>" : ""}<td>${n2(r.max_total)}</td><td></td>
+          <td class="pm-ob">${inc ? "—" : n2(r.total)}</td>${g ? `<td>${inc ? "—" : chip(r.grade)}</td>` : ""}</tr>` : ""}
+        ${grades.length ? `<tr class="pm-sec"><td colspan="${cols + 1}">${t("सह-शैक्षिक क्षेत्र (ग्रेड)", "Co-scholastic areas (grade)")}</td></tr>
+          ${grades.map((x) => `<tr><td>${(0, utils_js_1.esc)(x.subject)}</td><td colspan="${cols}">${chip(x.grade)}</td></tr>`).join("")}` : ""}
+      </tbody></table>` : ""}
+    ${res ? `<div class="pm-sum">
+      ${pmTile(t("कुल अंक", "Total"), inc ? "—" : `${n2(r.total)}<small>/${n2(r.max_total)}</small>`)}
+      ${pmTile(t("प्रतिशत", "Percentage"), inc ? "—" : `${n2(r.percent)}%`, inc ? "" : pmBar(r.percent))}
+      ${g ? pmTile(t("ग्रेड", "Grade"), inc ? "—" : chip(r.grade)) : ""}
+      ${S.show_division !== false ? pmTile(t("श्रेणी", "Division"), (0, utils_js_1.esc)(r.division || "—")) : ""}
+      ${S.show_rank !== false ? pmTile(t("कक्षा में स्थान", "Class Rank"), r.rank ? `${r.rank}` : "—") : ""}
+      ${S.show_attendance !== false ? pmTile(t("उपस्थिति", "Attendance"), r.working_days ? `${n2(r.present_days)}<small>/${n2(r.working_days)}</small>` : "—") : ""}
+    </div>` : ""}
+    <div class="pm-res">${res ? pmStamp(t, r.result) : ""}
+      ${pmRemark(t, r.remark, exam.is_final ? promoText(t, r.class_name, r.result, r.failed_subjects)
+        : r.result === "supp" && r.failed_subjects?.length ? `<span class="pm-warn">${t("पूरक", "Supplementary")}: ${(0, utils_js_1.esc)(r.failed_subjects.join(", "))}</span>` : "")}</div>
+    ${pmScale(t, S)}
+    ${pmSign(t, true)}
+    ${pmFoot(t, exam.result_date)}`;
+    return pmFrame(body, school().logo);
+}
+/* ---------- final result card: every exam of the session ---------- */
+// perExam: [{ exam, rows }] — results_class of the whole class for each exam (rank is worked out over the class)
+function consolidate(perExam, S) {
+    const exams = perExam.filter((x) => x.rows.some((r) => (r.subjects || []).some((s) => s.entered || s.absent)))
+        .sort((a, b) => (Number(a.exam.sort) || 0) - (Number(b.exam.sort) || 0) || a.exam.id - b.exam.id);
+    const final = exams.find((x) => x.exam.is_final) || exams[exams.length - 1] || null;
+    const passPct = Number(S.pass_percent ?? 33), purak = Number(S.purak_max ?? 2);
+    const ids = [...new Set(exams.flatMap((x) => x.rows.map((r) => r.student_id)))];
+    const map = new Map();
+    for (const id of ids) {
+        const by = exams.map((x) => ({ exam: x.exam, r: x.rows.find((r) => r.student_id === id) || null }));
+        const names = [], gnames = [];
+        for (const x of by)
+            for (const s of x.r?.subjects || []) {
+                const list = s.grade_only ? gnames : names;
+                if (!list.includes(s.subject))
+                    list.push(s.subject);
+            }
+        let incomplete = false;
+        const subs = names.map((n) => {
+            const cells = by.map((x) => (x.r?.subjects || []).find((s) => s.subject === n && !s.grade_only) || null);
+            let obt = 0, max = 0, pass = 0;
+            for (const s of cells) {
+                if (!s)
+                    continue;
+                max += Number(s.max || 0);
+                pass += s.pass_marks != null ? Number(s.pass_marks) : Number(s.max || 0) * passPct / 100;
+                if (s.absent)
+                    continue;
+                if (!s.entered) {
+                    incomplete = true;
+                    continue;
+                }
+                obt += Number(s.total || 0);
+            }
+            return { name: n, cells, obt, max, pass, ok: obt + 1e-9 >= pass };
+        });
+        const gsubs = gnames.map((n) => ({ name: n, cells: by.map((x) => (x.r?.subjects || []).find((s) => s.subject === n && s.grade_only) || null) }));
+        const total = subs.reduce((a, s) => a + s.obt, 0), max = subs.reduce((a, s) => a + s.max, 0);
+        const pct = max ? Math.round((total * 10000) / max) / 100 : null;
+        const failed = subs.filter((s) => !s.ok).map((s) => s.name);
+        let result;
+        if (!subs.length)
+            result = "grades";
+        else if (incomplete)
+            result = "incomplete";
+        else if (!failed.length && pct >= passPct)
+            result = "pass";
+        else if (failed.length && failed.length <= purak)
+            result = "supp";
+        else
+            result = "fail";
+        const fr = final ? by.find((x) => x.exam.id === final.exam.id)?.r : null;
+        map.set(id, { by, subs, gsubs, total, max, pct, result, failed,
+            grade: result === "incomplete" ? "" : pmPick(S.grades, pct, "grade"),
+            division: result === "pass" ? pmPick(S.divisions, pct, "name") : "",
+            present: fr?.present_days, working: fr?.working_days, remark: fr?.remark || "", rank: null });
+    }
+    const ranked = [...map.values()].filter((v) => !["incomplete", "grades"].includes(v.result)).sort((a, b) => b.total - a.total);
+    ranked.forEach((v, i) => { v.rank = i && ranked[i - 1].total === v.total ? ranked[i - 1].rank : i + 1; });
+    return { exams, final, map };
+}
+function annualHTML(st, C, S, photo, lang) {
+    const t = L(lang);
+    const c = C.map.get(st.student_id);
+    if (!c)
+        return "";
+    const g = S.show_grade !== false;
+    const inc = c.result === "incomplete";
+    const res = c.result !== "grades";
+    // the full marks of an exam, when every subject of it has the same full marks
+    const maxOf = (i) => { const m = [...new Set(c.subs.map((s) => s.cells[i]?.max).filter((v) => v != null).map(Number))]; return m.length === 1 ? m[0] : null; };
+    const head = C.exams.map((x, i) => { const m = maxOf(i); return `<th>${examShort(x.exam, lang)}${m != null ? `<span class="pm-thmax">(${n2(m)})</span>` : ""}</th>`; }).join("");
+    const cell = (s, i) => {
+        if (!s)
+            return "—";
+        const m = maxOf(i);
+        const v = s.absent ? "AB" : s.entered ? n2(s.total) : "—";
+        return m != null ? v : `${v}<span class="pm-max">/${n2(s.max)}</span>`;
+    };
+    const examTot = c.by.map((x) => (x.r && x.r.result !== "grades" && x.r.result !== "incomplete" ? x.r : null));
+    const cols = C.exams.length + 1 + (g ? 1 : 0);
+    const body = `
+    ${pmHead(t, t("वार्षिक परीक्षा परिणाम", "ANNUAL RESULT CARD"), `${t("सत्र", "Session")} ${(0, utils_js_1.esc)((C.final || C.exams[0])?.exam.session || "")}  ·  ${t("सभी परीक्षाओं का योग", "All examinations of the year")}`)}
+    ${pmStudent(t, st, photo, S.show_photo !== false)}
+    <table class="pm-tab pm-tab-annual"><thead><tr><th>${t("विषय", "Subject")}</th>${head}<th class="pm-gt">${t("कुल योग", "Grand Total")}</th>${g ? `<th>${t("ग्रेड", "Grade")}</th>` : ""}</tr></thead>
+      <tbody>${c.subs.map((s) => `<tr class="${s.ok ? "" : "pm-fail"}"><td>${(0, utils_js_1.esc)(s.name)}</td>${s.cells.map((x, i) => `<td>${cell(x, i)}</td>`).join("")}
+          <td class="pm-gt pm-ob">${n2(s.obt)}<span class="pm-max">/${n2(s.max)}</span>${s.ok ? "" : " *"}</td>
+          ${g ? `<td>${inc ? "—" : chip(pmPick(S.grades, s.max ? (s.obt * 100) / s.max : null, "grade"))}</td>` : ""}</tr>`).join("")}
+        <tr class="pm-tot"><td>${t("कुल अंक", "Total")}</td>${examTot.map((r) => `<td>${r ? `${n2(r.total)}<span class="pm-max">/${n2(r.max_total)}</span>` : "—"}</td>`).join("")}
+          <td class="pm-gt pm-ob">${inc ? "—" : n2(c.total)}<span class="pm-max">/${n2(c.max)}</span></td>${g ? `<td>${inc ? "—" : chip(c.grade)}</td>` : ""}</tr>
+        <tr class="pm-tot pm-tot2"><td>${t("प्रतिशत", "Percentage")}</td>${examTot.map((r) => `<td>${r ? `${n2(r.percent)}%` : "—"}</td>`).join("")}
+          <td class="pm-gt pm-ob">${inc || c.pct == null ? "—" : `${n2(c.pct)}%`}</td>${g ? "<td></td>" : ""}</tr>
+        ${c.gsubs.length ? `<tr class="pm-sec"><td colspan="${cols + 1}">${t("सह-शैक्षिक क्षेत्र (ग्रेड)", "Co-scholastic areas (grade)")}</td></tr>
+          ${c.gsubs.map((s) => `<tr><td>${(0, utils_js_1.esc)(s.name)}</td>${s.cells.map((x) => `<td>${x?.grade ? chip(x.grade) : "—"}</td>`).join("")}<td class="pm-gt"></td>${g ? "<td></td>" : ""}</tr>`).join("")}` : ""}
+      </tbody></table>
+    ${res ? `<div class="pm-sum">
+      ${pmTile(t("कुल प्राप्तांक", "Grand Total"), inc ? "—" : `${n2(c.total)}<small>/${n2(c.max)}</small>`)}
+      ${pmTile(t("प्रतिशत", "Percentage"), inc || c.pct == null ? "—" : `${n2(c.pct)}%`, inc ? "" : pmBar(c.pct))}
+      ${g ? pmTile(t("ग्रेड", "Grade"), inc ? "—" : chip(c.grade)) : ""}
+      ${S.show_division !== false ? pmTile(t("श्रेणी", "Division"), (0, utils_js_1.esc)(c.division || "—")) : ""}
+      ${S.show_rank !== false ? pmTile(t("कक्षा में स्थान", "Class Rank"), c.rank ? `${c.rank}` : "—") : ""}
+      ${S.show_attendance !== false ? pmTile(t("उपस्थिति", "Attendance"), c.working ? `${n2(c.present)}<small>/${n2(c.working)}</small>` : "—") : ""}
+    </div>` : ""}
+    <div class="pm-res">${res ? pmStamp(t, c.result) : ""}${pmRemark(t, c.remark, promoText(t, st.class_name, c.result, c.failed))}</div>
+    ${pmScale(t, S)}
+    ${pmSign(t, true)}
+    ${pmFoot(t, C.final?.exam?.result_date)}`;
+    return pmFrame(body, school().logo);
+}
+async function printAnnualCards(students, perExam, settings, { lang = "both" } = {}) {
+    const S = settings || {};
+    const C = consolidate(perExam, S);
+    if (!C.exams.length)
+        throw new Error("No marks are entered for this class yet.");
+    await addRolls(students, C.exams[0].exam.session);
+    const photos = S.show_photo !== false ? await photoMap(students) : new Map();
+    printHTML(students.map((st) => annualHTML(st, C, S, photoOf(photos, st), lang)).join(""), fitPages);
 }
 
 };
@@ -12566,14 +12975,18 @@ async function resultsPage(el, params, query) {
         (0, utils_js_1.$)("#rq", out).oninput = (0, utils_js_1.debounce)((e) => { q = e.target.value.trim().toLowerCase(); render(); }, 200);
         // print one or many marksheets in the chosen format
         async function printMs(list, btn, title) {
-            const f = await (0, marksheet_js_1.chooseFormat)("ms", { title });
+            const fin = !!D.exam.is_final;
+            const f = await (0, marksheet_js_1.chooseFormat)("ms", { title, prefer: fin ? "annual" : "premium", prefKey: fin ? "ms-final" : "ms" });
             if (!f)
                 return;
             await (0, utils_js_1.withBusy)(btn, async () => {
                 try {
-                    if (f.fmt === "progress") {
+                    if (f.fmt === "progress" || f.fmt === "annual") {
                         const per = await Promise.all(S.exams.map(async (e) => ({ exam: e, rows: e.id === D.exam.id ? rows : (await api.resultsClass(e.id, F.cls)).rows })));
-                        await (0, marksheet_js_1.printProgressCards)(list, per, st, f);
+                        if (f.fmt === "annual")
+                            await (0, marksheet_js_1.printAnnualCards)(list, per, st, f);
+                        else
+                            await (0, marksheet_js_1.printProgressCards)(list, per, st, f);
                     }
                     else
                         await (0, marksheet_js_1.printMarksheets)(list, D.exam, st, f);
