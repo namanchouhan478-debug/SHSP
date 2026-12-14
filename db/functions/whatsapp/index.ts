@@ -146,7 +146,7 @@ async function graph(path: string, init: RequestInit = {}) {
   return d;
 }
 
-const KINDS = ["complaint", "monthly", "summary", "documents", "absence", "fees", "fee_receipt", "result", "exam_tt", "certificate"];
+const KINDS = ["complaint", "monthly", "summary", "documents", "absence", "fees", "fee_receipt", "result", "exam_tt", "certificate", "half_day"];
 
 /** The record must exist and not be sent yet (documents can be reminded again). */
 // deno-lint-ignore no-explicit-any
@@ -170,6 +170,13 @@ async function checkRecord(sb: any, kind: string, markId: string):
     const { data: s } = await sb.from("students").select("id, full_name").eq("id", m[2]).maybeSingle();
     if (!s) return { error: "Student not found", status: 404 };
     return { studentId: s.id, prevStatus: null, studentName: s.full_name };
+  }
+  if (kind === "half_day") {
+    if (!/^\d+$/.test(markId)) return { error: "Half day record not found", status: 404 };
+    const { data: h } = await sb.from("half_days").select("id, student_id, cancelled").eq("id", Number(markId)).maybeSingle();
+    if (!h || h.cancelled) return { error: "Half day record not found", status: 404 };
+    const { data: s } = await sb.from("students").select("full_name").eq("id", h.student_id).maybeSingle();
+    return { studentId: h.student_id, prevStatus: null, studentName: s?.full_name || "" };
   }
   if (kind === "certificate") {
     if (!/^\d+$/.test(markId)) return { error: "Certificate not found", status: 404 };

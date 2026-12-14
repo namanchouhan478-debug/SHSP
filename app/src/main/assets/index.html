@@ -1642,6 +1642,21 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .rl-foot { display: flex; justify-content: space-between; margin-top: 12mm; font-size: 9pt; }
 .rl-foot span + span { border-top: .25mm solid #555; padding-top: 1mm; min-width: 40mm; text-align: center; }
 
+/* ---------- half day ---------- */
+.hd-who { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--border, #e3e7ef); border-radius: 12px; background: var(--surface-2, #f7f9fc); }
+.hd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 10px 14px; }
+.hd-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-btn { cursor: pointer; border: 1px solid var(--border, #d6dbe6); background: #fff; font: inherit; font-size: 12.5px; }
+.chip-btn:hover { border-color: var(--primary, #1d3f8f); color: var(--primary, #1d3f8f); }
+.hd-rows { display: flex; flex-direction: column; gap: 8px; }
+.hd-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border, #e3e7ef); border-radius: 12px; }
+.hd-row.hd-cancelled { opacity: .55; }
+.hd-time { display: flex; flex-direction: column; min-width: 78px; font-variant-numeric: tabular-nums; }
+.hd-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.hd-reason { font-size: 14.5px; }
+.hd-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 600px) { .hd-row { flex-wrap: wrap; } .hd-time { flex-direction: row; gap: 8px; min-width: 0; } .hd-btns { width: 100%; justify-content: flex-start; } }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -2116,6 +2131,10 @@ exports.rollsGenerate = rollsGenerate;
 exports.rollsSet = rollsSet;
 exports.rollsList = rollsList;
 exports.rollsGet = rollsGet;
+exports.halfdaySave = halfdaySave;
+exports.halfdayList = halfdayList;
+exports.halfdayStudent = halfdayStudent;
+exports.halfdayCancel = halfdayCancel;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
 exports.isConfigured = !!window.supabase && config_js_1.SUPABASE_URL.startsWith("https://") && !config_js_1.SUPABASE_URL.includes("YOUR-PROJECT") &&
@@ -3055,6 +3074,11 @@ async function rollsGet(studentIds, session) {
         return {};
     }
 }
+// ---------- half day (admin / office) ----------
+async function halfdaySave(p) { return ok(await exports.sb.rpc("halfday_save", { p })); }
+async function halfdayList(from, to, q) { return ok(await exports.sb.rpc("halfday_list", { p_from: from || null, p_to: to || null, p_q: q || null })); }
+async function halfdayStudent(studentId) { return ok(await exports.sb.rpc("halfday_student", { p_student: studentId })); }
+async function halfdayCancel(id, reason) { return ok(await exports.sb.rpc("halfday_cancel", { p_id: id, p_reason: reason || null })); }
 
 };
 
@@ -3092,6 +3116,7 @@ const admissions_js_1 = require("./pages/admissions.js");
 const tc_js_1 = require("./pages/tc.js");
 const promotion_js_1 = require("./pages/promotion.js");
 const rolls_js_1 = require("./pages/rolls.js");
+const halfday_js_1 = require("./pages/halfday.js");
 const update_js_1 = require("./update.js");
 const ALL = ["admin", "office_staff", "teacher"];
 const OFFICE = ["admin", "office_staff"];
@@ -3103,6 +3128,7 @@ const MENU = [
     { path: "documents", label: "Pending Documents", icon: "doc", roles: OFFICE, page: documents_js_1.default },
     { path: "attendance", label: "Daily Attendance", icon: "check", roles: ALL, page: attendance_js_1.default },
     { path: "monthly", label: "Monthly Progress", icon: "calendar", roles: ALL, page: monthly_js_1.default },
+    { path: "halfday", label: "Half Day", icon: "clock", roles: OFFICE, feature: "halfday", page: halfday_js_1.default },
     { path: "search", label: "Search Student", icon: "search", roles: OFFICE, page: search_js_1.searchPage },
     { path: "parent-visit", label: "Parent Visit Mode", icon: "parent", roles: OFFICE, page: search_js_1.parentVisitPage },
     { path: "students", label: "Student Records", icon: "students", roles: OFFICE, page: students_js_1.default },
@@ -8645,7 +8671,7 @@ const bus_js_1 = require("./bus.js");
 const WEBSITE = "https://shspirjhalar.netlify.app";
 const num = (n) => Number(n || 0).toLocaleString("en-IN");
 const mb = (b) => `${(Number(b || 0) / 1048576).toFixed(1)} MB`;
-const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"], ["fees", "Fees"], ["results", "Results"], ["certificates", "Certificates"], ["idcards", "ID Cards"], ["letters", "Staff Letters"], ["admissions", "Admissions"], ["tc", "TC"], ["rolls", "Roll Numbers"], ["promotion", "Promotion"]];
+const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"], ["fees", "Fees"], ["results", "Results"], ["certificates", "Certificates"], ["idcards", "ID Cards"], ["letters", "Staff Letters"], ["admissions", "Admissions"], ["tc", "TC"], ["rolls", "Roll Numbers"], ["halfday", "Half Day"], ["promotion", "Promotion"]];
 async function developerPage(el, params) {
     if (!api.isDeveloper()) {
         el.innerHTML = (0, utils_js_1.errorBlock)(new Error("Only the developer can open this page."));
@@ -10087,6 +10113,264 @@ async function feesPage(el, params, query) {
         };
     }
     show();
+}
+
+};
+
+__defs["js/pages/halfday.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.takenText = exports.TAKEN_BY = void 0;
+exports.fmtHM = fmtHM;
+exports.default = halfdayPage;
+// Half Day (admin / office): a student who goes home in the middle of the school day.
+// Date, time, reason and who took the child. Saving also marks the day's attendance as "Half day".
+// The record shows on the student's page (Search Student) and can be sent to the parent on WhatsApp.
+const api = require("../api.js");
+const api_js_1 = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const components_js_1 = require("../components.js");
+const photos_js_1 = require("../photos.js");
+const whatsapp_js_1 = require("../whatsapp.js");
+exports.TAKEN_BY = ["Father", "Mother", "Brother", "Sister", "Grandfather", "Grandmother", "Uncle", "Aunt", "Other"];
+const QUICK = ["Not feeling well", "Fever", "Stomach ache", "Family function / marriage", "Doctor / hospital", "Urgent work at home", "Going out of village"];
+const addDays = (d, n) => { const x = new Date(d + "T00:00:00"); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+const nowHM = () => new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" });
+function fmtHM(t) {
+    const m = /^(\d{1,2}):(\d{2})/.exec(String(t || ""));
+    if (!m)
+        return "";
+    const h = Number(m[1]);
+    return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
+}
+const takenText = (h) => [h.taken_by, h.taken_by_name].filter(Boolean).join(" · ");
+exports.takenText = takenText;
+async function halfdayPage(el, params, query) {
+    const today = (0, utils_js_1.todayIST)();
+    let from = today, to = today, picked = null, rows = [];
+    el.innerHTML = `<div class="stack">
+    <div class="card"><div class="card-body stack" style="gap:12px">
+      <h2 style="margin:0;display:flex;gap:8px;align-items:center">${(0, utils_js_1.icon)("clock", 20)} Half Day — write a new one</h2>
+      <div class="search-row">
+        <div class="big-search"><span class="search-ico">${(0, utils_js_1.icon)("search", 22)}</span>
+          <input id="hq" type="search" autocomplete="off" placeholder="Student name or admission no." aria-label="Search student"></div>
+        <select id="hcls" aria-label="Class">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), "", { blank: "All classes" })}</select>
+      </div>
+      <div id="hform"><p class="muted small" style="margin:0">Search the student who is going home, then write the reason.</p></div>
+    </div></div>
+    <div class="card"><div class="card-body stack" style="gap:12px" id="hlist"></div></div>
+  </div>`;
+    (0, components_js_1.attachStudentAutocomplete)((0, utils_js_1.$)("#hq", el), { classSelect: (0, utils_js_1.$)("#hcls", el), onPick: async (s) => {
+            picked = s;
+            form();
+            try {
+                const full = await api.getStudent(s.id);
+                if (full && picked?.id === s.id) {
+                    picked = { ...s, ...full, class_name: s.class_name };
+                    whoLine();
+                }
+            }
+            catch { /* keep the short row */ }
+        } });
+    setTimeout(() => (0, utils_js_1.$)("#hq", el)?.focus(), 50);
+    /* ---------------- new half day ---------------- */
+    function whoLine() {
+        const w = (0, utils_js_1.$)("#hwho", el), s = picked;
+        if (!w || !s)
+            return;
+        w.innerHTML = `${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(s.class_name, s.section))} · Adm ${(0, utils_js_1.esc)(s.admission_no || "—")}${s.father_name ? ` · Father: ${(0, utils_js_1.esc)(s.father_name)}` : ""}${s.parent_phone ? ` · 📞 ${(0, utils_js_1.esc)(s.parent_phone)}` : ""}`;
+    }
+    function form() {
+        const box = (0, utils_js_1.$)("#hform", el);
+        if (!picked) {
+            box.innerHTML = "";
+            return;
+        }
+        const s = picked;
+        box.innerHTML = `<div class="hd-form stack" style="gap:12px">
+      <div class="hd-who">${(0, photos_js_1.avatar)(s, "stu-ava")}
+        <div style="flex:1;min-width:0"><b>${(0, utils_js_1.esc)(s.full_name)}</b><div class="small muted" id="hwho"></div></div>
+        <button type="button" class="btn btn-sm btn-ghost" id="hchange">Change</button></div>
+      <div class="hd-grid">
+        <label class="field"><span>Date</span><input type="date" id="hdate" value="${today}" max="${today}" min="${addDays(today, -60)}"></label>
+        <label class="field"><span>Time of going</span><input type="time" id="htime" value="${nowHM()}"></label>
+        <label class="field"><span>Who took the child</span><select id="hby"><option value="">—</option>${exports.TAKEN_BY.map((t) => `<option>${t}</option>`).join("")}</select></label>
+        <label class="field"><span>Their name (optional)</span><input id="hbyname" maxlength="80" autocomplete="off" placeholder="e.g. ${(0, utils_js_1.esc)(s.father_name || "Ramesh Patel")}"></label>
+      </div>
+      <label class="field"><span class="req">Reason</span><input id="hreason" maxlength="300" autocomplete="off" placeholder="Why is the child going home?"></label>
+      <div class="hd-quick">${QUICK.map((q) => `<button type="button" class="chip chip-btn" data-q="${(0, utils_js_1.esc)(q)}">${(0, utils_js_1.esc)(q)}</button>`).join("")}</div>
+      <p class="small muted" style="margin:0">Saving also marks today's attendance of this student as <b>Half day</b> with this reason.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn btn-primary" id="hsave">${(0, utils_js_1.icon)("check", 16)} Save half day</button>
+        <button type="button" class="btn btn-wa" id="hsavewa">${(0, utils_js_1.icon)("whatsapp", 16)} Save &amp; WhatsApp parent</button>
+      </div>
+      <div id="hmsg"></div></div>`;
+        whoLine();
+        (0, photos_js_1.hydratePhotos)(box);
+        (0, utils_js_1.$)("#hchange", box).onclick = () => { picked = null; form(); (0, utils_js_1.$)("#hq", el).value = ""; (0, utils_js_1.$)("#hq", el).focus(); };
+        (0, utils_js_1.$)("#hby", box).onchange = (e) => {
+            const n = (0, utils_js_1.$)("#hbyname", box);
+            if (!n.value && e.target.value === "Father" && picked?.father_name)
+                n.value = picked.father_name;
+            if (!n.value && e.target.value === "Mother" && picked?.mother_name)
+                n.value = picked.mother_name;
+        };
+        (0, utils_js_1.$$)("[data-q]", box).forEach((b) => b.onclick = () => { const r = (0, utils_js_1.$)("#hreason", box); r.value = b.dataset.q; r.focus(); });
+        const save = async (wa) => {
+            const reason = (0, utils_js_1.$)("#hreason", box).value.trim();
+            if (reason.length < 2) {
+                (0, utils_js_1.toast)("Please write the reason", "error");
+                (0, utils_js_1.$)("#hreason", box).focus();
+                return;
+            }
+            try {
+                const h = await api.halfdaySave({ student_id: s.id, date: (0, utils_js_1.$)("#hdate", box).value, left_at: (0, utils_js_1.$)("#htime", box).value,
+                    reason, taken_by: (0, utils_js_1.$)("#hby", box).value, taken_by_name: (0, utils_js_1.$)("#hbyname", box).value.trim() });
+                (0, utils_js_1.toast)(`Half day saved — ${h.full_name}`, "success");
+                picked = null;
+                form();
+                (0, utils_js_1.$)("#hq", el).value = "";
+                if (h.date < from || h.date > to) {
+                    from = to = h.date;
+                }
+                await list();
+                if (wa)
+                    (0, whatsapp_js_1.sendHalfDayWhatsApp)(h, () => list());
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error", 7000);
+            }
+        };
+        (0, utils_js_1.$)("#hsave", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, () => save(false));
+        (0, utils_js_1.$)("#hsavewa", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, () => save(true));
+        setTimeout(() => (0, utils_js_1.$)("#hreason", box)?.focus(), 50);
+    }
+    /* ---------------- list ---------------- */
+    const lb = (0, utils_js_1.$)("#hlist", el);
+    lb.innerHTML = `
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <h2 style="margin:0;flex:1;min-width:180px">Half days</h2>
+      <div class="seg" role="group" aria-label="Days" id="hrange">
+        <button type="button" data-r="0" class="on">Today</button><button type="button" data-r="1">Yesterday</button><button type="button" data-r="7">7 days</button><button type="button" data-r="30">30 days</button>
+      </div>
+      <label class="small muted" style="display:flex;gap:6px;align-items:center">Date <input type="date" id="hday" value="${today}" max="${today}" style="width:auto"></label>
+    </div>
+    <div class="search-row">
+      <div class="big-search"><span class="search-ico">${(0, utils_js_1.icon)("search", 20)}</span>
+        <input id="hf" type="search" autocomplete="off" placeholder="Search name, adm. no. or reason" aria-label="Search half days"></div>
+    </div>
+    <div id="hrows">${(0, utils_js_1.loadingBlock)()}</div>`;
+    const setRange = (r) => {
+        (0, utils_js_1.$$)("#hrange button", lb).forEach((b) => b.classList.toggle("on", b.dataset.r === String(r)));
+        if (r === 0) {
+            from = to = today;
+        }
+        else if (r === 1) {
+            from = to = addDays(today, -1);
+        }
+        else {
+            from = addDays(today, -(r - 1));
+            to = today;
+        }
+        (0, utils_js_1.$)("#hday", lb).value = r <= 1 ? from : "";
+        list();
+    };
+    (0, utils_js_1.$$)("#hrange button", lb).forEach((b) => b.onclick = () => setRange(Number(b.dataset.r)));
+    (0, utils_js_1.$)("#hday", lb).onchange = (e) => { if (!e.target.value)
+        return; from = to = e.target.value; (0, utils_js_1.$$)("#hrange button", lb).forEach((b) => b.classList.toggle("on", b.dataset.r === (from === today ? "0" : from === addDays(today, -1) ? "1" : "x"))); list(); };
+    (0, utils_js_1.$)("#hf", lb).addEventListener("input", (0, utils_js_1.debounce)(() => list(), 300));
+    async function list() {
+        const out = (0, utils_js_1.$)("#hrows", lb);
+        out.innerHTML = (0, utils_js_1.loadingBlock)();
+        try {
+            rows = await api.halfdayList(from, to, (0, utils_js_1.$)("#hf", lb).value.trim());
+        }
+        catch (e) {
+            out.innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        const active = rows.filter((h) => !h.cancelled);
+        const unsent = active.filter((h) => !h.parent_notified_at && h.parent_phone);
+        const isAdmin = api_js_1.state.profile.role === "admin";
+        const mine = (h) => isAdmin || (h.created_by === api_js_1.state.profile.full_name && String(h.created_at).slice(0, 10) === today);
+        const period = from === to ? (0, utils_js_1.fmtDay)(from) : `${(0, utils_js_1.fmtDay)(from)} – ${(0, utils_js_1.fmtDay)(to)}`;
+        if (!rows.length) {
+            out.innerHTML = (0, utils_js_1.emptyState)(`No half day on ${period}`);
+            return;
+        }
+        out.innerHTML = `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <span class="small muted" style="flex:1">${active.length} half day${active.length === 1 ? "" : "s"} · ${(0, utils_js_1.esc)(period)}</span>
+        ${unsent.length ? `<button type="button" class="btn btn-sm btn-wa" id="hwaall">${(0, utils_js_1.icon)("whatsapp", 15)} WhatsApp parents (${unsent.length} not sent)</button>` : ""}
+        <button type="button" class="btn btn-sm" id="hprint">${(0, utils_js_1.icon)("print", 15)} Print list</button>
+      </div>
+      <div class="hd-rows">${rows.map((h) => `<div class="hd-row ${h.cancelled ? "hd-cancelled" : ""}" data-id="${h.id}">
+        <div class="hd-time"><b>${(0, utils_js_1.esc)(fmtHM(h.left_at) || "—")}</b><span class="small muted">${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(h.date))}</span></div>
+        <div class="hd-main">
+          <div><b>${(0, utils_js_1.esc)(h.full_name)}</b> <span class="small muted">${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(h.class_name, h.section))} · Adm ${(0, utils_js_1.esc)(h.admission_no || "—")}</span>
+            ${h.cancelled ? `<span class="chip chip-warn">Cancelled${h.cancel_reason ? ` — ${(0, utils_js_1.esc)(h.cancel_reason)}` : ""}</span>` : ""}</div>
+          <div class="hd-reason">📝 ${(0, utils_js_1.esc)(h.reason)}</div>
+          <div class="small muted">${(0, exports.takenText)(h) ? `Taken by: <b>${(0, utils_js_1.esc)((0, exports.takenText)(h))}</b> · ` : ""}Written by ${(0, utils_js_1.esc)(h.created_by || "—")} · ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(h.created_at))}</div>
+          ${h.parent_notified_at ? `<div>${(0, whatsapp_js_1.sentChip)(h)}</div>` : ""}
+        </div>
+        <div class="hd-btns">${h.cancelled ? "" : `
+          ${h.parent_notified_at ? "" : (0, whatsapp_js_1.waButton)(`data-wa="${h.id}"`, "WhatsApp")}
+          ${mine(h) ? `<button type="button" class="btn btn-sm btn-ghost" data-x="${h.id}" title="Cancel (wrong entry)">${(0, utils_js_1.icon)("x", 14)}</button>` : ""}`}</div>
+      </div>`).join("")}</div>`;
+        (0, utils_js_1.$$)("[data-wa]", out).forEach((b) => b.onclick = () => (0, whatsapp_js_1.sendHalfDayWhatsApp)(rows.find((h) => String(h.id) === b.dataset.wa), () => list()));
+        (0, utils_js_1.$$)("[data-x]", out).forEach((b) => b.onclick = () => cancel(rows.find((h) => String(h.id) === b.dataset.x)));
+        const all = (0, utils_js_1.$)("#hwaall", out);
+        if (all)
+            all.onclick = () => (0, whatsapp_js_1.openWhatsAppQueue)((0, whatsapp_js_1.halfDayQueueItems)(unsent), { title: "WhatsApp — half day", onDone: () => list() });
+        (0, utils_js_1.$)("#hprint", out).onclick = () => printList(active, period);
+    }
+    function cancel(h) {
+        const m = (0, utils_js_1.openModal)({
+            title: `Cancel half day — ${h.full_name}`,
+            body: `<p style="margin-top:0">Use this only for a wrong entry. The half-day mark on the attendance of ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(h.date))} is also taken back.</p>
+        <label class="field"><span>Why cancel? (optional)</span><input id="hxr" maxlength="200" placeholder="e.g. Wrong student"></label>`,
+            footer: `<button class="btn" data-n>Keep it</button><button class="btn btn-danger" data-go>Cancel half day</button>`,
+        });
+        m.el.querySelector("[data-n]").onclick = m.close;
+        m.el.querySelector("[data-go]").onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            try {
+                await api.halfdayCancel(h.id, m.el.querySelector("#hxr").value.trim());
+                m.close();
+                (0, utils_js_1.toast)("Half day cancelled", "success");
+                list();
+            }
+            catch (err) {
+                (0, utils_js_1.toast)(err.message, "error");
+            }
+        });
+    }
+    if (query?.student) {
+        try {
+            const s = await api.getStudent(query.student);
+            if (s) {
+                picked = { ...s, class_name: s.classes?.name };
+                form();
+            }
+        }
+        catch { /* ignore */ }
+    }
+    list();
+}
+function printList(rows, period) {
+    const st = api_js_1.state.settings || {};
+    const school = st.school_name || "SARASWATI HIGH SCHOOL PIRJHALAR";
+    const root = document.getElementById("print-root");
+    root.innerHTML = `<div class="rl-page">
+    <div class="rl-school">${(0, utils_js_1.esc)(school)}</div>${st.address ? `<div class="rl-addr">${(0, utils_js_1.esc)(st.address)}</div>` : ""}
+    <div class="rl-title">HALF DAY REGISTER <span>${(0, utils_js_1.esc)(period)}</span></div>
+    <table class="rl-tab"><thead><tr><th>#</th><th>Date</th><th>Time</th><th>Student</th><th>Class</th><th>Reason</th><th>Taken by</th><th>Parent told</th></tr></thead>
+    <tbody>${rows.map((h, i) => `<tr><td>${i + 1}</td><td>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(h.date))}</td><td>${(0, utils_js_1.esc)(fmtHM(h.left_at) || "")}</td>
+      <td><b>${(0, utils_js_1.esc)(h.full_name)}</b><br><span class="rl-sec">Adm ${(0, utils_js_1.esc)(h.admission_no || "")}</span></td><td>${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(h.class_name, h.section))}</td>
+      <td>${(0, utils_js_1.esc)(h.reason)}</td><td>${(0, utils_js_1.esc)((0, exports.takenText)(h))}</td><td>${h.parent_notified_at ? "WhatsApp ✓" : ""}</td></tr>`).join("")}</tbody></table>
+    <div class="rl-foot"><span>Total ${rows.length}</span><span>Office</span><span>Principal</span></div></div>`;
+    const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
+    window.addEventListener("afterprint", cleanup);
+    window.print();
 }
 
 };
@@ -12968,6 +13252,7 @@ const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
 const monthly_js_1 = require("./monthly.js");
 const whatsapp_js_1 = require("../whatsapp.js");
+const halfday_js_1 = require("./halfday.js");
 const components_js_1 = require("../components.js");
 const exporter_js_1 = require("../exporter.js");
 const aisummary_js_1 = require("../aisummary.js");
@@ -13103,6 +13388,7 @@ async function showRecord(box, id, { parent }) {
 
       <div id="ai-sum"></div>
       <div id="att-card"></div>
+      <div id="hd-card"></div>
 
       <div class="toolbar">
         <div class="toolbar-left">
@@ -13136,6 +13422,8 @@ async function showRecord(box, id, { parent }) {
     </div>`;
     (0, aisummary_js_1.mountAiSummary)((0, utils_js_1.$)("#ai-sum", box), id, { parent });
     attendanceCard((0, utils_js_1.$)("#att-card", box), student);
+    if (api.hasFeature("halfday"))
+        halfDayCard((0, utils_js_1.$)("#hd-card", box), student, { parent });
     (0, photos_js_1.hydratePhotos)(box);
     const avaFile = (0, utils_js_1.$)("#ava-file", box);
     if (avaFile)
@@ -13349,6 +13637,33 @@ async function attendanceCard(box, student) {
     catch (e) {
         out.innerHTML = (0, utils_js_1.errorBlock)(e.message);
     }
+}
+/* ---------- Half days of this student (admin / office) ---------- */
+async function halfDayCard(box, student, { parent }) {
+    let rows;
+    try {
+        rows = (await api.halfdayStudent(student.id)).filter((h) => !h.cancelled);
+    }
+    catch {
+        box.innerHTML = "";
+        return;
+    } // not set up yet, or no rights
+    const draw = () => {
+        box.innerHTML = `<section class="card"><div class="card-head"><h2>${(0, utils_js_1.icon)("clock", 18)} Half Day <span class="muted small">(${rows.length})</span></h2>
+      ${parent ? "" : `<a class="btn btn-sm" href="#/halfday?student=${encodeURIComponent(student.id)}">${(0, utils_js_1.icon)("plus", 14)} Write half day</a>`}</div>
+      <div class="card-body">${rows.length ? `<div class="hd-rows">${rows.map((h) => `<div class="hd-row">
+          <div class="hd-time"><b>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(h.date))}</b><span class="small muted">${(0, utils_js_1.esc)((0, halfday_js_1.fmtHM)(h.left_at) || "")}</span></div>
+          <div class="hd-main"><div class="hd-reason">📝 ${(0, utils_js_1.esc)(h.reason)}</div>
+            ${(0, halfday_js_1.takenText)(h) ? `<div class="small muted">Taken by: <b>${(0, utils_js_1.esc)((0, halfday_js_1.takenText)(h))}</b></div>` : ""}
+            ${h.parent_notified_at ? `<div>${(0, whatsapp_js_1.sentChip)(h)}</div>` : ""}</div>
+          ${!parent && !h.parent_notified_at ? `<div class="hd-btns">${(0, whatsapp_js_1.waButton)(`data-hwa="${h.id}"`, "WhatsApp")}</div>` : ""}</div>`).join("")}</div>`
+            : `<p class="muted" style="margin:0">No half day taken.</p>`}</div></section>`;
+        box.querySelectorAll("[data-hwa]").forEach((b) => b.onclick = () => {
+            const h = rows.find((x) => String(x.id) === b.dataset.hwa);
+            (0, whatsapp_js_1.sendHalfDayWhatsApp)(h, async () => { rows = (await api.halfdayStudent(student.id)).filter((x) => !x.cancelled); draw(); });
+        });
+    };
+    draw();
 }
 
 };
@@ -15776,6 +16091,9 @@ exports.timetableQueueItems = timetableQueueItems;
 exports.certificateMessage = certificateMessage;
 exports.sendCertificateWhatsApp = sendCertificateWhatsApp;
 exports.certificateQueueItems = certificateQueueItems;
+exports.halfDayMessage = halfDayMessage;
+exports.sendHalfDayWhatsApp = sendHalfDayWhatsApp;
+exports.halfDayQueueItems = halfDayQueueItems;
 exports.complaintParams = complaintParams;
 exports.monthlyParams = monthlyParams;
 exports.waApiStatus = waApiStatus;
@@ -16079,6 +16397,51 @@ function certificateQueueItems(rows, ev) {
         key: String(c.id), kind: "certificate", markId: String(c.id), studentId: c.student_id,
         title: `${c.full_name}${c.item ? ` · ${c.item}` : ""}`, fields: [], build: () => certificateMessage(c, ev),
         api: () => ({ template: "shs_certificate_v1", params: [c.full_name, ev.name] }),
+    }));
+}
+/* ---------- Half day (kind "half_day", id = half_days.id) ---------- */
+const TAKEN_HI = { Father: "पिता", Mother: "माता", Brother: "भाई", Sister: "बहन", Grandfather: "दादा / नाना", Grandmother: "दादी / नानी",
+    Uncle: "चाचा / मामा", Aunt: "चाची / मामी", Other: "" };
+function timeHi(t) {
+    const m = /^(\d{1,2}):(\d{2})/.exec(String(t || ""));
+    if (!m)
+        return "";
+    const h = Number(m[1]), h12 = h % 12 || 12;
+    const part = h < 12 ? "सुबह" : h < 16 ? "दोपहर" : "शाम";
+    return `${part} ${h12}:${m[2]} बजे`;
+}
+// h = row from halfday_list / halfday_save: { full_name, class_name, section, date, left_at, reason, taken_by, taken_by_name }
+function halfDayMessage(h, f) {
+    const reason = String(f.reason ?? h.reason ?? "").trim();
+    const today = (0, utils_js_1.todayIST)();
+    const when = h.date === today ? "आज" : `दिनांक ${(0, utils_js_1.fmtDay)(h.date)} को`;
+    const tm = timeHi(h.left_at);
+    const rel = TAKEN_HI[h.taken_by] ?? h.taken_by ?? "";
+    const who = [rel, h.taken_by_name].filter(Boolean).join(" – ");
+    return `*${school()}*\n\nआदरणीय अभिभावक,\nआपका बच्चा *${h.full_name}* (कक्षा ${clsHi(h.class_name, h.section)}) ${when}${tm ? ` ${tm}` : ""} ` +
+        `*हाफ डे* लेकर स्कूल से घर गया है।\n\n📝 कारण: ${reason || "—"}\n${who ? `👤 साथ ले जाने वाले: ${who}\n` : ""}` +
+        `\nयदि आपको इसकी जानकारी नहीं है तो कृपया तुरंत स्कूल से संपर्क करें।\n\n${signOff()}`;
+}
+const halfDayParams = (h, f) => ({ template: "shs_halfday_v1",
+    params: [h.full_name, clsHi(h.class_name, h.section), (0, utils_js_1.fmtDay)(h.date), String(f.reason ?? h.reason ?? "").trim() || "—"] });
+function sendHalfDayWhatsApp(h, onSent) {
+    if (!canSend())
+        return;
+    openDialog({
+        title: `Half day — WhatsApp to parent`, kind: "half_day", id: String(h.id), studentId: h.student_id,
+        fields: [{ key: "reason", label: "Reason (as parents will read it — you can make it Hindi)", value: h.reason || "", ai: "note", rows: 2 }],
+        build: (_s, f) => halfDayMessage(h, f),
+        apiParams: (_s, f) => halfDayParams(h, f),
+        onSent,
+    });
+}
+function halfDayQueueItems(rows) {
+    return rows.map((h) => ({
+        key: String(h.id), kind: "half_day", markId: String(h.id), studentId: h.student_id,
+        title: `${h.full_name} · half day ${(0, utils_js_1.fmtDay)(h.date)}`,
+        fields: [{ key: "reason", value: h.reason || "", ai: "note" }],
+        build: (_s, f) => halfDayMessage(h, f),
+        api: (_s, f) => halfDayParams(h, f),
     }));
 }
 /* ---------- Official WhatsApp API: template parameters ---------- */
