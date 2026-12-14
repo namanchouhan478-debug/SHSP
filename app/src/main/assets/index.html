@@ -1864,6 +1864,9 @@ button.sw-c { cursor: pointer; }
 .sw-c .sw-t::before { content: "· "; }
 .tm-sub.tm-mine { border-color: #c7d2fe; background: #eef2ff; }
 .tm-sub.tm-mine.on { background: var(--navy, #0f2a5c); border-color: var(--navy, #0f2a5c); }
+.tm-other { margin-top: 12px; }
+.tm-other summary { cursor: pointer; font-size: 13px; color: #6b7280; margin-bottom: 8px; }
+.tm-other .tm-sub.tm-mine { background: #fff; border-color: var(--grey-200, #e5e7eb); }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -11793,8 +11796,6 @@ async function marksEntryPage(el) {
     const mine = (s) => (givers.get(k(s.class_id, s.subject)) || []).some((n) => n.toLowerCase() === me());
     const allowed = (s) => !isTeacher || !(givers.get(k(s.class_id, s.subject)) || []).length || (!!me() && mine(s));
     const usable = (s) => !locked(s.exam_id, s.class_id) && allowed(s);
-    const subsOf = (exam, cls) => S.subjects.filter((s) => s.exam_id === exam && s.class_id === cls && usable(s));
-    const classesOf = (exam) => api_js_1.state.classes.filter((c) => S.subjects.some((s) => s.exam_id === exam && s.class_id === Number(c.id) && usable(s)));
     // only exams the admin has kept open (at least one class not locked)
     const openExams = S.exams.filter((e) => S.subjects.some((s) => s.exam_id === e.id && !locked(e.id, s.class_id)));
     if (!openExams.length) {
@@ -11804,18 +11805,15 @@ async function marksEntryPage(el) {
     S.exams = openExams;
     if (!S.exams.some((e) => e.id === F.exam))
         F.exam = S.exams[0].id;
-    if (!classesOf(F.exam).some((c) => Number(c.id) === F.cls))
-        F.cls = 0;
+    F.cls = 0;
     el.innerHTML = `<div class="stack tm">
     <div class="card"><div class="card-body stack" style="gap:12px">
       <h2 class="tm-h">${(0, utils_js_1.icon)("result", 20)} Marks Entry <span class="muted small">Session ${(0, utils_js_1.esc)(session)}</span></h2>
       <div class="tm-filters">
         ${shared ? `<label class="field"><span>Your name *</span><select id="tteach">${(0, utils_js_1.options)(teachers, F.teacher, { blank: "Select your name" })}</select></label>` : ""}
         <label class="field"><span>Exam</span><select id="texam"></select></label>
-        <label class="field"><span>Class</span><select id="tcls"></select></label>
       </div>
       <div id="tmine"></div>
-      <div><div class="muted small" style="margin-bottom:6px">Subject</div><div class="tm-subs" id="tsubs"></div></div>
     </div></div>
     <div id="tout"></div>
   </div>`;
@@ -11825,19 +11823,29 @@ async function marksEntryPage(el) {
         const size = Number(S.class_sizes?.[String(s.class_id)] || 0), done = Number(s.filled || 0);
         return { all: size > 0 && done >= size, txt: size > 0 && done >= size ? "✓ done" : `${done}/${size || "?"}` };
     };
+    const clsSort = (id) => { const c = api_js_1.state.classes.find((x) => Number(x.id) === Number(id)); return c?.sort_order ?? Number(id); };
+    const byClass = (a, b) => clsSort(a.class_id) - clsSort(b.class_id);
+    const chip = (s) => {
+        const f = filledText(s);
+        return `<button type="button" class="tm-sub tm-mine ${s.id === F.sub ? "on" : ""} ${f.all ? "done" : ""}" data-ms="${s.id}">${(0, utils_js_1.esc)(clsName(s.class_id))} · ${(0, utils_js_1.esc)(s.subject)}<small>${s.grade_only ? "Grade" : `/${n2(Number(s.max_theory) + Number(s.max_practical))}`} · ${f.txt}</small></button>`;
+    };
+    // after the name: all of the teacher's own class-subjects (timetable / own class) in this exam
     function drawMine() {
         const box = (0, utils_js_1.$)("#tmine", el);
         if (shared && !F.teacher) {
-            box.innerHTML = `<div class="alert alert-info" style="margin:0">Select <b>your name</b> first — then your own classes and subjects come.</div>`;
+            box.innerHTML = `<div class="alert alert-info" style="margin:0">Select <b>your name</b> first — then all your classes and subjects come.</div>`;
             return;
         }
-        const list = S.subjects.filter((s) => s.exam_id === F.exam && isTeacher && mine(s) && !locked(s.exam_id, s.class_id))
-            .sort((a, b) => a.class_id - b.class_id);
-        box.innerHTML = list.length ? `<div class="muted small" style="margin-bottom:6px">Your subjects (timetable) — tap one</div>
-      <div class="tm-subs">${list.map((s) => {
-            const f = filledText(s);
-            return `<button type="button" class="tm-sub tm-mine ${s.id === F.sub ? "on" : ""} ${f.all ? "done" : ""}" data-ms="${s.id}">${(0, utils_js_1.esc)(clsName(s.class_id))} · ${(0, utils_js_1.esc)(s.subject)}<small>${f.txt}</small></button>`;
-        }).join("")}</div>` : "";
+        const open = S.subjects.filter((s) => s.exam_id === F.exam && usable(s));
+        const list = isTeacher ? open.filter(mine).sort(byClass) : [];
+        const others = open.filter((s) => !(givers.get(k(s.class_id, s.subject)) || []).length).sort(byClass);
+        if (F.sub && !open.some((s) => s.id === F.sub)) {
+            F.sub = 0;
+            F.cls = 0;
+        }
+        box.innerHTML = `${list.length ? `<div class="muted small" style="margin-bottom:6px">Your subjects — tap one</div><div class="tm-subs">${list.map(chip).join("")}</div>`
+            : `<div class="alert alert-info" style="margin:0">No subject of yours in this exam. If this is wrong, ask the admin to set your classes and subjects.</div>`}
+      ${others.length ? `<details class="tm-other" ${list.length ? "" : "open"}><summary>Other subjects — no teacher set (${others.length})</summary><div class="tm-subs">${others.map(chip).join("")}</div></details>` : ""}`;
         (0, utils_js_1.$$)("[data-ms]", box).forEach((b) => b.onclick = async () => {
             const s = S.subjects.find((x) => x.id === Number(b.dataset.ms));
             if (!s || s.id === F.sub)
@@ -11847,55 +11855,18 @@ async function marksEntryPage(el) {
             F.cls = s.class_id;
             F.sub = s.id;
             dirty = false;
-            drawExam();
+            drawMine();
             await openSheet();
             out.scrollIntoView({ behavior: "smooth", block: "start" });
         });
     }
     function drawExam() {
         (0, utils_js_1.$)("#texam", el).innerHTML = S.exams.map((e) => `<option value="${e.id}" ${e.id === F.exam ? "selected" : ""}>${(0, utils_js_1.esc)(e.name)}</option>`).join("");
-        const cl = shared && !F.teacher ? [] : classesOf(F.exam);
-        if (!cl.some((c) => Number(c.id) === F.cls)) {
-            F.cls = 0;
-            F.sub = 0;
-        }
-        (0, utils_js_1.$)("#tcls", el).innerHTML = `<option value="">${cl.length ? "Select class" : "—"}</option>` + cl.map((c) => `<option value="${c.id}" ${Number(c.id) === F.cls ? "selected" : ""}>${(0, utils_js_1.esc)(c.name)}</option>`).join("");
         drawMine();
-        drawSubs();
-    }
-    function drawSubs() {
-        const box = (0, utils_js_1.$)("#tsubs", el);
-        if (shared && !F.teacher) {
-            box.innerHTML = `<span class="muted small">Select your name first.</span>`;
-            return;
-        }
-        if (!F.cls) {
-            box.innerHTML = `<span class="muted small">Choose the class first.</span>`;
-            return;
-        }
-        const subs = subsOf(F.exam, F.cls);
-        if (F.sub && !subs.some((s) => s.id === F.sub))
-            F.sub = 0;
-        box.innerHTML = subs.map((s) => {
-            const f = filledText(s);
-            return `<button type="button" class="tm-sub ${s.id === F.sub ? "on" : ""} ${f.all ? "done" : ""}" data-s="${s.id}">${(0, utils_js_1.esc)(s.subject)}
-        <small>${s.grade_only ? "Grade" : `/${n2(Number(s.max_theory) + Number(s.max_practical))}`} · ${f.txt}</small></button>`;
-        }).join("") || `<span class="muted small">No subject of yours in this class.</span>`;
-        (0, utils_js_1.$$)(".tm-sub", box).forEach((b) => b.onclick = async () => {
-            if (Number(b.dataset.s) === F.sub)
-                return;
-            if (!(await leaveOk()))
-                return;
-            F.sub = Number(b.dataset.s);
-            dirty = false;
-            drawSubs();
-            await openSheet();
-            out.scrollIntoView({ behavior: "smooth", block: "start" });
-        });
     }
     async function openSheet() {
         if (!F.sub) {
-            out.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("Choose a subject", "Pick the exam, class and subject at the top to enter marks.", "result")}</div>`;
+            out.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("Choose your subject", "Select your name, then tap one of your subjects at the top.", "result")}</div>`;
             return;
         }
         remember({ exam: F.exam, cls: F.cls });
@@ -11979,7 +11950,13 @@ async function marksEntryPage(el) {
             x.addEventListener(x.tagName === "SELECT" ? "change" : "input", () => { check(x); changed(); });
             if (x.tagName !== "INPUT")
                 return;
-            x.addEventListener("focus", () => x.select());
+            x.addEventListener("focus", () => {
+                x.select();
+                // keep the box in view above the Save bar (phones)
+                const r = x.getBoundingClientRect();
+                if (r.bottom > innerHeight - 90 || r.top < 80)
+                    x.scrollIntoView({ block: "center", behavior: "smooth" });
+            });
             x.addEventListener("keydown", (e) => {
                 if (e.key !== "Enter" && e.key !== "ArrowDown" && e.key !== "ArrowUp")
                     return;
@@ -12023,7 +12000,6 @@ async function marksEntryPage(el) {
                 if (sub)
                     sub.filled = (D.marks || []).length;
                 drawMine();
-                drawSubs();
                 drawSheet();
             }
             catch (ex) {
@@ -12053,24 +12029,10 @@ async function marksEntryPage(el) {
         }
         F.exam = Number(e.target.value);
         F.sub = 0;
+        F.cls = 0;
         D = null;
         dirty = false;
-        if (!classesOf(F.exam).some((c) => Number(c.id) === F.cls))
-            F.cls = 0;
         drawExam();
-        openSheet();
-    });
-    (0, utils_js_1.$)("#tcls", el).addEventListener("change", async (e) => {
-        if (!(await leaveOk())) {
-            e.target.value = F.cls || "";
-            return;
-        }
-        F.cls = Number(e.target.value) || 0;
-        F.sub = 0;
-        D = null;
-        dirty = false;
-        drawMine();
-        drawSubs();
         openSheet();
     });
     drawExam();
