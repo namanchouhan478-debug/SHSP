@@ -1,0 +1,26 @@
+name: Make Hindi voice
+
+on:
+  push:
+    branches: [ voice ]
+    paths: [ 'voice/**', '.github/workflows/voice.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gemini TTS
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 voice/tts.py voice/marks_entry.txt marks_entry_voice.wav Kore
+      - name: Publish the voice file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view voice-latest >/dev/null 2>&1 || gh release create voice-latest --target voice --title "Voice files" --notes "Hindi voice made with Gemini TTS" --latest=false
+          gh release upload voice-latest marks_entry_voice.wav --clobber
