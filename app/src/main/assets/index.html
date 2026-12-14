@@ -1799,6 +1799,49 @@ body.pp-open { overflow: hidden; }
 }
 @media print { .pp-wrap { display: none !important; } }
 
+/* ---------- marks entry (teachers) ---------- */
+.tm-h { margin: 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tm-h .muted { font-weight: 500; }
+.tm-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.tm-filters .field { margin: 0; }
+.tm-subs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tm-sub { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 14px; border-radius: 12px; border: 1.5px solid var(--grey-200, #e5e7eb);
+  background: #fff; font: inherit; font-weight: 700; color: var(--navy, #0f2a5c); cursor: pointer; min-height: 44px; }
+.tm-sub small { font-weight: 500; color: #6b7280; font-size: 11.5px; }
+.tm-sub.on { background: var(--navy, #0f2a5c); border-color: var(--navy, #0f2a5c); color: #fff; }
+.tm-sub.on small { color: #cbd5e1; }
+.tm-sub.done small { color: #047857; font-weight: 700; }
+.tm-sub.on.done small { color: #86efac; }
+.tm-card { overflow: visible; }
+.tm-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 14px 16px 8px; }
+.tm-head b { font-size: 16px; }
+.tm-tip { padding: 0 16px 10px; }
+.tm-alert { margin: 0 16px 10px; }
+.tm-list { border-top: 1px solid var(--grey-200, #e5e7eb); }
+.tm-row { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--grey-100, #f1f5f9); }
+.tm-row:nth-child(even) { background: #fafbfd; }
+.tm-roll { flex: 0 0 44px; font-weight: 700; color: #6b7280; font-size: 13px; }
+.tm-name { flex: 1; min-width: 0; }
+.tm-name b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tm-by { font-size: 11px; color: #b45309; }
+.tm-ins { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.tm-ins .tm-in { width: 70px; flex: 0 0 70px; padding: 0 4px; height: 44px; text-align: center; font-size: 18px; font-weight: 700; border: 1.5px solid var(--grey-300, #cbd5e1); border-radius: 10px; background: #fff; color: #0f2a5c; }
+.tm-in:focus { outline: none; border-color: var(--navy, #0f2a5c); box-shadow: 0 0 0 3px rgba(15,42,92,.15); }
+.tm-in.bad { border-color: #dc2626; background: #fef2f2; color: #b91c1c; }
+.tm-in:disabled { background: #f3f4f6; color: #374151; }
+.tm-ins select.tm-in { width: 86px; flex-basis: 86px; font-size: 16px; padding: 0 6px; }
+.tm-max { color: #6b7280; font-size: 13px; min-width: 28px; }
+.tm-save { position: sticky; bottom: 0; display: flex; gap: 12px; justify-content: flex-end; align-items: center; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: #fff; border-top: 1px solid var(--grey-200, #e5e7eb); z-index: 4; border-radius: 0 0 12px 12px; }
+.tm-save .btn { min-height: 46px; padding: 0 22px; }
+@media (max-width: 640px) {
+  .tm-row { padding: 8px 10px; gap: 8px; }
+  .tm-roll { flex-basis: 36px; font-size: 12px; }
+  .tm-ins .tm-in { width: 62px; flex-basis: 62px; }
+  .tm-save .btn { flex: 1; justify-content: center; }
+}
+.tm { max-width: 880px; }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -2211,6 +2254,9 @@ exports.feesCancel = feesCancel;
 exports.feesAddFollowup = feesAddFollowup;
 exports.feesDues = feesDues;
 exports.feesReport = feesReport;
+exports.tmarksSetup = tmarksSetup;
+exports.tmarksSheet = tmarksSheet;
+exports.tmarksSave = tmarksSave;
 exports.resultsSetup = resultsSetup;
 exports.resultsSaveExam = resultsSaveExam;
 exports.resultsSaveSubjects = resultsSaveSubjects;
@@ -3117,6 +3163,10 @@ async function feesDues(session, classId, asof, all = false) {
 }
 async function feesReport(from, to) { return ok(await exports.sb.rpc("fees_report", { p_from: from, p_to: to })); }
 // ---------- results + exam timetable (admin / office) ----------
+// marks entry by teachers: one subject of one class at a time
+async function tmarksSetup(session) { return ok(await exports.sb.rpc("tmarks_setup", { p_session: session })); }
+async function tmarksSheet(subjectId) { return ok(await exports.sb.rpc("tmarks_sheet", { p_subject: subjectId })); }
+async function tmarksSave(subjectId, rows, teacher) { return ok(await exports.sb.rpc("tmarks_save", { p_subject: subjectId, p_rows: rows, p_teacher: teacher || null })); }
 async function resultsSetup(session) { return ok(await exports.sb.rpc("results_setup", { p_session: session || null })); }
 async function resultsSaveExam(e) {
     return ok(await exports.sb.rpc("results_save_exam", { p_id: e.id || null, p_session: e.session, p_name: e.name, p_kind: e.kind,
@@ -3260,6 +3310,7 @@ const tc_js_1 = require("./pages/tc.js");
 const promotion_js_1 = require("./pages/promotion.js");
 const rolls_js_1 = require("./pages/rolls.js");
 const halfday_js_1 = require("./pages/halfday.js");
+const marksentry_js_1 = require("./pages/marksentry.js");
 const update_js_1 = require("./update.js");
 const ALL = ["admin", "office_staff", "teacher"];
 const OFFICE = ["admin", "office_staff"];
@@ -3271,6 +3322,7 @@ const MENU = [
     { path: "documents", label: "Pending Documents", icon: "doc", roles: OFFICE, page: documents_js_1.default },
     { path: "attendance", label: "Daily Attendance", icon: "check", roles: ALL, page: attendance_js_1.default },
     { path: "monthly", label: "Monthly Progress", icon: "calendar", roles: ALL, page: monthly_js_1.default },
+    { path: "marks", label: "Marks Entry", icon: "result", roles: ["teacher"], feature: "results", page: marksentry_js_1.default },
     { path: "halfday", label: "Half Day", icon: "clock", roles: OFFICE, feature: "halfday", page: halfday_js_1.default },
     { path: "search", label: "Search Student", icon: "search", roles: OFFICE, page: search_js_1.searchPage },
     { path: "parent-visit", label: "Parent Visit Mode", icon: "parent", roles: OFFICE, page: search_js_1.parentVisitPage },
@@ -11620,6 +11672,288 @@ async function lettersPage(el, params) {
         });
     }
     show();
+}
+
+};
+
+__defs["js/pages/marksentry.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = marksEntryPage;
+// Marks Entry (teachers): the marks of ONE subject of ONE class in ONE exam.
+// Exams, subjects and full marks come from the admin's Results set-up.
+// The shared teacher login picks the teacher's name first. A class the admin
+// has locked is shown but cannot be changed. No totals / ranks here.
+const api = require("../api.js");
+const api_js_1 = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const KEY = "shs-tmarks";
+const n2 = (v) => (v == null || v === "" ? "" : String(Number(v)));
+const load = () => { try {
+    return JSON.parse(localStorage.getItem(KEY) || "{}");
+}
+catch {
+    return {};
+} };
+const remember = (o) => { try {
+    localStorage.setItem(KEY, JSON.stringify({ ...load(), ...o }));
+}
+catch { /* ignore */ } };
+async function marksEntryPage(el) {
+    const session = (0, utils_js_1.currentSession)();
+    let S = null, D = null, dirty = false;
+    const last = load();
+    const F = { teacher: last.teacher || "", exam: Number(last.exam) || 0, cls: Number(last.cls) || 0, sub: 0 };
+    el.innerHTML = (0, utils_js_1.loadingBlock)();
+    let teachers = [];
+    try {
+        [S, teachers] = await Promise.all([api.tmarksSetup(session),
+            api.listTeacherDirectory().then((r) => r.map((t) => t.name)).catch(() => [])]);
+    }
+    catch (e) {
+        el.innerHTML = (0, utils_js_1.errorBlock)(e);
+        return;
+    }
+    if (!S.exams.length) {
+        el.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("No exam yet", `The admin has not set up the exams of session ${(0, utils_js_1.esc)(session)} yet.`, "result")}</div>`;
+        return;
+    }
+    const shared = !!S.me?.shared;
+    if (!teachers.includes(F.teacher))
+        F.teacher = "";
+    const grades = (Array.isArray(S.grades) ? S.grades : []).map((g) => g.grade).filter(Boolean);
+    const clsName = (id) => api_js_1.state.classes.find((c) => Number(c.id) === Number(id))?.name || `Class ${id}`;
+    const subsOf = (exam, cls) => S.subjects.filter((s) => s.exam_id === exam && s.class_id === cls);
+    const classesOf = (exam) => api_js_1.state.classes.filter((c) => S.subjects.some((s) => s.exam_id === exam && s.class_id === Number(c.id)));
+    const locked = (exam, cls) => S.locks.some((l) => l.exam_id === exam && l.class_id === cls);
+    if (!S.exams.some((e) => e.id === F.exam))
+        F.exam = S.exams[0].id;
+    if (!classesOf(F.exam).some((c) => Number(c.id) === F.cls))
+        F.cls = 0;
+    el.innerHTML = `<div class="stack tm">
+    <div class="card"><div class="card-body stack" style="gap:12px">
+      <h2 class="tm-h">${(0, utils_js_1.icon)("result", 20)} Marks Entry <span class="muted small">Session ${(0, utils_js_1.esc)(session)}</span></h2>
+      <div class="tm-filters">
+        ${shared ? `<label class="field"><span>Your name *</span><select id="tteach">${(0, utils_js_1.options)(teachers, F.teacher, { blank: "Select your name" })}</select></label>` : ""}
+        <label class="field"><span>Exam</span><select id="texam"></select></label>
+        <label class="field"><span>Class</span><select id="tcls"></select></label>
+      </div>
+      <div><div class="muted small" style="margin-bottom:6px">Subject</div><div class="tm-subs" id="tsubs"></div></div>
+    </div></div>
+    <div id="tout"></div>
+  </div>`;
+    const out = (0, utils_js_1.$)("#tout", el);
+    const leaveOk = async () => !dirty || (0, utils_js_1.confirmDialog)({ title: "Marks are not saved", message: "Leave without saving the marks you typed?", confirmText: "Leave", danger: true });
+    function drawExam() {
+        (0, utils_js_1.$)("#texam", el).innerHTML = S.exams.map((e) => `<option value="${e.id}" ${e.id === F.exam ? "selected" : ""}>${(0, utils_js_1.esc)(e.name)}</option>`).join("");
+        const cl = classesOf(F.exam);
+        (0, utils_js_1.$)("#tcls", el).innerHTML = `<option value="">Select class</option>` + cl.map((c) => `<option value="${c.id}" ${Number(c.id) === F.cls ? "selected" : ""}>${(0, utils_js_1.esc)(c.name)}</option>`).join("");
+        drawSubs();
+    }
+    function drawSubs() {
+        const box = (0, utils_js_1.$)("#tsubs", el);
+        if (!F.cls) {
+            box.innerHTML = `<span class="muted small">Choose the class first.</span>`;
+            return;
+        }
+        const subs = subsOf(F.exam, F.cls);
+        const size = Number(S.class_sizes?.[String(F.cls)] || 0);
+        box.innerHTML = subs.map((s) => {
+            const done = Number(s.filled || 0), all = size > 0 && done >= size;
+            return `<button type="button" class="tm-sub ${s.id === F.sub ? "on" : ""} ${all ? "done" : ""}" data-s="${s.id}">${(0, utils_js_1.esc)(s.subject)}
+        <small>${s.grade_only ? "Grade" : `/${n2(Number(s.max_theory) + Number(s.max_practical))}`} · ${all ? "✓ done" : `${done}/${size || "?"}`}</small></button>`;
+        }).join("") || `<span class="muted small">No subject is set for this class in this exam.</span>`;
+        (0, utils_js_1.$$)(".tm-sub", box).forEach((b) => b.onclick = async () => {
+            if (Number(b.dataset.s) === F.sub)
+                return;
+            if (!(await leaveOk()))
+                return;
+            F.sub = Number(b.dataset.s);
+            dirty = false;
+            drawSubs();
+            await openSheet();
+            out.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+    }
+    async function openSheet() {
+        if (!F.sub) {
+            out.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("Choose a subject", "Pick the exam, class and subject at the top to enter marks.", "result")}</div>`;
+            return;
+        }
+        remember({ exam: F.exam, cls: F.cls });
+        out.innerHTML = `<div class="card">${(0, utils_js_1.loadingBlock)()}</div>`;
+        try {
+            D = await api.tmarksSheet(F.sub);
+        }
+        catch (e) {
+            out.innerHTML = `<div class="card">${(0, utils_js_1.errorBlock)(e)}</div>`;
+            return;
+        }
+        drawSheet();
+    }
+    function drawSheet() {
+        const s = D.subject, isG = s.grade_only, hasP = !isG && Number(s.max_practical) > 0;
+        const lock = D.lock || (locked(F.exam, F.cls) ? { locked_by: "admin" } : null);
+        const mk = new Map((D.marks || []).map((m) => [m.student_id, m]));
+        const val = (m, part) => {
+            if (!m)
+                return "";
+            if (part === "g")
+                return m.grade || "";
+            if (m.absent)
+                return part === "t" ? "AB" : "";
+            return n2(part === "t" ? m.theory : m.practical);
+        };
+        const max = Number(s.max_theory) + Number(s.max_practical);
+        const filled = D.students.filter((st) => mk.has(st.id)).length;
+        const me = shared ? F.teacher : S.me?.name;
+        out.innerHTML = `<div class="card tm-card">
+      <div class="tm-head">
+        <div><b>${(0, utils_js_1.esc)(D.class_name || clsName(F.cls))} · ${(0, utils_js_1.esc)(s.subject)}</b>
+          <div class="muted small">${(0, utils_js_1.esc)(D.exam.name)} · ${isG ? "Grade only" : `Full marks ${n2(max)}${hasP ? ` (Theory ${n2(s.max_theory)} + Practical ${n2(s.max_practical)})` : ""}`}</div></div>
+        <span class="chip ${filled === D.students.length ? "chip-green" : ""}" id="tfill">${filled}/${D.students.length} filled</span>
+      </div>
+      ${lock ? `<div class="alert alert-info tm-alert">${(0, utils_js_1.icon)("lock", 15)} The admin has locked the marks of this class. You can see them but not change them.</div>`
+            : `<div class="tm-tip muted small">${isG ? "Choose the grade of each student." : `Type the marks (0 to ${n2(s.max_theory)}). Type <b>AB</b> if the student was absent. Enter = next student.`}</div>`}
+      <div class="tm-list">${D.students.map((st, i) => {
+            const m = mk.get(st.id);
+            const by = m?.updated_by && m.updated_by !== me ? `<div class="tm-by">by ${(0, utils_js_1.esc)(m.updated_by)}</div>` : "";
+            return `<div class="tm-row" data-i="${i}">
+          <span class="tm-roll">${(0, utils_js_1.esc)(st.roll_no || String(i + 1))}</span>
+          <div class="tm-name"><b>${(0, utils_js_1.esc)(st.full_name)}</b><div class="muted small">Adm ${(0, utils_js_1.esc)(st.admission_no || "—")}${st.section ? ` · ${(0, utils_js_1.esc)(st.section)}` : ""}</div>${by}</div>
+          <div class="tm-ins">${isG
+                ? `<select class="tm-in tm-g" data-st="${st.id}" data-part="g" data-orig="${(0, utils_js_1.esc)(val(m, "g"))}" ${lock ? "disabled" : ""} aria-label="${(0, utils_js_1.esc)(st.full_name)} grade">
+                 <option value="">—</option>${[...new Set([...grades, val(m, "g")].filter(Boolean))].map((g) => `<option ${g === val(m, "g") ? "selected" : ""}>${(0, utils_js_1.esc)(g)}</option>`).join("")}</select>`
+                : `<input class="tm-in" data-st="${st.id}" data-part="t" data-i="${i}" data-orig="${(0, utils_js_1.esc)(val(m, "t"))}" value="${(0, utils_js_1.esc)(val(m, "t"))}" inputmode="decimal" maxlength="5" autocomplete="off"
+                 placeholder="${hasP ? "T" : "—"}" ${lock ? "disabled" : ""} aria-label="${(0, utils_js_1.esc)(st.full_name)} marks">
+               ${hasP ? `<input class="tm-in" data-st="${st.id}" data-part="p" data-i="${i}" data-orig="${(0, utils_js_1.esc)(val(m, "p"))}" value="${(0, utils_js_1.esc)(val(m, "p"))}" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="P" ${lock ? "disabled" : ""} aria-label="${(0, utils_js_1.esc)(st.full_name)} practical">` : ""}
+               <span class="tm-max">/${n2(hasP ? s.max_theory : max)}</span>`}
+          </div></div>`;
+        }).join("")}</div>
+      ${lock ? "" : `<div class="tm-save"><span id="tdirty" class="small muted">No changes</span>
+        <button type="button" class="btn btn-primary" id="tsave">${(0, utils_js_1.icon)("check", 16)} Save marks</button></div>`}
+    </div>`;
+        if (lock)
+            return;
+        const ins = (0, utils_js_1.$$)(".tm-in", out);
+        const check = (x) => {
+            const v = x.value.trim().toUpperCase(), p = x.dataset.part;
+            let bad = false;
+            if (p === "t" && v !== "" && v !== "AB") {
+                const n = Number(v);
+                bad = !Number.isFinite(n) || n < 0 || n > Number(s.max_theory);
+            }
+            if (p === "p" && v !== "") {
+                const n = Number(v);
+                bad = !Number.isFinite(n) || n < 0 || n > Number(s.max_practical);
+            }
+            x.classList.toggle("bad", bad);
+            x.title = bad ? `0 to ${n2(p === "p" ? s.max_practical : s.max_theory)}${p === "t" ? " or AB" : ""}` : "";
+            return !bad;
+        };
+        const changed = () => {
+            const n = ins.filter((x) => x.value.trim().toUpperCase() !== x.dataset.orig.toUpperCase()).length;
+            dirty = n > 0;
+            (0, utils_js_1.$)("#tdirty", out).innerHTML = n ? `<b style="color:#b45309">${n} unsaved</b>` : "No changes";
+        };
+        ins.forEach((x) => {
+            check(x);
+            x.addEventListener(x.tagName === "SELECT" ? "change" : "input", () => { check(x); changed(); });
+            if (x.tagName !== "INPUT")
+                return;
+            x.addEventListener("focus", () => x.select());
+            x.addEventListener("keydown", (e) => {
+                if (e.key !== "Enter" && e.key !== "ArrowDown" && e.key !== "ArrowUp")
+                    return;
+                e.preventDefault();
+                const list = ins.filter((y) => y.dataset.part === x.dataset.part);
+                const j = list.indexOf(x) + (e.key === "ArrowUp" ? -1 : 1);
+                if (list[j])
+                    list[j].focus();
+                else if (e.key === "Enter")
+                    (0, utils_js_1.$)("#tsave", out)?.focus();
+            });
+        });
+        (0, utils_js_1.$)("#tsave", out).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            if (shared && !F.teacher) {
+                (0, utils_js_1.toast)("Please select your name at the top first.", "error");
+                (0, utils_js_1.$)("#tteach", el)?.focus();
+                return;
+            }
+            const bad = ins.filter((x) => !check(x));
+            if (bad.length) {
+                bad[0].focus();
+                (0, utils_js_1.toast)(`${bad.length} box${bad.length > 1 ? "es have" : " has"} wrong marks (red). Fix them first.`, "error");
+                return;
+            }
+            const touched = [...new Set(ins.filter((x) => x.value.trim().toUpperCase() !== x.dataset.orig.toUpperCase()).map((x) => x.dataset.st))];
+            if (!touched.length) {
+                (0, utils_js_1.toast)("Nothing to save.");
+                return;
+            }
+            const rows = touched.map((st) => {
+                const cell = (p) => (0, utils_js_1.$)(`.tm-in[data-st="${st}"][data-part="${p}"]`, out)?.value.trim().toUpperCase() ?? "";
+                const t = cell("t"), p = cell("p"), g = cell("g");
+                return { student_id: st, absent: t === "AB", theory: t && t !== "AB" ? Number(t) : null, practical: p ? Number(p) : null, grade: g || null };
+            });
+            try {
+                const r = await api.tmarksSave(F.sub, rows, shared ? F.teacher : null);
+                (0, utils_js_1.toast)(`Saved ${r.saved} student${r.saved === 1 ? "" : "s"} — ${s.subject}, ${D.class_name}.`, "success");
+                dirty = false;
+                D = await api.tmarksSheet(F.sub);
+                const sub = S.subjects.find((x) => x.id === F.sub);
+                if (sub)
+                    sub.filled = (D.marks || []).length;
+                drawSubs();
+                drawSheet();
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        }, "Saving…");
+    }
+    (0, utils_js_1.$)("#tteach", el)?.addEventListener("change", (e) => {
+        F.teacher = e.target.value;
+        remember({ teacher: F.teacher });
+        if (D && F.sub)
+            drawSheet(); // "by …" lines depend on who you are
+    });
+    (0, utils_js_1.$)("#texam", el).addEventListener("change", async (e) => {
+        if (!(await leaveOk())) {
+            e.target.value = F.exam;
+            return;
+        }
+        F.exam = Number(e.target.value);
+        F.sub = 0;
+        D = null;
+        dirty = false;
+        if (!classesOf(F.exam).some((c) => Number(c.id) === F.cls))
+            F.cls = 0;
+        drawExam();
+        openSheet();
+    });
+    (0, utils_js_1.$)("#tcls", el).addEventListener("change", async (e) => {
+        if (!(await leaveOk())) {
+            e.target.value = F.cls || "";
+            return;
+        }
+        F.cls = Number(e.target.value) || 0;
+        F.sub = 0;
+        D = null;
+        dirty = false;
+        drawSubs();
+        openSheet();
+    });
+    drawExam();
+    openSheet();
+    if (shared && !F.teacher)
+        setTimeout(() => (0, utils_js_1.$)("#tteach", el)?.focus(), 50);
+    const warn = (e) => { if (dirty) {
+        e.preventDefault();
+        e.returnValue = "";
+    } };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
 }
 
 };
