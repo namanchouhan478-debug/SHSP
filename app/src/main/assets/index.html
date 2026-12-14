@@ -1860,6 +1860,10 @@ button.sw-c { cursor: pointer; }
 .sw-part { background: #fffbeb; color: #b45309; border-color: #fde68a; }
 .sw-left { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
 @media (max-width: 640px) { .sw-row { flex-direction: column; gap: 6px; } .sw-cls { flex-basis: auto; flex-direction: row; gap: 8px; align-items: baseline; } }
+.sw-c .sw-t { font-weight: 500; opacity: .85; margin-left: 4px; font-size: 11px; }
+.sw-c .sw-t::before { content: "· "; }
+.tm-sub.tm-mine { border-color: #c7d2fe; background: #eef2ff; }
+.tm-sub.tm-mine.on { background: var(--navy, #0f2a5c); border-color: var(--navy, #0f2a5c); }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -2221,6 +2225,9 @@ exports.listActivity = listActivity;
 exports.listAssignments = listAssignments;
 exports.addAssignments = addAssignments;
 exports.deleteAssignments = deleteAssignments;
+exports.listExtraAssignments = listExtraAssignments;
+exports.addExtraAssignments = addExtraAssignments;
+exports.deleteExtraAssignments = deleteExtraAssignments;
 exports.studentCountsByClass = studentCountsByClass;
 exports.listTeachers = listTeachers;
 exports.listStaff = listStaff;
@@ -2934,6 +2941,23 @@ async function deleteAssignments(ids, teacherName) {
         return;
     ok(await exports.sb.from("teaching_assignments").delete().in("id", ids));
     await logAudit("TEACHING_ASSIGNMENTS_REMOVED", "teaching_assignments", teacherName, { count: ids.length });
+}
+/** Class-subjects with marks but no monthly progress (Reading, Drawing, Games) per teacher — used by Marks Entry. */
+async function listExtraAssignments() {
+    return allRows(() => exports.sb.from("teaching_extra").select("id, teacher_name, class_id, subject").order("id"));
+}
+async function addExtraAssignments(rows) {
+    if (!rows.length)
+        return [];
+    const r = ok(await exports.sb.from("teaching_extra").insert(rows).select());
+    await logAudit("TEACHING_EXTRA_ADDED", "teaching_extra", rows[0].teacher_name, { count: rows.length });
+    return r;
+}
+async function deleteExtraAssignments(ids, teacherName) {
+    if (!ids.length)
+        return;
+    ok(await exports.sb.from("teaching_extra").delete().in("id", ids));
+    await logAudit("TEACHING_EXTRA_REMOVED", "teaching_extra", teacherName, { count: ids.length });
 }
 /** Active students per class id. */
 async function studentCountsByClass() {
@@ -6851,6 +6875,7 @@ const attendance_js_1 = require("./attendance.js");
 const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
 const exporter_js_1 = require("../exporter.js");
+const EXTRA = ["Reading", "Drawing", "Games"]; // marks-only subjects (no monthly progress)
 const DAY = 86400000;
 const addDays = (ymd, n) => new Date(Date.parse(ymd + "T00:00:00Z") + n * DAY).toISOString().slice(0, 10);
 const dow = (ymd) => new Date(ymd + "T00:00:00Z").getUTCDay(); // 0 = Sunday
@@ -7137,9 +7162,16 @@ async function activityPage(el, params, query) {
         (0, utils_js_1.$$)("[data-edit]", out).forEach((b) => b.onclick = () => editSubjects(b.dataset.edit, asg));
         wireManage();
     }
-    function editSubjects(name, asg) {
+    async function editSubjects(name, asg) {
         const mine = asg.filter((a) => key(a.teacher_name) === key(name));
         const has = new Map(mine.map((a) => [`${a.class_id}|${a.subject}`, a.id]));
+        // Reading / Drawing / Games: only for Marks Entry (no monthly progress)
+        let extra = [];
+        try {
+            extra = (await api.listExtraAssignments()).filter((a) => key(a.teacher_name) === key(name));
+        }
+        catch { /* table not there yet */ }
+        const hasX = new Map(extra.map((a) => [`${a.class_id}|${a.subject}`, a.id]));
         const classes = [...api_js_1.state.classes].sort((a, b) => (a.sort_order ?? a.id) - (b.sort_order ?? b.id));
         const teacher = teachers.find((t) => key(t.name) === key(name));
         const md = (0, utils_js_1.openModal)({
@@ -7150,7 +7182,10 @@ async function activityPage(el, params, query) {
           <span class="muted small">For pre-primary teachers: if no subjects are ticked below, one monthly entry in this class (any subject) makes them green.</span></label>
         <p class="muted small" style="margin:14px 0 6px">Or tick every class and subject this teacher teaches — then each one must be complete.</p>
         <div class="table-wrap"><table class="table asg-grid"><thead><tr><th>Class</th>${utils_js_1.SUBJECTS.map((s) => `<th>${(0, utils_js_1.esc)(s)}</th>`).join("")}</tr></thead>
-        <tbody>${classes.map((c) => `<tr><td class="cell-strong nowrap">${(0, utils_js_1.esc)(c.name)}</td>${utils_js_1.SUBJECTS.map((s) => `<td><input type="checkbox" data-c="${c.id}" data-s="${(0, utils_js_1.esc)(s)}" ${has.has(`${c.id}|${s}`) ? "checked" : ""} aria-label="${(0, utils_js_1.esc)(c.name)} ${(0, utils_js_1.esc)(s)}"></td>`).join("")}</tr>`).join("")}</tbody></table></div>`,
+        <tbody>${classes.map((c) => `<tr><td class="cell-strong nowrap">${(0, utils_js_1.esc)(c.name)}</td>${utils_js_1.SUBJECTS.map((s) => `<td><input type="checkbox" data-c="${c.id}" data-s="${(0, utils_js_1.esc)(s)}" ${has.has(`${c.id}|${s}`) ? "checked" : ""} aria-label="${(0, utils_js_1.esc)(c.name)} ${(0, utils_js_1.esc)(s)}"></td>`).join("")}</tr>`).join("")}</tbody></table></div>
+        <p class="muted small" style="margin:16px 0 6px"><b>Marks only</b> — subjects with marks / grade but no monthly progress. Used in Marks Entry.</p>
+        <div class="table-wrap"><table class="table asg-grid"><thead><tr><th>Class</th>${EXTRA.map((s) => `<th>${(0, utils_js_1.esc)(s)}</th>`).join("")}</tr></thead>
+        <tbody>${classes.map((c) => `<tr><td class="cell-strong nowrap">${(0, utils_js_1.esc)(c.name)}</td>${EXTRA.map((s) => `<td><input type="checkbox" data-xc="${c.id}" data-xs="${(0, utils_js_1.esc)(s)}" ${hasX.has(`${c.id}|${s}`) ? "checked" : ""} aria-label="${(0, utils_js_1.esc)(c.name)} ${(0, utils_js_1.esc)(s)}"></td>`).join("")}</tr>`).join("")}</tbody></table></div>`,
             footer: `<button class="btn" data-act="cancel">Cancel</button><button class="btn btn-primary" data-act="save">${(0, utils_js_1.icon)("check", 16)} Save</button>`,
         });
         md.el.querySelector("[data-act=cancel]").onclick = () => md.close();
@@ -7164,9 +7199,17 @@ async function activityPage(el, params, query) {
                 if (!i.checked && has.has(k))
                     del.push(has.get(k));
             });
+            const addX = [], delX = [];
+            md.el.querySelectorAll("input[data-xc]").forEach((i) => {
+                const k = `${i.dataset.xc}|${i.dataset.xs}`;
+                if (i.checked && !hasX.has(k))
+                    addX.push({ teacher_name: name, class_id: Number(i.dataset.xc), subject: i.dataset.xs });
+                if (!i.checked && hasX.has(k))
+                    delX.push(hasX.get(k));
+            });
             const homeVal = md.el.querySelector("select[name=home]").value;
             const homeChanged = String(teacher?.home_class_id ?? "") !== homeVal;
-            if (!add.length && !del.length && !homeChanged) {
+            if (!add.length && !del.length && !addX.length && !delX.length && !homeChanged) {
                 md.close();
                 return;
             }
@@ -7175,6 +7218,8 @@ async function activityPage(el, params, query) {
                     await api.updateTeacherName(teacher.id, { home_class_id: homeVal ? Number(homeVal) : null });
                 await api.deleteAssignments(del, name);
                 await api.addAssignments(add);
+                await api.deleteExtraAssignments(delX, name);
+                await api.addExtraAssignments(addX);
                 (0, utils_js_1.toast)(`Saved — ${name}`, "success");
                 md.close();
                 load();
@@ -11733,22 +11778,30 @@ async function marksEntryPage(el) {
         el.innerHTML = (0, utils_js_1.errorBlock)(e);
         return;
     }
-    // only exams the admin has kept open (at least one class not locked)
-    const openExam = (e) => S.subjects.some((s) => s.exam_id === e.id && !S.locks.some((l) => l.exam_id === e.id && l.class_id === s.class_id));
-    S.exams = S.exams.filter(openExam);
-    if (!S.exams.length) {
-        el.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("No exam is open for marks", `The admin has not opened any exam of session ${(0, utils_js_1.esc)(session)} for marks entry yet.`, "lock")}</div>`;
-        return;
-    }
-    const shared = !!S.me?.shared;
+    const shared = !!S.me?.shared, isTeacher = (S.me?.role || "teacher") === "teacher";
     if (!teachers.includes(F.teacher))
         F.teacher = "";
     const grades = (Array.isArray(S.grades) ? S.grades : []).map((g) => g.grade).filter(Boolean);
     const clsName = (id) => api_js_1.state.classes.find((c) => Number(c.id) === Number(id))?.name || `Class ${id}`;
-    const subsOf = (exam, cls) => S.subjects.filter((s) => s.exam_id === exam && s.class_id === cls);
-    const classesOf = (exam) => api_js_1.state.classes.filter((c) => S.subjects.some((s) => s.exam_id === exam && s.class_id === Number(c.id))
-        && !S.locks.some((l) => l.exam_id === exam && l.class_id === Number(c.id)));
     const locked = (exam, cls) => S.locks.some((l) => l.exam_id === exam && l.class_id === cls);
+    // who is given which class-subject (timetable). A class-subject given to nobody is open to every teacher.
+    const k = (c, sub) => `${c}|${String(sub).toLowerCase()}`;
+    const givers = new Map();
+    (S.assign || []).forEach((a) => { const x = k(a.class_id, a.subject); if (!givers.has(x))
+        givers.set(x, []); givers.get(x).push(a.teacher_name); });
+    const me = () => (shared ? F.teacher : S.me?.name || "").toLowerCase();
+    const mine = (s) => (givers.get(k(s.class_id, s.subject)) || []).some((n) => n.toLowerCase() === me());
+    const allowed = (s) => !isTeacher || !(givers.get(k(s.class_id, s.subject)) || []).length || (!!me() && mine(s));
+    const usable = (s) => !locked(s.exam_id, s.class_id) && allowed(s);
+    const subsOf = (exam, cls) => S.subjects.filter((s) => s.exam_id === exam && s.class_id === cls && usable(s));
+    const classesOf = (exam) => api_js_1.state.classes.filter((c) => S.subjects.some((s) => s.exam_id === exam && s.class_id === Number(c.id) && usable(s)));
+    // only exams the admin has kept open (at least one class not locked)
+    const openExams = S.exams.filter((e) => S.subjects.some((s) => s.exam_id === e.id && !locked(e.id, s.class_id)));
+    if (!openExams.length) {
+        el.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("No exam is open for marks", `The admin has not opened any exam of session ${(0, utils_js_1.esc)(session)} for marks entry yet.`, "lock")}</div>`;
+        return;
+    }
+    S.exams = openExams;
     if (!S.exams.some((e) => e.id === F.exam))
         F.exam = S.exams[0].id;
     if (!classesOf(F.exam).some((c) => Number(c.id) === F.cls))
@@ -11761,31 +11814,73 @@ async function marksEntryPage(el) {
         <label class="field"><span>Exam</span><select id="texam"></select></label>
         <label class="field"><span>Class</span><select id="tcls"></select></label>
       </div>
+      <div id="tmine"></div>
       <div><div class="muted small" style="margin-bottom:6px">Subject</div><div class="tm-subs" id="tsubs"></div></div>
     </div></div>
     <div id="tout"></div>
   </div>`;
     const out = (0, utils_js_1.$)("#tout", el);
     const leaveOk = async () => !dirty || (0, utils_js_1.confirmDialog)({ title: "Marks are not saved", message: "Leave without saving the marks you typed?", confirmText: "Leave", danger: true });
+    const filledText = (s) => {
+        const size = Number(S.class_sizes?.[String(s.class_id)] || 0), done = Number(s.filled || 0);
+        return { all: size > 0 && done >= size, txt: size > 0 && done >= size ? "✓ done" : `${done}/${size || "?"}` };
+    };
+    function drawMine() {
+        const box = (0, utils_js_1.$)("#tmine", el);
+        if (shared && !F.teacher) {
+            box.innerHTML = `<div class="alert alert-info" style="margin:0">Select <b>your name</b> first — then your own classes and subjects come.</div>`;
+            return;
+        }
+        const list = S.subjects.filter((s) => s.exam_id === F.exam && isTeacher && mine(s) && !locked(s.exam_id, s.class_id))
+            .sort((a, b) => a.class_id - b.class_id);
+        box.innerHTML = list.length ? `<div class="muted small" style="margin-bottom:6px">Your subjects (timetable) — tap one</div>
+      <div class="tm-subs">${list.map((s) => {
+            const f = filledText(s);
+            return `<button type="button" class="tm-sub tm-mine ${s.id === F.sub ? "on" : ""} ${f.all ? "done" : ""}" data-ms="${s.id}">${(0, utils_js_1.esc)(clsName(s.class_id))} · ${(0, utils_js_1.esc)(s.subject)}<small>${f.txt}</small></button>`;
+        }).join("")}</div>` : "";
+        (0, utils_js_1.$$)("[data-ms]", box).forEach((b) => b.onclick = async () => {
+            const s = S.subjects.find((x) => x.id === Number(b.dataset.ms));
+            if (!s || s.id === F.sub)
+                return;
+            if (!(await leaveOk()))
+                return;
+            F.cls = s.class_id;
+            F.sub = s.id;
+            dirty = false;
+            drawExam();
+            await openSheet();
+            out.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+    }
     function drawExam() {
         (0, utils_js_1.$)("#texam", el).innerHTML = S.exams.map((e) => `<option value="${e.id}" ${e.id === F.exam ? "selected" : ""}>${(0, utils_js_1.esc)(e.name)}</option>`).join("");
-        const cl = classesOf(F.exam);
-        (0, utils_js_1.$)("#tcls", el).innerHTML = `<option value="">Select class</option>` + cl.map((c) => `<option value="${c.id}" ${Number(c.id) === F.cls ? "selected" : ""}>${(0, utils_js_1.esc)(c.name)}</option>`).join("");
+        const cl = shared && !F.teacher ? [] : classesOf(F.exam);
+        if (!cl.some((c) => Number(c.id) === F.cls)) {
+            F.cls = 0;
+            F.sub = 0;
+        }
+        (0, utils_js_1.$)("#tcls", el).innerHTML = `<option value="">${cl.length ? "Select class" : "—"}</option>` + cl.map((c) => `<option value="${c.id}" ${Number(c.id) === F.cls ? "selected" : ""}>${(0, utils_js_1.esc)(c.name)}</option>`).join("");
+        drawMine();
         drawSubs();
     }
     function drawSubs() {
         const box = (0, utils_js_1.$)("#tsubs", el);
+        if (shared && !F.teacher) {
+            box.innerHTML = `<span class="muted small">Select your name first.</span>`;
+            return;
+        }
         if (!F.cls) {
             box.innerHTML = `<span class="muted small">Choose the class first.</span>`;
             return;
         }
         const subs = subsOf(F.exam, F.cls);
-        const size = Number(S.class_sizes?.[String(F.cls)] || 0);
+        if (F.sub && !subs.some((s) => s.id === F.sub))
+            F.sub = 0;
         box.innerHTML = subs.map((s) => {
-            const done = Number(s.filled || 0), all = size > 0 && done >= size;
-            return `<button type="button" class="tm-sub ${s.id === F.sub ? "on" : ""} ${all ? "done" : ""}" data-s="${s.id}">${(0, utils_js_1.esc)(s.subject)}
-        <small>${s.grade_only ? "Grade" : `/${n2(Number(s.max_theory) + Number(s.max_practical))}`} · ${all ? "✓ done" : `${done}/${size || "?"}`}</small></button>`;
-        }).join("") || `<span class="muted small">No subject is set for this class in this exam.</span>`;
+            const f = filledText(s);
+            return `<button type="button" class="tm-sub ${s.id === F.sub ? "on" : ""} ${f.all ? "done" : ""}" data-s="${s.id}">${(0, utils_js_1.esc)(s.subject)}
+        <small>${s.grade_only ? "Grade" : `/${n2(Number(s.max_theory) + Number(s.max_practical))}`} · ${f.txt}</small></button>`;
+        }).join("") || `<span class="muted small">No subject of yours in this class.</span>`;
         (0, utils_js_1.$$)(".tm-sub", box).forEach((b) => b.onclick = async () => {
             if (Number(b.dataset.s) === F.sub)
                 return;
@@ -11927,6 +12022,7 @@ async function marksEntryPage(el) {
                 const sub = S.subjects.find((x) => x.id === F.sub);
                 if (sub)
                     sub.filled = (D.marks || []).length;
+                drawMine();
                 drawSubs();
                 drawSheet();
             }
@@ -11935,10 +12031,19 @@ async function marksEntryPage(el) {
             }
         }, "Saving…");
     }
-    (0, utils_js_1.$)("#tteach", el)?.addEventListener("change", (e) => {
+    (0, utils_js_1.$)("#tteach", el)?.addEventListener("change", async (e) => {
+        if (!(await leaveOk())) {
+            e.target.value = F.teacher;
+            return;
+        }
         F.teacher = e.target.value;
         remember({ teacher: F.teacher });
-        if (D && F.sub)
+        dirty = false;
+        const before = F.sub;
+        drawExam();
+        if (F.sub !== before || !F.sub)
+            openSheet();
+        else if (D)
             drawSheet(); // "by …" lines depend on who you are
     });
     (0, utils_js_1.$)("#texam", el).addEventListener("change", async (e) => {
@@ -11964,6 +12069,7 @@ async function marksEntryPage(el) {
         F.sub = 0;
         D = null;
         dirty = false;
+        drawMine();
         drawSubs();
         openSheet();
     });
@@ -13306,7 +13412,7 @@ async function resultsPage(el, params, query) {
         }, "…"));
     }
     // which subject of which class is done, half done or not started (for the exam chosen above)
-    let swOnlyLeft = false;
+    let swOnlyLeft = false, swBy = "class";
     async function subjectWise(box2) {
         let P;
         try {
@@ -13327,22 +13433,44 @@ async function resultsPage(el, params, query) {
         const cnt = { done: 0, part: 0, left: 0 };
         subs.forEach((x) => cnt[st(x)]++);
         const rows = api_js_1.state.classes.map((c) => ({ c, list: subs.filter((x) => x.class_id === Number(c.id)) })).filter((r) => r.list.length);
+        // teacher(s) of each class-subject, from the timetable
+        const who = new Map();
+        (P.assign || []).forEach((a) => { const kk = `${a.class_id}|${String(a.subject).toLowerCase()}`; if (!who.has(kk))
+            who.set(kk, []); who.get(kk).push(a.teacher_name); });
+        const tOf = (x) => who.get(`${x.class_id}|${String(x.subject).toLowerCase()}`) || [];
+        const chip = (x, withClass) => {
+            const k = st(x), t = tOf(x);
+            return `<button type="button" class="sw-c sw-${k}" data-swc="${x.class_id}" title="${(0, utils_js_1.esc)(x.subject)}: ${x.filled || 0} of ${size(x.class_id)} filled${t.length ? ` · ${(0, utils_js_1.esc)(t.join(", "))}` : ""}">${withClass ? `${(0, utils_js_1.esc)(clsName(x.class_id))} · ` : ""}${(0, utils_js_1.esc)(x.subject)} ${k === "done" ? "✓" : k === "part" ? `${x.filled}/${size(x.class_id)}` : "✗"}${!withClass && k !== "done" && t.length ? `<small class="sw-t">${(0, utils_js_1.esc)(t.join(", "))}</small>` : ""}</button>`;
+        };
         const draw = () => {
-            const shown = rows.map((r) => ({ ...r, list: swOnlyLeft ? r.list.filter((x) => st(x) !== "done") : r.list })).filter((r) => r.list.length);
+            const pick = (list) => (swOnlyLeft ? list.filter((x) => st(x) !== "done") : list);
+            let body;
+            if (swBy === "teacher") {
+                const byT = new Map();
+                subs.forEach((x) => { const t = tOf(x); (t.length ? t : ["— No teacher set —"]).forEach((n) => { if (!byT.has(n))
+                    byT.set(n, []); byT.get(n).push(x); }); });
+                const list = [...byT.entries()].map(([n, xs]) => ({ n, xs: pick(xs).sort((a, b) => a.class_id - b.class_id), left: xs.filter((x) => st(x) !== "done").length, all: xs.length }))
+                    .filter((r) => r.xs.length).sort((a, b) => (a.n.startsWith("—") ? 1 : 0) - (b.n.startsWith("—") ? 1 : 0) || b.left - a.left || a.n.localeCompare(b.n));
+                body = list.length ? `<div class="sw-list">${list.map((r) => `<div class="sw-row"><div class="sw-cls"><b>${(0, utils_js_1.esc)(r.n)}</b><span class="muted small">${r.left ? `${r.left} of ${r.all} pending` : "all done ✓"}</span></div>
+          <div class="sw-chips">${r.xs.map((x) => chip(x, true)).join("")}</div></div>`).join("")}</div>` : "";
+            }
+            else {
+                const shown = rows.map((r) => ({ ...r, list: pick(r.list) })).filter((r) => r.list.length);
+                body = shown.length ? `<div class="sw-list">${shown.map((r) => {
+                    const lk = S.locks.some((l) => l.exam_id === exam.id && l.class_id === Number(r.c.id));
+                    return `<div class="sw-row"><div class="sw-cls"><b>${(0, utils_js_1.esc)(r.c.name)}</b><span class="muted small">${size(r.c.id)} students${lk ? " · 🔒" : ""}</span></div>
+            <div class="sw-chips">${r.list.map((x) => chip(x, false)).join("")}</div></div>`;
+                }).join("")}</div>` : "";
+            }
             box2.innerHTML = `
         <div class="sw-top"><h3 style="margin:0">Subject-wise — ${(0, utils_js_1.esc)(exam.name)}</h3>
           <div class="sw-sum"><span class="sw-c sw-done">✓ Done ${cnt.done}</span><span class="sw-c sw-part">⏳ Half ${cnt.part}</span><span class="sw-c sw-left">✗ Not started ${cnt.left}</span></div>
+          <div class="seg"><button type="button" class="${swBy === "class" ? "on" : ""}" data-swb="class">By class</button><button type="button" class="${swBy === "teacher" ? "on" : ""}" data-swb="teacher">By teacher</button></div>
           <div class="seg"><button type="button" class="${swOnlyLeft ? "" : "on"}" data-sw="all">All</button><button type="button" class="${swOnlyLeft ? "on" : ""}" data-sw="left">Only pending</button></div></div>
-        ${shown.length ? `<div class="sw-list">${shown.map((r) => {
-                const lk = S.locks.some((l) => l.exam_id === exam.id && l.class_id === Number(r.c.id));
-                return `<div class="sw-row"><div class="sw-cls"><b>${(0, utils_js_1.esc)(r.c.name)}</b><span class="muted small">${size(r.c.id)} students${lk ? " · 🔒" : ""}</span></div>
-            <div class="sw-chips">${r.list.map((x) => {
-                    const k = st(x);
-                    return `<button type="button" class="sw-c sw-${k}" data-swc="${x.class_id}" title="${(0, utils_js_1.esc)(x.subject)}: ${x.filled || 0} of ${size(x.class_id)} filled">${(0, utils_js_1.esc)(x.subject)} ${k === "done" ? "✓" : k === "part" ? `${x.filled}/${size(x.class_id)}` : "✗"}</button>`;
-                }).join("")}</div></div>`;
-            }).join("")}</div>` : `<p class="muted" style="margin:8px 0 0">${swOnlyLeft ? "🎉 All subjects are done for this exam." : "No subjects in this exam."}</p>`}
-        <p class="muted small" style="margin:8px 0 0">✓ all students filled · 2/17 = 2 of 17 filled · ✗ nothing yet. Tap a subject to open that class.</p>`;
+        ${body || `<p class="muted" style="margin:8px 0 0">${swOnlyLeft ? "🎉 All subjects are done for this exam." : "No subjects in this exam."}</p>`}
+        <p class="muted small" style="margin:8px 0 0">✓ all students filled · 2/17 = 2 of 17 filled · ✗ nothing yet. Teacher names come from the timetable (Teacher Activity → classes & subjects). Tap a subject to open that class.</p>`;
             (0, utils_js_1.$$)("[data-sw]", box2).forEach((b) => b.onclick = () => { swOnlyLeft = b.dataset.sw === "left"; draw(); });
+            (0, utils_js_1.$$)("[data-swb]", box2).forEach((b) => b.onclick = () => { swBy = b.dataset.swb; draw(); });
             (0, utils_js_1.$$)("[data-swc]", box2).forEach((b) => b.onclick = () => { F.exam = exam.id; F.cls = Number(b.dataset.swc); url(); show(); });
         };
         draw();
