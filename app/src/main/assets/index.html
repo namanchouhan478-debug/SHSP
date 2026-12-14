@@ -1841,6 +1841,25 @@ body.pp-open { overflow: hidden; }
   .tm-save .btn { flex: 1; justify-content: center; }
 }
 .tm { max-width: 880px; }
+.res-exh { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 4px; font-weight: 500; }
+.res-ex { font-size: 11px; padding: 1px 8px; border-radius: 10px; }
+.res-ex-lk { background: #fef2f2; color: #b91c1c; }
+.res-ex-open { background: #ecfdf5; color: #047857; font-weight: 700; }
+.res-ex-part { background: #fffbeb; color: #b45309; }
+.res-exbtn { font-size: 11.5px; padding: 3px 8px; min-height: 0; }
+.res-ov { border-top: 1px solid var(--grey-200, #e5e7eb); }
+.sw-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.sw-sum { display: flex; gap: 6px; flex-wrap: wrap; }
+.sw-list { display: grid; gap: 8px; }
+.sw-row { display: flex; gap: 12px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--grey-200, #e5e7eb); border-radius: 10px; background: #fff; }
+.sw-cls { flex: 0 0 110px; display: flex; flex-direction: column; }
+.sw-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+.sw-c { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 14px; font-size: 12.5px; font-weight: 600; border: 1px solid transparent; font-family: inherit; cursor: default; line-height: 1.3; }
+button.sw-c { cursor: pointer; }
+.sw-done { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.sw-part { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+.sw-left { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+@media (max-width: 640px) { .sw-row { flex-direction: column; gap: 6px; } .sw-cls { flex-basis: auto; flex-direction: row; gap: 8px; align-items: baseline; } }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -11714,8 +11733,11 @@ async function marksEntryPage(el) {
         el.innerHTML = (0, utils_js_1.errorBlock)(e);
         return;
     }
+    // only exams the admin has kept open (at least one class not locked)
+    const openExam = (e) => S.subjects.some((s) => s.exam_id === e.id && !S.locks.some((l) => l.exam_id === e.id && l.class_id === s.class_id));
+    S.exams = S.exams.filter(openExam);
     if (!S.exams.length) {
-        el.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("No exam yet", `The admin has not set up the exams of session ${(0, utils_js_1.esc)(session)} yet.`, "result")}</div>`;
+        el.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("No exam is open for marks", `The admin has not opened any exam of session ${(0, utils_js_1.esc)(session)} for marks entry yet.`, "lock")}</div>`;
         return;
     }
     const shared = !!S.me?.shared;
@@ -11724,7 +11746,8 @@ async function marksEntryPage(el) {
     const grades = (Array.isArray(S.grades) ? S.grades : []).map((g) => g.grade).filter(Boolean);
     const clsName = (id) => api_js_1.state.classes.find((c) => Number(c.id) === Number(id))?.name || `Class ${id}`;
     const subsOf = (exam, cls) => S.subjects.filter((s) => s.exam_id === exam && s.class_id === cls);
-    const classesOf = (exam) => api_js_1.state.classes.filter((c) => S.subjects.some((s) => s.exam_id === exam && s.class_id === Number(c.id)));
+    const classesOf = (exam) => api_js_1.state.classes.filter((c) => S.subjects.some((s) => s.exam_id === exam && s.class_id === Number(c.id))
+        && !S.locks.some((l) => l.exam_id === exam && l.class_id === Number(c.id)));
     const locked = (exam, cls) => S.locks.some((l) => l.exam_id === exam && l.class_id === cls);
     if (!S.exams.some((e) => e.id === F.exam))
         F.exam = S.exams[0].id;
@@ -13241,10 +13264,88 @@ async function resultsPage(el, params, query) {
             const lk = S.locks.some((l) => l.exam_id === eid && l.class_id === Number(cid));
             return `<button type="button" class="chip ${pct >= 100 ? "chip-green" : pct > 0 ? "chip-amber" : ""}" data-open="${eid}:${cid}">${lk ? "🔒 " : ""}${pct}%</button>`;
         };
-        out.innerHTML = `<div class="card-body"><p class="muted small" style="margin-top:0">Choose a class above to enter marks. How much is filled:</p>
-      <div class="table-wrap"><table class="table res-prog"><thead><tr><th>Class</th>${ex.map((e) => `<th class="c">${(0, utils_js_1.esc)(e.name)}</th>`).join("")}</tr></thead>
+        // whole exam open / locked: classes that have subjects in it, and how many of them are locked
+        const exState = (eid) => {
+            const cls = [...new Set(S.progress.filter((p) => p.exam_id === eid).map((p) => p.class_id))];
+            const lk = cls.filter((c) => S.locks.some((l) => l.exam_id === eid && l.class_id === c)).length;
+            return { cls, lk, all: cls.length > 0 && lk === cls.length, none: lk === 0 };
+        };
+        const head = (e) => {
+            const x = exState(e.id);
+            const tag = !x.cls.length ? "" : x.all ? `<span class="res-ex res-ex-lk">🔒 Locked</span>` : x.none ? `<span class="res-ex res-ex-open">✏️ Open</span>` : `<span class="res-ex res-ex-part">🔒 ${x.lk}/${x.cls.length}</span>`;
+            const btn = isAdmin && x.cls.length ? `<button type="button" class="btn btn-sm res-exbtn" data-exlock="${e.id}" data-to="${x.all ? 0 : 1}">${(0, utils_js_1.icon)(x.all ? "unlock" : "lock", 13)} ${x.all ? "Unlock exam" : "Lock exam"}</button>` : "";
+            return `<th class="c">${(0, utils_js_1.esc)(e.name)}<div class="res-exh">${tag}${btn}</div></th>`;
+        };
+        out.innerHTML = `<div class="card-body res-sw" id="rsw">${(0, utils_js_1.loadingBlock)("Subject-wise progress…")}</div>
+      <div class="card-body res-ov"><p class="muted small" style="margin-top:0">Choose a class above to enter marks. All exams — how much is filled:
+        ${isAdmin ? `<br><b>Lock exam</b> = nobody (teachers, office) can put marks in that exam. Keep only the exam you want <b>Open</b>.` : ""}</p>
+      <div class="table-wrap"><table class="table res-prog"><thead><tr><th>Class</th>${ex.map(head).join("")}</tr></thead>
       <tbody>${api_js_1.state.classes.map((c) => `<tr><td><b>${(0, utils_js_1.esc)(c.name)}</b></td>${ex.map((e) => `<td class="c">${cell(e.id, c.id)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+        subjectWise((0, utils_js_1.$)("#rsw", out));
         (0, utils_js_1.$$)("[data-open]", out).forEach((b) => b.onclick = () => { const [e, c] = b.dataset.open.split(":").map(Number); F.exam = e; F.cls = c; url(); show(); });
+        (0, utils_js_1.$$)("[data-exlock]", out).forEach((b) => b.onclick = () => (0, utils_js_1.withBusy)(b, async () => {
+            const eid = Number(b.dataset.exlock), lock = b.dataset.to === "1", e = ex.find((x) => x.id === eid), x = exState(eid);
+            if (!(await (0, utils_js_1.confirmDialog)({ title: `${lock ? "Lock" : "Unlock"} ${e.name}?`,
+                message: lock ? `Marks of all ${x.cls.length} classes in ${e.name} will be locked. Teachers and office cannot put or change marks in this exam until you unlock it.`
+                    : `All ${x.cls.length} classes of ${e.name} will be open. Teachers and office can put and change marks in this exam.`,
+                confirmText: lock ? "Lock exam" : "Unlock exam" })))
+                return;
+            try {
+                const todo = x.cls.filter((c) => S.locks.some((l) => l.exam_id === eid && l.class_id === c) !== lock);
+                for (const c of todo)
+                    await api.resultsLock(eid, c, lock);
+                (0, utils_js_1.toast)(`${e.name}: ${lock ? "locked" : "open for marks"} (${x.cls.length} classes).`, "success");
+                S = await api.resultsSetup(session);
+                progressTable(out);
+            }
+            catch (err) {
+                (0, utils_js_1.toast)(err.message, "error");
+                S = await api.resultsSetup(session).catch(() => S);
+                progressTable(out);
+            }
+        }, "…"));
+    }
+    // which subject of which class is done, half done or not started (for the exam chosen above)
+    let swOnlyLeft = false;
+    async function subjectWise(box2) {
+        let P;
+        try {
+            P = await api.tmarksSetup(session);
+        }
+        catch (e) {
+            box2.innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        const exam = S.exams.find((e) => e.id === F.exam) || S.exams[0];
+        if (!exam) {
+            box2.innerHTML = "";
+            return;
+        }
+        const subs = P.subjects.filter((x) => x.exam_id === exam.id);
+        const size = (c) => Number(P.class_sizes?.[String(c)] || 0);
+        const st = (x) => { const n = Number(x.filled || 0), t = size(x.class_id); return n === 0 ? "left" : t && n >= t ? "done" : "part"; };
+        const cnt = { done: 0, part: 0, left: 0 };
+        subs.forEach((x) => cnt[st(x)]++);
+        const rows = api_js_1.state.classes.map((c) => ({ c, list: subs.filter((x) => x.class_id === Number(c.id)) })).filter((r) => r.list.length);
+        const draw = () => {
+            const shown = rows.map((r) => ({ ...r, list: swOnlyLeft ? r.list.filter((x) => st(x) !== "done") : r.list })).filter((r) => r.list.length);
+            box2.innerHTML = `
+        <div class="sw-top"><h3 style="margin:0">Subject-wise — ${(0, utils_js_1.esc)(exam.name)}</h3>
+          <div class="sw-sum"><span class="sw-c sw-done">✓ Done ${cnt.done}</span><span class="sw-c sw-part">⏳ Half ${cnt.part}</span><span class="sw-c sw-left">✗ Not started ${cnt.left}</span></div>
+          <div class="seg"><button type="button" class="${swOnlyLeft ? "" : "on"}" data-sw="all">All</button><button type="button" class="${swOnlyLeft ? "on" : ""}" data-sw="left">Only pending</button></div></div>
+        ${shown.length ? `<div class="sw-list">${shown.map((r) => {
+                const lk = S.locks.some((l) => l.exam_id === exam.id && l.class_id === Number(r.c.id));
+                return `<div class="sw-row"><div class="sw-cls"><b>${(0, utils_js_1.esc)(r.c.name)}</b><span class="muted small">${size(r.c.id)} students${lk ? " · 🔒" : ""}</span></div>
+            <div class="sw-chips">${r.list.map((x) => {
+                    const k = st(x);
+                    return `<button type="button" class="sw-c sw-${k}" data-swc="${x.class_id}" title="${(0, utils_js_1.esc)(x.subject)}: ${x.filled || 0} of ${size(x.class_id)} filled">${(0, utils_js_1.esc)(x.subject)} ${k === "done" ? "✓" : k === "part" ? `${x.filled}/${size(x.class_id)}` : "✗"}</button>`;
+                }).join("")}</div></div>`;
+            }).join("")}</div>` : `<p class="muted" style="margin:8px 0 0">${swOnlyLeft ? "🎉 All subjects are done for this exam." : "No subjects in this exam."}</p>`}
+        <p class="muted small" style="margin:8px 0 0">✓ all students filled · 2/17 = 2 of 17 filled · ✗ nothing yet. Tap a subject to open that class.</p>`;
+            (0, utils_js_1.$$)("[data-sw]", box2).forEach((b) => b.onclick = () => { swOnlyLeft = b.dataset.sw === "left"; draw(); });
+            (0, utils_js_1.$$)("[data-swc]", box2).forEach((b) => b.onclick = () => { F.exam = exam.id; F.cls = Number(b.dataset.swc); url(); show(); });
+        };
+        draw();
     }
     /* ========================= RESULT & MARKSHEET ========================= */
     async function resultTab() {
