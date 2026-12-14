@@ -985,15 +985,17 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .ms-border .rp-title { color: #b45309; font-size: 16px; }
 .ms-border .rp-table th { background: #7c2d12; border-color: #7c2d12; }
 .ms-seal { flex: 0 0 90px !important; height: 90px; border: 1.5px dashed #999 !important; border-radius: 50%; display: grid; place-items: center; font-size: 10px; color: #888; padding: 0 !important; align-self: flex-end; }
-.ms-sheet2 { page-break-after: always; break-after: page; display: flex; flex-direction: column; min-height: 270mm; }
+.ms-sheet2 { page: ms2; page-break-after: always; break-after: page; display: flex; flex-direction: column; min-height: 278mm; }
+@page ms2 { size: A4; margin: 7mm 10mm; }
 .ms-sheet2:last-child { page-break-after: auto; break-after: auto; }
 .ms-sheet2 .ms-page { min-height: 0; flex: 1; page-break-after: auto; break-after: auto; font-size: 10.5px; }
 .ms-compact .rp-head { padding-bottom: 4px; margin-bottom: 4px; }
-.ms-compact .ms-info td { padding: 2px 6px; font-size: 10.5px; }
-.ms-compact .ms-marks td, .ms-compact .ms-marks th { padding: 2px 6px; font-size: 10.5px; }
+.ms-compact .ms-info td { padding: 1px 6px; font-size: 10.5px; }
+.ms-compact .ms-marks td, .ms-compact .ms-marks th { padding: 1px 6px; font-size: 10.5px; }
+.ms-compact .ms-res { margin: 4px 0 6px; }
 .ms-compact .ms-res b { font-size: 12px; } .ms-compact .ms-res div { padding: 3px 6px; }
-.ms-compact .rp-sign { padding-top: 26px !important; margin-top: auto; }
-.ms-cut { border-top: 1.5px dashed #888; margin: 8px 0; position: relative; }
+.ms-compact .rp-sign { padding-top: 16px !important; margin-top: auto; }
+.ms-cut { border-top: 1.5px dashed #888; margin: 5px 0; position: relative; }
 .ms-cut::after { content: "✂"; position: absolute; left: 0; top: -10px; background: #fff; font-size: 13px; }
 .ms-prog td, .ms-prog th { font-size: 11px; }
 .ms-prog small { color: #666; }
@@ -1769,6 +1771,34 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .pm-tightest .pm-wm { display: none; }
 .pm-tightest .pm-remark .pm-lines + .pm-lines { display: none; }
 
+/* ---------- print preview (shown before every print) ---------- */
+.pp-wrap { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; background: #525659; animation: fade .15s ease; }
+body.pp-open { overflow: hidden; }
+.pp-bar { display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 14px 8px; background: #0f2a5c; color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.3); flex-wrap: wrap; }
+.pp-ttl { flex: 1; min-width: 120px; display: flex; flex-direction: column; line-height: 1.25; }
+.pp-ttl b { font-size: 15px; }
+.pp-ttl span { font-size: 12px; opacity: .8; }
+.pp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; min-width: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.25);
+  background: rgba(255,255,255,.08); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.pp-btn:hover { background: rgba(255,255,255,.16); }
+.pp-x { padding: 0; border: 0; background: transparent; }
+.pp-zoom { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.pp-zoom .pp-btn { padding: 0; font-size: 18px; }
+.pp-zoom span { min-width: 42px; text-align: center; }
+.pp-print { background: #f5c542; color: #13294b; border-color: #f5c542; padding: 0 16px; }
+.pp-print:hover { background: #ffd65c; }
+.pp-scroll { flex: 1; overflow: auto; padding: 16px 12px calc(24px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling: touch; }
+.pp-paper { box-sizing: border-box; margin: 0 auto; background: #fff; color: #000; box-shadow: 0 4px 18px rgba(0,0,0,.45); }
+.pp-paper * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.pp-gap { display: block; flex: 0 0 100%; grid-column: 1 / -1; width: auto; }
+@media (max-width: 640px) {
+  .pp-bar { gap: 6px; padding-left: 8px; padding-right: 8px; }
+  .pp-cancel { display: none; }
+  .pp-zoom { order: 5; }
+  .pp-ttl b { font-size: 14px; }
+}
+@media print { .pp-wrap { display: none !important; } }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -1901,6 +1931,7 @@ exports.printAdmissionForm = printAdmissionForm;
 const api_js_1 = require("./api.js");
 const utils_js_1 = require("./utils.js");
 const ids_js_1 = require("./ids.js");
+const printpreview_js_1 = require("./printpreview.js");
 // [label, value, wide?] — wide fields take the whole row, the others go two in a row
 const SECTIONS = (r) => [
     ["बच्चे की जानकारी", "Student details", [
@@ -1970,7 +2001,7 @@ function printAdmissionForm(r, opts) {
     const go = () => {
         const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
         window.addEventListener("afterprint", cleanup);
-        window.print();
+        (0, printpreview_js_1.printPreview)();
     };
     if (!imgs.length)
         return go();
@@ -4206,6 +4237,7 @@ exports.printCertificates = printCertificates;
 const api_js_1 = require("./api.js");
 const utils_js_1 = require("./utils.js");
 const certdecor_js_1 = require("./certdecor.js");
+const printpreview_js_1 = require("./printpreview.js");
 exports.DESIGNS = [
     { id: "diagonal", name: "Navy Diagonal", hi: "", desc: "White with navy diagonal corners, navy ribbon and gold seal" },
     { id: "waves", name: "Navy & Gold Waves", hi: "", desc: "Navy and gold waves, thin gold frame, gold medal" },
@@ -4473,7 +4505,7 @@ function printCertificates(rows, ev, S, fmt) {
     const go = () => {
         const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
         window.addEventListener("afterprint", cleanup);
-        window.print();
+        (0, printpreview_js_1.printPreview)();
     };
     if (!imgs.length)
         return go();
@@ -5177,6 +5209,7 @@ exports.buildStudentReport = buildStudentReport;
 const api_js_1 = require("./api.js");
 const logo_js_1 = require("./logo.js");
 const utils_js_1 = require("./utils.js");
+const printpreview_js_1 = require("./printpreview.js");
 const LIBS = {
     xlsx: "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
     jspdf: "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js",
@@ -5257,7 +5290,7 @@ function printReport(r) {
     const go = () => {
         const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
         window.addEventListener("afterprint", cleanup);
-        window.print();
+        (0, printpreview_js_1.printPreview)();
     };
     if (!imgs.length)
         return go();
@@ -5560,6 +5593,7 @@ const api = require("./api.js");
 const api_js_1 = require("./api.js");
 const utils_js_1 = require("./utils.js");
 const letterprint_js_1 = require("./letterprint.js");
+const printpreview_js_1 = require("./printpreview.js");
 const PREF = "shs-fee-receipt-size";
 const MODE = { cash: "Cash", upi: "UPI", cheque: "Cheque" };
 const rs = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
@@ -5663,7 +5697,7 @@ async function printFeeReceipt(p, s, calc, size, afterReceipt, reason) {
     <div class="fr-cut"><span>✂</span></div>${copyHTML(p, s, calc, "STUDENT COPY", size, label, reason)}</div>`;
     const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
     window.addEventListener("afterprint", cleanup);
-    window.print();
+    (0, printpreview_js_1.printPreview)();
 }
 
 };
@@ -5679,6 +5713,7 @@ exports.printIdCards = printIdCards;
 // printed on A4: 9 vertical or 10 horizontal cards per page, with cut lines.
 const api_js_1 = require("./api.js");
 const utils_js_1 = require("./utils.js");
+const printpreview_js_1 = require("./printpreview.js");
 exports.ID_DESIGNS = [
     { id: "v-blue", name: "Royal Blue", shape: "v", desc: "Vertical · navy and gold" },
     { id: "v-maroon", name: "Maroon Wave", shape: "v", desc: "Vertical · maroon wave and gold" },
@@ -5795,7 +5830,7 @@ function printIdCards(items, kind, design, opts) {
     const go = () => {
         const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
         window.addEventListener("afterprint", cleanup);
-        window.print();
+        (0, printpreview_js_1.printPreview)();
     };
     if (!imgs.length)
         return go();
@@ -5844,6 +5879,7 @@ exports.printLetter = printLetter;
 // relieving letter — Hindi or English, on the school letterhead (A4).
 const api_js_1 = require("./api.js");
 const utils_js_1 = require("./utils.js");
+const printpreview_js_1 = require("./printpreview.js");
 exports.KINDS = {
     appointment: { en: "Appointment Letter", hi: "नियुक्ति पत्र", short: "Appointment" },
     joining: { en: "Joining Certificate", hi: "कार्यभार ग्रहण प्रमाण पत्र", short: "Joining" },
@@ -6055,7 +6091,7 @@ function printLetter(L, sign) {
     const go = () => {
         const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
         window.addEventListener("afterprint", cleanup);
-        window.print();
+        (0, printpreview_js_1.printPreview)();
     };
     if (!imgs.length)
         return go();
@@ -6091,6 +6127,7 @@ const api = require("./api.js");
 const api_js_1 = require("./api.js");
 const logo_js_1 = require("./logo.js");
 const utils_js_1 = require("./utils.js");
+const printpreview_js_1 = require("./printpreview.js");
 exports.RESULT_SHORT = { pass: "Pass", supp: "Purak", fail: "Fail", incomplete: "Incomplete", grades: "Grades" };
 const RES = { pass: ["उत्तीर्ण", "Pass"], supp: ["पूरक", "Supplementary"], fail: ["अनुत्तीर्ण", "Fail"], incomplete: ["अपूर्ण", "Incomplete"], grades: ["—", "—"] };
 const n2 = (v) => (v == null || v === "" ? "—" : Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 }));
@@ -6204,7 +6241,7 @@ function printHTML(html, fit) {
         }
         const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
         window.addEventListener("afterprint", cleanup);
-        window.print();
+        (0, printpreview_js_1.printPreview)();
     };
     if (!imgs.length)
         return go();
@@ -10541,6 +10578,7 @@ const utils_js_1 = require("../utils.js");
 const components_js_1 = require("../components.js");
 const photos_js_1 = require("../photos.js");
 const whatsapp_js_1 = require("../whatsapp.js");
+const printpreview_js_1 = require("../printpreview.js");
 exports.TAKEN_BY = ["Father", "Mother", "Brother", "Sister", "Grandfather", "Grandmother", "Uncle", "Aunt", "Other"];
 const QUICK = ["Not feeling well", "Fever", "Stomach ache", "Family function / marriage", "Doctor / hospital", "Urgent work at home", "Going out of village"];
 const addDays = (d, n) => { const x = new Date(d + "T00:00:00"); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
@@ -10779,7 +10817,7 @@ function printList(rows, period) {
     <div class="rl-foot"><span>Total ${rows.length}</span><span>Office</span><span>Principal</span></div></div>`;
     const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
     window.addEventListener("afterprint", cleanup);
-    window.print();
+    (0, printpreview_js_1.printPreview)();
 }
 
 };
@@ -15835,6 +15873,202 @@ function watchPhotos() {
 
 };
 
+__defs["js/printpreview.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.printPreview = printPreview;
+// Print preview: every print in the app first shows what will be printed,
+// page by page, with Print and Close buttons. The page content stays in
+// #print-root (that is what the printer gets); the preview shows a copy.
+const utils_js_1 = require("./utils.js");
+const MM = 96 / 25.4; // CSS px per mm
+const SIZES = { A3: [297, 420], A4: [210, 297], A5: [148, 210], A6: [105, 148], LETTER: [215.9, 279.4], LEGAL: [215.9, 355.6] };
+let open = null;
+function toMM(v) {
+    const m = /^(-?[\d.]+)(mm|cm|in|px|pt)?$/.exec(String(v || "").trim());
+    if (!m)
+        return null;
+    const n = Number(m[1]);
+    return { mm: n, cm: n * 10, in: n * 25.4, px: n / MM, pt: (n * 25.4) / 72 }[m[2] || "px"];
+}
+// Paper size and margins from the CSS @page rule of this print (named page, or the default one)
+function pageRule(name) {
+    const found = { def: null, named: null };
+    const walk = (rules) => {
+        for (const r of rules || []) {
+            if (r.cssRules && !(r instanceof CSSPageRule)) {
+                walk(r.cssRules);
+                continue;
+            }
+            if (!(typeof CSSPageRule !== "undefined" && r instanceof CSSPageRule))
+                continue;
+            const sel = (r.selectorText || "").trim();
+            if (!sel)
+                found.def = r.style;
+            else if (name && sel === name)
+                found.named = r.style;
+        }
+    };
+    for (const sh of document.styleSheets) {
+        try {
+            walk(sh.cssRules);
+        }
+        catch { /* other origin */ }
+    }
+    const st = found.named || found.def;
+    let w = 210, h = 297, m = [12, 12, 12, 12];
+    if (st) {
+        const size = (st.getPropertyValue("size") || "").trim().toUpperCase().split(/\s+/);
+        const base = SIZES[size[0]];
+        if (base) {
+            [w, h] = base;
+            if (size.includes("LANDSCAPE"))
+                [w, h] = [h, w];
+        }
+        else if (size.length >= 2 && toMM(size[0].toLowerCase()) && toMM(size[1].toLowerCase())) {
+            w = toMM(size[0].toLowerCase());
+            h = toMM(size[1].toLowerCase());
+        }
+        m = ["margin-top", "margin-right", "margin-bottom", "margin-left"].map((p, i) => {
+            const v = toMM(st.getPropertyValue(p));
+            return v == null ? m[i] : v;
+        });
+    }
+    return { w, h, m };
+}
+function close(printed) {
+    if (!open)
+        return;
+    const o = open;
+    open = null;
+    o.el.remove();
+    document.removeEventListener("keydown", o.onKey, true);
+    window.removeEventListener("hashchange", o.onHash);
+    document.body.classList.remove("pp-open");
+    // closed without printing: let the print code clear #print-root, as after a real print
+    if (!printed)
+        window.dispatchEvent(new Event("afterprint"));
+}
+function printPreview({ title = "Print preview" } = {}) {
+    const root = document.getElementById("print-root");
+    if (!root || !root.innerHTML.trim()) {
+        window.print();
+        return;
+    }
+    if (open)
+        close(false);
+    const el = document.createElement("div");
+    el.className = "pp-wrap";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", title);
+    el.innerHTML = `
+    <div class="pp-bar">
+      <button type="button" class="pp-btn pp-x" data-pp="close" aria-label="Close">${(0, utils_js_1.icon)("x", 20)}</button>
+      <div class="pp-ttl"><b>${title}</b><span data-pp="info">…</span></div>
+      <div class="pp-zoom"><button type="button" class="pp-btn" data-pp="out" aria-label="Zoom out">−</button>
+        <span data-pp="pct">100%</span><button type="button" class="pp-btn" data-pp="in" aria-label="Zoom in">+</button></div>
+      <button type="button" class="pp-btn pp-cancel" data-pp="close">Close</button>
+      <button type="button" class="pp-btn pp-print" data-pp="print">${(0, utils_js_1.icon)("print", 18)}<span>Print / PDF</span></button>
+    </div>
+    <div class="pp-scroll"><div class="pp-paper"></div></div>`;
+    const paper = el.querySelector(".pp-paper");
+    const scroll = el.querySelector(".pp-scroll");
+    paper.innerHTML = root.innerHTML;
+    paper.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+    document.body.appendChild(el);
+    document.body.classList.add("pp-open");
+    // the paper: size and margins of this print's @page
+    let pageName = "";
+    for (const n of paper.querySelectorAll("*")) {
+        const p = getComputedStyle(n).page;
+        if (p && p !== "auto") {
+            pageName = p;
+            break;
+        }
+    }
+    const P = pageRule(pageName);
+    const [mt, mr, mb, ml] = P.m;
+    paper.style.width = `${P.w}mm`;
+    paper.style.padding = `${mt}mm ${mr}mm ${mb}mm ${ml}mm`;
+    paper.style.minHeight = `${P.h}mm`;
+    // show where the printer starts a new page
+    const breaks = [];
+    for (const n of paper.querySelectorAll("*")) {
+        const cs = getComputedStyle(n);
+        if (cs.display === "none")
+            continue;
+        if (cs.breakAfter === "page" || cs.pageBreakAfter === "always")
+            breaks.push(n);
+    }
+    const followed = (n) => { for (let a = n; a && a !== paper; a = a.parentElement)
+        if (a.nextElementSibling)
+            return true; return false; };
+    for (const n of breaks.filter(followed)) {
+        const gap = document.createElement("div");
+        gap.className = "pp-gap";
+        gap.style.margin = `0 -${mr}mm 0 -${ml}mm`;
+        gap.style.height = `calc(${mb}mm + 14px + ${mt}mm)`;
+        gap.style.background = `linear-gradient(#fff 0 ${mb}mm, transparent ${mb}mm calc(${mb}mm + 14px), #fff 0)`;
+        n.after(gap);
+    }
+    // pages: each part between breaks, at the paper's printable height
+    const contentH = (P.h - mt - mb) * MM;
+    const gaps = [...paper.querySelectorAll(".pp-gap")];
+    let pages = 0, top = paper.getBoundingClientRect().top + mt * MM;
+    for (const g of gaps) {
+        const r = g.getBoundingClientRect();
+        pages += Math.max(1, Math.ceil((r.top - top) / contentH - 0.02));
+        top = r.bottom;
+    }
+    const end = paper.getBoundingClientRect().bottom - mb * MM;
+    pages += Math.max(1, Math.ceil((end - top) / contentH - 0.02));
+    const sizeName = Object.entries(SIZES).find(([, [a, b]]) => (Math.abs(a - P.w) < 1 && Math.abs(b - P.h) < 1) || (Math.abs(b - P.w) < 1 && Math.abs(a - P.h) < 1));
+    el.querySelector('[data-pp="info"]').textContent =
+        `${pages} page${pages > 1 ? "s" : ""} · ${sizeName ? sizeName[0] : `${Math.round(P.w)}×${Math.round(P.h)} mm`}${P.w > P.h ? " landscape" : ""}`;
+    // fit the paper to the screen width; − / + to zoom
+    const fit = Math.min(1, (scroll.clientWidth - 24) / (P.w * MM));
+    let zoom = fit;
+    const setZoom = (z) => {
+        zoom = Math.max(0.2, Math.min(2, z));
+        paper.style.zoom = String(zoom);
+        el.querySelector('[data-pp="pct"]').textContent = `${Math.round(zoom * 100)}%`;
+    };
+    setZoom(fit);
+    const onKey = (e) => {
+        if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            close(false);
+        }
+        else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p") {
+            e.preventDefault();
+            doPrint();
+        }
+    };
+    const onHash = () => close(false);
+    const doPrint = () => { close(true); window.print(); };
+    el.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-pp]");
+        if (!b)
+            return;
+        const a = b.dataset.pp;
+        if (a === "close")
+            close(false);
+        else if (a === "print")
+            doPrint();
+        else if (a === "in")
+            setZoom(zoom + 0.1);
+        else if (a === "out")
+            setZoom(zoom - 0.1);
+    });
+    document.addEventListener("keydown", onKey, true);
+    window.addEventListener("hashchange", onHash);
+    open = { el, onKey, onHash };
+    el.querySelector(".pp-print").focus();
+}
+
+};
+
 __defs["js/rollprint.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -15842,6 +16076,7 @@ exports.printRollLists = printRollLists;
 // Class roll lists on A4 (one class per page).
 const api_js_1 = require("./api.js");
 const utils_js_1 = require("./utils.js");
+const printpreview_js_1 = require("./printpreview.js");
 function printRollLists(data) {
     const st = api_js_1.state.settings || {};
     const school = st.school_name || "SARASWATI HIGH SCHOOL PIRJHALAR";
@@ -15861,7 +16096,7 @@ function printRollLists(data) {
     root.innerHTML = pages.join("");
     const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
     window.addEventListener("afterprint", cleanup);
-    window.print();
+    (0, printpreview_js_1.printPreview)();
 }
 
 };
@@ -15877,6 +16112,7 @@ exports.printSchoolCert = printSchoolCert;
 const api_js_1 = require("./api.js");
 const utils_js_1 = require("./utils.js");
 const letterprint_js_1 = require("./letterprint.js");
+const printpreview_js_1 = require("./printpreview.js");
 exports.SC_KINDS = {
     tc: { en: "Transfer Certificate", hi: "स्थानांतरण प्रमाण पत्र", sub_en: "(School Leaving Certificate)", sub_hi: "(Transfer Certificate)", short: "TC" },
     character: { en: "Character Certificate", hi: "चरित्र प्रमाण पत्र", short: "Character" },
@@ -16019,7 +16255,7 @@ function printSchoolCert(C, sign) {
     const go = () => {
         const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
         window.addEventListener("afterprint", cleanup);
-        window.print();
+        (0, printpreview_js_1.printPreview)();
     };
     if (!imgs.length)
         return go();
