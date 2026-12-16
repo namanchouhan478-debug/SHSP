@@ -1897,6 +1897,9 @@ input, textarea { max-width: 100%; }
 .sync-chip .spinner { width: 12px; height: 12px; border-width: 2px; }
 .tm-off { display: flex; gap: 8px; align-items: flex-start; margin: 0; }
 @media (max-width: 640px) { .sync-chip { padding: 4px 9px; font-size: .74rem; } }
+.wait-card { border-color: #f5d27a; background: #fffbeb; margin-bottom: 14px; }
+.wait-row { padding: 8px 0; border-bottom: 1px dashed #f5d27a; }
+.wait-row:last-of-type { border-bottom: 0; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -2200,9 +2203,10 @@ function render(s, meta, { parent }) {
 __defs["js/api.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.isDeveloper = exports.hasFeature = exports.DEFAULT_SCHOOL = exports.hasOfflineLogin = exports.setOffline = exports.state = exports.DB_MESSAGES = exports.sb = exports.isConfigured = void 0;
+exports.isDeveloper = exports.hasFeature = exports.DEFAULT_SCHOOL = exports.queuedSize = exports.offlineRead = exports.hasOfflineLogin = exports.setOffline = exports.state = exports.DB_MESSAGES = exports.sb = exports.isConfigured = void 0;
 exports.checkConnection = checkConnection;
 exports.checkOnline = checkOnline;
+exports.sendQueued = sendQueued;
 exports.savedSchoolCode = savedSchoolCode;
 exports.rememberSchoolCode = rememberSchoolCode;
 exports.lookupSchool = lookupSchool;
@@ -2220,12 +2224,12 @@ exports.updateSettings = updateSettings;
 exports.uploadLogo = uploadLogo;
 exports.loadClasses = loadClasses;
 exports.dashboardStats = dashboardStats;
+exports.studentDirectory = studentDirectory;
 exports.searchStudents = searchStudents;
 exports.getStudent = getStudent;
 exports.listStudents = listStudents;
 exports.complaintCountsFor = complaintCountsFor;
 exports.createStudent = createStudent;
-exports.updateStudent = updateStudent;
 exports.shrinkPhoto = shrinkPhoto;
 exports.uploadStudentPhoto = uploadStudentPhoto;
 exports.removeStudentPhoto = removeStudentPhoto;
@@ -2237,22 +2241,25 @@ exports.complaintsByIds = complaintsByIds;
 exports.fetchAllComplaints = fetchAllComplaints;
 exports.getComplaint = getComplaint;
 exports.getStudentHistory = getStudentHistory;
-exports.submitComplaint = submitComplaint;
-exports.updateComplaint = updateComplaint;
-exports.addRemark = addRemark;
 exports.archiveComplaint = archiveComplaint;
 exports.restoreComplaint = restoreComplaint;
 exports.getStudentMonthly = getStudentMonthly;
 exports.listMonthly = listMonthly;
 exports.listMonthlySummary = listMonthlySummary;
-exports.savePrincipalRemark = savePrincipalRemark;
 exports.studentsByIds = studentsByIds;
 exports.classStudents = classStudents;
 exports.markParentNotified = markParentNotified;
 exports.aiRewrite = aiRewrite;
 exports.aiSummary = aiSummary;
 exports.savePrincipalRemarks = savePrincipalRemarks;
+exports.submitComplaint = submitComplaint;
+exports.updateComplaint = updateComplaint;
+exports.addRemark = addRemark;
 exports.saveMonthly = saveMonthly;
+exports.savePrincipalRemark = savePrincipalRemark;
+exports.halfdaySave = halfdaySave;
+exports.resultsSaveMarks = resultsSaveMarks;
+exports.updateStudent = updateStudent;
 exports.teacherNames = teacherNames;
 exports.listTeacherDirectory = listTeacherDirectory;
 exports.addTeacherName = addTeacherName;
@@ -2329,7 +2336,6 @@ exports.resultsSaveSubjects = resultsSaveSubjects;
 exports.resultsCopySubjects = resultsCopySubjects;
 exports.resultsSaveSettings = resultsSaveSettings;
 exports.resultsSheet = resultsSheet;
-exports.resultsSaveMarks = resultsSaveMarks;
 exports.resultsLock = resultsLock;
 exports.resultsClass = resultsClass;
 exports.resultsStudent = resultsStudent;
@@ -2386,7 +2392,6 @@ exports.rollsGenerate = rollsGenerate;
 exports.rollsSet = rollsSet;
 exports.rollsList = rollsList;
 exports.rollsGet = rollsGet;
-exports.halfdaySave = halfdaySave;
 exports.halfdayList = halfdayList;
 exports.halfdayStudent = halfdayStudent;
 exports.halfdayCancel = halfdayCancel;
@@ -2422,6 +2427,18 @@ exports.sb = exports.isConfigured
         global: { fetch: appFetch },
     })
     : null;
+// known to be offline: any other database call answers "no internet" at once (instead of the library
+// waiting ~25 s to renew the login first)
+if (exports.sb) {
+    const noNetAnswer = () => {
+        const res = { data: null, error: { message: "Failed to fetch (no internet)" }, count: null, status: 0 };
+        const p = new Proxy(function () { }, { get: (_, k) => (k === "then" ? (ok2, bad) => Promise.resolve(res).then(ok2, bad) : () => p), apply: () => p });
+        return p;
+    };
+    const rpc0 = exports.sb.rpc.bind(exports.sb), from0 = exports.sb.from.bind(exports.sb);
+    exports.sb.rpc = (...a) => (exports.state.offline ? noNetAnswer() : rpc0(...a));
+    exports.sb.from = (...a) => (exports.state.offline ? noNetAnswer() : from0(...a));
+}
 // Checks the connection WITHOUT logging in, so problems can be explained.
 // Returns "ok" | "no_tables" | "bad_key" | "unreachable"
 async function checkConnection(url = config_js_1.SUPABASE_URL, key = config_js_1.SUPABASE_ANON_KEY) {
@@ -2498,6 +2515,230 @@ async function cached(key, run) {
         throw e;
     }
 }
+// Every list / page read keeps its last answer on the phone (IndexedDB). Without
+// internet the copy is shown, with the saves still waiting put on top of it.
+const mem = new Map();
+/** fallback: what to show offline when this exact view was never loaded (e.g. today's attendance = nothing marked yet) */
+async function memo(name, args, run, fallback) {
+    const key = `${name}:${JSON.stringify(args ?? [])}`;
+    const copy = async () => {
+        const k = `${uid()}|${key}`;
+        if (mem.has(k))
+            return (0, store_js_1.clone)(mem.get(k));
+        const v = await (0, store_js_1.idbGet)(uid(), key);
+        if (v !== undefined)
+            return (0, store_js_1.clone)(v);
+        return fallback ? await fallback(...(args || [])) : undefined;
+    };
+    if (exports.state.offline) {
+        const c = await copy();
+        if (c !== undefined)
+            return overlay(name, args, c);
+        throw noNet();
+    }
+    try {
+        const v = await run();
+        if (uid()) {
+            mem.set(`${uid()}|${key}`, (0, store_js_1.clone)(v));
+            (0, store_js_1.idbSet)(uid(), key, (0, store_js_1.clone)(v));
+            // complaints seen in any list are also kept one by one, so their details open without internet
+            if (COMPLAINT_LISTS.includes(name)) {
+                const rows = Array.isArray(v) ? v : Array.isArray(v?.rows) ? v.rows : Array.isArray(v?.data) ? v.data : Array.isArray(v?.complaints) ? v.complaints : [];
+                rows.slice(0, 300).forEach((c) => { if (c?.id && c.complaint_no)
+                    (0, store_js_1.idbSet)(uid(), `complaintRow:${c.id}`, c); });
+            }
+        }
+        markOffline(false);
+        return overlay(name, args, v);
+    }
+    catch (e) {
+        if ((0, store_js_1.isNetError)(e) || (exports.state.offline && (0, store_js_1.isAuthHiccup)(e))) {
+            const c = await copy();
+            if (c !== undefined) {
+                markOffline(true);
+                return overlay(name, args, c);
+            }
+        }
+        throw e;
+    }
+}
+/** for pages that query the database themselves (bus): keep a copy of that answer too */
+const offlineRead = (name, args, run) => memo(name, args, run);
+exports.offlineRead = offlineRead;
+const COMPLAINT_LISTS = ["listComplaints", "fetchAllComplaints", "complaintsByIds", "getStudentHistory"];
+/** puts the saves still waiting in the outbox onto a list the page is about to show */
+function overlay(name, args, value) {
+    const wait = (0, store_js_1.outboxList)(uid());
+    if (!wait.length || value == null)
+        return value;
+    let v = value;
+    for (const it of wait) {
+        const k = KINDS[it.kind];
+        if (k?.patch?.[name]) {
+            try {
+                v = k.patch[name](v, it.args, args, it) ?? v;
+            }
+            catch { /* keep the list as it is */ }
+        }
+    }
+    return v;
+}
+/** a save: sent now with internet; without internet (or while older saves still wait) it waits on the phone */
+async function offlineWrite(kind, args, label, local) {
+    const keep = () => { (0, store_js_1.outboxAdd)(uid(), { kind, args, label }); markOffline(exports.state.offline || !navigator.onLine); window.dispatchEvent(new CustomEvent("outbox:flush-now")); return { ...(local ? local() : {}), queued: true }; };
+    if (exports.state.offline || (0, store_js_1.outboxList)(uid()).some((x) => !x.failed))
+        return keep();
+    if (!(await sessionReady()))
+        return keep();
+    try {
+        const r = await KINDS[kind].send(args);
+        markOffline(false);
+        return r;
+    }
+    catch (e) {
+        if ((0, store_js_1.isNetError)(e) || (exports.state.offline && (0, store_js_1.isAuthHiccup)(e))) {
+            markOffline(true);
+            return keep();
+        }
+        throw e;
+    }
+}
+/** the outbox sends one waiting save (offline.js) */
+async function sendQueued(it) {
+    if (it.kind === "marks")
+        return tmarksSaveNow(it.subject, it.rows, it.teacher);
+    const k = KINDS[it.kind];
+    if (!k)
+        throw new Error("Unknown saved item");
+    return k.send(it.args, it);
+}
+/** how many students / rows a waiting save holds (for the chip) */
+const queuedSize = (it) => (it.kind === "marks" ? it.rows?.length || 1 : KINDS[it.kind]?.size?.(it.args) || 1);
+exports.queuedSize = queuedSize;
+const nowISO = () => new Date().toISOString();
+const upsertBy = (list, match, row) => { const i = list.findIndex(match); if (i >= 0)
+    list[i] = { ...list[i], ...row };
+else
+    list.unshift(row); return list; };
+// one entry per kind of save: send = the real call; patch[read] = shows the waiting save on that read
+const KINDS = {
+    complaint: {
+        send: (a) => submitComplaintNow(a.p),
+    },
+    complaintUpdate: {
+        send: (a) => updateComplaintNow(a.p),
+        patch: Object.fromEntries(["listComplaints", "fetchAllComplaints", "getComplaint", "complaintsByIds", "getStudentHistory"].map((n) => [n, (v, a) => {
+                const fix = (c) => (c && c.id === a.p.id ? { ...c, status: a.p.status, action_taken: a.p.action_taken ?? c.action_taken, resolution_date: a.p.resolution_date || c.resolution_date,
+                    follow_up_required: a.p.follow_up_required, follow_up_date: a.p.follow_up_date || null, _pending: true } : c);
+                if (Array.isArray(v))
+                    return v.map(fix);
+                if (v && Array.isArray(v.rows))
+                    return { ...v, rows: v.rows.map(fix) };
+                if (v && Array.isArray(v.data))
+                    return { ...v, data: v.data.map(fix) };
+                if (v && Array.isArray(v.complaints))
+                    return { ...v, complaints: v.complaints.map(fix) };
+                return fix(v);
+            }])),
+    },
+    remark: { send: (a) => addRemarkNow(a.id, a.remark, a.confidential) },
+    attendance: {
+        send: (a, it) => saveAttendanceNow(a.classId, a.date, a.marks, a.teacher, new Date(it?.at || Date.now()).toISOString()),
+        size: (a) => a.marks?.length || 1,
+        patch: {
+            attendanceFor: (v, a, [classId, date]) => {
+                if (Number(classId) !== Number(a.classId) || date !== a.date)
+                    return v;
+                const n = (st) => a.marks.filter((m) => m.status === st).length;
+                return { day: { ...(v.day || {}), class_id: a.classId, date: a.date, absent: n("absent"), on_leave: n("leave"), half_day: n("half"), marked_by_name: a.teacher || v.day?.marked_by_name || exports.state.profile?.full_name, _pending: true },
+                    marks: a.marks.map((m) => ({ ...m, class_id: a.classId, date: a.date, marked_by_name: a.teacher || null })) };
+            },
+            attendanceDays: (v, a, [from, to]) => {
+                if (!Array.isArray(v) || a.date < from || a.date > to)
+                    return v;
+                const n = (st) => a.marks.filter((m) => m.status === st).length;
+                return upsertBy(v, (d) => Number(d.class_id) === Number(a.classId) && d.date === a.date, { class_id: a.classId, date: a.date, absent: n("absent"), on_leave: n("leave"), half_day: n("half"), marked_by_name: a.teacher || exports.state.profile?.full_name, _pending: true });
+            },
+            attendanceMarksOn: (v, a, [date]) => (Array.isArray(v) && date === a.date
+                ? [...v.filter((m) => Number(m.class_id) !== Number(a.classId)), ...a.marks.map((m) => ({ ...m, class_id: a.classId, date: a.date }))] : v),
+        },
+    },
+    monthly: {
+        send: (a) => saveMonthlyNow(a.month, a.working, a.rows, a.teacher, a.subject, a.ct),
+        size: (a) => a.rows?.length || 1,
+        patch: {
+            listMonthly: (v, a, [f = {}]) => {
+                if (!Array.isArray(v) || (f.month && f.month !== a.month))
+                    return v;
+                a.rows.filter((r) => r.behaviour || r.studies || r.observation).forEach((r) => upsertBy(v, (e) => e.student_id === r.student_id && e.subject === a.subject, { student_id: r.student_id, subject: a.subject, behaviour: r.behaviour, studies: r.studies, observation: r.observation, class_name: a.className || f.className,
+                    month: `${a.month}-01`, teacher_name: a.teacher || exports.state.profile?.full_name, _pending: true }));
+                return v;
+            },
+            listMonthlySummary: (v, a, [f = {}]) => {
+                if (!Array.isArray(v) || (f.month && f.month !== a.month))
+                    return v;
+                a.rows.filter((r) => r.present_days !== "" && r.present_days != null).forEach((r) => upsertBy(v, (e) => e.student_id === r.student_id, { student_id: r.student_id, present_days: Number(r.present_days), working_days: a.working === "" ? null : Number(a.working), attendance_by: a.teacher || exports.state.profile?.full_name, _pending: true }));
+                return v;
+            },
+        },
+    },
+    principalRemark: {
+        send: (a) => savePrincipalRemarkNow(a.studentId, a.month, a.remark),
+        patch: {
+            listMonthlySummary: (v, a, [f = {}]) => (Array.isArray(v) && (!f.month || a.month.startsWith(f.month))
+                ? upsertBy(v, (e) => e.student_id === a.studentId, { student_id: a.studentId, principal_remark: a.remark || null, _pending: true }) : v),
+        },
+    },
+    halfday: {
+        send: (a) => halfdaySaveNow(a.p),
+        patch: {
+            halfdayList: (v, a, [from, to]) => {
+                const d = a.p.date || a.show?.date;
+                if (!Array.isArray(v) || (from && d < from) || (to && d > to))
+                    return v;
+                return [{ ...a.show, ...a.p, id: `wait-${a.p.student_id}-${d}`, date: d, _pending: true }, ...v];
+            },
+        },
+    },
+    resultsMarks: {
+        send: (a) => resultsSaveMarksNow(a.examId, a.classId, a.rows, a.remarks),
+        size: (a) => new Set([...(a.rows || []).map((r) => r.student_id), ...(a.remarks || []).map((r) => r.student_id)]).size || 1,
+        patch: {
+            resultsSheet: (v, a, [examId, classId]) => {
+                if (!v || Number(examId) !== Number(a.examId) || Number(classId) !== Number(a.classId))
+                    return v;
+                const mk = new Map((v.marks || []).map((m) => [`${m.student_id}|${m.subject_id}`, m]));
+                (a.rows || []).forEach((r) => {
+                    const k = `${r.student_id}|${r.subject_id}`;
+                    if (!r.absent && r.theory == null && r.practical == null && !r.grade)
+                        mk.delete(k);
+                    else
+                        mk.set(k, { ...(mk.get(k) || {}), ...r, _pending: true });
+                });
+                const remarks = { ...(v.remarks || {}) };
+                (a.remarks || []).forEach((r) => { if (r.remark)
+                    remarks[r.student_id] = r.remark;
+                else
+                    delete remarks[r.student_id]; });
+                return { ...v, marks: [...mk.values()], remarks };
+            },
+        },
+    },
+    studentUpdate: {
+        send: (a) => updateStudentNow(a.id, a.d),
+        patch: Object.fromEntries(["listStudents", "getStudent", "searchStudents", "classStudents", "studentsByIds", "allStudentsLite"].map((n) => [n, (v, a) => {
+                const keys = ["full_name", "father_name", "mother_name", "parent_phone", "address", "gender", "date_of_birth", "section", "medium"];
+                const fix = (x) => (x && x.id === a.id ? { ...x, ...Object.fromEntries(keys.filter((k) => a.d[k] !== undefined).map((k) => [k, a.d[k]])), _pending: true } : x);
+                if (Array.isArray(v))
+                    return v.map(fix);
+                if (v && Array.isArray(v.rows))
+                    return { ...v, rows: v.rows.map(fix) };
+                if (v && Array.isArray(v.data))
+                    return { ...v, data: v.data.map(fix) };
+                return fix(v);
+            }])),
+    },
+};
 // ---------- schools (CodeNest: one system, many schools) ----------
 // The first school (Saraswati High School) is the default, so its staff
 // never have to type a school code.
@@ -2616,6 +2857,22 @@ async function signIn(username, password, schoolCode) {
     return data.session;
 }
 async function signOut() {
+    const was = (0, store_js_1.savedLoginId)() || exports.state.user?.id;
+    if (was) {
+        (0, store_js_1.clearCopies)(was);
+        for (const k of [...mem.keys()])
+            if (k.startsWith(`${was}|`))
+                mem.delete(k);
+    }
+    if (exports.state.offline) {
+        try {
+            localStorage.removeItem("shs-complaints-auth");
+        }
+        catch { /* ignore */ }
+        (0, store_js_1.clearBoot)();
+        markOffline(false);
+        return;
+    }
     try {
         await exports.sb.auth.signOut();
     }
@@ -2745,38 +3002,74 @@ async function loadClasses() {
     return exports.state.classes;
 }
 // ---------- dashboard ----------
-async function dashboardStats() { return ok(await exports.sb.rpc("dashboard_stats")); }
+async function dashboardStats() { return memo("dashboardStats", [...arguments], async () => { return ok(await exports.sb.rpc("dashboard_stats")); }); }
 // ---------- students ----------
+/** every student of the school (kept on the phone so Search works without internet) */
+async function studentDirectory() {
+    return memo("studentDirectory", [], async () => (await allRows(() => exports.sb.from("students")
+        .select("id, admission_no, full_name, class_id, section, father_name, address, medium, is_active, photo_path, photo_at, classes(name, sort_order)").eq("is_active", true).order("id")))
+        .map((x) => ({ ...x, class_name: x.classes?.name, complaint_count: null, good_count: null })));
+}
 async function searchStudents(query, classId = null, limit = 25) {
-    return ok(await exports.sb.rpc("search_students", { p_query: query || null, p_class_id: classId != null && classId !== "" ? Number(classId) : null, p_limit: limit }));
+    try {
+        return await searchStudentsOnline(query, classId, limit);
+    }
+    catch (e) {
+        if (!(0, store_js_1.isNetError)(e))
+            throw e;
+        // no internet and this search was never made: search the phone's copy of all students
+        let all;
+        try {
+            all = await studentDirectory();
+        }
+        catch {
+            throw e;
+        }
+        const q = String(query || "").trim().toLowerCase();
+        return all.filter((x) => (classId == null || classId === "" || Number(x.class_id) === Number(classId)) && (!q || String(x.admission_no || "").toLowerCase().startsWith(q)
+            || String(x.full_name || "").toLowerCase().includes(q) || String(x.father_name || "").toLowerCase().includes(q)))
+            .sort((a, b) => (b.admission_no?.toLowerCase() === q) - (a.admission_no?.toLowerCase() === q) || (a.classes?.sort_order ?? 0) - (b.classes?.sort_order ?? 0) || String(a.full_name).localeCompare(String(b.full_name)))
+            .slice(0, limit || 25);
+    }
+}
+async function searchStudentsOnline(query, classId = null, limit = 25) {
+    return memo("searchStudents", [...arguments], async () => {
+        return ok(await exports.sb.rpc("search_students", { p_query: query || null, p_class_id: classId != null && classId !== "" ? Number(classId) : null, p_limit: limit }));
+    });
 }
 async function getStudent(id) {
-    return ok(await exports.sb.from("students").select("*, classes(name, sort_order)").eq("id", id).maybeSingle());
+    return memo("getStudent", [...arguments], async () => {
+        return ok(await exports.sb.from("students").select("*, classes(name, sort_order)").eq("id", id).maybeSingle());
+    });
 }
 async function listStudents({ q, classId, active = "active", page = 0, pageSize = 25 } = {}) {
-    let query = exports.sb.from("students").select("*, classes(name, sort_order)", { count: "exact" });
-    if (q) {
-        const s = clean(q);
-        query = query.or(`full_name.ilike.%${s}%,admission_no.ilike.%${s}%,father_name.ilike.%${s}%,address.ilike.%${s}%`);
-    }
-    if (classId != null && classId !== "")
-        query = query.eq("class_id", Number(classId)); // Pre-Nursery is class 0
-    if (active === "active")
-        query = query.eq("is_active", true);
-    if (active === "inactive")
-        query = query.eq("is_active", false);
-    query = query.order("class_id").order("section", { nullsFirst: true }).order("full_name")
-        .range(page * pageSize, page * pageSize + pageSize - 1);
-    const res = ok(await query);
-    return { rows: res.data, count: res.count };
+    return memo("listStudents", [...arguments], async () => {
+        let query = exports.sb.from("students").select("*, classes(name, sort_order)", { count: "exact" });
+        if (q) {
+            const s = clean(q);
+            query = query.or(`full_name.ilike.%${s}%,admission_no.ilike.%${s}%,father_name.ilike.%${s}%,address.ilike.%${s}%`);
+        }
+        if (classId != null && classId !== "")
+            query = query.eq("class_id", Number(classId)); // Pre-Nursery is class 0
+        if (active === "active")
+            query = query.eq("is_active", true);
+        if (active === "inactive")
+            query = query.eq("is_active", false);
+        query = query.order("class_id").order("section", { nullsFirst: true }).order("full_name")
+            .range(page * pageSize, page * pageSize + pageSize - 1);
+        const res = ok(await query);
+        return { rows: res.data, count: res.count };
+    });
 }
 async function complaintCountsFor(studentIds) {
-    if (!studentIds.length)
-        return {};
-    const rows = await allRows(() => exports.sb.from("complaints").select("id, student_id").in("student_id", studentIds).eq("is_archived", false).order("id"));
-    const m = {};
-    rows.forEach((r) => (m[r.student_id] = (m[r.student_id] || 0) + 1));
-    return m;
+    return memo("complaintCountsFor", [...arguments], async () => {
+        if (!studentIds.length)
+            return {};
+        const rows = await allRows(() => exports.sb.from("complaints").select("id, student_id").in("student_id", studentIds).eq("is_archived", false).order("id"));
+        const m = {};
+        rows.forEach((r) => (m[r.student_id] = (m[r.student_id] || 0) + 1));
+        return m;
+    });
 }
 const STUDENT_FIELDS = ["admission_no", "full_name", "class_id", "section", "father_name", "mother_name", "parent_phone", "address", "medium", "date_of_birth", "gender"];
 function studentBody(d, fields) {
@@ -2792,7 +3085,7 @@ async function createStudent(d) {
     await logAudit("STUDENT_CREATED", "student", row.admission_no);
     return row;
 }
-async function updateStudent(id, d) {
+async function updateStudentNow(id, d) {
     const fields = STUDENT_FIELDS.filter((f) => f !== "admission_no").concat("is_active");
     const row = ok(await exports.sb.from("students").update(studentBody(d, fields)).eq("id", id).select("*, classes(name, sort_order)").single());
     await logAudit("STUDENT_UPDATED", "student", row.admission_no);
@@ -2839,6 +3132,8 @@ async function removeStudentPhoto(student) {
 }
 /** Signed links for many photos at once. Takes [{ photo_path, photo_at }], returns Map key -> url. */
 async function photoUrls(list) {
+    if (exports.state.offline)
+        return new Map(); // photos need the internet (initials are shown)
     const now = Date.now(), out = new Map(), need = [];
     for (const p of list) {
         if (!p?.photo_path)
@@ -2868,7 +3163,9 @@ async function photoUrls(list) {
     return out;
 }
 async function allStudentsLite() {
-    return allRows(() => exports.sb.from("students").select("id, admission_no, full_name, photo_path, photo_at, is_active").order("id"));
+    return memo("allStudentsLite", [...arguments], async () => {
+        return allRows(() => exports.sb.from("students").select("id, admission_no, full_name, photo_path, photo_at, is_active").order("id"));
+    });
 }
 async function importStudents(rows) { return ok(await exports.sb.rpc("import_students", { p_rows: rows })); }
 // ---------- complaints ----------
@@ -2910,37 +3207,49 @@ function applyFilters(q, f = {}) {
     return q;
 }
 async function listComplaints(f = {}, { page = 0, pageSize = 20, ascending = false } = {}) {
-    let q = exports.sb.from("complaints").select(LIST_COLS, { count: "exact" });
-    q = applyFilters(q, f).order("created_at", { ascending }).range(page * pageSize, page * pageSize + pageSize - 1);
-    const res = ok(await q);
-    return { rows: res.data, count: res.count };
+    return memo("listComplaints", [...arguments], async () => {
+        let q = exports.sb.from("complaints").select(LIST_COLS, { count: "exact" });
+        q = applyFilters(q, f).order("created_at", { ascending }).range(page * pageSize, page * pageSize + pageSize - 1);
+        const res = ok(await q);
+        return { rows: res.data, count: res.count };
+    });
 }
 // For reports/exports: fetch every matching row in batches of 1000.
 /** Full complaint rows by id (WhatsApp queue). */
 async function complaintsByIds(ids) {
-    const out = [];
-    for (let i = 0; i < ids.length; i += 150)
-        out.push(...ok(await exports.sb.from("complaints").select("*").in("id", ids.slice(i, i + 150))));
-    return out;
+    return memo("complaintsByIds", [...arguments], async () => {
+        const out = [];
+        for (let i = 0; i < ids.length; i += 150)
+            out.push(...ok(await exports.sb.from("complaints").select("*").in("id", ids.slice(i, i + 150))));
+        return out;
+    });
 }
 async function fetchAllComplaints(f = {}, { ascending = true, details = false } = {}) {
-    const cols = details ? "*, admin_remarks(*)" : LIST_COLS + ",supporting_notes";
-    const out = [];
-    for (let from = 0; from < 50000; from += 1000) {
-        let q = exports.sb.from("complaints").select(cols);
-        q = applyFilters(q, f).order("created_at", { ascending }).range(from, from + 999);
-        const rows = ok(await q);
-        out.push(...rows);
-        if (rows.length < 1000)
-            break;
-    }
-    return out;
+    return memo("fetchAllComplaints", [...arguments], async () => {
+        const cols = details ? "*, admin_remarks(*)" : LIST_COLS + ",supporting_notes";
+        const out = [];
+        for (let from = 0; from < 50000; from += 1000) {
+            let q = exports.sb.from("complaints").select(cols);
+            q = applyFilters(q, f).order("created_at", { ascending }).range(from, from + 999);
+            const rows = ok(await q);
+            out.push(...rows);
+            if (rows.length < 1000)
+                break;
+        }
+        return out;
+    });
 }
 async function getComplaint(id) {
-    const c = ok(await exports.sb.from("complaints").select("*, admin_remarks(*), complaint_status_history(*)").eq("id", id).maybeSingle());
-    if (c)
-        sortChildren(c);
-    return c;
+    return memo("getComplaint", [...arguments], async () => {
+        const c = ok(await exports.sb.from("complaints").select("*, admin_remarks(*), complaint_status_history(*)").eq("id", id).maybeSingle());
+        if (c)
+            sortChildren(c);
+        return c;
+    }, async (id) => {
+        // never opened with internet: show what the list showed (remarks and history come with internet)
+        const row = await (0, store_js_1.idbGet)(uid(), `complaintRow:${id}`);
+        return row ? { ...row, admin_remarks: [], complaint_status_history: [], _partial: true } : undefined;
+    });
 }
 function sortChildren(c) {
     c.admin_remarks = (c.admin_remarks || []).sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -2948,15 +3257,17 @@ function sortChildren(c) {
 }
 // Complete history of ONE student, linked by the unique student id.
 async function getStudentHistory(studentId) {
-    const rows = ok(await exports.sb.from("complaints")
-        .select("*, admin_remarks(*), complaint_status_history(*)")
-        .eq("student_id", studentId).eq("is_archived", false)
-        .order("created_at", { ascending: false }).limit(2000));
-    rows.forEach(sortChildren);
-    // safety net: never show anything not linked to this exact student
-    return rows.filter((r) => r.student_id === studentId);
+    return memo("getStudentHistory", [...arguments], async () => {
+        const rows = ok(await exports.sb.from("complaints")
+            .select("*, admin_remarks(*), complaint_status_history(*)")
+            .eq("student_id", studentId).eq("is_archived", false)
+            .order("created_at", { ascending: false }).limit(2000));
+        rows.forEach(sortChildren);
+        // safety net: never show anything not linked to this exact student
+        return rows.filter((r) => r.student_id === studentId);
+    });
 }
-async function submitComplaint({ student_id, categories = [], description, supporting_notes, reporter_name, record_type = "complaint", subjects = [] }) {
+async function submitComplaintNow({ student_id, categories = [], description, supporting_notes, reporter_name, record_type = "complaint", subjects = [] }) {
     const body = { student_id, category: categories[0], categories, description, supporting_notes: supporting_notes || null,
         record_type, subject: subjects[0] || null, subjects };
     if (reporter_name)
@@ -2966,21 +3277,23 @@ async function submitComplaint({ student_id, categories = [], description, suppo
         .select("id, record_type, subject, subjects, categories, complaint_no, created_at, complaint_date, academic_session, teacher_name, student_name, admission_no, class_name, section, category, status")
         .single());
 }
-async function updateComplaint(p) {
+async function updateComplaintNow(p) {
     return ok(await exports.sb.rpc("update_complaint", {
         p_complaint_id: p.id, p_status: p.status, p_action_taken: p.action_taken || null,
         p_resolution_date: p.resolution_date || null, p_follow_up_required: !!p.follow_up_required,
         p_follow_up_date: p.follow_up_date || null, p_remark: p.remark || null, p_remark_confidential: !!p.remark_confidential,
     }));
 }
-async function addRemark(id, remark, confidential) {
+async function addRemarkNow(id, remark, confidential) {
     return ok(await exports.sb.rpc("add_admin_remark", { p_complaint_id: id, p_remark: remark, p_confidential: !!confidential }));
 }
 async function archiveComplaint(id, reason) { return ok(await exports.sb.rpc("archive_complaint", { p_complaint_id: id, p_reason: reason })); }
 async function restoreComplaint(id) { return ok(await exports.sb.rpc("restore_complaint", { p_complaint_id: id })); }
 // ---------- monthly progress & attendance ----------
 async function getStudentMonthly(studentId) {
-    return ok(await exports.sb.from("monthly_progress").select("*").eq("student_id", studentId).order("month", { ascending: false }).limit(240));
+    return memo("getStudentMonthly", [...arguments], async () => {
+        return ok(await exports.sb.from("monthly_progress").select("*").eq("student_id", studentId).order("month", { ascending: false }).limit(240));
+    });
 }
 /**
  * The server gives at most 1000 rows per request, so lists that can grow
@@ -2997,47 +3310,55 @@ async function allRows(make) {
     }
 }
 async function listMonthly({ month, className, session, subject, teacherName } = {}) {
-    return allRows(() => {
-        let q = exports.sb.from("monthly_progress").select("*");
-        if (month)
-            q = q.eq("month", `${month}-01`);
-        if (className)
-            q = q.eq("class_name", className);
-        if (session)
-            q = q.eq("academic_session", session);
-        if (subject)
-            q = q.eq("subject", subject);
-        if (teacherName)
-            q = q.ilike("teacher_name", teacherName);
-        return q.order("class_name").order("month").order("id");
-    });
+    return memo("listMonthly", [...arguments], async () => {
+        return allRows(() => {
+            let q = exports.sb.from("monthly_progress").select("*");
+            if (month)
+                q = q.eq("month", `${month}-01`);
+            if (className)
+                q = q.eq("class_name", className);
+            if (session)
+                q = q.eq("academic_session", session);
+            if (subject)
+                q = q.eq("subject", subject);
+            if (teacherName)
+                q = q.ilike("teacher_name", teacherName);
+            return q.order("class_name").order("month").order("id");
+        });
+    }, () => []);
 }
 /** Principal remark + WhatsApp lock, one row per student per month. */
 async function listMonthlySummary({ month, studentId } = {}) {
-    return allRows(() => {
-        let q = exports.sb.from("monthly_summary").select("*");
-        if (month)
-            q = q.eq("month", `${month}-01`);
-        if (studentId)
-            q = q.eq("student_id", studentId);
-        return q.order("id");
-    });
+    return memo("listMonthlySummary", [...arguments], async () => {
+        return allRows(() => {
+            let q = exports.sb.from("monthly_summary").select("*");
+            if (month)
+                q = q.eq("month", `${month}-01`);
+            if (studentId)
+                q = q.eq("student_id", studentId);
+            return q.order("id");
+        });
+    }, () => []);
 }
-async function savePrincipalRemark(studentId, month, remark) {
+async function savePrincipalRemarkNow(studentId, month, remark) {
     return ok(await exports.sb.rpc("save_principal_remark", { p_student_id: studentId, p_month: month.length === 7 ? `${month}-01` : month, p_remark: remark || null }));
 }
 /** Students by id (names for "all classes" lists). */
 async function studentsByIds(ids) {
-    const out = [];
-    const uniq = [...new Set(ids)];
-    for (let i = 0; i < uniq.length; i += 150) {
-        out.push(...ok(await exports.sb.from("students").select("id, admission_no, full_name, section, father_name, parent_phone, classes(name)").in("id", uniq.slice(i, i + 150))));
-    }
-    return out;
+    return memo("studentsByIds", [...arguments], async () => {
+        const out = [];
+        const uniq = [...new Set(ids)];
+        for (let i = 0; i < uniq.length; i += 150) {
+            out.push(...ok(await exports.sb.from("students").select("id, admission_no, full_name, section, father_name, parent_phone, classes(name)").in("id", uniq.slice(i, i + 150))));
+        }
+        return out;
+    });
 }
 async function classStudents(classId) {
-    return ok(await exports.sb.from("students").select("id, admission_no, full_name, section, father_name, is_active")
-        .eq("class_id", Number(classId)).eq("is_active", true).order("section", { nullsFirst: true }).order("full_name").limit(400));
+    return memo("classStudents", [...arguments], async () => {
+        return ok(await exports.sb.from("students").select("id, admission_no, full_name, section, father_name, is_active")
+            .eq("class_id", Number(classId)).eq("is_active", true).order("section", { nullsFirst: true }).order("full_name").limit(400));
+    });
 }
 async function markParentNotified(kind, id) {
     return ok(await exports.sb.rpc("mark_parent_notified", { p_kind: kind, p_id: String(id) }));
@@ -3075,24 +3396,55 @@ async function aiSummary(studentId, lang = "hi", force = false) {
 async function savePrincipalRemarks(rows) {
     return ok(await exports.sb.rpc("save_principal_remarks", { p_rows: rows }));
 }
-async function saveMonthly(month, workingDays, rows, reporterName, subject, classTeacher = false) {
+async function saveMonthlyNow(month, workingDays, rows, reporterName, subject, classTeacher = false) {
     return ok(await exports.sb.rpc("save_monthly_progress", {
         p_month: `${month}-01`, p_working_days: workingDays === "" || workingDays === null ? null : Number(workingDays),
         p_rows: rows, p_reporter_name: reporterName || null, p_subject: subject, p_class_teacher: !!classTeacher,
     }));
 }
+// ---------- saves that also work without internet (they wait in the outbox) ----------
+/** show: { student_name, admission_no, class_name, section } — what the "saved" window shows before the server gives a number */
+async function submitComplaint(p, show = {}) {
+    return offlineWrite("complaint", { p, show }, `${p.record_type === "appreciation" ? "Good remark" : "Complaint"} · ${show.student_name || ""}`, () => ({
+        ...show, record_type: p.record_type || "complaint", categories: p.categories, category: p.categories?.[0], subjects: p.subjects || [],
+        complaint_no: "Waiting for internet", created_at: nowISO(), status: "Pending"
+    }));
+}
+async function updateComplaint(p, label) { return offlineWrite("complaintUpdate", { p }, label || `Complaint status · ${p.status}`); }
+async function addRemark(id, remark, confidential, label) { return offlineWrite("remark", { id, remark, confidential: !!confidential }, label || "Remark"); }
+async function saveMonthly(month, workingDays, rows, reporterName, subject, classTeacher = false, className) {
+    return offlineWrite("monthly", { month, working: workingDays, rows, teacher: reporterName || null, subject, ct: !!classTeacher, className }, `Monthly progress · ${className || ""} · ${subject || ""}`, () => ({ saved: rows.length, errors: [] }));
+}
+async function savePrincipalRemark(studentId, month, remark, label) {
+    return offlineWrite("principalRemark", { studentId, month, remark }, label || "Principal remark");
+}
+/** show: { full_name, admission_no, class_name, parent_phone } of the student */
+async function halfdaySave(p, show = {}) {
+    return offlineWrite("halfday", { p, show }, `Half day · ${show.full_name || ""}`, () => ({ ...show, ...p, date: p.date || todayISO(), _pending: true }));
+}
+async function resultsSaveMarks(examId, classId, rows, remarks, label) {
+    return offlineWrite("resultsMarks", { examId, classId, rows, remarks }, label || "Marks (Results)");
+}
+async function updateStudent(id, d, label) {
+    return offlineWrite("studentUpdate", { id, d }, label || `Student · ${d.full_name || ""}`, () => ({ ...d, id }));
+}
+const todayISO = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 // ---------- staff ----------
 // Teacher NAMES for filters & reports (works with the shared teacher login too)
 async function teacherNames() {
-    const rows = ok(await exports.sb.rpc("teacher_names"));
-    return (rows || []).map((r) => (typeof r === "string" ? r : r?.name)).filter(Boolean);
+    return memo("teacherNames", [...arguments], async () => {
+        const rows = ok(await exports.sb.rpc("teacher_names"));
+        return (rows || []).map((r) => (typeof r === "string" ? r : r?.name)).filter(Boolean);
+    });
 }
 // Names teachers pick from when using the shared login
 async function listTeacherDirectory({ all = false } = {}) {
-    let q = exports.sb.from("teacher_directory").select("*").order("name");
-    if (!all)
-        q = q.eq("is_active", true);
-    return ok(await q);
+    return memo("listTeacherDirectory", [...arguments], async () => {
+        let q = exports.sb.from("teacher_directory").select("*").order("name");
+        if (!all)
+            q = q.eq("is_active", true);
+        return ok(await q);
+    });
 }
 async function addTeacherName(name, subject) {
     const row = ok(await exports.sb.from("teacher_directory").insert({ name: name.trim().replace(/\s+/g, " "), subject: subject?.trim() || null }).select().single());
@@ -3106,12 +3458,16 @@ async function updateTeacherName(id, patch) {
 }
 /** Complaints + good remarks per teacher per day (Teacher Activity page). */
 async function listActivity(from, to) {
-    return allRows(() => exports.sb.from("complaints").select("id, complaint_date, record_type, reporter_name, teacher_name")
-        .eq("is_archived", false).gte("complaint_date", from).lte("complaint_date", to).order("id"));
+    return memo("listActivity", [...arguments], async () => {
+        return allRows(() => exports.sb.from("complaints").select("id, complaint_date, record_type, reporter_name, teacher_name")
+            .eq("is_archived", false).gte("complaint_date", from).lte("complaint_date", to).order("id"));
+    });
 }
 /** Teacher ↔ class ↔ subject (from the timetable). */
 async function listAssignments() {
-    return allRows(() => exports.sb.from("teaching_assignments").select("id, teacher_name, class_id, subject").order("id"));
+    return memo("listAssignments", [...arguments], async () => {
+        return allRows(() => exports.sb.from("teaching_assignments").select("id, teacher_name, class_id, subject").order("id"));
+    });
 }
 async function addAssignments(rows) {
     if (!rows.length)
@@ -3128,7 +3484,9 @@ async function deleteAssignments(ids, teacherName) {
 }
 /** Class-subjects with marks but no monthly progress (Reading, Drawing, Games) per teacher — used by Marks Entry. */
 async function listExtraAssignments() {
-    return allRows(() => exports.sb.from("teaching_extra").select("id, teacher_name, class_id, subject").order("id"));
+    return memo("listExtraAssignments", [...arguments], async () => {
+        return allRows(() => exports.sb.from("teaching_extra").select("id, teacher_name, class_id, subject").order("id"));
+    });
 }
 async function addExtraAssignments(rows) {
     if (!rows.length)
@@ -3145,14 +3503,18 @@ async function deleteExtraAssignments(ids, teacherName) {
 }
 /** Active students per class id. */
 async function studentCountsByClass() {
-    const rows = await allRows(() => exports.sb.from("students").select("id, class_id").eq("is_active", true).order("id"));
-    const m = new Map();
-    for (const r of rows)
-        m.set(r.class_id, (m.get(r.class_id) || 0) + 1);
-    return m;
+    return memo("studentCountsByClass", [...arguments], async () => {
+        const rows = await allRows(() => exports.sb.from("students").select("id, class_id").eq("is_active", true).order("id"));
+        const m = new Map();
+        for (const r of rows)
+            m.set(r.class_id, (m.get(r.class_id) || 0) + 1);
+        return m;
+    });
 }
 async function listTeachers() {
-    return ok(await exports.sb.from("profiles").select("id, full_name, is_active").eq("role", "teacher").order("full_name"));
+    return memo("listTeachers", [...arguments], async () => {
+        return ok(await exports.sb.from("profiles").select("id, full_name, is_active").eq("role", "teacher").order("full_name"));
+    });
 }
 async function listStaff() {
     const rows = ok(await exports.sb.from("profiles").select("*, teachers(*)").neq("role", "bus_staff").order("role").order("full_name"));
@@ -3245,7 +3607,9 @@ async function waStatuses(wamids) {
 }
 /* ---------- Pending documents (admin / office) ---------- */
 async function listDocTypes() {
-    return ok(await exports.sb.from("document_types").select("*").order("sort_order").order("name"));
+    return memo("listDocTypes", [...arguments], async () => {
+        return ok(await exports.sb.from("document_types").select("*").order("sort_order").order("name"));
+    });
 }
 async function addDocType(name, nameHi) {
     return ok(await exports.sb.from("document_types").insert({ name: name.trim(), name_hi: (nameHi || "").trim() || null, sort_order: 500 }).select().single());
@@ -3254,84 +3618,119 @@ async function updateDocType(id, patch) {
     return ok(await exports.sb.from("document_types").update(patch).eq("id", id).select().single());
 }
 async function studentDocs(studentId) {
-    return ok(await exports.sb.from("student_documents").select("*").eq("student_id", studentId).order("doc_name"));
+    return memo("studentDocs", [...arguments], async () => {
+        return ok(await exports.sb.from("student_documents").select("*").eq("student_id", studentId).order("doc_name"));
+    });
 }
 /** All pending documents with the student (for the list page). */
 async function listPendingDocs() {
-    return allRows(() => exports.sb.from("student_documents")
-        .select("*, students(id, admission_no, full_name, section, father_name, parent_phone, class_id, is_active, classes(name, sort_order))")
-        .eq("status", "pending").order("id"));
+    return memo("listPendingDocs", [...arguments], async () => {
+        return allRows(() => exports.sb.from("student_documents")
+            .select("*, students(id, admission_no, full_name, section, father_name, parent_phone, class_id, is_active, classes(name, sort_order))")
+            .eq("status", "pending").order("id"));
+    });
 }
 async function saveStudentDocs(studentId, pending, note) {
     return ok(await exports.sb.rpc("save_student_documents", { p_student_id: studentId, p_pending: pending, p_note: note || null }));
 }
 /* ---------- Daily attendance (everyone present unless marked) ---------- */
 async function attendanceFor(classId, date) {
-    const [day, marks] = await Promise.all([
-        exports.sb.from("attendance_days").select("*").eq("class_id", classId).eq("date", date).maybeSingle(),
-        exports.sb.from("attendance_marks").select("*").eq("class_id", classId).eq("date", date),
-    ]);
-    return { day: ok(day), marks: ok(marks) };
+    return memo("attendanceFor", [...arguments], async () => {
+        const [day, marks] = await Promise.all([
+            exports.sb.from("attendance_days").select("*").eq("class_id", classId).eq("date", date).maybeSingle(),
+            exports.sb.from("attendance_marks").select("*").eq("class_id", classId).eq("date", date),
+        ]);
+        return { day: ok(day), marks: ok(marks) };
+    }, () => ({ day: null, marks: [] }));
 }
-async function saveAttendance(classId, date, marks, teacher) {
-    return ok(await exports.sb.rpc("save_attendance", { p_class_id: classId, p_date: date, p_marks: marks, p_teacher: teacher || null }));
+async function saveAttendanceNow(classId, date, marks, teacher, savedAt) {
+    const base = { p_class_id: classId, p_date: date, p_marks: marks, p_teacher: teacher || null };
+    if (!savedAt)
+        return ok(await exports.sb.rpc("save_attendance", base));
+    // saved on the phone without internet: the server checks the time it was saved, not now
+    const r = await exports.sb.rpc("save_attendance", { ...base, p_saved_at: savedAt });
+    if (r.error && /Could not find the function|function .*does not exist|p_saved_at/i.test(r.error.message || ""))
+        return ok(await exports.sb.rpc("save_attendance", base)); // older server
+    return ok(r);
+}
+async function saveAttendance(classId, date, marks, teacher, label) {
+    return offlineWrite("attendance", { classId, date, marks, teacher: teacher || null }, label || `Attendance · ${date}`, () => {
+        const n = (st) => marks.filter((m) => m.status === st).length;
+        return { absent: n("absent"), leave: n("leave"), half: n("half"), present: null };
+    });
 }
 async function attendanceDays(from, to) {
-    return allRows(() => exports.sb.from("attendance_days").select("*").gte("date", from).lte("date", to).order("date").order("class_id"));
+    return memo("attendanceDays", [...arguments], async () => {
+        return allRows(() => exports.sb.from("attendance_days").select("*").gte("date", from).lte("date", to).order("date").order("class_id"));
+    }, () => []);
 }
 async function attendanceMarksOn(date) {
-    return allRows(() => exports.sb.from("attendance_marks").select("*, students(full_name, admission_no)").eq("date", date).order("class_id").order("student_id"));
+    return memo("attendanceMarksOn", [...arguments], async () => {
+        return allRows(() => exports.sb.from("attendance_marks").select("*, students(full_name, admission_no)").eq("date", date).order("class_id").order("student_id"));
+    }, () => []);
 }
 async function longAbsences(min = 3) {
-    const r = ok(await exports.sb.rpc("long_absences", { p_min: min }));
-    return Array.isArray(r) ? r : r ? [r] : [];
+    return memo("longAbsences", [...arguments], async () => {
+        const r = ok(await exports.sb.rpc("long_absences", { p_min: min }));
+        return Array.isArray(r) ? r : r ? [r] : [];
+    }, () => []);
 }
 async function studentAttendance(studentId, classId, from) {
-    const [days, marks] = await Promise.all([
-        allRows(() => exports.sb.from("attendance_days").select("date").eq("class_id", classId).gte("date", from).order("date")),
-        allRows(() => exports.sb.from("attendance_marks").select("date, status, note").eq("student_id", studentId).gte("date", from).order("date")),
-    ]);
-    return { days, marks };
+    return memo("studentAttendance", [...arguments], async () => {
+        const [days, marks] = await Promise.all([
+            allRows(() => exports.sb.from("attendance_days").select("date").eq("class_id", classId).gte("date", from).order("date")),
+            allRows(() => exports.sb.from("attendance_marks").select("date, status, note").eq("student_id", studentId).gte("date", from).order("date")),
+        ]);
+        return { days, marks };
+    });
 }
 /** Total attendance (this session, every month incl. daily) for many students: Map id → {present, days, pct} */
 async function attendanceTotals(students, from) {
-    const out = new Map();
-    if (!students.length)
+    return memo("attendanceTotals", [...arguments], async () => {
+        const out = new Map();
+        if (!students.length)
+            return out;
+        const rows = await allRows(() => exports.sb.from("monthly_summary").select("student_id, present_days, working_days")
+            .in("student_id", students.map((s) => s.id)).gte("month", from).order("id"));
+        for (const r of rows) {
+            if (!r.working_days || r.present_days == null)
+                continue;
+            const t = out.get(r.student_id) || { present: 0, days: 0 };
+            t.present += r.present_days;
+            t.days += r.working_days;
+            out.set(r.student_id, t);
+        }
+        for (const t of out.values())
+            t.pct = Math.round((t.present / t.days) * 100);
         return out;
-    const rows = await allRows(() => exports.sb.from("monthly_summary").select("student_id, present_days, working_days")
-        .in("student_id", students.map((s) => s.id)).gte("month", from).order("id"));
-    for (const r of rows) {
-        if (!r.working_days || r.present_days == null)
-            continue;
-        const t = out.get(r.student_id) || { present: 0, days: 0 };
-        t.present += r.present_days;
-        t.days += r.working_days;
-        out.set(r.student_id, t);
-    }
-    for (const t of out.values())
-        t.pct = Math.round((t.present / t.days) * 100);
-    return out;
+    });
 }
 /** school holidays (no daily attendance on these days, nor on Sundays) */
 async function listHolidays(from, to) {
-    let q = exports.sb.from("attendance_holidays").select("*").gte("date", from).order("date");
-    if (to)
-        q = q.lte("date", to);
-    return ok(await q) || [];
+    return memo("listHolidays", [...arguments], async () => {
+        let q = exports.sb.from("attendance_holidays").select("*").gte("date", from).order("date");
+        if (to)
+            q = q.lte("date", to);
+        return ok(await q) || [];
+    }, () => []);
 }
 async function setHoliday(date, name) {
     return ok(await exports.sb.rpc("set_holiday", { p_date: date, p_name: name || "" }));
 }
 /** admin: lock apps older than these builds (0 = no lock) */
 async function appLock() {
-    return ok(await exports.sb.from("school_settings").select("app_min_android, app_min_windows, app_lock_by, app_lock_at").order("id").limit(1).maybeSingle()) || {};
+    return memo("appLock", [...arguments], async () => {
+        return ok(await exports.sb.from("school_settings").select("app_min_android, app_min_windows, app_lock_by, app_lock_at").order("id").limit(1).maybeSingle()) || {};
+    });
 }
 async function setAppLock(android, windows) {
     return ok(await exports.sb.rpc("set_app_min_build", { p_android: android || 0, p_windows: windows || 0 }));
 }
 /** daily attendance time window for teachers (+ admin "open until") */
 async function attendanceWindow() {
-    return ok(await exports.sb.from("school_settings").select("att_start, att_end, att_open_until, att_open_by").order("id").limit(1).maybeSingle()) || {};
+    return memo("attendanceWindow", [...arguments], async () => {
+        return ok(await exports.sb.from("school_settings").select("att_start, att_end, att_open_until, att_open_by").order("id").limit(1).maybeSingle()) || {};
+    });
 }
 async function setAttendanceWindow(start, end, openUntil) {
     return ok(await exports.sb.rpc("set_attendance_window", { p_start: start, p_end: end, p_open_until: openUntil || null }));
@@ -3358,7 +3757,7 @@ async function devErrors(schoolId = null) { return ok(await exports.sb.rpc("dev_
 async function devClearErrors() { return ok(await exports.sb.rpc("dev_clear_errors", {})); }
 async function devSetMaintenance(on, message) { return ok(await exports.sb.rpc("dev_set_maintenance", { p_on: on, p_message: message || "" })); }
 // ---------- fees (admin / office) ----------
-async function feesSetup(session) { return ok(await exports.sb.rpc("fees_setup", { p_session: session || null })); }
+async function feesSetup(session) { return memo("feesSetup", [...arguments], async () => { return ok(await exports.sb.rpc("fees_setup", { p_session: session || null })); }); }
 async function feesSaveHead(id, name, kind, active = true) {
     return ok(await exports.sb.rpc("fees_save_head", { p_id: id || null, p_name: name, p_kind: kind, p_active: active }));
 }
@@ -3375,7 +3774,7 @@ async function feesSaveConcession(studentId, session, percent, headIds, flat, re
     return ok(await exports.sb.rpc("fees_save_concession", { p_student: studentId, p_session: session, p_percent: percent,
         p_head_ids: headIds, p_flat: flat, p_reason: reason }));
 }
-async function feesStudent(studentId, session) { return ok(await exports.sb.rpc("fees_student", { p_student: studentId, p_session: session || null })); }
+async function feesStudent(studentId, session) { return memo("feesStudent", [...arguments], async () => { return ok(await exports.sb.rpc("fees_student", { p_student: studentId, p_session: session || null })); }); }
 async function feesCollect(studentId, session, f) {
     return ok(await exports.sb.rpc("fees_collect", { p_student: studentId, p_session: session, p_amount: f.amount, p_fine: f.fine,
         p_mode: f.mode, p_reference: f.reference || null, p_note: f.note || null, p_paid_on: f.paid_on || null }));
@@ -3386,9 +3785,11 @@ async function feesAddFollowup(studentId, session, f) {
         p_promise_amount: f.promise_amount || null, p_promise_date: f.promise_date || null, p_next_date: f.next_date || null }));
 }
 async function feesDues(session, classId, asof, all = false) {
-    return ok(await exports.sb.rpc("fees_dues", { p_session: session || null, p_class_id: classId || null, p_asof: asof || null, p_all: all }));
+    return memo("feesDues", [...arguments], async () => {
+        return ok(await exports.sb.rpc("fees_dues", { p_session: session || null, p_class_id: classId || null, p_asof: asof || null, p_all: all }));
+    });
 }
-async function feesReport(from, to) { return ok(await exports.sb.rpc("fees_report", { p_from: from, p_to: to })); }
+async function feesReport(from, to) { return memo("feesReport", [...arguments], async () => { return ok(await exports.sb.rpc("fees_report", { p_from: from, p_to: to })); }); }
 // ---------- results + exam timetable (admin / office) ----------
 // marks entry by teachers: one subject of one class at a time
 async function tmarksSetup(session) { return cached(`tm-setup:${session}`, () => exports.sb.rpc("tmarks_setup", { p_session: session })); }
@@ -3432,7 +3833,7 @@ async function tmarksSave(subjectId, rows, teacher, label) {
         throw e;
     }
 }
-async function resultsSetup(session) { return ok(await exports.sb.rpc("results_setup", { p_session: session || null })); }
+async function resultsSetup(session) { return memo("resultsSetup", [...arguments], async () => { return ok(await exports.sb.rpc("results_setup", { p_session: session || null })); }); }
 async function resultsSaveExam(e) {
     return ok(await exports.sb.rpc("results_save_exam", { p_id: e.id || null, p_session: e.session, p_name: e.name, p_kind: e.kind,
         p_result_date: e.result_date || null, p_att_from: e.att_from || null, p_att_to: e.att_to || null,
@@ -3443,14 +3844,14 @@ async function resultsSaveSubjects(examId, classIds, rows) {
 }
 async function resultsCopySubjects(from, to) { return ok(await exports.sb.rpc("results_copy_subjects", { p_from: from, p_to: to })); }
 async function resultsSaveSettings(p) { return ok(await exports.sb.rpc("results_save_settings", { p })); }
-async function resultsSheet(examId, classId) { return ok(await exports.sb.rpc("results_sheet", { p_exam: examId, p_class: classId })); }
-async function resultsSaveMarks(examId, classId, rows, remarks) {
+async function resultsSheet(examId, classId) { return memo("resultsSheet", [...arguments], async () => { return ok(await exports.sb.rpc("results_sheet", { p_exam: examId, p_class: classId })); }); }
+async function resultsSaveMarksNow(examId, classId, rows, remarks) {
     return ok(await exports.sb.rpc("results_save_marks", { p_exam: examId, p_class: classId, p_rows: rows, p_remarks: remarks || [] }));
 }
 async function resultsLock(examId, classId, lock) { return ok(await exports.sb.rpc("results_lock", { p_exam: examId, p_class: classId, p_lock: lock })); }
-async function resultsClass(examId, classId) { return ok(await exports.sb.rpc("results_class", { p_exam: examId, p_class: classId })); }
-async function resultsStudent(examId, studentId) { return ok(await exports.sb.rpc("results_student", { p_exam: examId, p_student: studentId })); }
-async function timetableGet(examId) { return ok(await exports.sb.rpc("timetable_get", { p_exam: examId })); }
+async function resultsClass(examId, classId) { return memo("resultsClass", [...arguments], async () => { return ok(await exports.sb.rpc("results_class", { p_exam: examId, p_class: classId })); }); }
+async function resultsStudent(examId, studentId) { return memo("resultsStudent", [...arguments], async () => { return ok(await exports.sb.rpc("results_student", { p_exam: examId, p_student: studentId })); }); }
+async function timetableGet(examId) { return memo("timetableGet", [...arguments], async () => { return ok(await exports.sb.rpc("timetable_get", { p_exam: examId })); }); }
 async function timetableSave(examId, classIds, rows) {
     return ok(await exports.sb.rpc("timetable_save", { p_exam: examId, p_class_ids: classIds, p_rows: rows }));
 }
@@ -3513,29 +3914,31 @@ async function promotionPreview(session, classId) { return ok(await exports.sb.r
 async function promotionApply(session, classId, rows) { return ok(await exports.sb.rpc("promotion_apply", { p_session: session, p_class: classId, p_rows: rows })); }
 async function promotionUndo(session, ids) { return ok(await exports.sb.rpc("promotion_undo", { p_session: session, p_students: ids })); }
 // ---------- roll numbers (admin / office; rollsGet for prints) ----------
-async function rollsSetup(session) { return ok(await exports.sb.rpc("rolls_setup", { p_session: session || null })); }
-async function rollsClass(session, classId) { return ok(await exports.sb.rpc("rolls_class", { p_session: session || null, p_class: classId })); }
+async function rollsSetup(session) { return memo("rollsSetup", [...arguments], async () => { return ok(await exports.sb.rpc("rolls_setup", { p_session: session || null })); }); }
+async function rollsClass(session, classId) { return memo("rollsClass", [...arguments], async () => { return ok(await exports.sb.rpc("rolls_class", { p_session: session || null, p_class: classId })); }); }
 async function rollsSaveCategory(rows) { return ok(await exports.sb.rpc("rolls_save_category", { p_rows: rows })); }
 async function rollsGenerate(session, classId, mode) { return ok(await exports.sb.rpc("rolls_generate", { p_session: session || null, p_class: classId, p_mode: mode })); }
 async function rollsSet(session, studentId, seq) { return ok(await exports.sb.rpc("rolls_set", { p_session: session || null, p_student: studentId, p_seq: seq })); }
-async function rollsList(session, classIds) { return ok(await exports.sb.rpc("rolls_list", { p_session: session || null, p_classes: classIds })); }
+async function rollsList(session, classIds) { return memo("rollsList", [...arguments], async () => { return ok(await exports.sb.rpc("rolls_list", { p_session: session || null, p_classes: classIds })); }); }
 /** {student_id: roll_no}; never throws (prints go on without roll numbers when the feature is not there yet) */
 async function rollsGet(studentIds, session) {
-    const ids = [...new Set((studentIds || []).filter(Boolean))];
-    if (!ids.length)
-        return {};
-    try {
-        const { data, error } = await exports.sb.rpc("rolls_get", { p_student_ids: ids, p_session: session || null });
-        return error ? {} : (data || {});
-    }
-    catch {
-        return {};
-    }
+    return memo("rollsGet", [...arguments], async () => {
+        const ids = [...new Set((studentIds || []).filter(Boolean))];
+        if (!ids.length)
+            return {};
+        try {
+            const { data, error } = await exports.sb.rpc("rolls_get", { p_student_ids: ids, p_session: session || null });
+            return error ? {} : (data || {});
+        }
+        catch {
+            return {};
+        }
+    });
 }
 // ---------- half day (admin / office) ----------
-async function halfdaySave(p) { return ok(await exports.sb.rpc("halfday_save", { p })); }
-async function halfdayList(from, to, q) { return ok(await exports.sb.rpc("halfday_list", { p_from: from || null, p_to: to || null, p_q: q || null })); }
-async function halfdayStudent(studentId) { return ok(await exports.sb.rpc("halfday_student", { p_student: studentId })); }
+async function halfdaySaveNow(p) { return ok(await exports.sb.rpc("halfday_save", { p })); }
+async function halfdayList(from, to, q) { return memo("halfdayList", [...arguments], async () => { return ok(await exports.sb.rpc("halfday_list", { p_from: from || null, p_to: to || null, p_q: q || null })); }, () => []); }
+async function halfdayStudent(studentId) { return memo("halfdayStudent", [...arguments], async () => { return ok(await exports.sb.rpc("halfday_student", { p_student: studentId })); }); }
 async function halfdayCancel(id, reason) { return ok(await exports.sb.rpc("halfday_cancel", { p_id: id, p_reason: reason || null })); }
 
 };
@@ -3579,7 +3982,8 @@ const marksentry_js_1 = require("./pages/marksentry.js");
 const update_js_1 = require("./update.js");
 const offline_js_1 = require("./offline.js");
 // pages that work without internet (from the copy on the phone)
-const OFFLINE_PAGES = ["marks"];
+const OFFLINE_PAGES = ["marks", "dashboard", "submit", "complaints", "attendance", "monthly", "halfday", "search", "parent-visit", "students",
+    "results", "activity", "documents", "reports", "fees", "rolls", "bus"];
 const ALL = ["admin", "office_staff", "teacher"];
 const OFFICE = ["admin", "office_staff"];
 const MENU = [
@@ -3841,8 +4245,6 @@ async function enterApp(fresh = false, offlineBoot = false) {
     (0, offline_js_1.startOffline)();
     if (api_js_1.state.offline) {
         (0, utils_js_1.toast)("No internet — working from this phone. Marks you save will upload when the internet comes back.", "info", 6000);
-        if (profile.role === "teacher" && api.hasFeature("results"))
-            location.hash = "#/marks";
     }
     startClock();
     startIdleWatch();
@@ -3894,7 +4296,7 @@ async function reloadAfterSchoolSwitch() {
 window.addEventListener("school:switched", () => { reloadAfterSchoolSwitch().then(() => { location.hash = "#/dashboard"; route(); }); });
 (0, utils_js_1.$)("#logout-btn").onclick = async () => {
     const wait = (0, offline_js_1.waitingCount)();
-    if (wait && !(await (0, utils_js_1.confirmDialog)({ title: "Marks not uploaded yet", message: `${wait} student${wait === 1 ? "'s" : "s'"} marks are saved only on this phone (no internet). They will upload the next time this login is opened with internet. Log out anyway?`, confirmText: "Log out" })))
+    if (wait && !(await (0, utils_js_1.confirmDialog)({ title: "Not uploaded yet", message: `${wait} saved item${wait === 1 ? " is" : "s are"} only on this phone (no internet). They will upload the next time this login is opened with internet. Log out anyway?`, confirmText: "Log out" })))
         return;
     await api.logAudit("LOGOUT", "user", api_js_1.state.profile?.username).catch(() => { });
     leaveApp();
@@ -3975,7 +4377,7 @@ async function route() {
         (0, utils_js_1.$)("#page-title").textContent = labelOf(item);
         const el = (0, utils_js_1.$)("#page");
         el.className = `page page-${path}`;
-        el.innerHTML = `<div class="card offline-block">${(0, utils_js_1.emptyState)("No internet", `This page needs the internet. It opens by itself when the internet comes back.${allowed(MENU.find((m) => m.path === "marks"), r) ? ` <br><a href="#/marks">Marks Entry</a> works without internet.` : ""}`, "lock")}</div>`;
+        el.innerHTML = `<div class="card offline-block">${(0, utils_js_1.emptyState)("No internet", "This page needs the internet. It opens by itself when the internet comes back.", "lock")}</div>`;
         return;
     }
     document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("active", a.dataset.path === path));
@@ -5156,6 +5558,10 @@ async function openComplaintModal(id, { onChanged } = {}) {
           ${isAdmin() && !c.is_archived ? (good ? goodFormHTML() : statusFormHTML(c)) : ""}
         </div>`;
             m.body.querySelector("[data-close]")?.addEventListener("click", () => m.close());
+            if (c._partial || c._pending)
+                m.body.insertAdjacentHTML("afterbegin", `<div class="alert alert-warn" style="margin-bottom:10px">${c._pending
+                    ? "A change to this record is saved on this phone and uploads when the internet comes back."
+                    : "No internet — showing the copy on this phone. Remarks and history show when the internet is back."}</div>`);
             const aib = m.body.querySelector("#ai-sum-btn");
             if (aib)
                 aib.onclick = () => (0, aisummary_js_1.mountAiSummary)(m.body.querySelector("#ai-sum-m"), c.student_id, { title: `AI Summary — ${c.student_name}` });
@@ -5239,8 +5645,8 @@ function wireAdminActions(m, c, refresh, done) {
             }
             (0, utils_js_1.withBusy)(gform.querySelector('[type="submit"]'), async () => {
                 try {
-                    await api.addRemark(c.id, remark, gform.elements.confidential.checked);
-                    (0, utils_js_1.toast)("Remark added", "success");
+                    const r = await api.addRemark(c.id, remark, gform.elements.confidential.checked, `Remark · ${c.complaint_no}`);
+                    (0, utils_js_1.toast)(r?.queued ? "No internet — remark saved on this phone. It uploads when the internet comes back." : "Remark added", r?.queued ? "info" : "success");
                     await refresh();
                 }
                 catch (ex) {
@@ -5290,12 +5696,12 @@ function wireAdminActions(m, c, refresh, done) {
         const btn = form.querySelector('[type="submit"]');
         await (0, utils_js_1.withBusy)(btn, async () => {
             try {
-                await api.updateComplaint({
+                const r = await api.updateComplaint({
                     id: c.id, status: d.status, action_taken: d.action_taken?.trim(), resolution_date: d.resolution_date,
                     follow_up_required: !!d.follow_up_required, follow_up_date: d.follow_up_date,
                     remark: d.remark?.trim(), remark_confidential: !!d.remark_confidential,
-                });
-                (0, utils_js_1.toast)(`${c.complaint_no} saved — ${d.status}`, "success");
+                }, `${c.complaint_no} · ${d.status}`);
+                (0, utils_js_1.toast)(r?.queued ? `No internet — ${c.complaint_no} (${d.status}) saved on this phone. It uploads when the internet comes back.` : `${c.complaint_no} saved — ${d.status}`, r?.queued ? "info" : "success");
                 done(); // close the window and refresh the list
             }
             catch (ex) {
@@ -5379,7 +5785,7 @@ function studentResultHTML(s, i) {
     <span class="result-main"><span class="result-name">${(0, utils_js_1.esc)(s.full_name)}</span>
       <div class="result-sub">Adm. No. <b>${(0, utils_js_1.esc)(s.admission_no)}</b> · ${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(s.class_name, s.section))}${s.father_name ? ` · Father: ${(0, utils_js_1.esc)(s.father_name)}` : ""}${s.address ? ` · ${(0, utils_js_1.esc)(s.address)}` : ""}${s.is_active ? "" : " · <i>Inactive</i>"}</div></span>
     <span style="display:grid;gap:4px;justify-items:end">
-      <span class="result-count" style="${n ? "background:var(--danger-bg);color:var(--danger)" : ""}">${(0, utils_js_1.esc)((0, utils_js_1.plural)(n, "complaint"))}</span>
+      ${s.complaint_count === null ? "" : `<span class="result-count" style="${n ? "background:var(--danger-bg);color:var(--danger)" : ""}">${(0, utils_js_1.esc)((0, utils_js_1.plural)(n, "complaint"))}</span>`}
       ${g ? `<span class="result-count" style="background:var(--resolved-bg);color:var(--resolved)">${(0, utils_js_1.esc)((0, utils_js_1.plural)(g, "good remark"))}</span>` : ""}
     </span>
   </button>`;
@@ -7149,10 +7555,9 @@ async function flushOutbox({ quiet = false } = {}) {
         draw();
         for (const it of list) {
             try {
-                if (it.kind === "marks")
-                    await api.tmarksSaveNow(it.subject, it.rows, it.teacher);
+                await api.sendQueued(it);
                 remove(it.id);
-                sent += it.rows?.length || 1;
+                sent += 1;
             }
             catch (e) {
                 if ((0, store_js_1.isNetError)(e) || (0, store_js_1.isAuthHiccup)(e)) {
@@ -7172,7 +7577,7 @@ async function flushOutbox({ quiet = false } = {}) {
     window.dispatchEvent(new CustomEvent("net:change"));
     const left = (0, store_js_1.outboxList)(uid()).filter((x) => !x.failed).length, failed = countFailed();
     if (sent && !quiet)
-        (0, utils_js_1.toast)(`Internet is back — ${sent} student${sent === 1 ? "'s" : "s'"} marks uploaded.`, "success", 5000);
+        (0, utils_js_1.toast)(`Internet is back — ${sent} saved item${sent === 1 ? "" : "s"} uploaded to the server.`, "success", 5000);
     if (sent)
         window.dispatchEvent(new CustomEvent("outbox:sent"));
     if (failed && !quiet)
@@ -7183,7 +7588,7 @@ async function flushOutbox({ quiet = false } = {}) {
 function remove(id) { (0, store_js_1.outboxSave)(uid(), (0, store_js_1.outboxList)(uid()).filter((x) => x.id !== id)); }
 function mark(id, msg) { (0, store_js_1.outboxSave)(uid(), (0, store_js_1.outboxList)(uid()).map((x) => (x.id === id ? { ...x, failed: msg } : x))); }
 const countFailed = () => (0, store_js_1.outboxList)(uid()).filter((x) => x.failed).length;
-const waitingCount = () => (0, store_js_1.outboxList)(uid()).reduce((n, x) => n + (x.failed ? 0 : x.rows?.length || 1), 0);
+const waitingCount = () => (0, store_js_1.outboxList)(uid()).filter((x) => !x.failed).length;
 exports.waitingCount = waitingCount;
 /** the chip in the top bar */
 function draw() {
@@ -7196,7 +7601,7 @@ function draw() {
     chip.className = `sync-chip ${failed ? "bad" : wait ? "wait" : "off"}`;
     chip.innerHTML = busy ? `<span class="spinner"></span> Uploading…`
         : failed ? `⚠ ${failed} not saved`
-            : wait ? `⟳ ${wait} waiting${off ? " · offline" : ""}`
+            : wait ? `⟳ ${wait} to upload${off ? " · offline" : ""}`
                 : `● Offline`;
     chip.title = failed ? "Some saves were not accepted — tap to see" : wait ? "Saved on this phone. Tap to upload now." : "No internet — the app is using the copy on this phone";
 }
@@ -7204,8 +7609,8 @@ function showFailed() {
     const list = (0, store_js_1.outboxList)(uid()).filter((x) => x.failed);
     const m = (0, utils_js_1.openModal)({
         title: "Not saved on the server",
-        body: `<p class="muted small" style="margin-top:0">These were saved on this phone without internet, but the server did not accept them. Open the subject in Marks Entry, check and save again.</p>
-      <div class="stack-sm">${list.map((x) => `<div class="card" style="padding:10px 12px"><b>${(0, utils_js_1.esc)(x.label || "Marks")}</b> <span class="muted small">· ${x.rows?.length || 0} student(s)${x.teacher ? ` · ${(0, utils_js_1.esc)(x.teacher)}` : ""}</span>
+        body: `<p class="muted small" style="margin-top:0">These were saved on this phone without internet, but the server did not accept them. Read the reason, fix it on that page and save again — or remove it.</p>
+      <div class="stack-sm">${list.map((x) => `<div class="card" style="padding:10px 12px"><b>${(0, utils_js_1.esc)(x.label || "Marks")}</b> <span class="muted small">${x.teacher ? `· ${(0, utils_js_1.esc)(x.teacher)}` : ""} · saved ${(0, utils_js_1.esc)(new Date(x.at).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }))}</span>
         <div class="small" style="color:var(--danger);margin:4px 0 8px">${(0, utils_js_1.esc)(x.failed)}</div>
         <div class="btn-row"><button type="button" class="btn btn-sm" data-retry="${(0, utils_js_1.esc)(x.id)}">Try again</button><button type="button" class="btn btn-sm btn-ghost" data-drop="${(0, utils_js_1.esc)(x.id)}">Remove</button></div></div>`).join("")}</div>`,
         footer: `<button class="btn" data-x>Close</button>`,
@@ -7235,6 +7640,8 @@ function startOffline() {
         window.addEventListener("net:change", draw);
         window.addEventListener("outbox:change", draw);
         window.addEventListener("outbox:flush-now", () => setTimeout(() => flushOutbox({ quiet: true }), 50));
+        window.addEventListener("net:change", () => { if (!api_js_1.state.offline && uid())
+            setTimeout(prefetch, 3000); });
     }
     clearInterval(timer);
     timer = setInterval(() => { if ((0, store_js_1.outboxList)(uid()).some((x) => !x.failed))
@@ -7243,6 +7650,43 @@ function startOffline() {
         recheck(); }, 20000);
     draw();
     setTimeout(() => flushOutbox(), 1500);
+    setTimeout(() => prefetch(), 4000);
+}
+// with internet, once a day: keep the lists most pages need on the phone (students of every class, teachers)
+let prefetching = false;
+async function prefetch() {
+    if (prefetching || api_js_1.state.offline || !uid())
+        return;
+    const k = `shs-prefetch:${uid()}`, day = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+    try {
+        if (localStorage.getItem(k) === day)
+            return;
+    }
+    catch {
+        return;
+    }
+    prefetching = true;
+    try {
+        const jobs = [() => api.studentDirectory(), () => api.listTeacherDirectory(), () => api.attendanceWindow()];
+        if (api_js_1.state.profile?.role !== "teacher")
+            jobs.push(() => api.teacherNames());
+        for (const c of api_js_1.state.classes || []) {
+            jobs.push(() => api.listStudents({ classId: Number(c.id), active: true, pageSize: 400 }));
+            jobs.push(() => api.classStudents(String(c.id)));
+        }
+        for (const j of jobs) {
+            if (api_js_1.state.offline)
+                return;
+            await j().catch(() => { });
+        }
+        try {
+            localStorage.setItem(k, day);
+        }
+        catch { /* ignore */ }
+    }
+    finally {
+        prefetching = false;
+    }
 }
 function stopOffline() { clearInterval(timer); timer = null; const c = (0, utils_js_1.$)("#sync-chip"); if (c)
     c.hidden = true; }
@@ -8296,8 +8740,11 @@ async function markTab(box) {
         }
         const classId = Number((0, utils_js_1.$)("#a-class", box).value), date = (0, utils_js_1.$)("#a-date", box).value;
         try {
-            const r = await api.saveAttendance(classId, date, [...marks.entries()].map(([student_id, v]) => ({ student_id, status: v.status, note: v.note })), teacher);
-            (0, utils_js_1.toast)(`Attendance saved ✓ — ${r.present} present, ${r.absent} absent${r.leave ? `, ${r.leave} leave` : ""}${r.half ? `, ${r.half} half day` : ""}`, "success");
+            const r = await api.saveAttendance(classId, date, [...marks.entries()].map(([student_id, v]) => ({ student_id, status: v.status, note: v.note })), teacher, `Attendance · ${api_js_1.state.classes.find((c) => Number(c.id) === classId)?.name || ""} · ${date}`);
+            if (r.queued)
+                (0, utils_js_1.toast)(`No internet — attendance saved on this phone (${r.absent} absent${r.leave ? `, ${r.leave} leave` : ""}). It uploads by itself when the internet comes back.`, "info", 6000);
+            else
+                (0, utils_js_1.toast)(`Attendance saved ✓ — ${r.present} present, ${r.absent} absent${r.leave ? `, ${r.leave} leave` : ""}${r.half ? `, ${r.half} half day` : ""}`, "success");
             remember({ classId, teacher });
             box.dispatchEvent(new Event("att:saved"));
             await load();
@@ -8649,11 +9096,11 @@ async function attendanceTab(box) {
         out.innerHTML = (0, utils_js_1.loadingBlock)();
         sheet.innerHTML = "";
         try {
-            const [routes, days, counts] = await Promise.all([
+            const [routes, days, counts] = await api.offlineRead("busOverview", [date], async () => Promise.all([
                 ok(await api_js_1.sb.from("bus_routes").select("*").order("sort").order("name")),
                 ok(await api_js_1.sb.from("bus_attendance_days").select("*").eq("date", date)),
                 ok(await api_js_1.sb.from("bus_students").select("route_id")),
-            ]);
+            ]));
             const n = (id) => counts.filter((c) => c.route_id === id).length;
             const day = (id, trip) => days.find((d) => d.route_id === id && d.trip === trip);
             const act = routes.filter((r) => r.is_active);
@@ -8692,8 +9139,8 @@ async function attendanceTab(box) {
         sheet.scrollIntoView({ behavior: "smooth", block: "start" });
         try {
             const [m, e] = await Promise.all([
-                rpc("bus_route_sheet", { p_route_id: routeId, p_date: date, p_trip: "morning" }),
-                rpc("bus_route_sheet", { p_route_id: routeId, p_date: date, p_trip: "evening" }),
+                api.offlineRead("busSheet", [routeId, date, "morning"], () => rpc("bus_route_sheet", { p_route_id: routeId, p_date: date, p_trip: "morning" })),
+                api.offlineRead("busSheet", [routeId, date, "evening"], () => rpc("bus_route_sheet", { p_route_id: routeId, p_date: date, p_trip: "evening" })),
             ]);
             const ab = (sh, id) => sh.day ? (sh.students.find((s) => s.id === id)?.absent ? `<span class="chip chip-warn">Absent</span>` : `<span class="chip chip-sent">Present</span>`) : `<span class="muted">—</span>`;
             sheet.innerHTML = `<div class="card"><div class="card-head"><h2>${(0, utils_js_1.esc)(m.route.name)} · ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(date))}</h2>
@@ -9494,6 +9941,22 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = complaintsPage;
 const api_js_1 = require("../api.js");
 const components_js_1 = require("../components.js");
+const store_js_1 = require("../store.js");
+const utils_js_1 = require("../utils.js");
+// complaints / good remarks written without internet, still on this phone
+function waitingHTML() {
+    const list = (0, store_js_1.outboxList)(api_js_1.state.user?.id).filter((x) => x.kind === "complaint");
+    if (!list.length)
+        return "";
+    return `<div class="card wait-card"><div class="card-head"><h3>${(0, utils_js_1.icon)("upload", 18)} Waiting for internet (${list.length})</h3></div><div class="card-body stack-sm">
+    ${list.map((x) => {
+        const p = x.args.p, w = x.args.show || {};
+        return `<div class="wait-row"><b>${(0, utils_js_1.esc)(w.student_name || "Student")}</b> <span class="muted small">· ${(0, utils_js_1.esc)(w.class_name || "")} · ${p.record_type === "appreciation" ? "Good remark" : (0, utils_js_1.esc)((p.categories || []).join(", "))}</span>
+        <div class="small muted">${(0, utils_js_1.esc)((p.description || "").slice(0, 120))}${(p.description || "").length > 120 ? "…" : ""}</div>
+        ${x.failed ? `<div class="small" style="color:var(--danger)">Not accepted: ${(0, utils_js_1.esc)(x.failed)}</div>` : ""}</div>`;
+    }).join("")}
+    <p class="muted small" style="margin:0">Saved on this phone. They upload by themselves when the internet comes back, and then get their number.</p></div></div>`;
+}
 // All Complaints (office/admin) or My Complaints (teacher — the database only
 // returns the teacher's own complaints).
 async function complaintsPage(el, params, query) {
@@ -9505,6 +9968,11 @@ async function complaintsPage(el, params, query) {
     });
     if (query.followUp)
         initial.followUp = true;
+    const wait = document.createElement("div");
+    wait.innerHTML = waitingHTML();
+    el.appendChild(wait);
+    const redraw = () => { wait.innerHTML = waitingHTML(); };
+    window.addEventListener("outbox:change", redraw);
     const wrap = document.createElement("div");
     el.appendChild(wrap);
     (0, components_js_1.mountComplaintList)(wrap, {
@@ -9512,6 +9980,7 @@ async function complaintsPage(el, params, query) {
             : teacher ? "Records submitted by me" : (initial.followUp ? "Follow-ups due" : "All Complaints"),
         pageSize: 25, initial,
     });
+    return () => window.removeEventListener("outbox:change", redraw);
 }
 
 };
@@ -11187,8 +11656,8 @@ async function halfdayPage(el, params, query) {
             }
             try {
                 const h = await api.halfdaySave({ student_id: s.id, date: (0, utils_js_1.$)("#hdate", box).value, left_at: (0, utils_js_1.$)("#htime", box).value,
-                    reason, taken_by: (0, utils_js_1.$)("#hby", box).value, taken_by_name: (0, utils_js_1.$)("#hbyname", box).value.trim() });
-                (0, utils_js_1.toast)(`Half day saved — ${h.full_name}`, "success");
+                    reason, taken_by: (0, utils_js_1.$)("#hby", box).value, taken_by_name: (0, utils_js_1.$)("#hbyname", box).value.trim() }, { full_name: s.full_name, admission_no: s.admission_no, class_name: s.class_name, section: s.section, father_name: s.father_name, parent_phone: s.parent_phone });
+                (0, utils_js_1.toast)(h.queued ? `No internet — half day of ${h.full_name} saved on this phone. It uploads by itself when the internet comes back.` : `Half day saved — ${h.full_name}`, h.queued ? "info" : "success", h.queued ? 6000 : undefined);
                 picked = null;
                 form();
                 (0, utils_js_1.$)("#hq", el).value = "";
@@ -11196,7 +11665,9 @@ async function halfdayPage(el, params, query) {
                     from = to = h.date;
                 }
                 await list();
-                if (wa)
+                if (wa && h.queued)
+                    (0, utils_js_1.toast)("WhatsApp needs the internet — send it from the list when the internet is back.", "info", 6000);
+                else if (wa)
                     (0, whatsapp_js_1.sendHalfDayWhatsApp)(h, () => list());
             }
             catch (e) {
@@ -12822,23 +13293,25 @@ async function monthlyPage(el, params, query) {
                 return;
             }
             try {
-                let errs = [], saved = 0, prSaved = 0;
+                let errs = [], saved = 0, prSaved = 0, queued = false;
                 if (rows.length) {
-                    const res = await api.saveMonthly(F.month.value, working, rows, teacher, subject, ct);
+                    const res = await api.saveMonthly(F.month.value, working, rows, teacher, subject, ct, api_js_1.state.classes.find((c) => String(c.id) === F.classId.value)?.name);
                     errs = res.errors || [];
                     saved = res.saved || 0;
+                    queued = queued || !!res.queued;
                     remember({ teacher: teacher || last.teacher, subject, ct });
                 }
                 for (const r of remarks) {
                     try {
-                        await api.savePrincipalRemark(r.student_id, F.month.value, r.remark);
+                        const q = await api.savePrincipalRemark(r.student_id, F.month.value, r.remark);
+                        queued = queued || !!q?.queued;
                         prSaved++;
                     }
                     catch (e) {
                         errs.push({ name: students.find((s) => s.id === r.student_id)?.full_name, error: e.message });
                     }
                 }
-                (0, utils_js_1.toast)([saved ? `Saved ${saved} student${saved === 1 ? "" : "s"}` : "", prSaved ? `${prSaved} principal remark${prSaved === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ") || "Saved", "success");
+                (0, utils_js_1.toast)([saved ? `Saved ${saved} student${saved === 1 ? "" : "s"}` : "", prSaved ? `${prSaved} principal remark${prSaved === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ") + (queued ? " on this phone — it uploads by itself when the internet comes back" : "") || "Saved", queued ? "info" : "success", queued ? 6000 : undefined);
                 await load();
                 if (errs.length)
                     (0, utils_js_1.$)("#save-msg", out).innerHTML = `<div class="alert alert-warn"><b>${errs.length} not saved:</b><br>${errs.map((e) => `${(0, utils_js_1.esc)(e.name || "Student")}: ${(0, utils_js_1.esc)(e.error)}`).join("<br>")}</div>`;
@@ -13687,12 +14160,15 @@ async function resultsPage(el, params, query) {
                 return;
             }
             try {
-                await api.resultsSaveMarks(F.exam, F.cls, rows, remarks);
+                const sv = await api.resultsSaveMarks(F.exam, F.cls, rows, remarks, `Marks · ${S.exams.find((x) => x.id === F.exam)?.name || ""} · ${api_js_1.state.classes.find((c) => Number(c.id) === Number(F.cls))?.name || ""}`);
                 inputs.forEach((x) => (x.dataset.orig = x.value.trim().toUpperCase()));
                 (0, utils_js_1.$$)(".rg-rem", out).forEach((x) => (x.dataset.orig = x.value.trim()));
                 changed();
-                (0, utils_js_1.toast)("Marks saved.", "success");
-                S = await api.resultsSetup(session); // progress
+                if (sv?.queued)
+                    (0, utils_js_1.toast)("No internet — marks saved on this phone. They upload by themselves when the internet comes back.", "info", 6000);
+                else
+                    (0, utils_js_1.toast)("Marks saved.", "success");
+                S = await api.resultsSetup(session).catch(() => S); // progress
             }
             catch (ex) {
                 (0, utils_js_1.toast)(ex.message, "error");
@@ -15775,11 +16251,12 @@ function studentDialog(s, after) {
         if (d.is_active !== undefined)
             d.is_active = d.is_active === "true";
         try {
+            let sv = null;
             if (edit)
-                await api.updateStudent(s.id, d);
+                sv = await api.updateStudent(s.id, d);
             else
                 await api.createStudent(d);
-            (0, utils_js_1.toast)(edit ? "Student updated" : "Student added", "success");
+            (0, utils_js_1.toast)(sv?.queued ? "No internet — change saved on this phone. It uploads by itself when the internet comes back." : edit ? "Student updated" : "Student added", sv?.queued ? "info" : "success");
             m.close();
             after();
         }
@@ -16090,7 +16567,7 @@ async function submitPage(el, params, query = {}) {
         <span class="result-avatar">${(0, utils_js_1.esc)((0, utils_js_1.initials)(s.full_name))}</span>
         <div class="result-main"><div class="result-name">${(0, utils_js_1.esc)(s.full_name)}</div>
           <div class="result-sub">Adm. No. <b>${(0, utils_js_1.esc)(s.admission_no)}</b> · ${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(s.class_name, s.section))}${s.father_name ? ` · Father: ${(0, utils_js_1.esc)(s.father_name)}` : ""}
-          ${s.complaint_count !== undefined ? ` · ${(0, utils_js_1.esc)((0, utils_js_1.plural)(Number(s.complaint_count), "earlier complaint"))}` : ""}</div></div>
+          ${s.complaint_count != null ? ` · ${(0, utils_js_1.esc)((0, utils_js_1.plural)(Number(s.complaint_count), "earlier complaint"))}` : ""}</div></div>
         <button type="button" class="btn btn-sm" id="change-stu">Change</button></div>`;
             sel.hidden = false;
             (0, utils_js_1.$)("#pick-area", el).hidden = true;
@@ -16145,7 +16622,7 @@ async function submitPage(el, params, query = {}) {
                     reporter_name: reporter || undefined,
                     record_type: type,
                     subjects: subs,
-                });
+                }, { student_name: student.full_name, admission_no: student.admission_no, class_name: student.class_name || student.classes?.name, section: student.section });
                 successDialog(c, () => form.reset());
             }
             catch (ex) {
@@ -16160,10 +16637,10 @@ async function submitPage(el, params, query = {}) {
 function successDialog(c, reset) {
     const good = c.record_type === "appreciation";
     const m = (0, utils_js_1.openModal)({
-        title: good ? "Good remark saved" : "Complaint submitted", size: "sm", dismissible: true,
+        title: c.queued ? "Saved on this phone" : good ? "Good remark saved" : "Complaint submitted", size: "sm", dismissible: true,
         body: `<div style="text-align:center">
         <div class="success-mark">${(0, utils_js_1.icon)(good ? "star" : "check", 34)}</div>
-        <p style="margin-bottom:10px">${good ? "The good remark has been saved. It shows in green on the student's record." : "The complaint has been saved and sent to the office dashboard."}</p>
+        <p style="margin-bottom:10px">${c.queued ? "<b>No internet.</b> Saved on this phone — it goes to the office by itself when the internet comes back. The number comes then." : good ? "The good remark has been saved. It shows in green on the student's record." : "The complaint has been saved and sent to the office dashboard."}</p>
         <div class="big-id">${(0, utils_js_1.esc)(c.complaint_no)}</div>
         <p class="muted small" style="margin-top:12px">${(0, utils_js_1.esc)(c.student_name)} · ${(0, utils_js_1.esc)(c.admission_no)} · ${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(c.class_name, c.section))}<br>
         ${(0, utils_js_1.esc)((c.categories || [c.category]).join(", "))}${c.subjects?.length ? " · " + (0, utils_js_1.esc)(c.subjects.join(", ")) : ""}<br>Recorded on <b>${(0, utils_js_1.esc)((0, utils_js_1.fmtDate)(c.created_at))}</b> at <b>${(0, utils_js_1.esc)((0, utils_js_1.fmtTime)(c.created_at))}</b></p></div>`,
@@ -16172,7 +16649,7 @@ function successDialog(c, reset) {
     });
     m.foot.querySelector("[data-x]").onclick = () => m.close();
     m.foot.querySelector("[data-new]").onclick = () => m.close();
-    (0, utils_js_1.toast)(`${good ? "Good remark" : "Complaint"} ${c.complaint_no} saved`, "success");
+    (0, utils_js_1.toast)(c.queued ? `Saved on this phone — will upload when the internet comes back` : `${good ? "Good remark" : "Complaint"} ${c.complaint_no} saved`, c.queued ? "info" : "success");
 }
 function newStudentDialog(prefill, onCreated) {
     const looksLikeAdm = /\d/.test(prefill) && !/\s/.test(prefill);
@@ -17285,7 +17762,7 @@ __defs["js/store.js"] = function (module, exports, require) {
 // Everything is kept per login (user id), so another login on the same phone
 // never sees it. No imports here (api.js and offline.js both use this file).
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.outboxList = exports.bootCache = exports.isAuthHiccup = void 0;
+exports.clone = exports.outboxList = exports.bootCache = exports.isAuthHiccup = void 0;
 exports.isNetError = isNetError;
 exports.savedLoginId = savedLoginId;
 exports.saveBoot = saveBoot;
@@ -17296,6 +17773,10 @@ exports.outboxSave = outboxSave;
 exports.outboxAddMarks = outboxAddMarks;
 exports.pendingMarks = pendingMarks;
 exports.applyMarkRows = applyMarkRows;
+exports.outboxAdd = outboxAdd;
+exports.idbGet = idbGet;
+exports.idbSet = idbSet;
+exports.clearCopies = clearCopies;
 const BOOT = "shs-off-boot"; // { user, profile, school, settings, classes }
 const AUTH = "shs-complaints-auth"; // supabase-js session (see api.js storageKey)
 const pre = (uid) => `shs-off:${uid}:`;
@@ -17396,6 +17877,82 @@ function applyMarkRows(sheet, rows, by) {
     });
     return { ...sheet, marks: [...marks.values()] };
 }
+/** any save kind (complaint, attendance …): { kind, args, label } */
+function outboxAdd(uid, item) {
+    const list = (0, exports.outboxList)(uid);
+    const it = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, at: Date.now(), ...item };
+    list.push(it);
+    outboxSave(uid, list);
+    return it;
+}
+// ---------- big copies (IndexedDB: lists of students, complaints, results …) ----------
+let dbp = null;
+function idb() {
+    if (dbp)
+        return dbp;
+    dbp = new Promise((res, rej) => {
+        try {
+            const r = indexedDB.open("shs-offline", 1);
+            r.onupgradeneeded = () => r.result.createObjectStore("kv");
+            r.onsuccess = () => res(r.result);
+            r.onerror = () => rej(r.error);
+        }
+        catch (e) {
+            rej(e);
+        }
+    });
+    dbp.catch(() => { dbp = null; });
+    return dbp;
+}
+async function idbGet(uid, key) {
+    if (!uid)
+        return undefined;
+    try {
+        const db = await idb();
+        return await new Promise((res) => {
+            const q = db.transaction("kv").objectStore("kv").get(`${uid}|${key}`);
+            q.onsuccess = () => res(q.result ? q.result.v : undefined);
+            q.onerror = () => res(undefined);
+        });
+    }
+    catch {
+        return undefined;
+    }
+}
+async function idbSet(uid, key, v) {
+    if (!uid)
+        return;
+    try {
+        const db = await idb();
+        db.transaction("kv", "readwrite").objectStore("kv").put({ t: Date.now(), v }, `${uid}|${key}`);
+    }
+    catch { /* ignore */ }
+}
+/** logout: this login's copies leave the phone (saves still waiting stay in the outbox) */
+async function clearCopies(uid) {
+    if (!uid)
+        return;
+    try {
+        Object.keys(localStorage).filter((k) => k.startsWith(pre(uid))).forEach((k) => localStorage.removeItem(k));
+    }
+    catch { /* ignore */ }
+    try {
+        const db = await idb();
+        const st = db.transaction("kv", "readwrite").objectStore("kv");
+        const r = st.openCursor();
+        r.onsuccess = () => { const c = r.result; if (!c)
+            return; if (String(c.key).startsWith(`${uid}|`))
+            c.delete(); c.continue(); };
+    }
+    catch { /* ignore */ }
+}
+const clone = (v) => { try {
+    return structuredClone(v);
+}
+catch {
+    return v == null ? v : JSON.parse(JSON.stringify(v));
+} };
+exports.clone = clone;
 
 };
 
