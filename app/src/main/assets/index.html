@@ -2873,8 +2873,9 @@ async function signOut() {
         markOffline(false);
         return;
     }
+    // only THIS phone logs out (the default would log out every phone using the same login, e.g. the shared teacher login)
     try {
-        await exports.sb.auth.signOut();
+        await exports.sb.auth.signOut({ scope: "local" });
     }
     catch { /* ignore */ }
     // without internet the library may keep the login: remove it from the phone (saves waiting stay)
@@ -4058,8 +4059,17 @@ async function boot() {
         await enterApp(false, true).catch((e) => showLogin(e.message));
     else {
         const session = db === "unreachable" ? null : await api.getSession().catch(() => null);
-        if (session)
-            await enterApp().catch((e) => showLogin(e.message));
+        if (session) {
+            await enterApp().catch(async (e) => {
+                // a short server problem must not send a logged-in phone to the login page: open from the phone's copy
+                if (!/not active|No staff profile|bus-head|subscription has ended/i.test(e.message) && api.hasOfflineLogin()) {
+                    api.setOffline(true);
+                    await enterApp(false, true).catch((e2) => showLogin(e2.message));
+                }
+                else
+                    showLogin(e.message);
+            });
+        }
         else
             showLogin();
     }
@@ -4224,7 +4234,7 @@ async function enterApp(fresh = false, offlineBoot = false) {
             throw new Error("Your school's subscription has ended. Please contact CodeNest Technologies to continue.");
         }
         if (school.maintenance?.on) {
-            await api.signOut();
+            // the login stays on this phone: it opens by itself once the update is over
             throw new Error(`The system is being updated. Please try again in a little while.${school.maintenance.message ? " " + school.maintenance.message : ""}`);
         }
     }
@@ -5878,7 +5888,7 @@ const EDIT_SUPABASE_ANON_KEY = "sb_publishable_bXqJkc16byCmiTCZyZbNfw_kuKOUXg7";
 exports.LOGIN_DOMAIN = "shs-pirjhalar.in";
 // Log out automatically after this many minutes without activity
 // (protects student records on shared office computers).
-exports.IDLE_LOGOUT_MINUTES = 0; // 0 = kabhi auto-logout nahi (sirf Logout button se)
+exports.IDLE_LOGOUT_MINUTES = 0; // 0 = never log out by itself (only the Logout button)
 // ---------------------------------------------------------------------
 const STORE = "shs-connection";
 const looksSet = (u, k) => typeof u === "string" && /^https:\/\/[^/]+/.test(u) && !u.includes("YOUR-PROJECT") && typeof k === "string" && k.length > 30;

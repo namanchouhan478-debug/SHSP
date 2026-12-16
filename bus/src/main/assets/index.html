@@ -177,13 +177,13 @@ input:focus { outline: none; border-color: var(--navy2); box-shadow: 0 0 0 3px r
   };
   $("#b-out").onclick = async function () {
     if (!confirm("Log out?")) return;
-    await sb.auth.signOut(); me = null; show("v-login");
+    await sb.auth.signOut({ scope: "local" }); me = null; show("v-login");   // only this phone
   };
 
   async function enter() {
     me = await rpc("bus_me");
     if (!me || !me.is_active || (me.role !== "bus_staff" && me.role !== "admin")) {
-      await sb.auth.signOut();
+      await sb.auth.signOut({ scope: "local" });
       throw new Error("This login is not a bus-head login. Please ask the admin for a bus-head login.");
     }
     $("#h-who").textContent = me.full_name;
