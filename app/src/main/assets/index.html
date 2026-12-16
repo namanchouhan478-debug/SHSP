@@ -121,7 +121,7 @@ input[type=tel], input[type=number], input[type=email], select, textarea {
 input:focus, select:focus, textarea:focus { border-color: var(--navy-600); box-shadow: 0 0 0 3px rgba(31,74,153,.12); outline: none; }
 input[readonly] { background: var(--grey-50); color: var(--grey-800); }
 textarea { resize: vertical; min-height: 110px; line-height: 1.5; }
-select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235b6677' stroke-width='1.6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 34px; }
+select { max-width: 100%; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235b6677' stroke-width='1.6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 34px; }
 .check { display: inline-flex; gap: 8px; align-items: center; font-size: .92rem; cursor: pointer; user-select: none; }
 .check input { width: 18px; height: 18px; accent-color: var(--navy-800); }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
@@ -197,13 +197,13 @@ select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmln
 .scrim { position: fixed; inset: 0; background: rgba(10,31,69,.45); z-index: 35; }
 
 /* ---------- cards ---------- */
-.card { background: #fff; border: 1px solid var(--grey-200); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.card { min-width: 0; background: #fff; border: 1px solid var(--grey-200); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
 .card-pad { padding: 20px; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 16px 20px; border-bottom: 1px solid var(--grey-100); }
 .card-head h2, .card-head h3 { font-size: 1.02rem; }
 .card-body { padding: 18px 20px; }
-.stack { display: grid; gap: 18px; }
-.stack-sm { display: grid; gap: 10px; }
+.stack { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
+.stack-sm { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
 .section-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 
 .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
@@ -1867,6 +1867,18 @@ button.sw-c { cursor: pointer; }
 .tm-other { margin-top: 12px; }
 .tm-other summary { cursor: pointer; font-size: 13px; color: #6b7280; margin-bottom: 8px; }
 .tm-other .tm-sub.tm-mine { background: #fff; border-color: var(--grey-200, #e5e7eb); }
+
+/* ---------- phone: nothing may push the whole page sideways ---------- */
+.card-body, .card-head, .field, .filters > label { min-width: 0; }
+.filters > label > input, .filters > label > select { min-width: 0; flex: 1 1 0; }
+input, textarea { max-width: 100%; }
+@media (max-width: 760px) {
+  .seg { flex-wrap: wrap; max-width: 100%; }
+  .seg button { flex: 1 1 auto; }
+  .tabs, .adm-tabs { flex-wrap: wrap; overflow-x: visible; max-width: 100%; row-gap: 0; }
+  .tabs button { padding: 9px 11px; }
+  .main { overflow-x: clip; }
+}
 
 </style>
   <!-- Supabase client (database + login) -->
