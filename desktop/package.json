@@ -17,7 +17,7 @@
   "build": {
     "appId": "com.shsp.desktop",
     "productName": "SHSP",
-    "files": ["main.js", "index.html", "icon.png"],
+    "files": ["main.js", "index.html", "icon.png", "vendor/**"],
     "directories": { "output": "dist" },
     "win": {
       "icon": "icon.ico",

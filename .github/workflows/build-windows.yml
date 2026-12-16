@@ -28,6 +28,7 @@ jobs:
       - name: Copy HTML into desktop app
         run: |
           cp app/src/main/assets/index.html desktop/index.html
+          cp -r app/src/main/assets/vendor desktop/vendor
           BUILD=$(git log -1 --format=%ct)
           echo "BUILD=$BUILD" >> "$GITHUB_ENV"
           sed -i "s/__SHSP_BUILD__/windows-$BUILD/" desktop/index.html
