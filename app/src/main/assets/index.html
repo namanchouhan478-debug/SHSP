@@ -2237,6 +2237,7 @@ exports.photoUrls = photoUrls;
 exports.allStudentsLite = allStudentsLite;
 exports.importStudents = importStudents;
 exports.listComplaints = listComplaints;
+exports.complaintDirectory = complaintDirectory;
 exports.complaintsByIds = complaintsByIds;
 exports.fetchAllComplaints = fetchAllComplaints;
 exports.getComplaint = getComplaint;
@@ -2561,6 +2562,14 @@ async function memo(name, args, run, fallback) {
         }
         throw e;
     }
+}
+/** the phone's copy of a read (no network), or undefined */
+async function peek(name, args = []) {
+    const key = `${name}:${JSON.stringify(args)}`, k = `${uid()}|${key}`;
+    if (mem.has(k))
+        return (0, store_js_1.clone)(mem.get(k));
+    const v = await (0, store_js_1.idbGet)(uid(), key);
+    return v === undefined ? v : (0, store_js_1.clone)(v);
 }
 /** for pages that query the database themselves (bus): keep a copy of that answer too */
 const offlineRead = (name, args, run) => memo(name, args, run);
@@ -3041,7 +3050,7 @@ async function searchStudentsOnline(query, classId = null, limit = 25) {
 async function getStudent(id) {
     return memo("getStudent", [...arguments], async () => {
         return ok(await exports.sb.from("students").select("*, classes(name, sort_order)").eq("id", id).maybeSingle());
-    });
+    }, async (id) => (await peek("studentDirectory"))?.find((x) => x.id === id));
 }
 async function listStudents({ q, classId, active = "active", page = 0, pageSize = 25 } = {}) {
     return memo("listStudents", [...arguments], async () => {
@@ -3070,6 +3079,14 @@ async function complaintCountsFor(studentIds) {
         const m = {};
         rows.forEach((r) => (m[r.student_id] = (m[r.student_id] || 0) + 1));
         return m;
+    }, async (studentIds) => {
+        const all = await peek("complaintDirectory");
+        if (!all)
+            return undefined;
+        const want = new Set(studentIds || []), out = {};
+        all.forEach((c) => { if (want.has(c.student_id) && !c.is_archived)
+            out[c.student_id] = (out[c.student_id] || 0) + 1; });
+        return out;
     });
 }
 const STUDENT_FIELDS = ["admission_no", "full_name", "class_id", "section", "father_name", "mother_name", "parent_phone", "address", "medium", "date_of_birth", "gender"];
@@ -3207,13 +3224,68 @@ function applyFilters(q, f = {}) {
     q = q.eq("is_archived", !!f.archived);
     return q;
 }
-async function listComplaints(f = {}, { page = 0, pageSize = 20, ascending = false } = {}) {
+async function listComplaintsOnline(f = {}, { page = 0, pageSize = 20, ascending = false } = {}) {
     return memo("listComplaints", [...arguments], async () => {
         let q = exports.sb.from("complaints").select(LIST_COLS, { count: "exact" });
         q = applyFilters(q, f).order("created_at", { ascending }).range(page * pageSize, page * pageSize + pageSize - 1);
         const res = ok(await q);
         return { rows: res.data, count: res.count };
     });
+}
+/** complaints list: with internet from the server; without internet any search / filter runs on the phone's copy of all complaints */
+async function listComplaints(f = {}, opts = {}) {
+    if (exports.state.offline) {
+        const local = await complaintsLocal(f, opts);
+        if (local)
+            return local;
+    }
+    try {
+        const r = await listComplaintsOnline(f, opts);
+        refreshComplaintCopy();
+        return r;
+    }
+    catch (e) {
+        if (!(0, store_js_1.isNetError)(e))
+            throw e;
+        const local = await complaintsLocal(f, opts);
+        if (local)
+            return local;
+        throw e;
+    }
+}
+// ---------- the phone's copy of all complaints (search without internet) ----------
+/** all complaints this login may see (teachers: their own), list columns only */
+async function complaintDirectory() {
+    return memo("complaintDirectory", [], () => allRows(() => exports.sb.from("complaints").select(LIST_COLS).order("id")));
+}
+let copyAt = 0;
+function refreshComplaintCopy() {
+    if (exports.state.offline || Date.now() - copyAt < 10 * 60000)
+        return;
+    copyAt = Date.now();
+    complaintDirectory().catch(() => { copyAt = 0; });
+}
+/** the same filters as applyFilters(), on the phone's copy */
+function filterComplaints(all, f = {}) {
+    const has = (x, v) => Array.isArray(x) && x.includes(v);
+    const s = String(f.student || "").trim().toLowerCase(), rt = f.recordType || "complaint";
+    return all.filter((c) => (!f.dateFrom || String(c.complaint_date) >= f.dateFrom) && (!f.dateTo || String(c.complaint_date) <= f.dateTo)
+        && (!s || String(c.student_name || "").toLowerCase().includes(s) || String(c.admission_no || "").toLowerCase().includes(s))
+        && (!f.studentId || c.student_id === f.studentId) && (!f.className || c.class_name === f.className)
+        && (!f.teacherId || c.teacher_id === f.teacherId) && (!f.teacherName || c.teacher_name === f.teacherName)
+        && (!f.category || has(c.categories, f.category)) && (!f.subject || has(c.subjects, f.subject))
+        && (!f.status || c.status === f.status) && (!f.session || c.academic_session === f.session)
+        && (!f.followUp || (c.follow_up_required && c.status !== "Resolved")) && (!f.mine || c.teacher_id === exports.state.user?.id)
+        && (rt === "all" || c.record_type === rt) && !!c.is_archived === !!f.archived);
+}
+const byCreated = (asc) => (a, b) => (asc ? 1 : -1) * String(a.created_at).localeCompare(String(b.created_at));
+async function complaintsLocal(f = {}, { page = 0, pageSize = 20, ascending = false } = {}) {
+    const all = await peek("complaintDirectory");
+    if (!all)
+        return null;
+    const rows = filterComplaints(all, f).sort(byCreated(ascending));
+    markOffline(true);
+    return overlay("listComplaints", [f, { page, pageSize, ascending }], { rows: rows.slice(page * pageSize, page * pageSize + pageSize), count: rows.length, _local: true });
 }
 // For reports/exports: fetch every matching row in batches of 1000.
 /** Full complaint rows by id (WhatsApp queue). */
@@ -3238,6 +3310,9 @@ async function fetchAllComplaints(f = {}, { ascending = true, details = false } 
                 break;
         }
         return out;
+    }, async (f = {}, { ascending = true } = {}) => {
+        const all = await peek("complaintDirectory");
+        return all ? filterComplaints(all, f).sort(byCreated(ascending)) : undefined;
     });
 }
 async function getComplaint(id) {
@@ -3248,7 +3323,7 @@ async function getComplaint(id) {
         return c;
     }, async (id) => {
         // never opened with internet: show what the list showed (remarks and history come with internet)
-        const row = await (0, store_js_1.idbGet)(uid(), `complaintRow:${id}`);
+        const row = (await (0, store_js_1.idbGet)(uid(), `complaintRow:${id}`)) || (await peek("complaintDirectory"))?.find((c) => c.id === id);
         return row ? { ...row, admin_remarks: [], complaint_status_history: [], _partial: true } : undefined;
     });
 }
@@ -3266,6 +3341,10 @@ async function getStudentHistory(studentId) {
         rows.forEach(sortChildren);
         // safety net: never show anything not linked to this exact student
         return rows.filter((r) => r.student_id === studentId);
+    }, async (studentId) => {
+        const all = await peek("complaintDirectory");
+        return all ? all.filter((c) => c.student_id === studentId && !c.is_archived).sort(byCreated(false))
+            .map((c) => ({ ...c, admin_remarks: [], complaint_status_history: [], _partial: true })) : undefined;
     });
 }
 async function submitComplaintNow({ student_id, categories = [], description, supporting_notes, reporter_name, record_type = "complaint", subjects = [] }) {
@@ -3939,7 +4018,7 @@ async function rollsGet(studentIds, session) {
 // ---------- half day (admin / office) ----------
 async function halfdaySaveNow(p) { return ok(await exports.sb.rpc("halfday_save", { p })); }
 async function halfdayList(from, to, q) { return memo("halfdayList", [...arguments], async () => { return ok(await exports.sb.rpc("halfday_list", { p_from: from || null, p_to: to || null, p_q: q || null })); }, () => []); }
-async function halfdayStudent(studentId) { return memo("halfdayStudent", [...arguments], async () => { return ok(await exports.sb.rpc("halfday_student", { p_student: studentId })); }); }
+async function halfdayStudent(studentId) { return memo("halfdayStudent", [...arguments], async () => { return ok(await exports.sb.rpc("halfday_student", { p_student: studentId })); }, () => []); }
 async function halfdayCancel(id, reason) { return ok(await exports.sb.rpc("halfday_cancel", { p_id: id, p_reason: reason || null })); }
 
 };
@@ -7677,7 +7756,7 @@ async function prefetch() {
     }
     prefetching = true;
     try {
-        const jobs = [() => api.studentDirectory(), () => api.listTeacherDirectory(), () => api.attendanceWindow()];
+        const jobs = [() => api.studentDirectory(), () => api.complaintDirectory(), () => api.listTeacherDirectory(), () => api.attendanceWindow()];
         if (api_js_1.state.profile?.role !== "teacher")
             jobs.push(() => api.teacherNames());
         for (const c of api_js_1.state.classes || []) {
@@ -18401,7 +18480,11 @@ function loadingBlock(text = "Loading…") {
     return `<div class="empty-state"><span class="spinner" style="width:26px;height:26px;color:var(--navy-600)"></span><p style="margin-top:10px">${esc(text)}</p></div>`;
 }
 function errorBlock(err) {
-    return `<div class="alert alert-error">${esc(err?.message || String(err))}</div>`;
+    const msg = err?.message || String(err);
+    // without internet: a calm note instead of a red error (this part was never opened with internet on this phone)
+    if (/Cannot reach the server|Failed to fetch|no internet/i.test(msg))
+        return `<div class="alert alert-warn">No internet — this part opens when the internet is back.</div>`;
+    return `<div class="alert alert-error">${esc(msg)}</div>`;
 }
 
 };
