@@ -1900,6 +1900,10 @@ input, textarea { max-width: 100%; }
 .wait-card { border-color: #f5d27a; background: #fffbeb; margin-bottom: 14px; }
 .wait-row { padding: 8px 0; border-bottom: 1px dashed #f5d27a; }
 .wait-row:last-of-type { border-bottom: 0; }
+/* Monthly progress: the teacher's own classes / subjects with done / pending */
+.mp-mine { margin-top: 12px; }
+.mp-mine-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; font-size: .92rem; }
+#mp-other { margin-top: 10px; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -13124,7 +13128,8 @@ async function monthlyPage(el, params, query) {
     const role = api_js_1.state.profile.role;
     const isOff = role === "admin" || role === "office_staff";
     const pickTeacher = !!api_js_1.state.profile.is_shared || isOff; // choose the teacher's name
-    const teacherList = await api.listTeacherDirectory().then((r) => r.map((n) => n.name)).catch(() => []);
+    const teacherDir = await api.listTeacherDirectory().catch(() => []);
+    const teacherList = teacherDir.map((n) => n.name);
     const thisMonth = (0, utils_js_1.monthOf)();
     // the report of a month is filled in the first days of the next month,
     // so until the 10th the form opens on the previous month
@@ -13144,13 +13149,15 @@ async function monthlyPage(el, params, query) {
           <p class="muted small" style="margin-top:0" id="mp-help"></p>
           <form id="mp-f" class="grid-4" novalidate>
             <label class="field"><span class="req">Month</span><input type="month" name="month" value="${(0, utils_js_1.esc)(openMonth)}" max="${(0, utils_js_1.esc)(thisMonth)}"></label>
-            <label class="field"><span id="cls-label">Class</span><select name="classId">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), query.class || "", { blank: "All classes" })}</select></label>
+            <label class="field" id="cls-field"><span id="cls-label">Class</span><select name="classId">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), query.class || "", { blank: "All classes" })}</select></label>
             <label class="field" id="t-field"><span id="t-label">Teacher</span><select name="teacher">${(0, utils_js_1.options)(teacherList, "", { blank: "All teachers" })}</select></label>
-            <label class="field"><span id="subj-label">Subject</span><select name="subject">${(0, utils_js_1.options)(utils_js_1.SUBJECTS, "", { blank: "All subjects" })}</select></label>
+            <label class="field" id="subj-field"><span id="subj-label">Subject</span><select name="subject">${(0, utils_js_1.options)(utils_js_1.MONTHLY_SUBJECTS.map((x) => ({ value: x, label: (0, exports.subjectName)(x) })), "", { blank: "All subjects" })}</select></label>
             <label class="field ct-field" id="ct-field"><span>&nbsp;</span><span class="check ct-check"><input type="checkbox" name="ct"> <span><b>I am the class teacher</b><br><span class="muted small">Tick to also enter attendance</span></span></span></label>
             <label class="field" id="wd-field"><span class="req">School open (working days)</span><input type="number" name="working" min="0" max="31" inputmode="numeric" placeholder="e.g. 24"></label>
             <label class="field" id="q-field"><span>Search student</span><input type="search" name="q" placeholder="Name or admission no." autocomplete="off"></label>
           </form>
+          <div id="mp-mine" class="mp-mine"></div>
+          <button type="button" class="btn-link small" id="mp-other" hidden>Other class / subject (not in your list)</button>
         </div>
       </div>
       <div id="mp-out"></div>
@@ -13168,7 +13175,7 @@ async function monthlyPage(el, params, query) {
         (0, utils_js_1.$$)(".seg button", el).forEach((b) => b.classList.toggle("on", b.dataset.m === m));
         const entry = m === "entry";
         (0, utils_js_1.$)("#mp-help", el).innerHTML = entry
-            ? `Choose the <b>month, class, teacher</b> and <b>subject</b>, then fill in each student. If you are the <b>class teacher</b>, tick the box to also enter attendance (how many days each student came).`
+            ? `${pickTeacher ? "Choose the <b>teacher's name</b>" : "Your classes and subjects are below"} — every class and subject of the teacher shows with <b>✓ done</b> or how many students are still left this month. Tap one to fill it.`
             : `Search and filter by month, class, subject and teacher. Each student shows attendance, every subject's progress and the principal remark in one place.`;
         (0, utils_js_1.$)("#cls-label", el).textContent = entry ? "Class *" : "Class";
         (0, utils_js_1.$)("#subj-label", el).textContent = entry ? "Subject *" : "Subject";
@@ -13177,13 +13184,15 @@ async function monthlyPage(el, params, query) {
         setBlank(F.subject, entry ? "Select subject" : "All subjects");
         setBlank(F.teacher, entry ? "Select teacher" : "All teachers");
         (0, utils_js_1.$)("#t-field", el).hidden = entry && !pickTeacher;
-        (0, utils_js_1.$)("#ct-field", el).hidden = !entry;
         (0, utils_js_1.$)("#q-field", el).hidden = entry;
+        showFields();
         if (entry && initial) { // remember this device's last choice
             if (pickTeacher && last.teacher && teacherList.includes(last.teacher))
                 F.teacher.value = last.teacher;
-            if (last.subject && utils_js_1.SUBJECTS.includes(last.subject))
+            if (last.subject && utils_js_1.MONTHLY_SUBJECTS.includes(last.subject))
                 F.subject.value = last.subject;
+            if (last.classId != null && api_js_1.state.classes.some((c) => String(c.id) === String(last.classId)))
+                F.classId.value = String(last.classId);
             F.ct.checked = !!last.ct;
         }
         if (!entry && !initial) {
@@ -13193,7 +13202,89 @@ async function monthlyPage(el, params, query) {
         initial = false;
         syncWorking();
         load();
+        drawMine();
     };
+    // entry: class / subject come from the teacher's list (timetable + own class); the selects only for "Other"
+    let showOther = false, TM = null, mineItems = [];
+    function showFields() {
+        const entry = mode === "entry", own = entry && !showOther;
+        (0, utils_js_1.$)("#cls-field", el).hidden = own;
+        (0, utils_js_1.$)("#subj-field", el).hidden = own;
+        (0, utils_js_1.$)("#ct-field", el).hidden = !entry || own;
+        (0, utils_js_1.$)("#mp-mine", el).hidden = !entry;
+        (0, utils_js_1.$)("#mp-other", el).hidden = !entry;
+        (0, utils_js_1.$)("#mp-other", el).textContent = showOther ? "Back to your list" : "Other class / subject (not in your list)";
+    }
+    (0, utils_js_1.$)("#mp-other", el).onclick = () => { showOther = !showOther; showFields(); syncWorking(); };
+    const sessionOf = (m) => { const [y, mo] = m.split("-").map(Number); const s = mo >= 4 ? y : y - 1; return `${s}-${String((s + 1) % 100).padStart(2, "0")}`; };
+    const clsName = (id) => api_js_1.state.classes.find((c) => Number(c.id) === Number(id))?.name || `Class ${id}`;
+    const clsSort = (id) => api_js_1.state.classes.find((c) => Number(c.id) === Number(id))?.sort_order ?? Number(id);
+    async function drawMine() {
+        const box = (0, utils_js_1.$)("#mp-mine", el);
+        if (mode !== "entry") {
+            box.innerHTML = "";
+            return;
+        }
+        const me = (pickTeacher ? F.teacher.value : api_js_1.state.profile.full_name || "").trim().toLowerCase();
+        if (!me) {
+            box.innerHTML = `<div class="alert alert-info" style="margin:12px 0 0">Select the <b>teacher's name</b> — then all their classes and subjects come.</div>`;
+            return;
+        }
+        const month = F.month.value;
+        box.innerHTML = `<div class="muted small" style="margin-top:12px">Loading your classes…</div>`;
+        try {
+            const sess = sessionOf(month);
+            if (!TM || TM._s !== sess) {
+                TM = await api.tmarksSetup(sess).catch(() => ({ assign: [], class_sizes: {} }));
+                TM._s = sess;
+            }
+            const items = [];
+            teacherDir.filter((t) => String(t.name).toLowerCase() === me && t.home_class_id != null)
+                .forEach((t) => items.push({ class_id: Number(t.home_class_id), subject: utils_js_1.CLASS_TEACHER, ct: true }));
+            (TM.assign || []).filter((a) => String(a.teacher_name).toLowerCase() === me && utils_js_1.SUBJECTS.includes(a.subject))
+                .forEach((a) => { if (!items.some((x) => x.class_id === Number(a.class_id) && x.subject === a.subject))
+                items.push({ class_id: Number(a.class_id), subject: a.subject }); });
+            items.sort((a, b) => clsSort(a.class_id) - clsSort(b.class_id) || (a.ct ? -1 : b.ct ? 1 : utils_js_1.SUBJECTS.indexOf(a.subject) - utils_js_1.SUBJECTS.indexOf(b.subject)));
+            const [ent, sum] = await Promise.all([api.listMonthly({ month }), api.listMonthlySummary({ month })]);
+            const kids = new Map();
+            for (const id of new Set(items.map((x) => x.class_id)))
+                kids.set(id, await api.classStudents(String(id)).catch(() => []));
+            // the class teacher's part: their own entry (general) or attendance they typed (daily attendance fills itself)
+            const ctDone = new Set([...sum.filter((x) => x.present_days != null && x.attendance_by !== "Daily attendance").map((x) => x.student_id),
+                ...ent.filter((e) => e.subject === utils_js_1.CLASS_TEACHER).map((e) => e.student_id)]);
+            mineItems = items.map((x) => {
+                const st = kids.get(x.class_id) || [], size = st.length || Number(TM.class_sizes?.[String(x.class_id)] || 0);
+                const filled = x.ct ? st.filter((s) => ctDone.has(s.id)).length
+                    : new Set(ent.filter((e) => e.class_name === clsName(x.class_id) && e.subject === x.subject).map((e) => e.student_id)).size;
+                return { ...x, size, filled, done: size > 0 && filled >= size };
+            });
+            if (!mineItems.length) {
+                box.innerHTML = `<div class="alert alert-info" style="margin:12px 0 0">No class or subject is given to this teacher in the timetable. Use <b>Other class / subject</b> below.</div>`;
+                return;
+            }
+            const done = mineItems.filter((x) => x.done).length;
+            const cur = (x) => String(x.class_id) === F.classId.value && x.subject === F.subject.value && !showOther;
+            box.innerHTML = `<div class="mp-mine-head"><b>${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(month))}</b> · <span class="chip chip-green">${done} done</span> <span class="chip ${done < mineItems.length ? "chip-warn" : ""}">${mineItems.length - done} pending</span></div>
+        <div class="tm-subs">${mineItems.map((x, i) => `<button type="button" class="tm-sub tm-mine ${cur(x) ? "on" : ""} ${x.done ? "done" : ""}" data-mi="${i}">
+          ${(0, utils_js_1.esc)(clsName(x.class_id))} · ${(0, utils_js_1.esc)(x.ct ? "Class teacher" : x.subject)}<small>${x.done ? "✓ done" : x.filled ? `${x.filled}/${x.size || "?"} filled` : `not started · ${x.size || "?"} students`}</small></button>`).join("")}</div>`;
+            (0, utils_js_1.$$)("[data-mi]", box).forEach((b) => b.onclick = () => {
+                const x = mineItems[Number(b.dataset.mi)];
+                showOther = false;
+                showFields();
+                F.classId.value = String(x.class_id);
+                F.subject.value = x.subject;
+                F.ct.checked = !!x.ct;
+                F.working.value = "";
+                syncWorking();
+                remember({ ...recall(), teacher: F.teacher?.value || recall().teacher, subject: x.subject, ct: !!x.ct, classId: x.class_id });
+                (0, utils_js_1.$$)("[data-mi]", box).forEach((y) => y.classList.toggle("on", y === b));
+                load();
+            });
+        }
+        catch (e) {
+            box.innerHTML = (0, utils_js_1.errorBlock)(e);
+        }
+    }
     const syncWorking = () => { (0, utils_js_1.$)("#wd-field", el).hidden = !(mode === "entry" && F.ct.checked); };
     (0, utils_js_1.$$)(".seg button", el).forEach((b) => b.onclick = () => setMode(b.dataset.m));
     async function load() {
@@ -13205,7 +13296,7 @@ async function monthlyPage(el, params, query) {
             return;
         }
         if (mode === "entry" && (!classId || !subject)) {
-            out.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("Select class and subject", "Choose the month, class, teacher and subject at the top to start.", "calendar")}</div>`;
+            out.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)(showOther ? "Select class and subject" : "Tap a class / subject", showOther ? "Choose the class and subject at the top to start." : "Tap one of the classes and subjects above to fill it.", "calendar")}</div>`;
             return;
         }
         out.innerHTML = `<div class="card">${(0, utils_js_1.loadingBlock)()}</div>`;
@@ -13402,6 +13493,7 @@ async function monthlyPage(el, params, query) {
                 }
                 (0, utils_js_1.toast)([saved ? `Saved ${saved} student${saved === 1 ? "" : "s"}` : "", prSaved ? `${prSaved} principal remark${prSaved === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ") + (queued ? " on this phone — it uploads by itself when the internet comes back" : "") || "Saved", queued ? "info" : "success", queued ? 6000 : undefined);
                 await load();
+                drawMine();
                 if (errs.length)
                     (0, utils_js_1.$)("#save-msg", out).innerHTML = `<div class="alert alert-warn"><b>${errs.length} not saved:</b><br>${errs.map((e) => `${(0, utils_js_1.esc)(e.name || "Student")}: ${(0, utils_js_1.esc)(e.error)}`).join("<br>")}</div>`;
             }
@@ -13566,9 +13658,29 @@ async function monthlyPage(el, params, query) {
         const n = e.target.name;
         if (n === "ct")
             syncWorking();
-        if (n === "month" || n === "classId") {
+        if (n === "month") {
             F.working.value = "";
             load();
+            drawMine();
+            return;
+        }
+        if (n === "classId") {
+            F.working.value = "";
+            load();
+            return;
+        }
+        if (mode === "entry" && n === "teacher") {
+            drawMine().then(() => {
+                if (!showOther && F.classId.value && !mineItems.some((x) => String(x.class_id) === F.classId.value && x.subject === F.subject.value)) {
+                    F.classId.value = "";
+                    F.subject.value = "";
+                    F.ct.checked = false;
+                    syncWorking();
+                    load();
+                }
+                else if (entryArgs && F.subject.value)
+                    renderEntry(...entryArgs);
+            });
             return;
         }
         if (mode === "entry") {
