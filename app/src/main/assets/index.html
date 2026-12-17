@@ -1901,9 +1901,12 @@ input, textarea { max-width: 100%; }
 .wait-row { padding: 8px 0; border-bottom: 1px dashed #f5d27a; }
 .wait-row:last-of-type { border-bottom: 0; }
 /* Monthly progress: the teacher's own classes / subjects with done / pending */
-.mp-mine { margin-top: 12px; }
+.mp-mine { margin-top: 4px; grid-column: 1 / -1; }
+.mp-mine:empty { display: none; }
 .mp-mine-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; font-size: .92rem; }
 #mp-other { margin-top: 10px; }
+
+@media (max-width: 760px) { .ct-field > span:first-child { display: none; } }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -13152,11 +13155,11 @@ async function monthlyPage(el, params, query) {
             <label class="field" id="cls-field"><span id="cls-label">Class</span><select name="classId">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), query.class || "", { blank: "All classes" })}</select></label>
             <label class="field" id="t-field"><span id="t-label">Teacher</span><select name="teacher">${(0, utils_js_1.options)(teacherList, "", { blank: "All teachers" })}</select></label>
             <label class="field" id="subj-field"><span id="subj-label">Subject</span><select name="subject">${(0, utils_js_1.options)(utils_js_1.MONTHLY_SUBJECTS.map((x) => ({ value: x, label: (0, exports.subjectName)(x) })), "", { blank: "All subjects" })}</select></label>
-            <label class="field ct-field" id="ct-field"><span>&nbsp;</span><span class="check ct-check"><input type="checkbox" name="ct"> <span><b>I am the class teacher</b><br><span class="muted small">Tick to also enter attendance</span></span></span></label>
+            <div id="mp-mine" class="mp-mine"></div>
+            <label class="field ct-field" id="ct-field"><span>&nbsp;</span><span class="check ct-check"><input type="checkbox" name="ct"> <span><b>I am the class teacher of this class</b><br><span class="muted small">Tick to also fill attendance (working days, days present)</span></span></span></label>
             <label class="field" id="wd-field"><span class="req">School open (working days)</span><input type="number" name="working" min="0" max="31" inputmode="numeric" placeholder="e.g. 24"></label>
             <label class="field" id="q-field"><span>Search student</span><input type="search" name="q" placeholder="Name or admission no." autocomplete="off"></label>
           </form>
-          <div id="mp-mine" class="mp-mine"></div>
           <button type="button" class="btn-link small" id="mp-other" hidden>Other class / subject (not in your list)</button>
         </div>
       </div>
@@ -13210,12 +13213,24 @@ async function monthlyPage(el, params, query) {
         const entry = mode === "entry", own = entry && !showOther;
         (0, utils_js_1.$)("#cls-field", el).hidden = own;
         (0, utils_js_1.$)("#subj-field", el).hidden = own;
-        (0, utils_js_1.$)("#ct-field", el).hidden = !entry || own;
+        (0, utils_js_1.$)("#ct-field", el).hidden = !entry;
         (0, utils_js_1.$)("#mp-mine", el).hidden = !entry;
         (0, utils_js_1.$)("#mp-other", el).hidden = !entry;
         (0, utils_js_1.$)("#mp-other", el).textContent = showOther ? "Back to your list" : "Other class / subject (not in your list)";
     }
     (0, utils_js_1.$)("#mp-other", el).onclick = () => { showOther = !showOther; showFields(); syncWorking(); };
+    const meKey = () => (pickTeacher ? F.teacher.value : api_js_1.state.profile.full_name || "").trim().toLowerCase();
+    const ctClassOf = (who) => recall().ctOf?.[who] ?? null;
+    function setCtClass(who, classId) {
+        if (!who)
+            return;
+        const r = recall(), m = { ...(r.ctOf || {}) };
+        if (classId == null)
+            delete m[who];
+        else
+            m[who] = Number(classId);
+        remember({ ...r, ctOf: m });
+    }
     const sessionOf = (m) => { const [y, mo] = m.split("-").map(Number); const s = mo >= 4 ? y : y - 1; return `${s}-${String((s + 1) % 100).padStart(2, "0")}`; };
     const clsName = (id) => api_js_1.state.classes.find((c) => Number(c.id) === Number(id))?.name || `Class ${id}`;
     const clsSort = (id) => api_js_1.state.classes.find((c) => Number(c.id) === Number(id))?.sort_order ?? Number(id);
@@ -13241,6 +13256,9 @@ async function monthlyPage(el, params, query) {
             const items = [];
             teacherDir.filter((t) => String(t.name).toLowerCase() === me && t.home_class_id != null)
                 .forEach((t) => items.push({ class_id: Number(t.home_class_id), subject: utils_js_1.CLASS_TEACHER, ct: true }));
+            const myCt = ctClassOf(me); // ticked "I am the class teacher" on this phone
+            if (myCt != null && !items.some((x) => x.ct && x.class_id === myCt) && api_js_1.state.classes.some((c) => Number(c.id) === myCt))
+                items.push({ class_id: myCt, subject: utils_js_1.CLASS_TEACHER, ct: true });
             (TM.assign || []).filter((a) => String(a.teacher_name).toLowerCase() === me && utils_js_1.SUBJECTS.includes(a.subject))
                 .forEach((a) => { if (!items.some((x) => x.class_id === Number(a.class_id) && x.subject === a.subject))
                 items.push({ class_id: Number(a.class_id), subject: a.subject }); });
@@ -13273,10 +13291,10 @@ async function monthlyPage(el, params, query) {
                 showFields();
                 F.classId.value = String(x.class_id);
                 F.subject.value = x.subject;
-                F.ct.checked = !!x.ct;
+                F.ct.checked = !!x.ct || ctClassOf(meKey()) === Number(x.class_id);
                 F.working.value = "";
                 syncWorking();
-                remember({ ...recall(), teacher: F.teacher?.value || recall().teacher, subject: x.subject, ct: !!x.ct, classId: x.class_id });
+                remember({ ...recall(), teacher: F.teacher?.value || recall().teacher, subject: x.subject, ct: F.ct.checked, classId: x.class_id });
                 (0, utils_js_1.$$)("[data-mi]", box).forEach((y) => y.classList.toggle("on", y === b));
                 load();
             });
@@ -13479,7 +13497,7 @@ async function monthlyPage(el, params, query) {
                     errs = res.errors || [];
                     saved = res.saved || 0;
                     queued = queued || !!res.queued;
-                    remember({ teacher: teacher || last.teacher, subject, ct });
+                    remember({ ...recall(), teacher: teacher || last.teacher, subject, ct });
                 }
                 for (const r of remarks) {
                     try {
@@ -13656,8 +13674,18 @@ async function monthlyPage(el, params, query) {
     }
     form.addEventListener("change", (e) => {
         const n = e.target.name;
-        if (n === "ct")
+        if (n === "ct") {
             syncWorking();
+            if (mode === "entry" && F.classId.value) {
+                const who = meKey(), had = ctClassOf(who);
+                if (F.ct.checked)
+                    setCtClass(who, F.classId.value);
+                else if (had === Number(F.classId.value))
+                    setCtClass(who, null);
+                if (had !== ctClassOf(who))
+                    drawMine();
+            }
+        }
         if (n === "month") {
             F.working.value = "";
             load();
