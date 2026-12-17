@@ -1996,6 +1996,8 @@ tr.has-pr td:first-child { box-shadow: inset 4px 0 0 #16a34a; }
 .twb-l { display: flex; gap: 4px; align-items: baseline; }
 .twb-l > b { flex: none; }
 .twb-l > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-form { border-color: #bbf7d0; } .pr-form .card-head { background: #f0fdf4; }
+.pr-form .card-head h3 { color: #14532d; } .pr-form textarea { width: 100%; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -4595,6 +4597,7 @@ function startRealtime() {
     });
 }
 /* ------------------------- routing ------------------------- */
+let routeSeq = 0; // a page still loading when another page opens must not write into it
 async function route() {
     if (!inApp)
         return;
@@ -4639,6 +4642,7 @@ async function route() {
     el.innerHTML = "";
     el.className = `page page-${path}`;
     window.scrollTo(0, 0);
+    const my = ++routeSeq;
     try {
         const c = await item.page(el, params, query);
         if (typeof c === "function")
@@ -4646,6 +4650,8 @@ async function route() {
     }
     catch (e) {
         console.error(e);
+        if (my !== routeSeq)
+            return; // that page was left already: do not cover the page now open
         el.innerHTML = `<div class="alert alert-error">${(0, utils_js_1.esc)(e.message || e)}</div>`;
     }
     el.focus({ preventScroll: true });
@@ -5842,7 +5848,7 @@ async function openComplaintModal(id, { onChanged } = {}) {
           ${isOffice() ? `<div id="ai-sum-m"><button type="button" class="btn btn-ai" id="ai-sum-btn">✨ AI summary of this student (daily + monthly)</button></div>` : ""}
           ${remarksHTML(c.admin_remarks, true)}
           ${good ? "" : `<div><div class="field-label" style="margin-bottom:6px">Status history</div>${historyHTML(c.complaint_status_history)}</div>`}
-          ${isAdmin() && !c.is_archived ? (good ? goodFormHTML() : statusFormHTML(c)) : ""}
+          ${isAdmin() && !c.is_archived ? (good ? goodFormHTML() : prFormHTML() + statusFormHTML(c)) : ""}
         </div>`;
             m.body.querySelector("[data-close]")?.addEventListener("click", () => m.close());
             if (c._partial || c._pending)
@@ -5896,14 +5902,25 @@ function statusFormHTML(c) {
         <label class="check"><input type="checkbox" name="follow_up_required" ${c.follow_up_required ? "checked" : ""}> Follow-up required</label>
         <label class="field" id="fu-date" ${c.follow_up_required ? "" : "hidden"}><span>Follow-up date</span><input type="date" name="follow_up_date" value="${(0, utils_js_1.esc)(c.follow_up_date || "")}"></label>
       </div>
-      <label class="field"><span>Add remark <span class="hint">(optional)</span></span>
+      <label class="field"><span>Principal remark <span class="hint">(optional — the teacher sees it)</span></span>
         <textarea name="remark" maxlength="3000" rows="2" placeholder="Remark about this complaint"></textarea></label>
-      <label class="check"><input type="checkbox" name="remark_confidential"> Confidential remark — hide from parents and printed reports</label>
+      <label class="check"><input type="checkbox" name="remark_confidential"> Only office — teacher, parents and printed reports do not see this remark</label>
       <div class="alert alert-error" id="sf-err" hidden></div>
       <div class="btn-row" style="justify-content:space-between">
         <button type="button" class="btn btn-danger btn-sm" id="archive-btn">${(0, utils_js_1.icon)("archive", 15)} Archive</button>
         <button type="submit" class="btn btn-primary">${(0, utils_js_1.icon)("check", 16)} Save changes</button>
       </div>
+    </div></form>`;
+}
+/** admin: a principal remark on its own (no status change) — the teacher sees it, the complaint turns green */
+function prFormHTML() {
+    return `<form class="card pr-form" id="pr-form">
+    <div class="card-head"><h3>💬 Principal remark <span class="hint">(optional)</span></h3></div>
+    <div class="card-body form">
+      <textarea name="remark" rows="2" maxlength="3000" placeholder="Write a remark — the teacher sees it on this complaint (green box)"></textarea>
+      <label class="check"><input type="checkbox" name="confidential"> Only office — teacher and parents do not see it</label>
+      <div class="alert alert-error" id="pr-err" hidden></div>
+      <div class="btn-row" style="justify-content:flex-end"><button type="submit" class="btn btn-success">${(0, utils_js_1.icon)("check", 16)} Save remark</button></div>
     </div></form>`;
 }
 function goodFormHTML() {
@@ -5945,6 +5962,32 @@ function wireAdminActions(m, c, refresh, done) {
         gform.querySelector("#archive-btn").onclick = () => archiveFlow(c, refresh);
         return;
     }
+    const pform = m.body.querySelector("#pr-form");
+    if (pform)
+        pform.onsubmit = (e) => {
+            e.preventDefault();
+            const remark = pform.elements.remark.value.trim();
+            const err = pform.querySelector("#pr-err");
+            err.hidden = true;
+            if (!remark) {
+                err.textContent = "Please write the remark.";
+                err.hidden = false;
+                return;
+            }
+            (0, utils_js_1.withBusy)(pform.querySelector('[type="submit"]'), async () => {
+                try {
+                    const conf = pform.elements.confidential.checked;
+                    const r = await api.addRemark(c.id, remark, conf, `Principal remark · ${c.complaint_no}`);
+                    (0, utils_js_1.toast)(r?.queued ? "No internet — remark saved on this phone. It uploads when the internet comes back."
+                        : conf ? "Remark saved (only office sees it)" : "Principal remark saved — the teacher sees it", r?.queued ? "info" : "success");
+                    await refresh();
+                }
+                catch (ex) {
+                    err.textContent = ex.message;
+                    err.hidden = false;
+                }
+            }, "Saving…");
+        };
     const form = m.body.querySelector("#status-form");
     if (!form) {
         // archived: allow restore
@@ -10316,10 +10359,13 @@ async function dashboardPage(el) {
         limit: 8,
         onPick: (s) => { location.hash = `#/search/${s.id}`; },
     });
+    const statsBox = (0, utils_js_1.$)("#stats", el);
     async function loadStats() {
         try {
             const s = await api.dashboardStats();
-            (0, utils_js_1.$)("#stats", el).innerHTML = [
+            if (!statsBox.isConnected)
+                return; // another page was opened meanwhile
+            statsBox.innerHTML = [
                 stat("Total Students", s.total_students, "var(--navy-800)", "#/students"),
                 stat("Total Complaints", s.total_complaints, "var(--navy-600)", "#/complaints"),
                 stat("Today's Complaints", s.today, "var(--accent)", `#/complaints?dateFrom=${(0, utils_js_1.todayIST)()}&dateTo=${(0, utils_js_1.todayIST)()}`, (0, utils_js_1.fmtDate)(new Date())),
@@ -10333,7 +10379,8 @@ async function dashboardPage(el) {
             ].join("");
         }
         catch (e) {
-            (0, utils_js_1.$)("#stats", el).innerHTML = (0, utils_js_1.errorBlock)(e);
+            if (statsBox.isConnected)
+                statsBox.innerHTML = (0, utils_js_1.errorBlock)(e);
         }
     }
     loadStats();
@@ -10363,9 +10410,12 @@ async function teacherDashboard(el, greeting) {
       <div class="stats" id="stats"></div>
       <div id="mine"></div>
     </div>`;
+    const statsBox = (0, utils_js_1.$)("#stats", el), mine = (0, utils_js_1.$)("#mine", el), twBox = (0, utils_js_1.$)("#tw-box", el);
     try {
         const s = await api.dashboardStats();
-        (0, utils_js_1.$)("#stats", el).innerHTML = [
+        if (!statsBox.isConnected)
+            return; // another page was opened meanwhile
+        statsBox.innerHTML = [
             stat("My Complaints", s.total_complaints, "var(--danger)", "#/complaints"),
             stat("Good Remarks", s.good_total, "var(--resolved)", "#/complaints?recordType=appreciation"),
             stat("Today", s.today, "var(--accent)", null),
@@ -10375,10 +10425,12 @@ async function teacherDashboard(el, greeting) {
         ].join("");
     }
     catch (e) {
-        (0, utils_js_1.$)("#stats", el).innerHTML = (0, utils_js_1.errorBlock)(e);
+        if (!statsBox.isConnected)
+            return;
+        statsBox.innerHTML = (0, utils_js_1.errorBlock)(e);
     }
-    (0, components_js_1.mountComplaintList)((0, utils_js_1.$)("#mine", el), { title: "My Recent Complaints", pageSize: 10, compact: true });
-    (0, teacherweek_js_1.mountTeacherWeek)((0, utils_js_1.$)("#tw-box", el));
+    (0, components_js_1.mountComplaintList)(mine, { title: "My Recent Complaints", pageSize: 10, compact: true });
+    (0, teacherweek_js_1.mountTeacherWeek)(twBox);
 }
 
 };
@@ -18316,6 +18368,8 @@ async function teacherWeekPage(el, params, query) {
             missing = false;
         }
         catch (e) {
+            if (!out.isConnected)
+                return; // another page was opened meanwhile
             if (api.twMissing(e)) {
                 missing = true;
                 out.innerHTML = `<div class="card card-pad">${(0, utils_js_1.emptyState)("Database update needed", "Run the file 44_teacher_of_week.sql in Supabase (SQL editor) once — then this page works.", "alert")}</div>`;
@@ -18324,6 +18378,8 @@ async function teacherWeekPage(el, params, query) {
             out.innerHTML = `<div class="card">${(0, utils_js_1.errorBlock)(e)}</div>`;
             return;
         }
+        if (!out.isConnected)
+            return;
         render();
     }
     function status() {
