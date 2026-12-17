@@ -1908,6 +1908,32 @@ input, textarea { max-width: 100%; }
 
 @media (max-width: 760px) { .ct-field > span:first-child { display: none; } }
 
+/* principal remark, read-only for teachers */
+.pr-note { margin-top: 6px; padding: 5px 9px; background: #fff8e8; border-left: 3px solid #d99a2b; border-radius: 6px; font-size: .86rem; color: #5b3d07; }
+.pr-note > span { display: block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: #a16207; }
+.chip-pr { background: #fff3d6; color: #8a5a00; border-color: #f2d28b; }
+
+/* Search Student → Marks & Result */
+.mk-exams { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.mk-exam { border: 1px solid var(--grey-200, #e5e7eb); border-radius: 12px; padding: 10px 12px; background: #fff; }
+.mk-en { font-size: .82rem; font-weight: 700; color: var(--navy-800, #1e3a5f); }
+.mk-ep { font-size: 1.5rem; font-weight: 800; line-height: 1.2; margin: 2px 0 6px; }
+.mk-es { font-size: .78rem; color: #64748b; margin-top: 6px; line-height: 1.35; }
+.mk-bar { position: relative; height: 8px; border-radius: 99px; background: #eef2f7; }
+.mk-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: #64748b; }
+.mk-bar > i { position: absolute; top: -3px; width: 2px; height: 14px; background: #0f172a; border-radius: 1px; }
+.mk-exam.mk-hi .mk-ep { color: #047857; } .mk-exam.mk-hi .mk-bar > span { background: #10b981; }
+.mk-exam.mk-mid .mk-ep { color: #b45309; } .mk-exam.mk-mid .mk-bar > span { background: #f59e0b; }
+.mk-exam.mk-lo .mk-ep { color: #b91c1c; } .mk-exam.mk-lo .mk-bar > span { background: #ef4444; }
+.mk-table td.mk-hi { background: #ecfdf5; color: #065f46; }
+.mk-table td.mk-mid { background: #fffbeb; color: #92400e; }
+.mk-table td.mk-lo { background: #fef2f2; color: #991b1b; }
+.mk-table th:first-child, .mk-table td:first-child { position: sticky; left: 0; background: #fff; z-index: 1; }
+.mk-notes { margin-top: 14px; padding: 10px 14px; border-radius: 12px; background: #f6f8fc; border: 1px solid #e3e9f3; }
+.mk-nh { font-weight: 800; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; color: var(--navy-800, #1e3a5f); margin-bottom: 4px; }
+.mk-notes ul { margin: 0; padding-left: 18px; } .mk-notes li { margin: 3px 0; }
+.mk-up { color: #047857; font-weight: 700; } .mk-down { color: #b91c1c; font-weight: 700; }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="vendor/supabase.js"></script>
@@ -13281,8 +13307,10 @@ async function monthlyPage(el, params, query) {
                 return;
             }
             const done = mineItems.filter((x) => x.done).length;
+            const myKids = new Set([...kids.values()].flat().map((s) => s.id));
+            const prN = isOff ? 0 : sum.filter((x) => x.principal_remark && myKids.has(x.student_id)).length;
             const cur = (x) => String(x.class_id) === F.classId.value && x.subject === F.subject.value && !showOther;
-            box.innerHTML = `<div class="mp-mine-head"><b>${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(month))}</b> · <span class="chip chip-green">${done} done</span> <span class="chip ${done < mineItems.length ? "chip-warn" : ""}">${mineItems.length - done} pending</span></div>
+            box.innerHTML = `<div class="mp-mine-head"><b>${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(month))}</b> · <span class="chip chip-green">${done} done</span> <span class="chip ${done < mineItems.length ? "chip-warn" : ""}">${mineItems.length - done} pending</span>${prN ? ` <span class="chip chip-pr">Principal remark: ${prN} student${prN === 1 ? "" : "s"}</span>` : ""}</div>
         <div class="tm-subs">${mineItems.map((x, i) => `<button type="button" class="tm-sub tm-mine ${cur(x) ? "on" : ""} ${x.done ? "done" : ""}" data-mi="${i}">
           ${(0, utils_js_1.esc)(clsName(x.class_id))} · ${(0, utils_js_1.esc)(x.ct ? "Class teacher" : x.subject)}<small>${x.done ? "✓ done" : x.filled ? `${x.filled}/${x.size || "?"} filled` : `not started · ${x.size || "?"} students`}</small></button>`).join("")}</div>`;
             (0, utils_js_1.$$)("[data-mi]", box).forEach((b) => b.onclick = () => {
@@ -13394,7 +13422,8 @@ async function monthlyPage(el, params, query) {
       <div class="card-head"><h3>${(0, utils_js_1.esc)(cls.name)} · ${(0, utils_js_1.esc)(subject)}${ct ? " + Attendance" : ""} · ${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(month))}${pickTeacher && F.teacher.value ? ` · <span class="t-name">${(0, utils_js_1.esc)(F.teacher.value)}</span>` : ""} <span class="muted small">(${students.length} students)</span></h3>
         ${ct ? `<button type="button" class="btn btn-sm" id="fill">${(0, utils_js_1.icon)("check", 14)} Mark all present</button>` : ""}</div>
       <div class="subj-strip">${chips ? `<span class="muted small">Already filled in ${(0, utils_js_1.esc)(cls.name)} this month:</span> ${chips}` : `<span class="muted small">Nothing filled yet for ${(0, utils_js_1.esc)(cls.name)} this month.</span>`}
-        ${entries.size ? "" : `<span class="chip chip-new">${(0, utils_js_1.esc)(subject)}: new — the form is empty</span>`}</div>
+        ${entries.size ? "" : `<span class="chip chip-new">${(0, utils_js_1.esc)(subject)}: new — the form is empty</span>`}
+        ${!canPR && classSums.some((x) => x.principal_remark) ? `<span class="chip chip-pr">Principal remark on ${classSums.filter((x) => x.principal_remark).length} student${classSums.filter((x) => x.principal_remark).length === 1 ? "" : "s"} — shown under the name</span>` : ""}</div>
       <div class="table-wrap"><table class="table responsive mp-table">
         <thead><tr><th>Student</th>${ct ? "<th>Days present</th>" : ""}<th>Behaviour (${(0, utils_js_1.esc)(subject)})</th><th>Studies (${(0, utils_js_1.esc)(subject)})</th><th>Observation (${(0, utils_js_1.esc)(subject)})</th>${canPR ? "<th>Principal Remark</th>" : ""}</tr></thead>
         <tbody>${students.map((s) => {
@@ -13406,7 +13435,7 @@ async function monthlyPage(el, params, query) {
             const ds = lkSub ? " disabled" : "", da = lkAtt ? " disabled" : "";
             const pr = sm.principal_remark || "";
             return `<tr data-id="${(0, utils_js_1.esc)(s.id)}" class="${e.id ? "saved" : ""}${lkSub ? " locked" : ""}" ${lkSub ? 'data-lk-sub="1"' : ""} ${lkAtt ? 'data-lk-att="1"' : ""}>
-            <td data-label="Student"><span class="cell-strong">${(0, utils_js_1.esc)(s.full_name)}</span><div class="muted small">${(0, utils_js_1.esc)(s.admission_no)}${s.section ? " · " + (0, utils_js_1.esc)(s.section) : ""}${e.teacher_name ? ` · ${(0, utils_js_1.esc)(subject)} by ${(0, utils_js_1.esc)(e.teacher_name)}` : ""}${lkSub ? ` <span class="chip chip-warn">🔒 ${(0, utils_js_1.esc)(e.teacher_name)}'s entry</span>` : ""}</div></td>
+            <td data-label="Student"><span class="cell-strong">${(0, utils_js_1.esc)(s.full_name)}</span><div class="muted small">${(0, utils_js_1.esc)(s.admission_no)}${s.section ? " · " + (0, utils_js_1.esc)(s.section) : ""}${e.teacher_name ? ` · ${(0, utils_js_1.esc)(subject)} by ${(0, utils_js_1.esc)(e.teacher_name)}` : ""}${lkSub ? ` <span class="chip chip-warn">🔒 ${(0, utils_js_1.esc)(e.teacher_name)}'s entry</span>` : ""}</div>${!canPR && pr ? `<div class="pr-note"><span>Principal remark</span> ${(0, utils_js_1.esc)(pr)}</div>` : ""}</td>
             ${ct ? `<td data-label="Days present"><input type="number" min="0" max="31" inputmode="numeric" name="present" value="${(0, utils_js_1.esc)(sm.present_days ?? "")}"${da}>${lkAtt ? `<div class="muted small">🔒 by ${(0, utils_js_1.esc)(sm.attendance_by)}</div>` : fromDaily && sm.present_days != null ? `<div class="muted small">📅 from daily (${sm.present_days}/${sm.working_days})</div>` : ""}</td>` : ""}
             <td data-label="Behaviour"><select name="behaviour"${ds}>${(0, utils_js_1.options)(utils_js_1.RATINGS, e.behaviour || "", { blank: "—" })}</select></td>
             <td data-label="Studies"><select name="studies"${ds}>${(0, utils_js_1.options)(utils_js_1.RATINGS, e.studies || "", { blank: "—" })}</select></td>
@@ -15558,6 +15587,7 @@ async function showRecord(box, id, { parent }) {
       <div id="ai-sum"></div>
       <div id="att-card"></div>
       <div id="hd-card"></div>
+      <div id="marks-card"></div>
 
       <div class="toolbar">
         <div class="toolbar-left">
@@ -15593,6 +15623,8 @@ async function showRecord(box, id, { parent }) {
     attendanceCard((0, utils_js_1.$)("#att-card", box), student);
     if (api.hasFeature("halfday"))
         halfDayCard((0, utils_js_1.$)("#hd-card", box), student, { parent });
+    if (api.hasFeature("results"))
+        marksCard((0, utils_js_1.$)("#marks-card", box), student);
     (0, photos_js_1.hydratePhotos)(box);
     const avaFile = (0, utils_js_1.$)("#ava-file", box);
     if (avaFile)
@@ -15833,6 +15865,138 @@ async function halfDayCard(box, student, { parent }) {
         });
     };
     draw();
+}
+// ---------------- MARKS & RESULT (this session) ----------------
+// Every exam of the session with the student's marks, subject by subject,
+// next to the class average, plus a short analysis.
+const pctOf = (a, b) => (b > 0 ? (a * 100) / b : null);
+const fmtP = (x) => (x == null ? "—" : `${Math.round(x)}%`);
+const numTxt = (x) => (x == null ? "—" : String(Math.round(Number(x) * 10) / 10));
+const examShort = (n) => String(n).replace(/\s*\(.*?\)\s*/g, " ").trim().replace(/^.*?(Half Yearly|Annual)$/i, "$1");
+const tone = (p) => (p == null ? "" : p >= 75 ? "mk-hi" : p < 33 ? "mk-lo" : p < 50 ? "mk-mid" : "");
+async function marksCard(box, student) {
+    if (student.class_id == null)
+        return;
+    const head = (extra = "") => `<div class="card-head"><h2>${(0, utils_js_1.icon)("result", 17)} Marks &amp; Result</h2>${extra}</div>`;
+    box.innerHTML = `<section class="card">${head()}<div class="card-body">${(0, utils_js_1.loadingBlock)("Loading marks…")}</div></section>`;
+    try {
+        const session = (0, utils_js_1.currentSession)();
+        const S = await api.resultsSetup(session);
+        const cls = Number(student.class_id);
+        const exams = (S.exams || []).filter((e) => (S.subjects || []).some((r) => Number(r.exam_id) === Number(e.id) && Number(r.class_id) === cls));
+        const per = [];
+        for (const e of exams) {
+            const D = await api.resultsClass(e.id, cls).catch(() => null);
+            if (!D || !D.rows?.length)
+                continue;
+            const me = D.rows.find((r) => r.student_id === student.id);
+            if (!me)
+                continue;
+            const mark = (r) => {
+                let got = 0, max = 0, n = 0;
+                for (const x of r.subjects || [])
+                    if (!x.grade_only && x.entered) {
+                        n++;
+                        max += Number(x.max || 0);
+                        got += x.absent ? 0 : Number(x.total || 0);
+                    }
+                return { got, max, n, pct: pctOf(got, max) };
+            };
+            const mine = mark(me);
+            if (!mine.n && !(me.subjects || []).some((x) => x.entered))
+                continue; // nothing entered for this student yet
+            const others = D.rows.map(mark).filter((m) => m.n);
+            const classAvg = others.length ? others.reduce((a, m) => a + m.pct, 0) / others.length : null;
+            const subAvg = new Map();
+            for (const sub of D.subjects.filter((x) => !x.grade_only)) {
+                const xs = D.rows.map((r) => r.subjects.find((x) => x.subject_id === sub.id)).filter((x) => x && x.entered && !x.absent);
+                if (xs.length)
+                    subAvg.set(sub.subject.toLowerCase(), xs.reduce((a, x) => a + pctOf(Number(x.total), Number(x.max)), 0) / xs.length);
+            }
+            const better = others.filter((m) => m.pct > mine.pct).length;
+            per.push({ exam: e, row: me, mine, classAvg, subAvg, size: D.rows.length,
+                rank: me.rank && me.result !== "incomplete" ? me.rank : (mine.n ? better + 1 : null),
+                partial: (me.subjects || []).some((x) => !x.grade_only && !x.entered) });
+        }
+        if (!per.length) {
+            box.innerHTML = `<section class="card">${head(`<span class="muted small">Session ${(0, utils_js_1.esc)(session)}</span>`)}<div class="card-body"><p class="muted" style="margin:0">No marks entered for ${(0, utils_js_1.esc)(student.full_name)} in ${(0, utils_js_1.esc)(session)} yet.</p></div></section>`;
+            return;
+        }
+        // subjects across exams (matched by name)
+        const subs = [];
+        for (const p of per)
+            for (const x of p.row.subjects || []) {
+                const k = x.subject.toLowerCase();
+                if (!subs.some((s) => s.k === k))
+                    subs.push({ k, name: x.subject, gradeOnly: !!x.grade_only });
+            }
+        const cell = (p, s) => (p.row.subjects || []).find((x) => x.subject.toLowerCase() === s.k);
+        const subStats = subs.filter((s) => !s.gradeOnly).map((s) => {
+            const xs = per.map((p) => ({ p, x: cell(p, s) })).filter((o) => o.x && o.x.entered);
+            const ps = xs.map((o) => (o.x.absent ? 0 : pctOf(Number(o.x.total), Number(o.x.max))));
+            const cav = xs.map((o) => o.p.subAvg.get(s.k)).filter((v) => v != null);
+            return { ...s, n: xs.length, avg: ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : null,
+                classAvg: cav.length ? cav.reduce((a, b) => a + b, 0) / cav.length : null, absent: xs.filter((o) => o.x.absent).map((o) => examShort(o.p.exam.name)) };
+        }).filter((s) => s.n);
+        // analysis
+        const done = per.filter((p) => p.mine.n);
+        const overall = done.length ? done.reduce((a, p) => a + p.mine.pct, 0) / done.length : null;
+        const classOverall = done.filter((p) => p.classAvg != null);
+        const cAvg = classOverall.length ? classOverall.reduce((a, p) => a + p.classAvg, 0) / classOverall.length : null;
+        const notes = [];
+        if (overall != null)
+            notes.push(`<b>Overall ${fmtP(overall)}</b> in ${done.length} exam${done.length === 1 ? "" : "s"}${cAvg != null ? ` — class average ${fmtP(cAvg)} (${overall >= cAvg ? `<span class="mk-up">${Math.round(overall - cAvg)} above</span>` : `<span class="mk-down">${Math.round(cAvg - overall)} below</span>`})` : ""}.`);
+        if (done.length >= 2) {
+            const a = done[done.length - 2], b = done[done.length - 1], d = b.mine.pct - a.mine.pct;
+            notes.push(Math.abs(d) < 3 ? `Steady: ${(0, utils_js_1.esc)(examShort(a.exam.name))} ${fmtP(a.mine.pct)} → ${(0, utils_js_1.esc)(examShort(b.exam.name))} ${fmtP(b.mine.pct)}.`
+                : d > 0 ? `<span class="mk-up">Improving</span>: ${(0, utils_js_1.esc)(examShort(a.exam.name))} ${fmtP(a.mine.pct)} → ${(0, utils_js_1.esc)(examShort(b.exam.name))} ${fmtP(b.mine.pct)} (+${Math.round(d)}).`
+                    : `<span class="mk-down">Dropping</span>: ${(0, utils_js_1.esc)(examShort(a.exam.name))} ${fmtP(a.mine.pct)} → ${(0, utils_js_1.esc)(examShort(b.exam.name))} ${fmtP(b.mine.pct)} (${Math.round(d)}).`);
+        }
+        const ranked = done.filter((p) => p.rank);
+        if (ranked.length) {
+            const best = ranked.reduce((a, p) => (p.rank < a.rank ? p : a));
+            notes.push(`Best rank: <b>${best.rank}</b> of ${best.size} (${(0, utils_js_1.esc)(examShort(best.exam.name))}).`);
+        }
+        const strong = subStats.filter((s) => s.avg >= 75).sort((a, b) => b.avg - a.avg).slice(0, 3);
+        if (strong.length)
+            notes.push(`Strong: ${strong.map((s) => `<b>${(0, utils_js_1.esc)(s.name)}</b> ${fmtP(s.avg)}`).join(", ")}.`);
+        const weak = subStats.filter((s) => s.avg < 40 || (s.classAvg != null && s.avg <= s.classAvg - 10)).sort((a, b) => a.avg - b.avg);
+        if (weak.length)
+            notes.push(`<span class="mk-down">Needs attention</span>: ${weak.map((s) => `<b>${(0, utils_js_1.esc)(s.name)}</b> ${fmtP(s.avg)}${s.classAvg != null ? ` (class ${fmtP(s.classAvg)})` : ""}`).join(", ")}.`);
+        const abs = subStats.flatMap((s) => s.absent.map((e) => `${e} ${s.name}`));
+        if (abs.length)
+            notes.push(`Absent (AB) in ${abs.length} paper${abs.length === 1 ? "" : "s"}: ${(0, utils_js_1.esc)(abs.join(", "))}.`);
+        box.innerHTML = `<section class="card">
+      ${head(`<span class="muted small">Session ${(0, utils_js_1.esc)(session)} · ${(0, utils_js_1.esc)(student.class_name || "")}</span>`)}
+      <div class="card-body">
+        <div class="mk-exams">${per.map((p) => `<div class="mk-exam ${tone(p.mine.pct)}">
+          <div class="mk-en">${(0, utils_js_1.esc)(examShort(p.exam.name))}${p.partial ? ` <span class="muted small">(partial)</span>` : ""}</div>
+          <div class="mk-ep">${p.mine.n ? fmtP(p.mine.pct) : (0, utils_js_1.esc)(p.row.grade || "—")}</div>
+          <div class="mk-bar"><span style="width:${Math.max(0, Math.min(100, p.mine.pct ?? 0))}%"></span>${p.classAvg != null ? `<i style="left:${Math.min(100, p.classAvg)}%" title="Class average ${fmtP(p.classAvg)}"></i>` : ""}</div>
+          <div class="mk-es">${p.mine.n ? `${numTxt(p.mine.got)}/${numTxt(p.mine.max)}` : ""}${p.rank ? ` · Rank ${p.rank}/${p.size}` : ""}${p.classAvg != null ? `<br>Class avg ${fmtP(p.classAvg)}` : ""}</div>
+        </div>`).join("")}</div>
+        <div class="table-wrap"><table class="table mk-table"><thead><tr><th>Subject</th>${per.map((p) => `<th class="c">${(0, utils_js_1.esc)(examShort(p.exam.name))}</th>`).join("")}<th class="c">Avg</th></tr></thead>
+        <tbody>${subs.map((s) => {
+            const st = subStats.find((x) => x.k === s.k);
+            return `<tr><td><b>${(0, utils_js_1.esc)(s.name)}</b></td>${per.map((p) => {
+                const x = cell(p, s);
+                if (!x || !x.entered)
+                    return `<td class="c muted">—</td>`;
+                if (x.grade_only)
+                    return `<td class="c">${(0, utils_js_1.esc)(x.grade || "—")}</td>`;
+                if (x.absent)
+                    return `<td class="c mk-lo"><b>AB</b></td>`;
+                const pc = pctOf(Number(x.total), Number(x.max));
+                return `<td class="c ${tone(pc)}" title="${fmtP(pc)}${p.subAvg.get(s.k) != null ? ` · class ${fmtP(p.subAvg.get(s.k))}` : ""}">${numTxt(x.total)}<span class="muted">/${numTxt(x.max)}</span></td>`;
+            }).join("")}<td class="c ${tone(st?.avg)}"><b>${s.gradeOnly ? "" : fmtP(st?.avg)}</b></td></tr>`;
+        }).join("")}</tbody></table></div>
+        ${notes.length ? `<div class="mk-notes"><div class="mk-nh">Analysis</div><ul>${notes.map((n) => `<li>${n}</li>`).join("")}</ul></div>` : ""}
+        <p class="muted small" style="margin:8px 0 0">Green 75%+ · orange below 50% · red below 33% or AB. The thin line on each bar is the class average.</p>
+      </div></section>`;
+    }
+    catch (e) {
+        box.innerHTML = `<section class="card">${head()}<div class="card-body">${(0, utils_js_1.errorBlock)(e)}</div></section>`;
+    }
 }
 
 };
