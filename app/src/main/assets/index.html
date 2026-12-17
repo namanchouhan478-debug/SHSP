@@ -1934,6 +1934,23 @@ input, textarea { max-width: 100%; }
 .mk-notes ul { margin: 0; padding-left: 18px; } .mk-notes li { margin: 3px 0; }
 .mk-up { color: #047857; font-weight: 700; } .mk-down { color: #b91c1c; font-weight: 700; }
 
+/* complaints: principal remark (green box) + quick student search */
+.cl-search { display: flex; align-items: center; gap: 8px; margin: 0 16px 12px; padding: 0 12px; min-height: 46px; border: 1.5px solid var(--grey-300, #d1d5db); border-radius: 12px; background: #fff; color: var(--grey-500, #6b7280); }
+.cl-search:focus-within { border-color: var(--navy-800, #1e3a5f); box-shadow: 0 0 0 3px rgba(30, 58, 95, .12); }
+.cl-search input { border: 0; outline: 0; background: transparent; flex: 1; min-width: 0; font-size: 1rem; padding: 10px 0; box-shadow: none; }
+tr.has-pr td { background: #ecfdf5; }
+tr.has-pr td:first-child { box-shadow: inset 4px 0 0 #16a34a; }
+.pr-box { border-left: 3px solid #16a34a; background: #dcfce7; border-radius: 8px; padding: 6px 10px; text-align: left; max-width: 360px; }
+.pr-txt { font-weight: 700; color: #14532d; white-space: pre-wrap; }
+.pr-by { font-size: .76rem; color: #166534; margin-top: 2px; }
+@media (max-width: 760px) {
+  table.table.responsive tr.has-pr { background: #ecfdf5; border: 1.5px solid #86efac; border-radius: 14px; margin: 8px 0; }
+  table.table.responsive td.pr-td.pr-empty { display: none; }
+  table.table.responsive td.pr-td { display: block; text-align: left; }
+  table.table.responsive td.pr-td::before { display: block; margin-bottom: 4px; color: #166534; }
+  .pr-box { max-width: none; }
+}
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="vendor/supabase.js"></script>
@@ -2269,6 +2286,7 @@ exports.removeStudentPhoto = removeStudentPhoto;
 exports.photoUrls = photoUrls;
 exports.allStudentsLite = allStudentsLite;
 exports.importStudents = importStudents;
+exports.complaintRemarks = complaintRemarks;
 exports.listComplaints = listComplaints;
 exports.complaintDirectory = complaintDirectory;
 exports.complaintsByIds = complaintsByIds;
@@ -3264,6 +3282,15 @@ async function listComplaintsOnline(f = {}, { page = 0, pageSize = 20, ascending
         const res = ok(await q);
         return { rows: res.data, count: res.count };
     });
+}
+/** the office / principal remarks on these complaints, oldest first (teachers: only the non-confidential ones of their own complaints) */
+async function complaintRemarks(ids) {
+    if (!ids?.length)
+        return [];
+    const key = [...ids].sort().join(",");
+    return memo("complaintRemarks", [key], async () => ok(await exports.sb.from("admin_remarks")
+        .select("complaint_id,remark,created_by_name,created_at").eq("is_confidential", false)
+        .in("complaint_id", ids).order("created_at")) || [], () => []);
 }
 /** complaints list: with internet from the server; without internet any search / filter runs on the phone's copy of all complaints */
 async function listComplaints(f = {}, opts = {}) {
@@ -5428,7 +5455,8 @@ function clearTeacherCache() { teacherCache = null; }
    ================================================================== */
 function mountComplaintList(container, { pageSize = 20, showFilters = true, title = "Complaints", initial = {}, compact = false, onChange } = {}) {
     const f = { ...initial };
-    let page = 0;
+    const basePS = pageSize;
+    let page = 0, loadSeq = 0;
     let total = 0;
     const canSel = isOffice() && !compact; // WhatsApp queue: admin / office, on the All Complaints page
     const sel = new Set(); // selected complaint ids (kept across pages)
@@ -5443,6 +5471,7 @@ function mountComplaintList(container, { pageSize = 20, showFilters = true, titl
           <button class="btn btn-sm" id="${id}-refresh" title="Refresh">${(0, utils_js_1.icon)("refresh", 15)}</button>
         </div>
       </div>
+      ${showFilters && compact ? `<div class="cl-search">${(0, utils_js_1.icon)("search", 17)}<input type="search" id="${id}-q" placeholder="Search student — name or admission no." autocomplete="off" aria-label="Search student" value="${(0, utils_js_1.esc)(f.student || "")}"></div>` : ""}
       ${showFilters ? `<form class="filters" id="${id}-filters" ${compact ? "hidden" : ""}>
         <label class="field"><span>From date</span><input type="date" name="dateFrom" value="${(0, utils_js_1.esc)(f.dateFrom || "")}"></label>
         <label class="field"><span>To date</span><input type="date" name="dateTo" value="${(0, utils_js_1.esc)(f.dateTo || "")}"></label>
@@ -5496,6 +5525,22 @@ function mountComplaintList(container, { pageSize = 20, showFilters = true, titl
         }, 0));
         (0, utils_js_1.$)(`#${id}-toggle`, container).onclick = () => { form.hidden = !form.hidden; };
     }
+    // quick student search (teacher dashboard): all complaints of that student
+    const qBox = (0, utils_js_1.$)(`#${id}-q`, container);
+    if (qBox) {
+        qBox.addEventListener("input", (0, utils_js_1.debounce)(() => {
+            const v = qBox.value.trim();
+            f.student = v || undefined;
+            const fs = form?.elements?.student;
+            if (fs)
+                fs.value = v;
+            page = 0;
+            load();
+        }, 300));
+        qBox.addEventListener("keydown", (e) => { if (e.key === "Enter")
+            e.preventDefault(); });
+        form?.addEventListener("reset", () => { qBox.value = ""; });
+    }
     (0, utils_js_1.$)(`#${id}-refresh`, container).onclick = () => load();
     (0, utils_js_1.$)(`#${id}-prev`, container).onclick = () => { if (page > 0) {
         page--;
@@ -5517,9 +5562,13 @@ function mountComplaintList(container, { pageSize = 20, showFilters = true, titl
             api.logAudit("EXPORT_EXCEL", "complaints", null, { rows: rows.length, filters: describeFilters(f) });
         }, "Exporting…");
     async function load() {
+        const my = ++loadSeq;
+        pageSize = f.student ? Math.max(basePS, 50) : basePS; // a student search shows all of them
         body.innerHTML = (0, utils_js_1.loadingBlock)();
         try {
             const { rows, count } = await api.listComplaints(f, { page, pageSize });
+            if (my !== loadSeq)
+                return;
             total = count || 0;
             (0, utils_js_1.$)(`#${id}-count`, container).textContent = `(${total})`;
             const foot = (0, utils_js_1.$)(`#${id}-foot`, container);
@@ -5532,7 +5581,7 @@ function mountComplaintList(container, { pageSize = 20, showFilters = true, titl
                 return;
             }
             body.innerHTML = `<div class="table-wrap"><table class="table responsive">
-        <thead><tr>${canSel ? `<th class="sel-col"><input type="checkbox" id="${id}-pg" title="Select all on this page" aria-label="Select all on this page"></th>` : ""}<th>Record ID</th><th>Date</th><th>Student Name</th><th>Class</th><th>Teacher Name</th><th>Category</th><th>Status</th></tr></thead>
+        <thead><tr>${canSel ? `<th class="sel-col"><input type="checkbox" id="${id}-pg" title="Select all on this page" aria-label="Select all on this page"></th>` : ""}<th>Record ID</th><th>Date</th><th>Student Name</th><th>Class</th><th>Teacher Name</th><th>Category</th><th>Status</th><th>Principal Remark</th></tr></thead>
         <tbody>${rows.map((c) => `
           <tr class="clickable ${(0, utils_js_1.isGood)(c) ? "row-good" : "row-bad"}" data-id="${(0, utils_js_1.esc)(c.id)}" tabindex="0">
             ${canSel ? `<td class="sel-col" data-label="Select">${c.parent_notified_at || c.is_archived
@@ -5544,7 +5593,27 @@ function mountComplaintList(container, { pageSize = 20, showFilters = true, titl
             <td data-label="Teacher Name">${(0, utils_js_1.esc)(c.teacher_name)}</td>
             <td data-label="Category">${(0, utils_js_1.esc)((0, utils_js_1.catList)(c).join(", "))}${(0, utils_js_1.subjList)(c).map((x) => ` <span class="chip">${(0, utils_js_1.esc)(x)}</span>`).join("")}${c.follow_up_required && c.status !== "Resolved" ? ` <span class="chip chip-warn">Follow-up</span>` : ""}</td>
             <td data-label="Status">${c.is_archived ? `<span class="badge badge-archived">Archived</span>` : (0, utils_js_1.statusBadge)(c.status)}${isOffice() ? " " + (0, whatsapp_js_1.sentChip)(c, { short: true }) : ""}</td>
+            <td data-label="Principal Remark" class="pr-td pr-empty" data-pr="${(0, utils_js_1.esc)(c.id)}"><span class="muted">—</span></td>
           </tr>`).join("")}</tbody></table></div>`;
+            // the principal's (office's) remark on each complaint: the whole box turns green
+            api.complaintRemarks(rows.map((c) => c.id)).then((list) => {
+                if (my !== loadSeq)
+                    return;
+                const last = new Map(), n = new Map();
+                for (const r of list) {
+                    last.set(r.complaint_id, r);
+                    n.set(r.complaint_id, (n.get(r.complaint_id) || 0) + 1);
+                }
+                (0, utils_js_1.$$)("td[data-pr]", body).forEach((td) => {
+                    const r = last.get(td.dataset.pr);
+                    if (!r)
+                        return;
+                    const more = n.get(td.dataset.pr) - 1;
+                    td.classList.remove("pr-empty");
+                    td.innerHTML = `<div class="pr-box"><div class="pr-txt">${(0, utils_js_1.esc)(r.remark)}</div><div class="pr-by">${(0, utils_js_1.esc)(r.created_by_name || "")} · ${(0, utils_js_1.esc)((0, utils_js_1.fmtDate)(r.created_at))}${more > 0 ? ` · +${more} more (open to see)` : ""}</div></div>`;
+                    td.closest("tr").classList.add("has-pr");
+                });
+            }).catch(() => { });
             if (canSel) {
                 (0, utils_js_1.$$)("[data-sel]", body).forEach((cb) => {
                     cb.onclick = (e) => e.stopPropagation();
@@ -5704,7 +5773,7 @@ function remarksHTML(list = [], showConfidential) {
     const visible = list.filter((r) => showConfidential || !r.is_confidential);
     if (!visible.length)
         return "";
-    return `<div class="tl-box tl-remarks"><div class="k">Admin remarks</div>
+    return `<div class="tl-box tl-remarks"><div class="k">Principal remarks</div>
     ${visible.map((r) => `<div class="tl-remark">${r.is_confidential ? `<span class="chip chip-lock">${(0, utils_js_1.icon)("lock", 12)} Confidential</span> ` : ""}<span class="pre-wrap">${(0, utils_js_1.esc)(r.remark)}</span>
       <div class="meta">${(0, utils_js_1.esc)(r.created_by_name)} · ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(r.created_at))}</div></div>`).join("")}</div>`;
 }
