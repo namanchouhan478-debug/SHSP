@@ -17884,12 +17884,13 @@ exports.mountTeacherWeek = mountTeacherWeek;
 //                                  Marks Entry of the open exam, Monthly
 //                                  Progress (in the week of the 5th, for the
 //                                  month before), regular checking (days with
-//                                  entries), Good Work remarks
+//                                  complaints entered)
 //      B · Student improvement (40) test marks (class average, students who
 //                                  scored higher, weak students now passing),
 //                                  studies rating month to month, students
-//                                  whose uniform / discipline / homework
-//                                  complaints stopped, class attendance
+//                                  whose discipline / homework complaints
+//                                  stopped, class attendance
+//      (uniform complaints and Good Work remarks give no points)
 //      C · Principal's rating (20) given by the admin, with a private note
 //    Parts with no data are left out and the rest count more.
 //  * The admin announces the week: top 3, "needs improvement" and the best
@@ -17916,8 +17917,9 @@ const clamp = (x) => Math.max(0, Math.min(1, x));
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const signed = (d) => `${d >= 0 ? "+" : ""}${Math.round(d)}%`;
 const W = { A: 40, B: 40, C: 20 };
+// uniform complaints and Good Work remarks give no points (school's choice)
+const UNIFORM = "Uniform / Personal Hygiene";
 const GROUPS = [
-    ["Uniform", ["Uniform / Personal Hygiene"]],
     ["Discipline", ["Discipline", "Misbehaviour", "Fighting with Other Students", "Classroom Disturbance", "Late Coming"]],
     ["Homework", ["Homework Not Completed"]],
 ];
@@ -18018,7 +18020,8 @@ async function computeWeek(ws) {
     for (const t of teachers) {
         const me = key(t.name);
         const parts = [];
-        const add = (g, p) => parts.push({ g, ...p, frac: clamp(p.frac) });
+        // counts of a few students (e.g. "1 of 1") are pulled towards the middle, so one student cannot decide a score
+        const add = (g, p) => parts.push({ g, ...p, frac: clamp(p.n && /^(g\d|weak|higher)$/.test(p.k) ? (clamp(p.frac) * p.n + 1) / (p.n + 2) : p.frac) });
         const mine = asg.filter((a) => key(a.teacher_name) === me);
         const mineX = (extra || []).filter((a) => key(a.teacher_name) === me);
         const ct = ctOf(t);
@@ -18090,13 +18093,11 @@ async function computeWeek(ws) {
             }
         }
         if (weekDays.length) {
-            const mineWk = cmp.filter((c) => key(c.teacher_name) === me && inWeek(c));
+            // days with complaints entered (not uniform-only complaints, not Good Work)
+            const mineWk = cmp.filter((c) => key(c.teacher_name) === me && inWeek(c) && c.record_type === "complaint" && !(0, utils_js_1.catList)(c).every((x) => x === UNIFORM));
             const days = new Set(mineWk.map((c) => String(c.complaint_date))).size;
-            const good = mineWk.filter((c) => c.record_type === "appreciation").length;
-            add("A", { k: "check", label: "Regular checking (days with entries)", value: plural(days, "day"), frac: days / 3,
+            add("A", { k: "check", label: "Regular checking (days with complaints entered)", value: plural(days, "day"), frac: days / 3,
                 good: `Checked students on ${plural(days, "day")}`, bad: days ? `Entries on only ${plural(days, "day")}` : "No entries this week" });
-            add("A", { k: "gw", label: "Good Work remarks", value: String(good), frac: good / 5,
-                good: `${plural(good, "Good Work remark")}`, bad: good ? `Only ${plural(good, "Good Work remark")}` : "No Good Work remarks" });
         }
         // ---------- B · student improvement ----------
         {
@@ -18292,8 +18293,9 @@ async function teacherWeekPage(el, params, query) {
         <div class="card-body">
           <details class="tw-how"><summary>How the score is made (out of 100)</summary>
             <ul class="small">
-              <li><b>A · Work on time (40)</b> — daily attendance on time (class teacher), Marks Entry of the open exam, Monthly Progress (in the week of the 5th, for the month before), regular checking (days with entries, 3 days = full), Good Work remarks (5 = full).</li>
-              <li><b>B · Student improvement (40)</b> — class average in the last two tests, students who scored higher, weak students (below 33%) now passing, studies rating month to month, students whose uniform / discipline / homework complaints stopped this week, class attendance month to month.</li>
+              <li><b>A · Work on time (40)</b> — daily attendance on time (class teacher), Marks Entry of the open exam, Monthly Progress (in the week of the 5th, for the month before), regular checking (days with complaints entered, 3 days = full).</li>
+              <li><b>B · Student improvement (40)</b> — class average in the last two tests, students who scored higher, weak students (below 33%) now passing, studies rating month to month, students whose discipline / homework complaints stopped this week, class attendance month to month.</li>
+              <li>Uniform complaints and Good Work remarks give no points.</li>
               <li><b>C · Principal's rating (20)</b> — given here, with a note. Only the admin sees it.</li>
               <li>A part with no data (e.g. no second test yet) is left out and the other parts count more. The class teacher is the teacher's "Own class", or the class they mark attendance for most days.</li>
             </ul></details>
