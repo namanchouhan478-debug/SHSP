@@ -4149,26 +4149,30 @@ async function resultMarksOf(subjectIds) {
         return out;
     }, () => []);
 }
-/** the principal's rating + note of every teacher for a week (admin) */
+/** the principal's rating of every teacher for a week (admin: with the notes; office: numbers only) */
 async function twReviews(week) {
-    return memo("twReviews", [...arguments], async () => ok(await exports.sb.from("teacher_week_reviews").select("teacher_name,score,note,updated_by,updated_at").eq("week_start", week)) || []);
+    return memo("twReviews", [...arguments, exports.state.profile?.role], async () => exports.state.profile?.role === "admin"
+        ? ok(await exports.sb.from("teacher_week_reviews").select("teacher_name,score,note,updated_by,updated_at").eq("week_start", week)) || []
+        : ok(await exports.sb.rpc("tw_ratings", { p_week: week })) || []);
 }
 async function twSaveReview(week, teacher, score, note) {
     return ok(await exports.sb.rpc("tw_save_review", { p_week: week, p_teacher: teacher, p_score: score ?? null, p_note: note || null }));
 }
-/** what was announced: one week, or the latest one */
+/** what was announced: one week (may be "withdrawn"), or the latest one still shown */
 async function twAward(week) {
     return memo("twAward", [...arguments], async () => {
-        let q = exports.sb.from("teacher_week_awards").select("week_start,data,announced_by,announced_at").order("week_start", { ascending: false }).limit(1);
+        let q = exports.sb.from("teacher_week_awards").select("week_start,data,announced_by,announced_at").order("week_start", { ascending: false }).limit(week ? 1 : 4);
         if (week)
             q = q.eq("week_start", week);
-        return (ok(await q) || [])[0] || null;
+        const rows = ok(await q) || [];
+        return (week ? rows[0] : rows.find((r) => !r.data?.withdrawn)) || null;
     }, () => null);
 }
-async function twAnnounce(week, data) { return ok(await exports.sb.rpc("tw_announce", { p_week: week, p_data: data })); }
+/** auto: the app announcing by itself (a withdrawn week stays withdrawn) */
+async function twAnnounce(week, data, auto = false) { return ok(await exports.sb.rpc("tw_announce", { p_week: week, p_data: data, p_auto: !!auto })); }
 async function twWithdraw(week) { return ok(await exports.sb.rpc("tw_withdraw", { p_week: week })); }
 /** true when the database has no Teacher of the Week tables yet (migration 44 not run) */
-const twMissing = (e) => /teacher_week|tw_(save_review|announce|withdraw)|PGRST20[25]|does not exist|schema cache/i.test(String(e?.message || e?.code || ""));
+const twMissing = (e) => /teacher_week|tw_(save_review|announce|withdraw|ratings)|PGRST20[25]|does not exist|schema cache/i.test(String(e?.message || e?.code || ""));
 exports.twMissing = twMissing;
 
 };
@@ -10334,6 +10338,9 @@ async function dashboardPage(el) {
     }
     loadStats();
     (0, teacherweek_js_1.mountTeacherWeek)((0, utils_js_1.$)("#tw-box", el));
+    // after Saturday 5 pm the office / admin app announces Teacher of the Week by itself
+    (0, teacherweek_js_1.autoAnnounce)().then((done) => { if (done)
+        (0, teacherweek_js_1.mountTeacherWeek)((0, utils_js_1.$)("#tw-box", el)); });
     const list = (0, components_js_1.mountComplaintList)((0, utils_js_1.$)("#recent", el), { title: "Recent Complaints", pageSize: 10, compact: true, onChange: loadStats });
     const onNew = () => { loadStats(); list.reload(); };
     window.addEventListener("complaint:new", onNew);
@@ -17866,6 +17873,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.weekStart = void 0;
 exports.weekLabel = weekLabel;
 exports.computeWeek = computeWeek;
+exports.autoWeek = autoWeek;
+exports.autoAnnounce = autoAnnounce;
 exports.default = teacherWeekPage;
 exports.mountTeacherWeek = mountTeacherWeek;
 // Teacher of the Week
@@ -18223,6 +18232,50 @@ function announcement(R) {
         best: bestX ? { name: bestX.name, reason: bestPart?.good || "", parts: shownParts(bestX).filter((p) => p.g === "B") } : null,
     };
 }
+// ====================== announced by itself ======================
+// After Saturday 5 pm the first admin / office app that opens announces the week
+// (Monday–Friday: the week before). A week the admin withdrew stays withdrawn.
+const AUTO_FROM = "2026-12-14";
+const istHour = () => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+function autoWeek() {
+    const today = (0, utils_js_1.todayIST)(), d = dow(today), ws = (0, exports.weekStart)(today);
+    return d === 0 || (d === 6 && istHour() >= 17) ? ws : addDays(ws, -7);
+}
+async function autoAnnounce() {
+    if (!["admin", "office_staff"].includes(api_js_1.state.profile?.role) || api_js_1.state.offline)
+        return false;
+    const ws = autoWeek();
+    if (ws < AUTO_FROM)
+        return false;
+    const k = `shs-tw-auto:${ws}`;
+    try {
+        if (Date.now() - Number(localStorage.getItem(k) || 0) < 3 * 3600e3)
+            return false;
+    }
+    catch { /* no storage */ }
+    const mark = () => { try {
+        localStorage.setItem(k, String(Date.now()));
+    }
+    catch { /* ignore */ } };
+    try {
+        if (await api.twAward(ws)) {
+            mark();
+            return false;
+        } // already announced (or withdrawn)
+        const R = await computeWeek(ws);
+        const A = announcement(R);
+        if (!R.days || !A.top.length) {
+            mark();
+            return false;
+        }
+        const r = await api.twAnnounce(ws, A, true);
+        mark();
+        return r?.ok !== false;
+    }
+    catch {
+        return false;
+    } // no tables yet / no internet: try again later
+}
 // ====================== admin page ======================
 async function teacherWeekPage(el, params, query) {
     const isAdmin = api_js_1.state.profile.role === "admin";
@@ -18274,12 +18327,14 @@ async function teacherWeekPage(el, params, query) {
     function status() {
         const unrated = R.list.filter((x) => x.score != null && x.C == null).length;
         (0, utils_js_1.$)("#tw-status", el).innerHTML = `
-      ${award ? `<div class="alert alert-success" style="margin:10px 0 0">📢 Announced ${(0, utils_js_1.esc)(new Date(award.announced_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))}${award.announced_by ? ` by ${(0, utils_js_1.esc)(award.announced_by)}` : ""} — teachers see it on their dashboard.
-        ${isAdmin ? `<button type="button" class="btn-link" id="tw-wd">Withdraw</button>` : ""}</div>` : ""}
+      ${award?.data?.withdrawn ? `<div class="alert alert-info" style="margin:10px 0 0">Withdrawn — teachers do not see this week. It is not announced again by itself.</div>`
+            : award ? `<div class="alert alert-success" style="margin:10px 0 0">📢 Announced ${award.data?.auto ? "automatically " : ""}${(0, utils_js_1.esc)(new Date(award.announced_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))}${award.announced_by && !award.data?.auto ? ` by ${(0, utils_js_1.esc)(award.announced_by)}` : ""} — teachers see it on their dashboard. A change in the principal's rating updates it.
+        ${isAdmin ? `<button type="button" class="btn-link" id="tw-wd">Withdraw</button>` : ""}</div>`
+                : ws >= AUTO_FROM ? `<div class="alert alert-info" style="margin:10px 0 0">Announced by itself on Saturday after 5 pm (when the admin or office app opens). Give the principal's rating before that.</div>` : ""}
       ${R.days === 0 ? `<div class="alert alert-info" style="margin:10px 0 0">No school day with attendance in this week yet.</div>` : ""}
       ${unrated && isAdmin ? `<div class="muted small" style="margin-top:10px">Principal's rating given to ${R.list.filter((x) => x.C != null).length} of ${R.list.filter((x) => x.score != null).length} teachers. Tap a teacher to give it.</div>` : ""}
       ${isAdmin ? `<div class="btn-row" style="margin-top:12px">
-        <button type="button" class="btn btn-primary" id="tw-ann">📢 ${award ? "Announce again" : "Announce"}</button>
+        <button type="button" class="btn ${award && !award.data?.withdrawn ? "" : "btn-primary"}" id="tw-ann">📢 ${award ? "Announce again" : "Announce now"}</button>
         <button type="button" class="btn" id="tw-cert">${(0, utils_js_1.icon)("print", 15)} Certificate</button>
         <a class="btn" id="tw-wa" target="_blank" rel="noopener">${(0, utils_js_1.icon)("whatsapp", 15)} Share</a></div>` : ""}`;
         const A = announcement(R);
@@ -18291,7 +18346,7 @@ async function teacherWeekPage(el, params, query) {
         (0, utils_js_1.$)("#tw-wd", el)?.addEventListener("click", (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
             try {
                 await api.twWithdraw(ws);
-                award = null;
+                award = { data: { withdrawn: true } };
                 (0, utils_js_1.toast)("Announcement withdrawn", "success");
                 status();
             }
@@ -18358,8 +18413,14 @@ async function teacherWeekPage(el, params, query) {
         const save = (score, note, btn) => (0, utils_js_1.withBusy)(btn, async () => {
             try {
                 await api.twSaveReview(ws, x.name, score, note);
-                (0, utils_js_1.toast)("Saved", "success");
                 R = await computeWeek(ws);
+                // already announced: keep it up to date
+                if (award && !award.data?.withdrawn) {
+                    const A = announcement(R);
+                    await api.twAnnounce(ws, A, false);
+                    award = { ...award, data: A, announced_at: new Date().toISOString(), announced_by: api_js_1.state.profile.full_name };
+                }
+                (0, utils_js_1.toast)("Saved", "success");
                 render();
             }
             catch (ex) {
@@ -18387,7 +18448,7 @@ async function teacherWeekPage(el, params, query) {
         const go = m.el.querySelector("[data-act=go]");
         go.onclick = () => (0, utils_js_1.withBusy)(go, async () => {
             try {
-                await api.twAnnounce(ws, A);
+                await api.twAnnounce(ws, A, false);
                 award = { announced_at: new Date().toISOString(), announced_by: api_js_1.state.profile.full_name, data: A };
                 m.close();
                 (0, utils_js_1.toast)("Announced — it is on every dashboard now", "success");
