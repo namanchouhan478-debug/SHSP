@@ -12992,7 +12992,7 @@ async function marksEntryPage(el) {
             ? `Marks of ${D.pending_failed} student(s) were not accepted by the server — tap the red button at the top to see why.`
             : `Marks of ${D.pending} student(s) are saved on this phone and will upload when the internet comes back.`}</div>` : ""}
       ${lock ? `<div class="alert alert-info tm-alert">${(0, utils_js_1.icon)("lock", 15)} The admin has locked the marks of this class. You can see them but not change them.</div>`
-            : `<div class="tm-tip muted small">${isG ? "Choose the grade of each student." : `Type the marks (0 to ${n2(s.max_theory)}). Type <b>AB</b> if the student was absent. Enter = next student.`}</div>`}
+            : `<div class="tm-tip muted small">${isG ? "Choose the grade of each student." : `Type the marks (0 to ${n2(s.max_theory)}). Absent? Press the <b>–</b> (dash) key, it becomes <b>AB</b>. Enter = next student.`}</div>`}
       <div class="tm-list">${D.students.map((st, i) => {
             const m = mk.get(st.id);
             const by = m?.updated_by && m.updated_by !== me ? `<div class="tm-by">by ${(0, utils_js_1.esc)(m.updated_by)}</div>` : "";
@@ -13036,7 +13036,16 @@ async function marksEntryPage(el) {
         };
         ins.forEach((x) => {
             check(x);
-            x.addEventListener(x.tagName === "SELECT" ? "change" : "input", () => { check(x); changed(); });
+            x.addEventListener(x.tagName === "SELECT" ? "change" : "input", (e) => {
+                // phones show only the number keypad: the "-" (dash) key means absent → AB
+                if (x.tagName === "INPUT" && x.value.includes("-"))
+                    x.value = x.dataset.part === "t" ? "AB" : x.value.replace(/-/g, "");
+                // backspace on AB leaves "A": clear the box instead
+                else if (x.dataset.part === "t" && e.inputType?.startsWith("delete") && /^[AB]$/i.test(x.value.trim()))
+                    x.value = "";
+                check(x);
+                changed();
+            });
             if (x.tagName !== "INPUT")
                 return;
             x.addEventListener("focus", () => {
@@ -14231,7 +14240,7 @@ const marksheet_js_1 = require("../marksheet.js");
 const MARKS_NOTE_SAMPLE = `1. Pehle apna naam chuniye, phir Exam chuniye (jo exam khula hai wahi dikhega).
 2. "Your subjects" mein apni class-subject par tap karein.
 3. Har bacche ke marks bharein. Subject ke aage full marks likhe hain (jaise /10), usse zyada nahi chadhega.
-4. Bacha absent ho to AB likhein. Koi box khali na chhodein.
+4. Bacha absent ho to – (dash) dabayein, AB ho jayega. Koi box khali na chhodein.
 5. Enter dabane se agla bacha aa jata hai.
 6. Neeche Save zaroor dabayein. Save ke bina marks nahi jaayenge.
 7. Galti ho jaye to subject dubara kholkar sahi karein aur Save karein (exam lock hone tak).`;
@@ -14373,7 +14382,7 @@ async function resultsPage(el, params, query) {
       ${locked ? `<div class="alert alert-info" style="margin:0 16px 10px">${(0, utils_js_1.icon)("lock", 15)} Marks of ${(0, utils_js_1.esc)(clsName(F.cls))} are locked by ${(0, utils_js_1.esc)(D.lock.locked_by || "admin")}. ${isAdmin ? "Unlock to change." : "Ask the admin to unlock."}</div>` : ""}
       <div class="toolbar res-tools">
         ${sections.length > 1 ? `<select id="msec" aria-label="Section"><option value="">All sections</option>${sections.map((s) => `<option>${(0, utils_js_1.esc)(s)}</option>`).join("")}</select>` : ""}
-        <span class="muted small" style="flex:1">${D.students.length} students · type <b>AB</b> for absent · Enter = next student</span>
+        <span class="muted small" style="flex:1">${D.students.length} students · type <b>AB</b> or <b>–</b> (dash) for absent · Enter = next student</span>
         <button type="button" class="btn btn-sm" id="mtpl">${(0, utils_js_1.icon)("download", 14)} Excel template</button>
         ${locked ? "" : `<label class="btn btn-sm">${(0, utils_js_1.icon)("upload", 14)} Upload Excel<input type="file" id="mup" accept=".xlsx,.xls,.csv" hidden></label>`}
         ${isAdmin ? `<button type="button" class="btn btn-sm" id="mlock">${(0, utils_js_1.icon)(locked ? "unlock" : "lock", 14)} ${locked ? "Unlock" : "Lock marks"}</button>` : ""}
@@ -14435,7 +14444,16 @@ async function resultsPage(el, params, query) {
         D.students.forEach((_, i) => rowTotal(i));
         inputs.forEach((inp) => {
             check(inp);
-            inp.addEventListener("input", () => { check(inp); rowTotal(Number(inp.dataset.r)); changed(); });
+            inp.addEventListener("input", (e) => {
+                // number keypad on phones: "-" (dash) = absent → AB; backspace on AB clears the box
+                if (inp.dataset.part !== "g" && inp.value.includes("-"))
+                    inp.value = inp.dataset.part === "t" ? "AB" : inp.value.replace(/-/g, "");
+                else if (inp.dataset.part === "t" && e.inputType?.startsWith("delete") && /^[AB]$/i.test(inp.value.trim()))
+                    inp.value = "";
+                check(inp);
+                rowTotal(Number(inp.dataset.r));
+                changed();
+            });
             inp.addEventListener("focus", () => inp.select());
             inp.addEventListener("keydown", (e) => {
                 const r = Number(inp.dataset.r), c = Number(inp.dataset.c);
