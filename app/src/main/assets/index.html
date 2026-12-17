@@ -1951,6 +1951,52 @@ tr.has-pr td:first-child { box-shadow: inset 4px 0 0 #16a34a; }
   .pr-box { max-width: none; }
 }
 
+/* ---------- Teacher of the Week ---------- */
+.seg a.tw-seg { display: inline-flex; align-items: center; padding: 0 12px; font-weight: 700; color: var(--navy-800); text-decoration: none; white-space: nowrap; }
+.tw-nav { align-items: center; gap: 8px; } .tw-nav b { min-width: 120px; text-align: center; color: var(--navy-800); }
+.tw-how summary { cursor: pointer; font-weight: 700; color: var(--navy-800); }
+.tw-how ul { margin: 6px 0 0; padding-left: 18px; } .tw-how li { margin: 4px 0; }
+.tw-list { display: grid; gap: 8px; padding: 0 14px 14px; }
+.tw-it { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; text-align: left; width: 100%;
+  border: 1px solid var(--grey-200); border-radius: 12px; padding: 10px 12px; background: #fff; cursor: pointer; font: inherit; color: inherit; }
+.tw-it:hover, .tw-it.on { border-color: var(--navy-600); box-shadow: 0 0 0 2px rgba(31, 74, 153, .15); }
+.tw-it.top { background: #f0fdf4; border-color: #bbf7d0; } .tw-it.last { background: #fff1f2; border-color: #fecdd3; }
+.tw-no { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .85rem; background: var(--grey-100); color: var(--navy-800); }
+.tw-it.top .tw-no { background: #10b981; color: #fff; } .tw-it.last .tw-no { background: #f43f5e; color: #fff; }
+.tw-nm { font-weight: 800; color: var(--navy-800); min-width: 0; } .tw-nm small { font-weight: 600; color: var(--grey-500); }
+.tw-sc { font-size: 1.15rem; color: var(--navy-800); } .tw-it.top .tw-sc { color: #047857; } .tw-it.last .tw-sc { color: #be123c; }
+.tw-abc { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.tw-abc > span { font-size: .74rem; font-weight: 700; border-radius: 99px; padding: 2px 8px; background: #fff; border: 1px solid var(--grey-200); color: #334155; }
+.tw-abc .tw-up { color: #047857; } .tw-abc .tw-dn { color: #b91c1c; }
+.tw-abc .tw-best { background: #eff6ff; border-color: #bfdbfe; color: #1e3a8a; }
+.tw-grp { margin: 12px 0 2px; font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--grey-500); }
+.tw-ln { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--grey-200); font-size: .88rem; }
+.tw-ln b { white-space: nowrap; color: var(--navy-800); } .tw-ln b.ok { color: #047857; } .tw-ln b.bad { color: #b91c1c; }
+.tw-pbox { margin-top: 14px; padding: 12px; border-radius: 12px; background: #fff8e8; border: 1px solid #f2d28b; }
+.tw-pt { font-weight: 800; color: #8a5a00; } .tw-pt span { display: block; font-weight: 600; font-size: .76rem; color: #a16207; }
+.tw-num { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.tw-num button { min-width: 38px; padding: 6px 0; border-radius: 8px; border: 1px solid #e8cf96; background: #fff; font-weight: 700; color: #8a5a00; cursor: pointer; }
+.tw-num button.on { background: #d99a2b; border-color: #d99a2b; color: #fff; }
+.tw-pbox textarea { width: 100%; background: #fff; }
+/* dashboard box */
+.twb { background: #fff; border: 1px solid #f2d28b; border-radius: 14px; padding: 9px 10px 8px; }
+.twb-h { display: flex; justify-content: space-between; align-items: baseline; font-weight: 800; color: #8a5a00; font-size: .9rem; margin-bottom: 7px; }
+.twb-h small { color: #a16207; font-weight: 700; font-size: .78rem; }
+.twb-p { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.twb-i { border: 1px solid var(--grey-200); background: #f8fafc; border-radius: 10px; padding: 6px 6px 5px; text-align: center; min-width: 0; cursor: pointer; font: inherit; color: inherit; }
+.twb-i.g1 { background: #fffbeb; border-color: #f7d77c; } .twb-i.g3 { background: #fff7f0; border-color: #f3cfae; }
+.twb-i .m { display: block; font-size: 1.3rem; line-height: 1; }
+.twb-i b { display: block; font-size: .82rem; color: var(--navy-800); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
+.twb-i small { font-weight: 800; color: #047857; font-size: .8rem; }
+.twb-l { display: block; width: 100%; text-align: left; margin-top: 7px; font: inherit; font-size: .8rem; border-radius: 8px; padding: 5px 8px; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.twb-l.up { color: #1e3a8a; background: #eff6ff; border: 1px solid #bfdbfe; } .twb-l.up span { color: #047857; }
+.twb-l.low { color: #9f1239; background: #fff1f2; border: 1px solid #fecdd3; } .twb-l.low span { color: #be123c; }
+.twb.prev .twb-i, .twb.prev .twb-l { cursor: default; }
+.twb-l { display: flex; gap: 4px; align-items: baseline; }
+.twb-l > b { flex: none; }
+.twb-l > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="vendor/supabase.js"></script>
@@ -2253,7 +2299,7 @@ function render(s, meta, { parent }) {
 __defs["js/api.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.isDeveloper = exports.hasFeature = exports.DEFAULT_SCHOOL = exports.queuedSize = exports.offlineRead = exports.hasOfflineLogin = exports.setOffline = exports.state = exports.DB_MESSAGES = exports.sb = exports.isConfigured = void 0;
+exports.twMissing = exports.isDeveloper = exports.hasFeature = exports.DEFAULT_SCHOOL = exports.queuedSize = exports.offlineRead = exports.hasOfflineLogin = exports.setOffline = exports.state = exports.DB_MESSAGES = exports.sb = exports.isConfigured = void 0;
 exports.checkConnection = checkConnection;
 exports.checkOnline = checkOnline;
 exports.sendQueued = sendQueued;
@@ -2447,6 +2493,13 @@ exports.rollsGet = rollsGet;
 exports.halfdayList = halfdayList;
 exports.halfdayStudent = halfdayStudent;
 exports.halfdayCancel = halfdayCancel;
+exports.attendanceDaysRange = attendanceDaysRange;
+exports.resultMarksOf = resultMarksOf;
+exports.twReviews = twReviews;
+exports.twSaveReview = twSaveReview;
+exports.twAward = twAward;
+exports.twAnnounce = twAnnounce;
+exports.twWithdraw = twWithdraw;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
 const store_js_1 = require("./store.js");
@@ -4080,6 +4133,43 @@ async function halfdaySaveNow(p) { return ok(await exports.sb.rpc("halfday_save"
 async function halfdayList(from, to, q) { return memo("halfdayList", [...arguments], async () => { return ok(await exports.sb.rpc("halfday_list", { p_from: from || null, p_to: to || null, p_q: q || null })); }, () => []); }
 async function halfdayStudent(studentId) { return memo("halfdayStudent", [...arguments], async () => { return ok(await exports.sb.rpc("halfday_student", { p_student: studentId })); }, () => []); }
 async function halfdayCancel(id, reason) { return ok(await exports.sb.rpc("halfday_cancel", { p_id: id, p_reason: reason || null })); }
+// ---------- Teacher of the Week ----------
+/** daily attendance of all classes between two dates (who marked it and when) */
+async function attendanceDaysRange(from, to) {
+    return memo("attendanceDaysRange", [...arguments], async () => allRows(() => exports.sb.from("attendance_days").select("class_id,date,marked_by_name,marked_at").gte("date", from).lte("date", to).order("date")), () => []);
+}
+/** marks of these exam subjects (admin / office) */
+async function resultMarksOf(subjectIds) {
+    return memo("resultMarksOf", [[...subjectIds].sort((a, b) => a - b).join(",")], async () => {
+        const out = [];
+        for (let i = 0; i < subjectIds.length; i += 120) {
+            const ids = subjectIds.slice(i, i + 120);
+            out.push(...await allRows(() => exports.sb.from("result_marks").select("subject_id,student_id,theory,practical,absent,grade").in("subject_id", ids).order("id")));
+        }
+        return out;
+    }, () => []);
+}
+/** the principal's rating + note of every teacher for a week (admin) */
+async function twReviews(week) {
+    return memo("twReviews", [...arguments], async () => ok(await exports.sb.from("teacher_week_reviews").select("teacher_name,score,note,updated_by,updated_at").eq("week_start", week)) || []);
+}
+async function twSaveReview(week, teacher, score, note) {
+    return ok(await exports.sb.rpc("tw_save_review", { p_week: week, p_teacher: teacher, p_score: score ?? null, p_note: note || null }));
+}
+/** what was announced: one week, or the latest one */
+async function twAward(week) {
+    return memo("twAward", [...arguments], async () => {
+        let q = exports.sb.from("teacher_week_awards").select("week_start,data,announced_by,announced_at").order("week_start", { ascending: false }).limit(1);
+        if (week)
+            q = q.eq("week_start", week);
+        return (ok(await q) || [])[0] || null;
+    }, () => null);
+}
+async function twAnnounce(week, data) { return ok(await exports.sb.rpc("tw_announce", { p_week: week, p_data: data })); }
+async function twWithdraw(week) { return ok(await exports.sb.rpc("tw_withdraw", { p_week: week })); }
+/** true when the database has no Teacher of the Week tables yet (migration 44 not run) */
+const twMissing = (e) => /teacher_week|tw_(save_review|announce|withdraw)|PGRST20[25]|does not exist|schema cache/i.test(String(e?.message || e?.code || ""));
+exports.twMissing = twMissing;
 
 };
 
@@ -4104,6 +4194,7 @@ const teachers_js_1 = require("./pages/teachers.js");
 const settings_js_1 = require("./pages/settings.js");
 const monthly_js_1 = require("./pages/monthly.js");
 const activity_js_1 = require("./pages/activity.js");
+const teacherweek_js_1 = require("./pages/teacherweek.js");
 const documents_js_1 = require("./pages/documents.js");
 const bus_js_1 = require("./pages/bus.js");
 const attendance_js_1 = require("./pages/attendance.js");
@@ -4131,6 +4222,7 @@ const MENU = [
     { path: "submit", label: "Complaint / Good Work", icon: "plus", roles: ["admin", "teacher"], page: submit_js_1.default },
     { path: "complaints", label: (r) => (r === "teacher" ? "My Records" : "All Complaints"), icon: "list", roles: ALL, page: complaints_js_1.default },
     { path: "activity", label: "Teacher Activity", icon: "activity", roles: OFFICE, page: activity_js_1.default },
+    { path: "teacher-week", label: "Teacher of the Week", icon: "award", roles: OFFICE, page: teacherweek_js_1.default },
     { path: "documents", label: "Pending Documents", icon: "doc", roles: OFFICE, page: documents_js_1.default },
     { path: "attendance", label: "Daily Attendance", icon: "check", roles: ALL, page: attendance_js_1.default },
     { path: "monthly", label: "Monthly Progress", icon: "calendar", roles: ALL, page: monthly_js_1.default },
@@ -7933,7 +8025,7 @@ async function activityPage(el, params, query) {
     <div class="stack">
       <div class="card">
         <div class="card-head"><h2>${(0, utils_js_1.icon)("activity", 18)} Teacher Activity</h2>
-          <div class="seg" role="group"><button type="button" data-tab="daily">Daily complaints</button><button type="button" data-tab="monthly">Monthly progress</button><button type="button" data-tab="attendance">Attendance</button></div>
+          <div class="seg" role="group"><button type="button" data-tab="daily">Daily complaints</button><button type="button" data-tab="monthly">Monthly progress</button><button type="button" data-tab="attendance">Attendance</button><a class="tw-seg" href="#/teacher-week">🏆 Teacher of the Week</a></div>
         </div>
         <div class="card-body" style="padding-top:8px">
           <div class="act-bar">
@@ -10184,6 +10276,7 @@ const api = require("../api.js");
 const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
 const components_js_1 = require("../components.js");
+const teacherweek_js_1 = require("./teacherweek.js");
 function stat(label, value, color, href, foot = "") {
     const tag = href ? "a" : "div";
     return `<${tag} class="stat" ${href ? `href="${href}"` : ""} style="--stat-color:${color}">
@@ -10200,6 +10293,7 @@ async function dashboardPage(el) {
         return teacherDashboard(el, greeting);
     el.innerHTML = `
     <div class="stack">
+      <div id="tw-box"></div>
       <section class="hero-search">
         <h2>${(0, utils_js_1.esc)(greeting)}, ${(0, utils_js_1.esc)(p.full_name.split(" ")[0])}</h2>
         <p>Search a student to see their complete complaint history — for parent visits use <a href="#/parent-visit" style="color:#fff;text-decoration:underline">Parent Visit Mode</a>.</p>
@@ -10239,6 +10333,7 @@ async function dashboardPage(el) {
         }
     }
     loadStats();
+    (0, teacherweek_js_1.mountTeacherWeek)((0, utils_js_1.$)("#tw-box", el));
     const list = (0, components_js_1.mountComplaintList)((0, utils_js_1.$)("#recent", el), { title: "Recent Complaints", pageSize: 10, compact: true, onChange: loadStats });
     const onNew = () => { loadStats(); list.reload(); };
     window.addEventListener("complaint:new", onNew);
@@ -10248,6 +10343,7 @@ async function teacherDashboard(el, greeting) {
     const p = api_js_1.state.profile;
     el.innerHTML = `
     <div class="stack">
+      <div id="tw-box"></div>
       <section class="hero-search">
         <h2>${(0, utils_js_1.esc)(greeting)}, ${(0, utils_js_1.esc)(p.full_name)}</h2>
         <p>Record a complaint or a student's good work. It reaches the school office instantly with the exact date and time.</p>
@@ -10275,6 +10371,7 @@ async function teacherDashboard(el, greeting) {
         (0, utils_js_1.$)("#stats", el).innerHTML = (0, utils_js_1.errorBlock)(e);
     }
     (0, components_js_1.mountComplaintList)((0, utils_js_1.$)("#mine", el), { title: "My Recent Complaints", pageSize: 10, compact: true });
+    (0, teacherweek_js_1.mountTeacherWeek)((0, utils_js_1.$)("#tw-box", el));
 }
 
 };
@@ -17759,6 +17856,633 @@ function passwordDialog(u) {
             err.hidden = false;
         }
     }, "Saving…");
+}
+
+};
+
+__defs["js/pages/teacherweek.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.weekStart = void 0;
+exports.weekLabel = weekLabel;
+exports.computeWeek = computeWeek;
+exports.default = teacherWeekPage;
+exports.mountTeacherWeek = mountTeacherWeek;
+// Teacher of the Week
+//  * The admin page works out a score (out of 100) for every teacher for a
+//    week (Mon–Sat) from what is already in the app:
+//      A · Work on time (40)       daily attendance on time (class teacher),
+//                                  Marks Entry of the open exam, Monthly
+//                                  Progress (in the week of the 5th, for the
+//                                  month before), regular checking (days with
+//                                  entries), Good Work remarks
+//      B · Student improvement (40) test marks (class average, students who
+//                                  scored higher, weak students now passing),
+//                                  studies rating month to month, students
+//                                  whose uniform / discipline / homework
+//                                  complaints stopped, class attendance
+//      C · Principal's rating (20) given by the admin, with a private note
+//    Parts with no data are left out and the rest count more.
+//  * The admin announces the week: top 3, "needs improvement" and the best
+//    student improvement show on every dashboard (tap a name for the reasons).
+const api = require("../api.js");
+const api_js_1 = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const certprint_js_1 = require("../certprint.js");
+const DAY = 86400000;
+const addDays = (ymd, n) => new Date(Date.parse(ymd + "T00:00:00Z") + n * DAY).toISOString().slice(0, 10);
+const dow = (ymd) => new Date(ymd + "T00:00:00Z").getUTCDay(); // 0 = Sunday
+const weekStart = (ymd) => addDays(ymd, dow(ymd) === 0 ? -6 : 1 - dow(ymd));
+exports.weekStart = weekStart;
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function weekLabel(ws, year = true) {
+    const we = addDays(ws, 5), m1 = MON[Number(ws.slice(5, 7)) - 1], m2 = MON[Number(we.slice(5, 7)) - 1];
+    const d1 = Number(ws.slice(8, 10)), d2 = Number(we.slice(8, 10));
+    return (m1 === m2 ? `${d1}–${d2} ${m2}` : `${d1} ${m1} – ${d2} ${m2}`) + (year ? ` ${we.slice(0, 4)}` : "");
+}
+const prevMonth = (ym) => { const [y, m] = ym.split("-").map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`; };
+const monthName = (ym) => MON[Number(ym.slice(5, 7)) - 1];
+const key = (s) => String(s || "").trim().toLowerCase();
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const signed = (d) => `${d >= 0 ? "+" : ""}${Math.round(d)}%`;
+const W = { A: 40, B: 40, C: 20 };
+const GROUPS = [
+    ["Uniform", ["Uniform / Personal Hygiene"]],
+    ["Discipline", ["Discipline", "Misbehaviour", "Fighting with Other Students", "Classroom Disturbance", "Late Coming"]],
+    ["Homework", ["Homework Not Completed"]],
+];
+const istHM = (ts) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ts));
+const entered = (m) => !!m && (m.absent || m.theory != null || m.practical != null || (m.grade != null && m.grade !== ""));
+/** every teacher's score for the week starting on Monday `ws` (admin / office data) */
+async function computeWeek(ws) {
+    const today = (0, utils_js_1.todayIST)();
+    const we = addDays(ws, 5), end = we < today ? we : today;
+    const from = addDays(ws, -28);
+    const session = (0, utils_js_1.currentSession)(new Date(ws + "T06:00:00Z"));
+    const mEnd = end.slice(0, 7), mA = prevMonth(mEnd), mB = prevMonth(mA);
+    const [dir, asg, extra, sizes, win, hol, att, cmp, S, entA, entB, sumA, sumB, reviews] = await Promise.all([
+        api.listTeacherDirectory({ all: true }), api.listAssignments(), api.listExtraAssignments().catch(() => []),
+        api.studentCountsByClass(), api.attendanceWindow().catch(() => ({})), api.listHolidays(from, we).catch(() => []),
+        api.attendanceDaysRange(from, end), api.fetchAllComplaints({ dateFrom: from, dateTo: end, recordType: "all" }),
+        api.resultsSetup(session).catch(() => null),
+        api.listMonthly({ month: mA }), api.listMonthly({ month: mB }),
+        api.listMonthlySummary({ month: mA }), api.listMonthlySummary({ month: mB }),
+        api.twReviews(ws),
+    ]);
+    const teachers = dir.filter((t) => t.is_active !== false && t.track_activity !== false);
+    const clsName = new Map(api_js_1.state.classes.map((c) => [Number(c.id), c.name]));
+    const size = (c) => Number(sizes?.get?.(Number(c)) ?? sizes?.[c] ?? 0);
+    const holidays = new Set((hol || []).map((h) => String(h.date).slice(0, 10)));
+    const attEnd = String(win?.att_end || "11:00").slice(0, 5);
+    // school days = days on which some class marked attendance (not Sunday / holiday)
+    const markedDays = new Set(att.map((r) => String(r.date).slice(0, 10)));
+    const isSchoolDay = (d) => dow(d) !== 0 && !holidays.has(d) && markedDays.has(d);
+    const weekDays = [];
+    for (let d = ws; d <= end; d = addDays(d, 1))
+        if (isSchoolDay(d))
+            weekDays.push(d);
+    const allDays = [];
+    for (let d = from; d <= end; d = addDays(d, 1))
+        if (isSchoolDay(d))
+            allDays.push(d);
+    // class teacher: "own class" (Teacher Activity), else the class this teacher marked most often (last 4 weeks)
+    const marks = new Map(); // teacher -> class -> days
+    for (const r of att) {
+        const t = key(r.marked_by_name);
+        if (!t)
+            continue;
+        if (!marks.has(t))
+            marks.set(t, new Map());
+        const m = marks.get(t);
+        m.set(r.class_id, (m.get(r.class_id) || 0) + 1);
+    }
+    const ctOf = (t) => {
+        if (t.home_class_id != null)
+            return Number(t.home_class_id);
+        const m = marks.get(key(t.name));
+        if (!m)
+            return null;
+        const [c, n] = [...m.entries()].sort((a, b) => b[1] - a[1])[0] || [];
+        return n >= Math.max(3, Math.round(allDays.length * 0.4)) ? Number(c) : null;
+    };
+    const attBy = new Map(att.map((r) => [`${r.class_id}|${String(r.date).slice(0, 10)}`, r]));
+    // exams and marks of the session
+    const exams = (S?.exams || []).slice().sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0) || a.id - b.id);
+    const subs = S?.subjects || [];
+    const locked = new Set((S?.locks || []).map((l) => `${l.exam_id}|${l.class_id}`));
+    const nStu = new Map((S?.progress || []).map((p) => [`${p.exam_id}|${p.class_id}`, Number(p.students || 0)]));
+    const mk = new Map();
+    if (subs.length) {
+        for (const m of await api.resultMarksOf(subs.map((s) => s.id)).catch(() => [])) {
+            if (!mk.has(m.subject_id))
+                mk.set(m.subject_id, new Map());
+            mk.get(m.subject_id).set(m.student_id, m);
+        }
+    }
+    const subOf = (examId, classId, subject) => subs.find((s) => s.exam_id === examId && Number(s.class_id) === Number(classId) && key(s.subject) === key(subject));
+    const total = (e, c) => nStu.get(`${e}|${c}`) || size(c);
+    const pctOfMark = (s, m) => {
+        const max = Number(s.max_theory || 0) + Number(s.max_practical || 0);
+        return max > 0 ? ((Number(m.theory || 0) + Number(m.practical || 0)) * 100) / max : null;
+    };
+    // complaints by date
+    const inWeek = (c) => String(c.complaint_date) >= ws && String(c.complaint_date) <= end;
+    const before = (c) => String(c.complaint_date) >= from && String(c.complaint_date) < ws;
+    const thisWeekGroup = GROUPS.map(([, cats]) => new Set(cmp.filter((c) => c.record_type === "complaint" && inWeek(c) && (0, utils_js_1.catList)(c).some((x) => cats.includes(x))).map((c) => c.student_id)));
+    // monthly progress: counted in the week of the 5th, for the month before
+    const has5th = [0, 1, 2, 3, 4, 5].map((i) => addDays(ws, i)).find((d) => d.slice(8, 10) === "05" && d <= end);
+    const mpMonth = has5th ? prevMonth(has5th.slice(0, 7)) : null;
+    const mpEnt = mpMonth === mA ? entA : mpMonth === mB ? entB : mpMonth ? await api.listMonthly({ month: mpMonth }) : [];
+    const mpDone = new Map();
+    for (const e of mpEnt) {
+        const k = `${e.class_name}|${e.subject}`;
+        if (!mpDone.has(k))
+            mpDone.set(k, new Set());
+        mpDone.get(k).add(e.student_id);
+    }
+    const revBy = new Map((reviews || []).map((r) => [key(r.teacher_name), r]));
+    const classKids = new Map();
+    const kidsOf = async (c) => { if (!classKids.has(c))
+        classKids.set(c, new Set((await api.classStudents(String(c)).catch(() => [])).map((s) => s.id))); return classKids.get(c); };
+    const out = [];
+    for (const t of teachers) {
+        const me = key(t.name);
+        const parts = [];
+        const add = (g, p) => parts.push({ g, ...p, frac: clamp(p.frac) });
+        const mine = asg.filter((a) => key(a.teacher_name) === me);
+        const mineX = (extra || []).filter((a) => key(a.teacher_name) === me);
+        const ct = ctOf(t);
+        // ---------- A · work on time ----------
+        if (ct != null && weekDays.length) {
+            let on = 0, late = 0;
+            for (const d of weekDays) {
+                const r = attBy.get(`${ct}|${d}`);
+                if (!r)
+                    continue;
+                if (istHM(r.marked_at) <= attEnd)
+                    on++;
+                else
+                    late++;
+            }
+            const miss = weekDays.length - on - late;
+            add("A", { k: "att", label: `Attendance on time (${clsName.get(ct) || "class"})`, value: `${on} of ${weekDays.length} days`,
+                frac: (on + late * 0.5) / weekDays.length,
+                good: `Attendance ${on}/${weekDays.length} days on time`,
+                bad: [late ? `${plural(late, "day")} attendance late` : "", miss ? `${plural(miss, "day")} attendance missed` : ""].filter(Boolean).join(", ") });
+        }
+        {
+            let got = 0, tot = 0;
+            const names = new Set();
+            for (const a of [...mine, ...mineX]) {
+                for (const e of exams) {
+                    if (locked.has(`${e.id}|${a.class_id}`))
+                        continue;
+                    const s = subOf(e.id, a.class_id, a.subject);
+                    if (!s)
+                        continue;
+                    const n = total(e.id, a.class_id);
+                    if (!n)
+                        continue;
+                    let k = 0;
+                    for (const m of (mk.get(s.id) || new Map()).values())
+                        if (entered(m))
+                            k++;
+                    got += Math.min(k, n);
+                    tot += n;
+                    names.add(e.name.replace(/\s*\(.*?\)\s*/g, " ").trim());
+                }
+            }
+            if (tot) {
+                const p = (got * 100) / tot;
+                add("A", { k: "marks", label: `Marks Entry (${[...names].join(", ")})`, value: tot - got ? `${Math.round(p)}% · ${tot - got} left` : "100% ✓",
+                    frac: got / tot, good: `Marks Entry ${Math.round(p)}%`, bad: `Marks Entry ${Math.round(p)}%` });
+            }
+        }
+        if (mpMonth) {
+            const items = mine.filter((a) => utils_js_1.SUBJECTS.includes(a.subject));
+            if (items.length) {
+                let got = 0, tot = 0, doneN = 0;
+                for (const a of items) {
+                    const n = size(a.class_id), k = Math.min(mpDone.get(`${clsName.get(Number(a.class_id))}|${a.subject}`)?.size || 0, n);
+                    got += k;
+                    tot += n;
+                    if (n && k >= n)
+                        doneN++;
+                }
+                if (tot)
+                    add("A", { k: "mp", label: `Monthly Progress (${monthName(mpMonth)})`, value: `${doneN} of ${items.length} done`, frac: got / tot,
+                        good: `Monthly Progress (${monthName(mpMonth)}) complete`, bad: `Monthly Progress ${Math.round((got * 100) / tot)}%` });
+            }
+            else if (t.home_class_id != null) {
+                const any = mpEnt.some((e) => key(e.teacher_name) === me && e.class_name === clsName.get(Number(t.home_class_id)));
+                add("A", { k: "mp", label: `Monthly Progress (${monthName(mpMonth)})`, value: any ? "Done ✓" : "Not done", frac: any ? 1 : 0,
+                    good: `Monthly Progress (${monthName(mpMonth)}) done`, bad: "Monthly Progress not done" });
+            }
+        }
+        if (weekDays.length) {
+            const mineWk = cmp.filter((c) => key(c.teacher_name) === me && inWeek(c));
+            const days = new Set(mineWk.map((c) => String(c.complaint_date))).size;
+            const good = mineWk.filter((c) => c.record_type === "appreciation").length;
+            add("A", { k: "check", label: "Regular checking (days with entries)", value: plural(days, "day"), frac: days / 3,
+                good: `Checked students on ${plural(days, "day")}`, bad: days ? `Entries on only ${plural(days, "day")}` : "No entries this week" });
+            add("A", { k: "gw", label: "Good Work remarks", value: String(good), frac: good / 5,
+                good: `${plural(good, "Good Work remark")}`, bad: good ? `Only ${plural(good, "Good Work remark")}` : "No Good Work remarks" });
+        }
+        // ---------- B · student improvement ----------
+        {
+            let n1 = 0, s1 = 0, n2 = 0, s2 = 0, cmpN = 0, higher = 0, weak = 0, passed = 0;
+            const pairs = new Set();
+            for (const a of mine.filter((x) => utils_js_1.SUBJECTS.includes(x.subject))) {
+                const done = [];
+                for (const e of exams) {
+                    const s = subOf(e.id, a.class_id, a.subject);
+                    if (!s || s.grade_only)
+                        continue;
+                    const m = mk.get(s.id);
+                    const n = total(e.id, a.class_id);
+                    let k = 0;
+                    if (m)
+                        for (const x of m.values())
+                            if (entered(x))
+                                k++;
+                    if (n && k >= n * 0.5)
+                        done.push({ e, s, m });
+                }
+                if (done.length < 2)
+                    continue;
+                const [p, q] = done.slice(-2);
+                pairs.add(`${p.e.name.replace(/\s*\(.*?\)\s*/g, " ").trim()} → ${q.e.name.replace(/\s*\(.*?\)\s*/g, " ").trim()}`);
+                for (const x of p.m.values())
+                    if (entered(x) && !x.absent) {
+                        const v = pctOfMark(p.s, x);
+                        if (v != null) {
+                            n1++;
+                            s1 += v;
+                        }
+                    }
+                for (const x of q.m.values())
+                    if (entered(x) && !x.absent) {
+                        const v = pctOfMark(q.s, x);
+                        if (v != null) {
+                            n2++;
+                            s2 += v;
+                        }
+                    }
+                for (const [sid, x] of q.m) {
+                    const y = p.m.get(sid);
+                    if (!entered(x) || !entered(y) || x.absent || y.absent)
+                        continue;
+                    const a1 = pctOfMark(p.s, y), a2 = pctOfMark(q.s, x);
+                    if (a1 == null || a2 == null)
+                        continue;
+                    cmpN++;
+                    if (a2 > a1 + 0.01)
+                        higher++;
+                    if (a1 < 33) {
+                        weak++;
+                        if (a2 >= 33)
+                            passed++;
+                    }
+                }
+            }
+            if (n1 && n2) {
+                const a1 = s1 / n1, a2 = s2 / n2, d = a2 - a1;
+                add("B", { k: "avg", n: n2, label: `Class average${pairs.size === 1 ? ` (${[...pairs][0]})` : " (last two tests)"}`, value: `${Math.round(a1)}% → ${Math.round(a2)}%`,
+                    frac: 0.5 + d / 20, good: `Class average ${signed(d)}`, bad: `Class average ${signed(d)}` });
+            }
+            if (cmpN)
+                add("B", { k: "higher", n: cmpN, label: "Students who scored higher", value: `${higher} of ${cmpN}`, frac: higher / cmpN,
+                    good: `${higher} of ${cmpN} students scored higher`, bad: `Only ${higher} of ${cmpN} scored higher` });
+            if (weak)
+                add("B", { k: "weak", n: weak, label: "Weak students now passing (below 33% → pass)", value: `${passed} of ${weak}`, frac: passed / weak,
+                    good: `${passed} of ${weak} weak students now passing`, bad: `${weak - passed} of ${weak} weak students still below 33%` });
+        }
+        {
+            const share = (ent) => {
+                const xs = ent.filter((e) => key(e.teacher_name) === me && e.subject !== utils_js_1.CLASS_TEACHER && e.studies);
+                return xs.length >= 5 ? (xs.filter((e) => e.studies === "Excellent" || e.studies === "Good").length * 100) / xs.length : null;
+            };
+            const b = share(entB), a = share(entA);
+            if (a != null && b != null)
+                add("B", { k: "studies", label: `Studies Good/Excellent (${monthName(mB)} → ${monthName(mA)})`, value: `${Math.round(b)}% → ${Math.round(a)}%`,
+                    frac: 0.5 + (a - b) / 40, good: `Studies rating ${signed(a - b)}`, bad: `Studies rating ${signed(a - b)}` });
+        }
+        GROUPS.forEach(([g, cats], i) => {
+            const was = new Set(cmp.filter((c) => c.record_type === "complaint" && key(c.teacher_name) === me && before(c) && (0, utils_js_1.catList)(c).some((x) => cats.includes(x))).map((c) => c.student_id));
+            if (!was.size)
+                return;
+            const imp = [...was].filter((s) => !thisWeekGroup[i].has(s)).length;
+            add("B", { k: `g${i}`, n: was.size, label: `${g}: students improved`, value: `${imp} of ${was.size}`, frac: imp / was.size,
+                good: `${g}: ${imp} of ${was.size} students improved`, bad: `${g}: only ${imp} of ${was.size} students improved` });
+        });
+        if (ct != null) {
+            const kids = await kidsOf(ct);
+            const pct = (rows) => { let p = 0, w = 0, n = 0; for (const r of rows)
+                if (kids.has(r.student_id) && r.present_days != null && r.working_days) {
+                    p += r.present_days;
+                    w += r.working_days;
+                    n++;
+                } return n >= 5 && w ? (p * 100) / w : null; };
+            const b = pct(sumB), a = pct(sumA);
+            if (a != null && b != null)
+                add("B", { k: "cattend", label: `Class attendance ${clsName.get(ct) || ""} (${monthName(mB)} → ${monthName(mA)})`, value: `${Math.round(b)}% → ${Math.round(a)}%`,
+                    frac: 0.5 + (a - b) / 10, good: `Class attendance ${signed(a - b)}`, bad: `Class attendance ${signed(a - b)}` });
+        }
+        // ---------- score ----------
+        const rev = revBy.get(me);
+        const comp = (g) => { const xs = parts.filter((p) => p.g === g); return xs.length ? W[g] * (xs.reduce((s, p) => s + p.frac, 0) / xs.length) : null; };
+        const A = comp("A"), B = comp("B"), C = rev?.score != null ? Number(rev.score) : null;
+        const have = [["A", A], ["B", B], ["C", C]].filter(([, v]) => v != null);
+        const wsum = have.reduce((s, [g]) => s + W[g], 0);
+        // ranked with a class (class teacher) or a subject in the timetable, or entries this week
+        const duty = ct != null || mine.length > 0 || mineX.length > 0 || cmp.some((c) => key(c.teacher_name) === me && inWeek(c));
+        const score = duty && wsum ? Math.round((have.reduce((s, [, v]) => s + v, 0) * 100) / wsum) : null;
+        out.push({ name: t.name, ct: ct != null ? clsName.get(ct) : null, parts, A, B, C, score, duty, review: rev || null });
+    }
+    out.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.name.localeCompare(b.name));
+    out.forEach((x, i) => { x.rank = x.score == null ? null : i + 1; });
+    return { ws, end, list: out, days: weekDays.length };
+}
+const wt = (p) => p.frac * Math.min(1, (p.n ?? 5) / 5); // small groups (1–4 students) count less in the reasons
+const goodText = (x, n = 2) => x.parts.filter((p) => p.frac >= 0.7 && p.good).sort((a, b) => wt(b) - wt(a)).slice(0, n).map((p) => p.good).join(" · ");
+const badText = (x, n = 3) => x.parts.filter((p) => p.frac < 0.6 && p.bad).sort((a, b) => a.frac - b.frac).slice(0, n).map((p) => p.bad).join(" · ");
+const shownParts = (x) => x.parts.map((p) => ({ g: p.g, label: p.label, value: p.value, ok: p.frac >= 0.6 }));
+/** what the dashboards show (no principal note or rating in it) */
+function announcement(R) {
+    const ranked = R.list.filter((x) => x.score != null);
+    const top = ranked.slice(0, 3).map((x, i) => ({ place: i + 1, name: x.name, score: x.score, reason: goodText(x) || "Best score of the week", parts: shownParts(x) }));
+    const lastX = ranked.length >= 4 ? ranked[ranked.length - 1] : null;
+    const bestX = ranked.filter((x) => x.B != null).sort((a, b) => b.B - a.B)[0] || null;
+    // the reason: the strongest improvement, small groups (1–4 students) count less
+    const weight = (p) => p.frac * Math.min(1, (p.n ?? 5) / 5);
+    const bestPart = bestX ? bestX.parts.filter((p) => p.g === "B").sort((a, b) => weight(b) - weight(a))[0] : null;
+    return {
+        week: R.ws, label: weekLabel(R.ws), top,
+        last: lastX ? { name: lastX.name, score: lastX.score, reason: badText(lastX) || "Lowest score of the week", parts: shownParts(lastX) } : null,
+        best: bestX ? { name: bestX.name, reason: bestPart?.good || "", parts: shownParts(bestX).filter((p) => p.g === "B") } : null,
+    };
+}
+// ====================== admin page ======================
+async function teacherWeekPage(el, params, query) {
+    const isAdmin = api_js_1.state.profile.role === "admin";
+    const today = (0, utils_js_1.todayIST)();
+    // Monday / Sunday: the week just finished; otherwise this week
+    let ws = /^\d{4}-\d{2}-\d{2}$/.test(query.week || "") ? (0, exports.weekStart)(query.week) : (0, exports.weekStart)([0, 1].includes(dow(today)) ? addDays(today, -2) : today);
+    let R = null, P = null, award = null, open = null, missing = false;
+    el.innerHTML = `
+    <div class="stack">
+      <div class="card">
+        <div class="card-head"><h2>🏆 Teacher of the Week</h2>
+          <div class="btn-row tw-nav"><button type="button" class="btn btn-sm" id="tw-prev" aria-label="Previous week">‹</button>
+            <b id="tw-lbl"></b><button type="button" class="btn btn-sm" id="tw-next" aria-label="Next week">›</button></div></div>
+        <div class="card-body">
+          <details class="tw-how"><summary>How the score is made (out of 100)</summary>
+            <ul class="small">
+              <li><b>A · Work on time (40)</b> — daily attendance on time (class teacher), Marks Entry of the open exam, Monthly Progress (in the week of the 5th, for the month before), regular checking (days with entries, 3 days = full), Good Work remarks (5 = full).</li>
+              <li><b>B · Student improvement (40)</b> — class average in the last two tests, students who scored higher, weak students (below 33%) now passing, studies rating month to month, students whose uniform / discipline / homework complaints stopped this week, class attendance month to month.</li>
+              <li><b>C · Principal's rating (20)</b> — given here, with a note. Only the admin sees it.</li>
+              <li>A part with no data (e.g. no second test yet) is left out and the other parts count more. The class teacher is the teacher's "Own class", or the class they mark attendance for most days.</li>
+            </ul></details>
+          <div id="tw-status"></div>
+        </div>
+      </div>
+      <div id="tw-out"></div>
+    </div>`;
+    const out = (0, utils_js_1.$)("#tw-out", el);
+    async function load() {
+        (0, utils_js_1.$)("#tw-lbl", el).textContent = weekLabel(ws);
+        (0, utils_js_1.$)("#tw-next", el).disabled = addDays(ws, 7) > today;
+        history.replaceState(null, "", `#/teacher-week?week=${ws}`);
+        out.innerHTML = `<div class="card">${(0, utils_js_1.loadingBlock)("Working out the scores…")}</div>`;
+        (0, utils_js_1.$)("#tw-status", el).innerHTML = "";
+        try {
+            [R, P, award] = await Promise.all([computeWeek(ws), computeWeek(addDays(ws, -7)).catch(() => null), api.twAward(ws).catch(() => null)]);
+            missing = false;
+        }
+        catch (e) {
+            if (api.twMissing(e)) {
+                missing = true;
+                out.innerHTML = `<div class="card card-pad">${(0, utils_js_1.emptyState)("Database update needed", "Run the file 44_teacher_of_week.sql in Supabase (SQL editor) once — then this page works.", "alert")}</div>`;
+                return;
+            }
+            out.innerHTML = `<div class="card">${(0, utils_js_1.errorBlock)(e)}</div>`;
+            return;
+        }
+        render();
+    }
+    function status() {
+        const unrated = R.list.filter((x) => x.score != null && x.C == null).length;
+        (0, utils_js_1.$)("#tw-status", el).innerHTML = `
+      ${award ? `<div class="alert alert-success" style="margin:10px 0 0">📢 Announced ${(0, utils_js_1.esc)(new Date(award.announced_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))}${award.announced_by ? ` by ${(0, utils_js_1.esc)(award.announced_by)}` : ""} — teachers see it on their dashboard.
+        ${isAdmin ? `<button type="button" class="btn-link" id="tw-wd">Withdraw</button>` : ""}</div>` : ""}
+      ${R.days === 0 ? `<div class="alert alert-info" style="margin:10px 0 0">No school day with attendance in this week yet.</div>` : ""}
+      ${unrated && isAdmin ? `<div class="muted small" style="margin-top:10px">Principal's rating given to ${R.list.filter((x) => x.C != null).length} of ${R.list.filter((x) => x.score != null).length} teachers. Tap a teacher to give it.</div>` : ""}
+      ${isAdmin ? `<div class="btn-row" style="margin-top:12px">
+        <button type="button" class="btn btn-primary" id="tw-ann">📢 ${award ? "Announce again" : "Announce"}</button>
+        <button type="button" class="btn" id="tw-cert">${(0, utils_js_1.icon)("print", 15)} Certificate</button>
+        <a class="btn" id="tw-wa" target="_blank" rel="noopener">${(0, utils_js_1.icon)("whatsapp", 15)} Share</a></div>` : ""}`;
+        const A = announcement(R);
+        const wa = (0, utils_js_1.$)("#tw-wa", el);
+        if (wa)
+            wa.href = `https://wa.me/?text=${encodeURIComponent(waText(A))}`;
+        (0, utils_js_1.$)("#tw-ann", el)?.addEventListener("click", (e) => announceDlg(e.currentTarget));
+        (0, utils_js_1.$)("#tw-cert", el)?.addEventListener("click", (e) => certificate(e.currentTarget));
+        (0, utils_js_1.$)("#tw-wd", el)?.addEventListener("click", (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            try {
+                await api.twWithdraw(ws);
+                award = null;
+                (0, utils_js_1.toast)("Announcement withdrawn", "success");
+                status();
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(ex.message, "error");
+            }
+        }));
+    }
+    function render() {
+        status();
+        const list = R.list.filter((x) => x.score != null);
+        const none = R.list.filter((x) => x.score == null);
+        const prev = new Map((P?.list || []).filter((x) => x.score != null).map((x) => [x.name, x.score]));
+        const n = list.length, best = announcement(R).best?.name;
+        const row = (x) => {
+            const d = prev.has(x.name) ? x.score - prev.get(x.name) : null;
+            const cls = x.rank <= 3 ? "top" : n >= 6 && x.rank > n - 3 ? "last" : "";
+            return `<button type="button" class="tw-it ${cls} ${open === x.name ? "on" : ""}" data-t="${(0, utils_js_1.esc)(x.name)}">
+        <span class="tw-no">${x.rank}</span><span class="tw-nm">${(0, utils_js_1.esc)(x.name)}${x.ct ? ` <small>· ${(0, utils_js_1.esc)(x.ct)} class teacher</small>` : ""}</span><b class="tw-sc">${x.score}</b>
+        <span class="tw-abc"><span>A ${x.A == null ? "—" : Math.round(x.A)}</span><span>B ${x.B == null ? "—" : Math.round(x.B)}</span><span class="${x.C == null ? "muted" : ""}">C ${x.C == null ? "—" : x.C}</span>
+          ${d != null && d !== 0 ? `<span class="${d > 0 ? "tw-up" : "tw-dn"}">${d > 0 ? "▲" : "▼"} ${Math.abs(d)}</span>` : ""}
+          ${x.name === best ? `<span class="tw-best">📈 Best student improvement</span>` : ""}</span></button>`;
+        };
+        out.innerHTML = `
+      <div class="card"><div class="card-head"><h3>${(0, utils_js_1.esc)(weekLabel(ws))} · ${n} teachers</h3><span class="muted small">${plural(R.days, "school day")}</span></div>
+        <div class="tw-list">${list.map(row).join("") || `<div class="card-body">${(0, utils_js_1.emptyState)("No data for this week yet", "", "calendar")}</div>`}</div>
+        ${none.length ? `<div class="card-body muted small">Not ranked (no class or subject in the timetable and no entries this week): ${(0, utils_js_1.esc)(none.map((x) => x.name).join(", "))}. Teacher Activity → Monthly progress → Subjects sets them; teachers who should not be in the list can be removed there.</div>` : ""}
+      </div>
+      <div id="tw-det"></div>`;
+        (0, utils_js_1.$$)(".tw-it", out).forEach((b) => b.onclick = () => { open = b.dataset.t; (0, utils_js_1.$$)(".tw-it", out).forEach((y) => y.classList.toggle("on", y === b)); detail(); });
+        if (open)
+            detail();
+    }
+    function detail() {
+        const x = R.list.find((y) => y.name === open);
+        const box = (0, utils_js_1.$)("#tw-det", out);
+        if (!x) {
+            box.innerHTML = "";
+            return;
+        }
+        const grp = (g, title) => {
+            const ps = x.parts.filter((p) => p.g === g);
+            return `<div class="tw-grp">${title} ${x[g] == null ? "" : `(${Math.round(x[g])}/${W[g]})`}</div>
+        ${ps.map((p) => `<div class="tw-ln"><span>${p.frac >= 0.6 ? "✅" : "⚠️"} ${(0, utils_js_1.esc)(p.label)}</span><b class="${p.frac >= 0.6 ? "ok" : "bad"}">${(0, utils_js_1.esc)(p.value)}</b></div>`).join("")
+                || `<div class="tw-ln muted"><span>No data this week</span></div>`}`;
+        };
+        const r = x.review || {};
+        box.innerHTML = `<div class="card card-pad tw-det">
+      <h3 style="margin:0">${(0, utils_js_1.esc)(x.name)} · ${x.score ?? "—"}</h3>
+      <div class="muted small">${x.rank ? `Rank ${x.rank} of ${R.list.filter((y) => y.score != null).length}` : ""}${x.ct ? ` · ${(0, utils_js_1.esc)(x.ct)} class teacher` : ""}</div>
+      ${grp("A", "A · Work on time")}${grp("B", "B · Student improvement")}
+      ${isAdmin ? `<div class="tw-pbox"><div class="tw-pt">C · Principal's rating <span>🔒 Only admin can see this</span></div>
+        <div class="tw-num">${[0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map((v) => `<button type="button" data-v="${v}" class="${r.score === v ? "on" : ""}">${v}</button>`).join("")}</div>
+        <textarea id="tw-note" rows="3" maxlength="2000" placeholder="Note about this teacher (only admin sees it)">${(0, utils_js_1.esc)(r.note || "")}</textarea>
+        <div class="btn-row" style="justify-content:flex-end;margin-top:8px">${r.score != null || r.note ? `<button type="button" class="btn btn-sm" id="tw-clr">Clear</button>` : ""}
+          <button type="button" class="btn btn-sm btn-primary" id="tw-save">${(0, utils_js_1.icon)("check", 14)} Save</button></div>
+        ${r.updated_by ? `<div class="muted small">Saved by ${(0, utils_js_1.esc)(r.updated_by)}</div>` : ""}</div>` : ""}
+    </div>`;
+        box.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (!isAdmin)
+            return;
+        let pick = r.score ?? null;
+        (0, utils_js_1.$$)(".tw-num button", box).forEach((b) => b.onclick = () => { pick = Number(b.dataset.v); (0, utils_js_1.$$)(".tw-num button", box).forEach((y) => y.classList.toggle("on", y === b)); });
+        const save = (score, note, btn) => (0, utils_js_1.withBusy)(btn, async () => {
+            try {
+                await api.twSaveReview(ws, x.name, score, note);
+                (0, utils_js_1.toast)("Saved", "success");
+                R = await computeWeek(ws);
+                render();
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(api.twMissing(ex) ? "Run 44_teacher_of_week.sql in Supabase first." : ex.message, "error");
+            }
+        });
+        (0, utils_js_1.$)("#tw-save", box).onclick = (e) => save(pick, (0, utils_js_1.$)("#tw-note", box).value.trim(), e.currentTarget);
+        (0, utils_js_1.$)("#tw-clr", box)?.addEventListener("click", (e) => save(null, "", e.currentTarget));
+    }
+    function announceDlg(btn) {
+        const A = announcement(R);
+        if (!A.top.length) {
+            (0, utils_js_1.toast)("No scores for this week yet.", "error");
+            return;
+        }
+        const unrated = R.list.filter((x) => x.score != null && x.C == null).length;
+        const m = (0, utils_js_1.openModal)({
+            title: `Announce — ${A.label}`,
+            body: `${unrated ? `<div class="alert alert-info" style="margin:0 0 10px">${unrated} teacher${unrated === 1 ? " has" : "s have"} no principal's rating yet.</div>` : ""}
+        <div class="tw-prev">${twBoxHTML(A, { preview: true })}</div>
+        <p class="muted small" style="margin:10px 0 0">Every teacher sees this on the dashboard (top 3, needs improvement and best student improvement, with the reasons). The principal's rating and notes are not shown.</p>`,
+            footer: `<button class="btn" data-act="cancel">Cancel</button><button class="btn btn-primary" data-act="go">📢 Announce</button>`,
+        });
+        m.el.querySelector("[data-act=cancel]").onclick = () => m.close();
+        const go = m.el.querySelector("[data-act=go]");
+        go.onclick = () => (0, utils_js_1.withBusy)(go, async () => {
+            try {
+                await api.twAnnounce(ws, A);
+                award = { announced_at: new Date().toISOString(), announced_by: api_js_1.state.profile.full_name, data: A };
+                m.close();
+                (0, utils_js_1.toast)("Announced — it is on every dashboard now", "success");
+                status();
+            }
+            catch (ex) {
+                (0, utils_js_1.toast)(api.twMissing(ex) ? "Run 44_teacher_of_week.sql in Supabase first." : ex.message, "error");
+            }
+        });
+    }
+    async function certificate(btn) {
+        const A = announcement(R);
+        const w = A.top[0];
+        if (!w) {
+            (0, utils_js_1.toast)("No scores for this week yet.", "error");
+            return;
+        }
+        const f = await (0, certprint_js_1.chooseCertFormat)("gold", 1);
+        if (!f)
+            return;
+        await (0, utils_js_1.withBusy)(btn, async () => {
+            let S = {};
+            try {
+                S = (await api.certsSetup((0, utils_js_1.currentSession)()))?.settings || {};
+            }
+            catch { /* no certificate settings */ }
+            (0, certprint_js_1.printCertificates)([{ full_name: w.name, position: "special", title: "Teacher of the Week", serial_no: `TOW-${ws}`, item: w.reason }], { name: A.label, kind: "other", event_date: addDays(ws, 5),
+                line_en: "For being chosen as the Teacher of the Week ({event}): {item}.",
+                line_hi: "{event} में सप्ताह के सर्वश्रेष्ठ शिक्षक (Teacher of the Week) के रूप में चयनित होने पर।" }, S, f);
+        }, "Preparing…");
+    }
+    (0, utils_js_1.$)("#tw-prev", el).onclick = () => { ws = addDays(ws, -7); open = null; load(); };
+    (0, utils_js_1.$)("#tw-next", el).onclick = () => { if (addDays(ws, 7) <= today) {
+        ws = addDays(ws, 7);
+        open = null;
+        load();
+    } };
+    load();
+}
+function waText(A) {
+    const medal = ["🥇", "🥈", "🥉"];
+    return [`🏆 *Teacher of the Week* — ${A.label}`, "",
+        ...A.top.map((t, i) => `${medal[i]} *${t.name}* — ${t.reason}`),
+        A.best ? `\n📈 Best student improvement: *${A.best.name}*${A.best.reason ? ` — ${A.best.reason}` : ""}` : "",
+        "", "Congratulations! 👏"].filter((x) => x !== null).join("\n");
+}
+// ====================== dashboard box (everyone) ======================
+function twBoxHTML(A, { preview = false } = {}) {
+    const medal = ["🥇", "🥈", "🥉"], cls = ["g1", "g2", "g3"];
+    return `<div class="twb ${preview ? "prev" : ""}">
+    <div class="twb-h"><span>🏆 Teacher of the Week</span><small>${(0, utils_js_1.esc)(String(A.label || "").replace(/ \d{4}$/, ""))}</small></div>
+    <div class="twb-p">${A.top.map((t, i) => `<button type="button" class="twb-i ${cls[i]}" data-tw="top${i}"><span class="m">${medal[i]}</span><b>${(0, utils_js_1.esc)(t.name)}</b><small>${t.score}</small></button>`).join("")}</div>
+    ${A.best ? `<button type="button" class="twb-l up" data-tw="best"><b>📈 Best student improvement:</b><span>${(0, utils_js_1.esc)(A.best.name)}${A.best.reason ? ` — ${(0, utils_js_1.esc)(A.best.reason)}` : ""}</span></button>` : ""}
+    ${A.last ? `<button type="button" class="twb-l low" data-tw="last"><b>Needs improvement:</b><span>${(0, utils_js_1.esc)(A.last.name)} · ${A.last.score}${A.last.reason ? ` — ${(0, utils_js_1.esc)(A.last.reason)}` : ""}</span></button>` : ""}
+  </div>`;
+}
+function sheet(A, which) {
+    const x = which === "best" ? A.best : which === "last" ? A.last : A.top[Number(which.slice(3))];
+    if (!x)
+        return;
+    const medal = which === "best" ? "📈" : which === "last" ? "⚠️" : ["🥇", "🥈", "🥉"][Number(which.slice(3))];
+    const sub = which === "best" ? "Best student improvement" : which === "last" ? "Needs improvement" : "Teacher of the Week";
+    const grp = (g, title) => { const ps = (x.parts || []).filter((p) => p.g === g); return ps.length ? `<div class="tw-grp">${title}</div>${ps.map((p) => `<div class="tw-ln"><span>${p.ok ? "✅" : "⚠️"} ${(0, utils_js_1.esc)(p.label)}</span><b class="${p.ok ? "ok" : "bad"}">${(0, utils_js_1.esc)(p.value)}</b></div>`).join("")}` : ""; };
+    const m = (0, utils_js_1.openModal)({
+        title: `${medal} ${x.name}`,
+        body: `<div class="muted small" style="margin-top:-6px">${(0, utils_js_1.esc)(sub)} · ${(0, utils_js_1.esc)(A.label)}${x.score != null ? ` · ${x.score} / 100` : ""}</div>
+      ${x.reason ? `<p style="margin:10px 0 4px"><b>${(0, utils_js_1.esc)(x.reason)}</b></p>` : ""}
+      ${which === "last" ? grp("A", "What to improve — work on time") + grp("B", "Student improvement") : grp("A", "Work on time") + grp("B", "Student improvement")}`,
+        footer: `<button class="btn" data-act="close">Close</button>`,
+    });
+    m.el.querySelector("[data-act=close]").onclick = () => m.close();
+}
+/** the announced Teacher of the Week on top of the dashboard (nothing if none / not set up) */
+async function mountTeacherWeek(container) {
+    if (!container)
+        return;
+    let w;
+    try {
+        w = await api.twAward();
+    }
+    catch {
+        container.innerHTML = "";
+        return;
+    }
+    if (!w?.data?.top?.length) {
+        container.innerHTML = "";
+        return;
+    }
+    // only the latest two weeks are shown
+    if (addDays(String(w.week_start).slice(0, 10), 14) < (0, utils_js_1.todayIST)()) {
+        container.innerHTML = "";
+        return;
+    }
+    container.innerHTML = twBoxHTML(w.data);
+    (0, utils_js_1.$$)("[data-tw]", container).forEach((b) => b.onclick = () => sheet(w.data, b.dataset.tw));
 }
 
 };
