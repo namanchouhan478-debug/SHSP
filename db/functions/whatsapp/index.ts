@@ -256,7 +256,8 @@ Deno.serve(async (req) => {
         return json({ error: "WhatsApp is not linked for your school yet. Admin: Settings → WhatsApp → Show QR." }, 400);
       }
       if (!OWA_SESSION && action !== "qr") {
-        return json({ provider: "openwa", configured: true, connected: false, state: "not linked", error: "WhatsApp is not linked yet. Admin: press Show QR to link the school's number." });
+        // "detail", not "error": the app treats an "error" here as "not set up" and would hide the Show QR button
+        return json({ provider: "openwa", configured: true, connected: false, state: "not linked", detail: "WhatsApp is not linked yet. Admin: press Show QR to link the school's number." });
       }
       if (action === "status") {
         const r = await owa(`/sessions/${encodeURIComponent(OWA_SESSION)}`, {}, 40000);
@@ -281,21 +282,35 @@ Deno.serve(async (req) => {
         if (!needNew) {
           // the session can disappear when the WhatsApp server restarts: make a new one
           const chk = await owa(`/sessions/${encodeURIComponent(OWA_SESSION)}`, {}, 40000);
+          console.log(JSON.stringify({ openwa_chk: chk.status }));
           if (chk.status === 401 || chk.status === 403) return json({ error: "The WhatsApp server did not accept the API key (OPENWA_KEY). Update the key first." }, 502);
           if (chk.status === 404) needNew = true;
         }
         if (needNew && school) {
           // first time for this school: create its own session on the OpenWA server
-          const c = await owa(`/sessions`, { method: "POST", body: JSON.stringify({ name: `school-${String(school.code).toLowerCase()}` }) }, 40000);
+          const sname = `school-${String(school.code).toLowerCase()}`;
+          const c = await owa(`/sessions`, { method: "POST", body: JSON.stringify({ name: sname }) }, 40000);
           const cd = c.data?.data ?? c.data;
-          const sid = String(cd?.id || cd?.sessionId || cd?.session?.id || "").trim();
-          if (!c.ok || !sid) return json({ error: `Could not create the WhatsApp session: ${owaErr(c.data, c.status)}` }, 502);
-          await admin.from("schools").update({ wa_session: sid, updated_at: new Date().toISOString() }).eq("id", school.id);
+          let sid = c.ok ? String(cd?.id || cd?.sessionId || cd?.session?.id || "").trim() : "";
+          console.log(JSON.stringify({ openwa_create: c.status, msg: c.ok ? "" : owaErr(c.data, c.status) }));
+          if (!sid && c.status === 409) {
+            // a session with this name is already on the server (an earlier try made it): use that one
+            const l = await owa(`/sessions`, {}, 40000);
+            const ld = l.data?.data ?? l.data;
+            const arr: any[] = Array.isArray(ld) ? ld : (ld?.items || ld?.sessions || []);
+            const hit = arr.find((s) => String(s?.name || "") === sname);
+            sid = String(hit?.id || hit?.sessionId || "").trim();
+            console.log(JSON.stringify({ openwa_list: l.status, found: !!sid }));
+          }
+          if (!sid) return json({ error: `Could not create the WhatsApp session: ${owaErr(c.data, c.status)}` }, 502);
+          const up = await admin.from("schools").update({ wa_session: sid, updated_at: new Date().toISOString() }).eq("id", school.id);
+          if (up.error) console.log(JSON.stringify({ school_update_error: up.error.message }));
           OWA_SESSION = sid;
           await owa(`/sessions/${encodeURIComponent(OWA_SESSION)}/start`, { method: "POST", body: "{}" }, 40000);
         }
         const r = await owa(`/sessions/${encodeURIComponent(OWA_SESSION)}/qr`, {}, 40000);
         if (!r.ok) {
+          console.log(JSON.stringify({ openwa_qr: r.status, msg: owaErr(r.data, r.status) }));
           // the session may need to be started first
           await owa(`/sessions/${encodeURIComponent(OWA_SESSION)}/start`, { method: "POST", body: "{}" }, 40000);
           return json({ error: owaErr(r.data, r.status) + " — press Show QR again in a few seconds." }, 502);
