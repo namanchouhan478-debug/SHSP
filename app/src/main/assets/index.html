@@ -2113,6 +2113,7 @@ tr.has-pr td:first-child { box-shadow: inset 4px 0 0 #16a34a; }
 .sa-att span { white-space: nowrap; }
 .sa-nowrap { white-space: nowrap; }
 .sa-saltab .sa-act .btn { margin: 2px 0; }
+.modal .sa-key { font-size: clamp(1rem, 4.6vw, 1.7rem); letter-spacing: 1px; white-space: nowrap; word-break: normal; padding: 14px 6px; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -17687,19 +17688,16 @@ async function fingerprintSettings(box) {
         }).join("")}</div>`
             : (0, utils_js_1.emptyState)("No machine yet", "Press “Add machine”. You get a machine code to type on the machine's setup page.", "lock");
         const find = (id) => machines.find((m) => String(m.id) === id);
-        (0, utils_js_1.$$)("[data-ren]", listBox).forEach((b) => b.onclick = async () => {
+        (0, utils_js_1.$$)("[data-ren]", listBox).forEach((b) => b.onclick = () => {
             const m = find(b.dataset.ren);
-            const name = prompt("Machine name", m.name);
-            if (!name || name.trim() === m.name)
-                return;
-            try {
-                await api.fpMachineSave(m.id, name.trim(), m.is_active);
+            nameForm("Rename machine", m.name, "Save", async (name) => {
+                if (name === m.name)
+                    return true;
+                await api.fpMachineSave(m.id, name, m.is_active);
                 (0, utils_js_1.toast)("Saved", "success");
                 reload();
-            }
-            catch (e) {
-                (0, utils_js_1.toast)(e.message, "error");
-            }
+                return true;
+            });
         });
         (0, utils_js_1.$$)("[data-onoff]", listBox).forEach((b) => b.onclick = async () => {
             const m = find(b.dataset.onoff);
@@ -17749,19 +17747,12 @@ async function fingerprintSettings(box) {
         listBox.innerHTML = errBlock(e);
     } };
     drawMachines();
-    (0, utils_js_1.$)("#fm-add", box).onclick = async () => {
-        const name = prompt("Machine name (e.g. Office machine)", machines.length ? `Machine ${machines.length + 1}` : "Office machine");
-        if (!name || !name.trim())
-            return;
-        try {
-            const r = await api.fpMachineAdd(name.trim());
-            showKey(r.name, r.key);
-            reload();
-        }
-        catch (e) {
-            (0, utils_js_1.toast)(e.message, "error");
-        }
-    };
+    (0, utils_js_1.$)("#fm-add", box).onclick = () => nameForm("Add machine", machines.length ? `Machine ${machines.length + 1}` : "Office machine", "Add", async (name) => {
+        const r = await api.fpMachineAdd(name);
+        reload();
+        showKey(r.name, r.key);
+        return true;
+    });
     // ---- rules ----
     const f = (0, utils_js_1.$)("#fr", box);
     const offs = new Set((rules.weekly_off || [0]).map(Number));
@@ -17801,6 +17792,37 @@ async function fingerprintSettings(box) {
             }
         });
     };
+}
+// a small form for the machine's name (the apps do not show the browser's own text box)
+function nameForm(title, value, okText, onSave) {
+    const m = (0, utils_js_1.openModal)({
+        title,
+        body: `<form id="nf-f" class="form" novalidate><label class="field"><span>Machine name</span>
+      <input id="nf-name" maxlength="40" value="${(0, utils_js_1.esc)(value || "")}" placeholder="e.g. Office machine" autocomplete="off"></label>
+      <p class="small muted" style="margin:0">A name to know the machine by, e.g. Office machine, Gate machine.</p></form>`,
+        footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-go>${(0, utils_js_1.icon)("check", 16)} ${(0, utils_js_1.esc)(okText)}</button>`,
+    });
+    const inp = m.el.querySelector("#nf-name");
+    setTimeout(() => { inp.focus(); inp.select(); }, 50);
+    m.el.querySelector("[data-x]").onclick = m.close;
+    const go = m.el.querySelector("[data-go]");
+    const submit = () => (0, utils_js_1.withBusy)(go, async () => {
+        const name = inp.value.trim();
+        if (name.length < 2) {
+            (0, utils_js_1.toast)("Please write the machine's name", "error");
+            inp.focus();
+            return;
+        }
+        try {
+            if (await onSave(name))
+                m.close();
+        }
+        catch (e) {
+            (0, utils_js_1.toast)(e.message, "error", 7000);
+        }
+    });
+    go.onclick = submit;
+    m.el.querySelector("#nf-f").onsubmit = (e) => { e.preventDefault(); submit(); };
 }
 function showKey(name, key) {
     const m = (0, utils_js_1.openModal)({
