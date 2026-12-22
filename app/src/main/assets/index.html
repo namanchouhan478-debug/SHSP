@@ -1999,6 +1999,121 @@ tr.has-pr td:first-child { box-shadow: inset 4px 0 0 #16a34a; }
 .pr-form { border-color: #bbf7d0; } .pr-form .card-head { background: #f0fdf4; }
 .pr-form .card-head h3 { color: #14532d; } .pr-form textarea { width: 100%; }
 
+/* ---------- teacher fingerprint attendance (admin) ---------- */
+.sa-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.sa-date { display: inline-flex; gap: 6px; align-items: center; }
+.sa-date input { width: auto; }
+.sa-live { font-size: .84rem; font-weight: 700; }
+.sa-live.on { color: #047857; }
+.sa-live.off { color: #b45309; }
+.sa-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.sa-tile { border: 1px solid var(--grey-200); border-left: 4px solid var(--c); border-radius: 10px; padding: 8px 12px; background: #fff; display: flex; flex-direction: column; }
+.sa-tile b { font-size: 1.5rem; line-height: 1.1; color: var(--c); font-variant-numeric: tabular-nums; }
+.sa-tile span { font-size: .78rem; color: var(--grey-600); font-weight: 600; }
+.sa-chip { display: inline-block; font-size: .78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; border: 1px solid transparent; }
+.sa-full { background: #d1fae5; color: #047857; }
+.sa-half { background: #fef3c7; color: #92400e; }
+.sa-absent { background: #fee2e2; color: #b91c1c; }
+.sa-leave { background: #ede9fe; color: #6d28d9; }
+.sa-off { background: var(--grey-100); color: var(--grey-600); }
+.sa-in { background: #dbeafe; color: #1d4ed8; }
+.sa-wait { background: var(--grey-50); color: var(--grey-600); border-color: var(--grey-200); }
+.sa-miss { background: #ffedd5; color: #9a3412; }
+.sa-none { background: transparent; color: var(--grey-500); }
+.sa-tag { display: inline-block; font-size: .7rem; font-weight: 700; padding: 1px 7px; border-radius: 6px; background: var(--navy-50); color: var(--navy-700); margin-left: 4px; vertical-align: middle; }
+.sa-tag-warn { background: #fff7ed; color: #9a3412; }
+.sa-tag-late { background: #ffedd5; color: #c2410c; }
+.sa-time { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+.sa-scans { font-size: .8rem; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.sa-act { text-align: right; white-space: nowrap; }
+.sa-ne { border: 1px dashed var(--grey-300); border-radius: 10px; padding: 8px 12px; margin-top: 10px; }
+.sa-ne summary { cursor: pointer; font-size: .86rem; font-weight: 600; color: var(--grey-600); }
+.sa-scanbox { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+.sa-fixgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 10px 14px; }
+.sa-key { font-size: .78rem; margin: 6px 0 0; }
+.sa-grid-wrap { max-height: 72vh; overflow: auto; border: 1px solid var(--grey-200); border-radius: 10px; }
+.sa-grid { border-collapse: separate; border-spacing: 0; font-size: .8rem; }
+.sa-grid th, .sa-grid td { border-bottom: 1px solid var(--grey-100); border-right: 1px solid var(--grey-100); padding: 4px 3px; text-align: center; min-width: 26px; }
+.sa-grid thead th { position: sticky; top: 0; background: var(--grey-50); z-index: 2; font-weight: 700; color: var(--grey-600); }
+.sa-grid thead th span { display: block; }
+.sa-grid thead th small { display: block; font-size: .62rem; font-weight: 600; }
+.sa-grid .sa-offh { background: var(--grey-100); }
+.sa-grid .sa-name { position: sticky; left: 0; background: #fff; z-index: 1; text-align: left; min-width: 150px; max-width: 190px; white-space: normal; padding: 4px 8px; }
+.sa-grid thead .sa-name { z-index: 3; background: var(--grey-50); }
+.sa-grid td.sa-c { cursor: pointer; font-weight: 700; position: relative; border-radius: 0; }
+.sa-grid td.sa-c i { position: absolute; top: 0; right: 1px; font-size: .55rem; font-style: normal; color: var(--navy-600); }
+.sa-grid td.sa-late { box-shadow: inset 0 -3px 0 #f97316; }
+.sa-grid td.sa-c:hover { outline: 2px solid var(--navy-600); outline-offset: -2px; }
+.sa-grid .sa-tot { font-weight: 800; background: var(--grey-50); min-width: 34px; }
+.sa-grid .sa-a { color: #b91c1c; }
+.sa-saltab td { vertical-align: middle; }
+.sa-saltab tr.sa-final td { background: #f6fdf9; }
+.sa-neg { color: #b91c1c; white-space: nowrap; }
+.sa-pos { color: #047857; white-space: nowrap; }
+.sa-net { font-size: 1.02rem; white-space: nowrap; }
+.sa-amts { display: grid; gap: 8px; }
+.sa-amt { display: grid; grid-template-columns: 1fr 160px; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--grey-100); }
+@media (max-width: 600px) { .sa-amt { grid-template-columns: 1fr 120px; } }
+.sa-mlist { display: flex; flex-wrap: wrap; gap: 8px; }
+.sa-mchip { display: inline-flex; gap: 6px; align-items: center; padding: 5px 12px; border-radius: 999px; background: #fff7ed; color: #9a3412; font-size: .84rem; font-weight: 600; border: 1px solid #fed7aa; }
+.sa-mchip.on { background: #e6f6ec; color: #13703a; border-color: #bfe8cd; }
+.sa-finger { display: inline-flex; gap: 4px; align-items: center; padding: 3px 4px 3px 10px; border: 1px solid var(--grey-200); border-radius: 999px; font-size: .82rem; margin: 2px 4px 2px 0; background: #fff; }
+.sa-finger .btn-icon { width: 24px; height: 24px; }
+.sa-enroll { text-align: center; padding: 18px 12px; border-radius: 14px; background: var(--grey-50); border: 1px solid var(--grey-200); margin-top: 6px; }
+.sa-enroll.work { background: #eff6ff; border-color: #bfdbfe; }
+.sa-enroll.ok { background: #ecfdf5; border-color: #a7f3d0; }
+.sa-enroll.bad { background: #fff7ed; border-color: #fed7aa; }
+.sa-big { font-size: 46px; line-height: 1.1; margin-bottom: 6px; }
+.sa-big.pulse { animation: saPulse 1.2s ease-in-out infinite; }
+@keyframes saPulse { 50% { transform: scale(1.15); opacity: .7; } }
+.sa-machines { display: grid; gap: 10px; }
+.sa-mcard { border: 1px solid var(--grey-200); border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; background: #fff; }
+.sa-mcard.off { opacity: .65; }
+.sa-mtop { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.sa-mbtns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.sa-rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 10px 16px; }
+.sa-days { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 4px; }
+.modal .sa-key, .sa-key.mono { font-size: 1.7rem; font-weight: 800; letter-spacing: 2px; text-align: center; padding: 16px 10px; border: 2px dashed var(--navy-600); border-radius: 12px; background: var(--navy-50); color: var(--navy-900); word-break: break-all; }
+/* print */
+.sa-phead { display: flex; gap: 4mm; align-items: center; justify-content: center; }
+.sa-phead img { width: 14mm; height: 14mm; object-fit: contain; }
+.sa-pschool { font: 800 15pt Georgia, "Times New Roman", serif; color: #16306b; text-align: center; }
+.sa-paddr { font-size: 8pt; color: #444; text-align: center; }
+@page saLand { size: A4 landscape; margin: 8mm; }
+.sa-preg { page: saLand; color: #111; font-family: Inter, Arial, sans-serif; font-size: 8pt; }
+.sa-pgrid { width: 100%; border-collapse: collapse; }
+.sa-pgrid th, .sa-pgrid td { border: .2mm solid #9ca3af; padding: .8mm .5mm; text-align: center; font-size: 7.4pt; }
+.sa-pgrid th { background: #eef2fb; }
+.sa-pgrid .n { text-align: left; white-space: nowrap; padding: .8mm 1.5mm; font-size: 7.8pt; }
+.sa-pgrid .off { background: #f1f3f6; }
+.sa-pgrid td.late { text-decoration: underline; text-decoration-thickness: .4mm; }
+.sa-pgrid tr { break-inside: avoid; }
+.sa-pkey { font-size: 7pt; color: #555; margin: 2mm 0 0; }
+@page saSlip { size: A4; margin: 8mm 10mm; }
+.sa-slippage { page: saSlip; break-after: page; page-break-after: always; display: flex; flex-direction: column; gap: 6mm; color: #111; font-family: Inter, Arial, sans-serif; font-size: 9pt; }
+.sa-slippage:last-child { break-after: auto; page-break-after: auto; }
+.sa-slip { position: relative; border: .4mm solid #16306b; border-radius: 2mm; padding: 4mm 5mm; height: 134mm; overflow: hidden; display: flex; flex-direction: column; }
+.sa-slip .rl-title { margin: 2mm 0; }
+.sa-slip .rl-foot { margin-top: auto; }
+.sa-wm { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 900 46pt Arial, sans-serif; color: rgba(185, 28, 28, .1); transform: rotate(-20deg); pointer-events: none; }
+.sa-skv { width: 100%; border-collapse: collapse; margin-bottom: 2.5mm; }
+.sa-skv td { padding: 1mm 1.5mm; border-bottom: .2mm solid #d1d5db; }
+.sa-skv td:nth-child(odd) { color: #555; width: 22%; }
+.sa-scols { display: grid; grid-template-columns: 1fr 1.4fr; gap: 4mm; }
+.sa-stab { width: 100%; border-collapse: collapse; }
+.sa-stab th { background: #eef2fb; text-align: left; padding: 1.2mm 1.5mm; border: .2mm solid #9ca3af; }
+.sa-stab td { padding: 1mm 1.5mm; border: .2mm solid #d1d5db; }
+.sa-stab td:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sa-stab tr.sa-snet td { font-weight: 800; font-size: 10.5pt; background: #f2f5fb; border-top: .4mm solid #16306b; }
+.sa-swords { margin: 2.5mm 0 0; font-style: italic; font-size: 8.6pt; }
+.sa-psheet { page: rollA4; color: #111; font-family: Inter, Arial, sans-serif; font-size: 9pt; }
+.sa-fixgrid input[type=time], .sa-rules input[type=time] { width: 100%; font: inherit; font-size: .95rem; color: var(--text); background: var(--white); border: 1px solid var(--grey-300); border-radius: var(--radius-sm); padding: 9px 12px; min-height: 42px; }
+.sa-fixgrid .field, .sa-rules .field { align-content: start; }
+.sa-att { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .84rem; max-width: 260px; }
+.sa-att span { white-space: nowrap; }
+.sa-nowrap { white-space: nowrap; }
+.sa-saltab .sa-act .btn { margin: 2px 0; }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="vendor/supabase.js"></script>
@@ -2301,7 +2416,7 @@ function render(s, meta, { parent }) {
 __defs["js/api.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.twMissing = exports.isDeveloper = exports.hasFeature = exports.DEFAULT_SCHOOL = exports.queuedSize = exports.offlineRead = exports.hasOfflineLogin = exports.setOffline = exports.state = exports.DB_MESSAGES = exports.sb = exports.isConfigured = void 0;
+exports.fpMissing = exports.twMissing = exports.isDeveloper = exports.hasFeature = exports.DEFAULT_SCHOOL = exports.queuedSize = exports.offlineRead = exports.hasOfflineLogin = exports.setOffline = exports.state = exports.DB_MESSAGES = exports.sb = exports.isConfigured = void 0;
 exports.checkConnection = checkConnection;
 exports.checkOnline = checkOnline;
 exports.sendQueued = sendQueued;
@@ -2502,6 +2617,26 @@ exports.twSaveReview = twSaveReview;
 exports.twAward = twAward;
 exports.twAnnounce = twAnnounce;
 exports.twWithdraw = twWithdraw;
+exports.fpMachines = fpMachines;
+exports.fpMachineAdd = fpMachineAdd;
+exports.fpMachineSave = fpMachineSave;
+exports.fpMachineNewKey = fpMachineNewKey;
+exports.fpMachineDelete = fpMachineDelete;
+exports.staffRules = staffRules;
+exports.staffRulesSave = staffRulesSave;
+exports.fpTeachers = fpTeachers;
+exports.fpEnroll = fpEnroll;
+exports.fpCommand = fpCommand;
+exports.fpCommandCancel = fpCommandCancel;
+exports.fpFingerRemove = fpFingerRemove;
+exports.staffAttDay = staffAttDay;
+exports.staffAttRange = staffAttRange;
+exports.staffAttFix = staffAttFix;
+exports.staffSalarySet = staffSalarySet;
+exports.staffSalaryMonth = staffSalaryMonth;
+exports.staffSalaryAdjust = staffSalaryAdjust;
+exports.staffSalaryFinalize = staffSalaryFinalize;
+exports.staffSalaryReopen = staffSalaryReopen;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
 const store_js_1 = require("./store.js");
@@ -4176,6 +4311,30 @@ async function twWithdraw(week) { return ok(await exports.sb.rpc("tw_withdraw", 
 /** true when the database has no Teacher of the Week tables yet (migration 44 not run) */
 const twMissing = (e) => /teacher_week|tw_(save_review|announce|withdraw|ratings)|PGRST20[25]|does not exist|schema cache/i.test(String(e?.message || e?.code || ""));
 exports.twMissing = twMissing;
+// ---------- teacher fingerprint attendance + salary (admin only) ----------
+async function fpMachines() { return memo("fpMachines", [], async () => ok(await exports.sb.rpc("fp_machines_list"))); }
+async function fpMachineAdd(name) { return ok(await exports.sb.rpc("fp_machine_add", { p_name: name })); }
+async function fpMachineSave(id, name, active) { return ok(await exports.sb.rpc("fp_machine_save", { p_id: id, p_name: name, p_active: active })); }
+async function fpMachineNewKey(id) { return ok(await exports.sb.rpc("fp_machine_new_key", { p_id: id })); }
+async function fpMachineDelete(id) { return ok(await exports.sb.rpc("fp_machine_delete", { p_id: id })); }
+async function staffRules() { return memo("staffRules", [], async () => ok(await exports.sb.rpc("staff_rules_get"))); }
+async function staffRulesSave(p) { return ok(await exports.sb.rpc("staff_rules_save", { p })); }
+async function fpTeachers() { return memo("fpTeachers", [], async () => ok(await exports.sb.rpc("fp_teachers"))); }
+async function fpEnroll(machine, teacher, finger) { return ok(await exports.sb.rpc("fp_enroll", { p_machine: machine, p_teacher: teacher, p_finger: finger || null })); }
+async function fpCommand(id) { return ok(await exports.sb.rpc("fp_command_get", { p_id: id })); }
+async function fpCommandCancel(id) { return ok(await exports.sb.rpc("fp_command_cancel", { p_id: id })); }
+async function fpFingerRemove(id) { return ok(await exports.sb.rpc("fp_finger_remove", { p_id: id })); }
+async function staffAttDay(date) { return memo("staffAttDay", [date || null], async () => ok(await exports.sb.rpc("staff_att_day", { p_date: date || null }))); }
+async function staffAttRange(from, to) { return memo("staffAttRange", [from, to], async () => ok(await exports.sb.rpc("staff_att_range", { p_from: from, p_to: to }))); }
+async function staffAttFix(teacher, date, p) { return ok(await exports.sb.rpc("staff_att_fix_save", { p_teacher: teacher, p_date: date, p })); }
+async function staffSalarySet(teacher, amount) { return ok(await exports.sb.rpc("staff_salary_set", { p_teacher: teacher, p_amount: amount })); }
+async function staffSalaryMonth(month) { return memo("staffSalaryMonth", [month], async () => ok(await exports.sb.rpc("staff_salary_month", { p_month: month }))); }
+async function staffSalaryAdjust(teacher, month, p) { return ok(await exports.sb.rpc("staff_salary_adjust", { p_teacher: teacher, p_month: month, p })); }
+async function staffSalaryFinalize(month, teachers) { return ok(await exports.sb.rpc("staff_salary_finalize", { p_month: month, p_teachers: teachers || null })); }
+async function staffSalaryReopen(teacher, month) { return ok(await exports.sb.rpc("staff_salary_reopen", { p_teacher: teacher, p_month: month })); }
+/** true when the database has no fingerprint tables yet (migration 46 not run) */
+const fpMissing = (e) => /fp_(machines|teachers|enroll|command|finger)|staff_(att|rules|salary)|PGRST20[25]|does not exist|schema cache/i.test(String(e?.message || e?.code || ""));
+exports.fpMissing = fpMissing;
 
 };
 
@@ -4201,6 +4360,7 @@ const settings_js_1 = require("./pages/settings.js");
 const monthly_js_1 = require("./pages/monthly.js");
 const activity_js_1 = require("./pages/activity.js");
 const teacherweek_js_1 = require("./pages/teacherweek.js");
+const staffatt_js_1 = require("./pages/staffatt.js");
 const documents_js_1 = require("./pages/documents.js");
 const bus_js_1 = require("./pages/bus.js");
 const attendance_js_1 = require("./pages/attendance.js");
@@ -4229,6 +4389,7 @@ const MENU = [
     { path: "complaints", label: (r) => (r === "teacher" ? "My Records" : "All Complaints"), icon: "list", roles: ALL, page: complaints_js_1.default },
     { path: "activity", label: "Teacher Activity", icon: "activity", roles: OFFICE, page: activity_js_1.default },
     { path: "teacher-week", label: "Teacher of the Week", icon: "award", roles: OFFICE, page: teacherweek_js_1.default },
+    { path: "staff-attendance", label: "Teacher Attendance", icon: "clock", roles: ["admin"], feature: "fingerprint", page: staffatt_js_1.default },
     { path: "documents", label: "Pending Documents", icon: "doc", roles: OFFICE, page: documents_js_1.default },
     { path: "attendance", label: "Daily Attendance", icon: "check", roles: ALL, page: attendance_js_1.default },
     { path: "monthly", label: "Monthly Progress", icon: "calendar", roles: ALL, page: monthly_js_1.default },
@@ -10448,7 +10609,7 @@ const bus_js_1 = require("./bus.js");
 const WEBSITE = "https://shspirjhalar.netlify.app";
 const num = (n) => Number(n || 0).toLocaleString("en-IN");
 const mb = (b) => `${(Number(b || 0) / 1048576).toFixed(1)} MB`;
-const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"], ["fees", "Fees"], ["results", "Results"], ["certificates", "Certificates"], ["idcards", "ID Cards"], ["letters", "Staff Letters"], ["admissions", "Admissions"], ["tc", "TC"], ["rolls", "Roll Numbers"], ["halfday", "Half Day"], ["promotion", "Promotion"]];
+const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"], ["fees", "Fees"], ["results", "Results"], ["certificates", "Certificates"], ["idcards", "ID Cards"], ["letters", "Staff Letters"], ["admissions", "Admissions"], ["tc", "TC"], ["rolls", "Roll Numbers"], ["halfday", "Half Day"], ["promotion", "Promotion"], ["fingerprint", "Teacher Fingerprint"]];
 async function developerPage(el, params) {
     if (!api.isDeveloper()) {
         el.innerHTML = (0, utils_js_1.errorBlock)(new Error("Only the developer can open this page."));
@@ -16257,12 +16418,14 @@ const branding_js_1 = require("../branding.js");
 const exporter_js_1 = require("../exporter.js");
 const whatsapp_js_1 = require("../whatsapp.js");
 const update_js_1 = require("../update.js");
+const staffatt_js_1 = require("./staffatt.js");
 async function settingsPage(el, params) {
     const admin = api_js_1.state.profile.role === "admin";
     const tabs = [
         { id: "account", label: "My Account" },
         { id: "school", label: "School Profile & Logo" },
         ...(["admin", "office_staff"].includes(api_js_1.state.profile.role) ? [{ id: "whatsapp", label: "WhatsApp API" }] : []),
+        ...(admin && api.hasFeature("fingerprint") ? [{ id: "fingerprint", label: "Fingerprint Machine" }] : []),
         ...(admin ? [{ id: "appupdate", label: "App Update" }] : []),
         ...(admin ? [{ id: "audit", label: "Audit Log" }] : []),
     ];
@@ -16271,7 +16434,7 @@ async function settingsPage(el, params) {
     <div class="tabs">${tabs.map((t) => `<button type="button" data-t="${t.id}" class="${t.id === tab ? "on" : ""}">${(0, utils_js_1.esc)(t.label)}</button>`).join("")}</div>
     <div id="tab"></div></div></div>`;
     const box = (0, utils_js_1.$)("#tab", el);
-    const show = () => ({ account, school, audit, whatsapp, appupdate }[tab])(box, admin);
+    const show = () => ({ account, school, audit, whatsapp, appupdate, fingerprint: staffatt_js_1.fingerprintSettings }[tab])(box, admin);
     (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.onclick = () => {
         tab = b.dataset.t;
         (0, utils_js_1.$$)(".tabs button", el).forEach((x) => x.classList.toggle("on", x === b));
@@ -16693,6 +16856,971 @@ async function appupdate(box) {
                 (0, utils_js_1.toast)(e.message, "error");
             }
         }, "…");
+}
+
+};
+
+__defs["js/pages/staffatt.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.machineOnline = exports.statusChip = exports.hm12 = exports.STATUS = void 0;
+exports.default = staffAttendancePage;
+exports.openFix = openFix;
+exports.inWords = inWords;
+exports.fingerprintSettings = fingerprintSettings;
+// Teacher Attendance (admin only): the fingerprint machine's scans become each
+// teacher's IN / OUT and the day's status. Tabs: Today · Monthly register ·
+// Salary · Fingerprints. The machines and the rules are in Settings → Fingerprint Machine.
+const api = require("../api.js");
+const api_js_1 = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const printpreview_js_1 = require("../printpreview.js");
+const exporter_js_1 = require("../exporter.js");
+const logo_js_1 = require("../logo.js");
+exports.STATUS = {
+    full: { label: "Full Day", code: "P", cls: "sa-full" },
+    half: { label: "Half Day", code: "½", cls: "sa-half" },
+    absent: { label: "Absent", code: "A", cls: "sa-absent" },
+    leave: { label: "Leave (CL)", code: "CL", cls: "sa-leave" },
+    off: { label: "Holiday / Off", code: "–", cls: "sa-off" },
+    in: { label: "In school", code: "I", cls: "sa-in" },
+    not_in: { label: "Not in yet", code: "", cls: "sa-wait" },
+    out_missing: { label: "OUT missing", code: "M", cls: "sa-miss" },
+    future: { label: "—", code: "", cls: "sa-none" },
+    none: { label: "Not counted", code: "", cls: "sa-none" },
+};
+const FIX_STATUS = [["", "Auto (from the scans)"], ["full", "Full Day"], ["half", "Half Day"], ["absent", "Absent"], ["leave", "Leave (CL)"], ["off", "Paid off (duty / holiday)"]];
+const FINGERS = ["Right thumb", "Right index", "Left thumb", "Left index", "Right middle", "Left middle"];
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const hm12 = (t) => {
+    const m = /^(\d{1,2}):(\d{2})/.exec(String(t || ""));
+    if (!m)
+        return "";
+    const h = Number(m[1]);
+    return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
+};
+exports.hm12 = hm12;
+const ymOf = (d) => String(d).slice(0, 7);
+const monthStart = (ym) => `${ym}-01`;
+const monthEnd = (ym) => { const [y, m] = ym.split("-").map(Number); return `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, "0")}`; };
+const rupee = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+const num = (n) => Number(n || 0);
+const statusChip = (s, extra = "") => `<span class="sa-chip ${exports.STATUS[s]?.cls || "sa-none"}">${(0, utils_js_1.esc)(exports.STATUS[s]?.label || s)}</span>${extra}`;
+exports.statusChip = statusChip;
+const ago = (ts) => {
+    if (!ts)
+        return "never";
+    const s = Math.max(0, (Date.now() - new Date(ts).getTime()) / 1000);
+    if (s < 60)
+        return "just now";
+    if (s < 3600)
+        return `${Math.round(s / 60)} min ago`;
+    if (s < 86400)
+        return `${Math.round(s / 3600)} hr ago`;
+    return (0, utils_js_1.fmtDateTime)(ts);
+};
+const machineOnline = (m) => m.is_active && m.last_seen_at && Date.now() - new Date(m.last_seen_at).getTime() < 120000;
+exports.machineOnline = machineOnline;
+function missingBlock() {
+    return `<div class="alert alert-warn">Teacher fingerprint attendance is not set up in the database yet. The developer needs to run the database update <b>46_teacher_fingerprint.sql</b>.</div>`;
+}
+const errBlock = (e) => (api.fpMissing(e) ? missingBlock() : (0, utils_js_1.errorBlock)(e));
+/* =====================================================================
+   PAGE
+   ===================================================================== */
+async function staffAttendancePage(el, params) {
+    const tabs = [
+        { id: "today", label: "Today" },
+        { id: "month", label: "Monthly register" },
+        { id: "salary", label: "Salary" },
+        { id: "fingers", label: "Fingerprints" },
+    ];
+    let tab = tabs.find((t) => t.id === params[0])?.id || "today";
+    let timer = null;
+    el.innerHTML = `<div class="card"><div class="card-body">
+    <div class="tabs">${tabs.map((t) => `<button type="button" data-t="${t.id}" class="${t.id === tab ? "on" : ""}">${(0, utils_js_1.esc)(t.label)}</button>`).join("")}</div>
+    <div id="sa-tab"></div></div></div>`;
+    const box = (0, utils_js_1.$)("#sa-tab", el);
+    const stop = () => { if (timer) {
+        clearInterval(timer);
+        timer = null;
+    } };
+    const show = () => {
+        stop();
+        if (tab === "today")
+            timer = todayTab(box);
+        else if (tab === "month")
+            monthTab(box);
+        else if (tab === "salary")
+            salaryTab(box);
+        else
+            fingersTab(box);
+    };
+    (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.onclick = () => {
+        tab = b.dataset.t;
+        (0, utils_js_1.$$)(".tabs button", el).forEach((x) => x.classList.toggle("on", x === b));
+        history.replaceState(null, "", `#/staff-attendance/${tab}`);
+        show();
+    });
+    show();
+    return () => stop();
+}
+/* =====================================================================
+   TODAY (or any one day)
+   ===================================================================== */
+function todayTab(box) {
+    const today = (0, utils_js_1.todayIST)();
+    let day = today, data = null, open = new Set();
+    box.innerHTML = `<div class="stack-sm">
+    <div class="sa-bar">
+      <label class="small muted sa-date">Date <input type="date" id="sa-day" value="${today}" max="${today}"></label>
+      <span id="sa-live"></span>
+      <span style="flex:1"></span>
+      <button type="button" class="btn btn-sm" id="sa-refresh">${(0, utils_js_1.icon)("refresh", 15)} Refresh</button>
+    </div>
+    <div id="sa-sum"></div>
+    <div id="sa-rows">${(0, utils_js_1.loadingBlock)()}</div></div>`;
+    (0, utils_js_1.$)("#sa-day", box).onchange = (e) => { day = e.target.value || today; load(); };
+    (0, utils_js_1.$)("#sa-refresh", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, load, "Refreshing…");
+    async function load(quiet = false) {
+        const out = (0, utils_js_1.$)("#sa-rows", box);
+        if (!out)
+            return;
+        if (!quiet)
+            out.innerHTML = (0, utils_js_1.loadingBlock)();
+        try {
+            data = await api.staffAttDay(day);
+        }
+        catch (e) {
+            if (!quiet) {
+                out.innerHTML = errBlock(e);
+                (0, utils_js_1.$)("#sa-sum", box).innerHTML = "";
+            }
+            return;
+        }
+        render();
+    }
+    function render() {
+        const rows = data.rows || [];
+        const live = day === today;
+        (0, utils_js_1.$)("#sa-live", box).innerHTML = live
+            ? (data.machines ? (data.machines_online ? `<span class="sa-live on">● Live · machine online</span>` : `<span class="sa-live off">● Machine offline</span>`)
+                : `<a class="sa-live off" href="#/settings/fingerprint">No machine yet — add it in Settings</a>`)
+            : `<span class="muted small">${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(day))}</span>`;
+        const counted = rows.filter((r) => !["none", "future"].includes(r.status));
+        const notEnrolled = rows.filter((r) => r.status === "none");
+        const n = (s) => counted.filter((r) => r.status === s).length;
+        const late = counted.filter((r) => r.late).length;
+        const tiles = [
+            ["In school", n("in"), "#1f4a99"], ["Full Day", n("full"), "#047857"], ["Half Day", n("half"), "#b45309"],
+            ["Late", late, "#c2410c"], ["Absent", n("absent"), "#b91c1c"], ["Not in yet", n("not_in"), "#7b8798"],
+            ["OUT missing", n("out_missing"), "#9a3412"], ["Leave (CL)", n("leave"), "#6d28d9"],
+        ].filter(([l, v]) => v || ["In school", "Full Day", "Absent", "Late"].includes(l));
+        (0, utils_js_1.$)("#sa-sum", box).innerHTML = `<div class="sa-tiles">${tiles.map(([l, v, c]) => `<div class="sa-tile" style="--c:${c}"><b>${v}</b><span>${(0, utils_js_1.esc)(l)}</span></div>`).join("")}</div>
+      ${data.unknown ? `<p class="small muted" style="margin:6px 0 0">⚠ ${data.unknown} scan${data.unknown === 1 ? "" : "s"} on this day came from a finger that is not linked to any teacher.</p>` : ""}`;
+        const out = (0, utils_js_1.$)("#sa-rows", box);
+        if (!rows.length) {
+            out.innerHTML = (0, utils_js_1.emptyState)("No teachers", "Add teacher names in Teacher Management.");
+            return;
+        }
+        const row = (r) => {
+            const fixed = r.fixed ? ` <span class="sa-tag" title="${(0, utils_js_1.esc)(r.note || "Corrected by the admin")}">✎ corrected</span>` : "";
+            const warn = r.time_warn ? ` <span class="sa-tag sa-tag-warn" title="The machine did not know the time for a scan">⚠ time</span>` : "";
+            const lateC = r.late ? ` <span class="sa-tag sa-tag-late">Late</span>` : "";
+            const scans = r.punches?.length ? `<button type="button" class="btn-link small" data-scans="${r.teacher_id}">${r.punches.length} scan${r.punches.length === 1 ? "" : "s"}</button>` : `<span class="muted small">—</span>`;
+            return `<tr>
+        <td data-label="Teacher"><div><b>${(0, utils_js_1.esc)(r.name)}</b>${r.subject ? `<div class="small muted">${(0, utils_js_1.esc)(r.subject)}</div>` : ""}</div></td>
+        <td data-label="IN" class="sa-time">${(0, utils_js_1.esc)((0, exports.hm12)(r.in) || "—")}</td>
+        <td data-label="OUT" class="sa-time">${(0, utils_js_1.esc)((0, exports.hm12)(r.out) || "—")}</td>
+        <td data-label="Status"><div>${(0, exports.statusChip)(r.status, lateC + fixed + warn)}${r.note ? `<div class="small muted">${(0, utils_js_1.esc)(r.note)}</div>` : ""}</div></td>
+        <td data-label="Scans">${scans}${open.has(r.teacher_id) ? `<div class="sa-scans">${r.punches.map((p) => `<div>${(0, utils_js_1.esc)((0, exports.hm12)(p.t))}<span class="muted"> · ${(0, utils_js_1.esc)(p.machine || "machine")}${p.time_ok ? "" : " · time not known"}</span></div>`).join("")}</div>` : ""}</td>
+        <td data-label="" class="sa-act"><button type="button" class="btn btn-sm" data-fix="${r.teacher_id}">${(0, utils_js_1.icon)("edit", 14)} Fix</button></td></tr>`;
+        };
+        const main = rows.filter((r) => r.status !== "none");
+        out.innerHTML = `${main.length ? `<div class="table-wrap"><table class="table responsive sa-table"><thead><tr>
+        <th>Teacher</th><th>IN</th><th>OUT</th><th>Status</th><th>Scans</th><th></th></tr></thead>
+        <tbody>${main.map(row).join("")}</tbody></table></div>` : (0, utils_js_1.emptyState)("No teacher is enrolled yet", "Save teachers' fingers in the Fingerprints tab.", "users")}
+      ${notEnrolled.length ? `<details class="sa-ne"><summary>${notEnrolled.length} teacher${notEnrolled.length === 1 ? " is" : "s are"} not enrolled yet (no finger saved) ▾</summary>
+        <p class="small muted">${notEnrolled.map((r) => (0, utils_js_1.esc)(r.name)).join(" · ")}</p>
+        <p class="small"><a href="#/staff-attendance/fingers">Save their fingers →</a></p></details>` : ""}`;
+        (0, utils_js_1.$$)("[data-scans]", out).forEach((b) => b.onclick = () => {
+            const id = Number(b.dataset.scans);
+            open.has(id) ? open.delete(id) : open.add(id);
+            render();
+        });
+        (0, utils_js_1.$$)("[data-fix]", out).forEach((b) => b.onclick = () => openFix(rows.find((r) => String(r.teacher_id) === b.dataset.fix), day, () => load(true)));
+    }
+    load();
+    // live: the day's list refreshes every 20 seconds while today is open
+    return setInterval(() => { if (day === today && document.visibilityState === "visible" && !document.querySelector(".modal"))
+        load(true); }, 20000);
+}
+/* the admin's correction for one teacher and day */
+function openFix(r, day, onSaved) {
+    const m = (0, utils_js_1.openModal)({
+        title: `Fix attendance — ${r.name}`,
+        body: `<p class="small muted" style="margin-top:0">${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(day))} · now: <b>${(0, utils_js_1.esc)(exports.STATUS[r.status]?.label || r.status)}</b>${r.in ? ` · IN ${(0, utils_js_1.esc)((0, exports.hm12)(r.in))}` : ""}${r.out ? ` · OUT ${(0, utils_js_1.esc)((0, exports.hm12)(r.out))}` : ""}</p>
+      ${r.punches?.length ? `<div class="sa-scanbox"><b class="small">Machine scans</b>${r.punches.map((p) => `<span class="chip">${(0, utils_js_1.esc)((0, exports.hm12)(p.t))}${p.time_ok ? "" : " ⚠"}</span>`).join(" ")}</div>` : `<p class="small muted">No scan on this day.</p>`}
+      <div class="sa-fixgrid">
+        <label class="field"><span>Status</span><select id="fx-st">${FIX_STATUS.map(([v, l]) => `<option value="${v}">${(0, utils_js_1.esc)(l)}</option>`).join("")}</select></label>
+        <label class="field"><span>IN time</span><input type="time" id="fx-in"><span class="hint">Empty = the machine's time</span></label>
+        <label class="field"><span>OUT time</span><input type="time" id="fx-out"><span class="hint">Empty = the machine's time</span></label>
+      </div>
+      <label class="field"><span>Note (why)</span><input id="fx-note" maxlength="300" placeholder="e.g. Forgot to scan at chhutti / Exam duty"></label>
+      <p class="small muted" style="margin:0">Every correction is kept in the Audit Log.</p>`,
+        footer: `${r.fixed ? `<button class="btn btn-ghost" data-rm>Remove correction</button>` : ""}<span style="flex:1"></span>
+      <button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-go>${(0, utils_js_1.icon)("check", 16)} Save</button>`,
+    });
+    const q = (s) => m.el.querySelector(s);
+    if (r.fixed) {
+        // show what the admin saved before (the row has the effective values; the note tells it was corrected)
+        q("#fx-note").value = r.note || "";
+    }
+    q("[data-x]").onclick = m.close;
+    const save = async (p) => {
+        try {
+            await api.staffAttFix(r.teacher_id, day, p);
+            m.close();
+            (0, utils_js_1.toast)(`Attendance of ${r.name} saved`, "success");
+            onSaved?.();
+        }
+        catch (e) {
+            (0, utils_js_1.toast)(e.message, "error", 7000);
+        }
+    };
+    q("[data-go]").onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, () => {
+        const p = { status: q("#fx-st").value, in: q("#fx-in").value, out: q("#fx-out").value, note: q("#fx-note").value.trim() };
+        if (!p.status && !p.in && !p.out && !p.note) {
+            (0, utils_js_1.toast)("Choose a status, a time or write a note", "error");
+            return;
+        }
+        return save(p);
+    });
+    const rm = q("[data-rm]");
+    if (rm)
+        rm.onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, () => save({}));
+}
+/* =====================================================================
+   MONTHLY REGISTER
+   ===================================================================== */
+function monthTab(box) {
+    const today = (0, utils_js_1.todayIST)();
+    let ym = ymOf(today), data = null;
+    box.innerHTML = `<div class="stack-sm">
+    <div class="sa-bar">
+      <label class="small muted sa-date">Month <input type="month" id="sa-month" value="${ym}" max="${ymOf(today)}"></label>
+      <span style="flex:1"></span>
+      <button type="button" class="btn btn-sm" id="sa-mprint">${(0, utils_js_1.icon)("print", 15)} Print</button>
+      <button type="button" class="btn btn-sm" id="sa-mxls">${(0, utils_js_1.icon)("excel", 15)} Excel</button>
+    </div>
+    <div id="sa-grid">${(0, utils_js_1.loadingBlock)()}</div>
+    <p class="small muted sa-key">P = Full day · ½ = Half day · A = Absent · CL = Leave · M = OUT missing · I = In school now · – = Sunday / holiday · orange = late · ✎ = corrected · tap a day to fix it</p></div>`;
+    (0, utils_js_1.$)("#sa-month", box).onchange = (e) => { if (e.target.value) {
+        ym = e.target.value;
+        load();
+    } };
+    (0, utils_js_1.$)("#sa-mprint", box).onclick = () => data && printRegister(data, ym);
+    (0, utils_js_1.$)("#sa-mxls", box).onclick = (e) => data && (0, utils_js_1.withBusy)(e.currentTarget, () => excelRegister(data, ym));
+    async function load() {
+        const out = (0, utils_js_1.$)("#sa-grid", box);
+        out.innerHTML = (0, utils_js_1.loadingBlock)();
+        const to = monthEnd(ym) > today ? today : monthEnd(ym);
+        try {
+            data = await api.staffAttRange(monthStart(ym), monthEnd(ym));
+        }
+        catch (e) {
+            out.innerHTML = errBlock(e);
+            return;
+        }
+        data.upto = to;
+        const g = buildGrid(data);
+        if (!g.teachers.length) {
+            out.innerHTML = (0, utils_js_1.emptyState)("Nothing to show", "No teacher has a saved finger or scan yet.");
+            return;
+        }
+        out.innerHTML = `<div class="sa-grid-wrap"><table class="sa-grid"><thead><tr><th class="sa-name">Teacher</th>
+      ${g.days.map((d) => `<th class="${g.offDay(d) ? "sa-offh" : ""}"><span>${Number(d.slice(8))}</span><small>${DOW[new Date(d + "T00:00:00").getDay()][0]}</small></th>`).join("")}
+      <th>P</th><th>½</th><th>A</th><th>CL</th><th>Late</th><th>M</th></tr></thead>
+      <tbody>${g.teachers.map((t) => `<tr><td class="sa-name"><b>${(0, utils_js_1.esc)(t.name)}</b></td>
+        ${g.days.map((d) => {
+            const c = g.cell(t.id, d);
+            if (!c)
+                return `<td></td>`;
+            return `<td class="sa-c ${exports.STATUS[c.status]?.cls || ""} ${c.late ? "sa-late" : ""}" data-t="${t.id}" data-d="${d}" title="${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(d))} · ${(0, utils_js_1.esc)(exports.STATUS[c.status]?.label || "")}${c.in ? ` · IN ${(0, exports.hm12)(c.in)}` : ""}${c.out ? ` · OUT ${(0, exports.hm12)(c.out)}` : ""}">${(0, utils_js_1.esc)(exports.STATUS[c.status]?.code || "")}${c.fixed ? "<i>✎</i>" : ""}</td>`;
+        }).join("")}
+        <td class="sa-tot">${t.tot.full}</td><td class="sa-tot">${t.tot.half}</td><td class="sa-tot sa-a">${t.tot.absent}</td>
+        <td class="sa-tot">${t.tot.leave}</td><td class="sa-tot">${t.tot.late}</td><td class="sa-tot">${t.tot.miss}</td></tr>`).join("")}</tbody></table></div>`;
+        (0, utils_js_1.$$)("td[data-d]", out).forEach((td) => td.onclick = async () => {
+            const d = td.dataset.d, tid = Number(td.dataset.t);
+            if (d > today)
+                return;
+            try {
+                const day = await api.staffAttDay(d);
+                const r = (day.rows || []).find((x) => x.teacher_id === tid);
+                if (r)
+                    openFix(r, d, () => load());
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+        });
+    }
+    load();
+}
+function buildGrid(data) {
+    const cells = new Map();
+    for (const [tid, d, status, late, i, o, fixed] of data.cells || [])
+        cells.set(`${tid}|${d}`, { status, late, in: i, out: o, fixed });
+    const days = [];
+    for (let d = new Date(data.from + "T00:00:00"); d <= new Date(data.to + "T00:00:00"); d.setDate(d.getDate() + 1)) {
+        days.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+    }
+    const offs = new Set((data.rules?.weekly_off || [0]).map(Number));
+    const hol = new Map((data.holidays || []).map((h) => [h.date, h.name]));
+    const offDay = (d) => offs.has(new Date(d + "T00:00:00").getDay()) || hol.has(d);
+    const teachers = (data.teachers || []).map((t) => {
+        const tot = { full: 0, half: 0, absent: 0, leave: 0, late: 0, miss: 0, counted: 0 };
+        for (const d of days) {
+            const c = cells.get(`${t.id}|${d}`);
+            if (!c)
+                continue;
+            if (c.status === "full" || c.status === "in")
+                tot.full++;
+            if (c.status === "half")
+                tot.half++;
+            if (c.status === "absent")
+                tot.absent++;
+            if (c.status === "leave")
+                tot.leave++;
+            if (c.status === "out_missing")
+                tot.miss++;
+            if (c.late)
+                tot.late++;
+            if (!["none", "future"].includes(c.status))
+                tot.counted++;
+        }
+        return { ...t, tot };
+    }).filter((t) => t.tot.counted);
+    return { days, teachers, cell: (t, d) => cells.get(`${t}|${d}`), offDay, hol };
+}
+function schoolHead(title, sub) {
+    const s = api_js_1.state.settings || {};
+    const contact = [s.address, s.phone && `Ph: ${s.phone}`].filter(Boolean).join(" · ");
+    return `<div class="sa-phead"><img src="${(0, utils_js_1.esc)(s.logo_url || logo_js_1.DEFAULT_LOGO)}" alt="">
+    <div><div class="sa-pschool">${(0, utils_js_1.esc)(s.school_name || "SARASWATI HIGH SCHOOL PIRJHALAR")}</div>${contact ? `<div class="sa-paddr">${(0, utils_js_1.esc)(contact)}</div>` : ""}</div></div>
+    <div class="rl-title">${(0, utils_js_1.esc)(title)}${sub ? ` <span>${(0, utils_js_1.esc)(sub)}</span>` : ""}</div>`;
+}
+function runPrint(html) {
+    const root = document.getElementById("print-root");
+    root.innerHTML = html;
+    const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
+    window.addEventListener("afterprint", cleanup);
+    (0, printpreview_js_1.printPreview)();
+}
+function printRegister(data, ym) {
+    const g = buildGrid(data);
+    runPrint(`<div class="sa-preg">${schoolHead("TEACHER ATTENDANCE REGISTER", (0, utils_js_1.monthLabel)(ym))}
+    <table class="sa-pgrid"><thead><tr><th class="n">Teacher</th>${g.days.map((d) => `<th class="${g.offDay(d) ? "off" : ""}">${Number(d.slice(8))}</th>`).join("")}
+      <th>P</th><th>½</th><th>A</th><th>CL</th><th>Late</th><th>M</th></tr></thead>
+    <tbody>${g.teachers.map((t) => `<tr><td class="n">${(0, utils_js_1.esc)(t.name)}</td>${g.days.map((d) => {
+        const c = g.cell(t.id, d);
+        return `<td class="${g.offDay(d) ? "off" : ""} ${c?.late ? "late" : ""}">${(0, utils_js_1.esc)(c ? exports.STATUS[c.status]?.code || "" : "")}</td>`;
+    }).join("")}
+      <td>${t.tot.full}</td><td>${t.tot.half}</td><td>${t.tot.absent}</td><td>${t.tot.leave}</td><td>${t.tot.late}</td><td>${t.tot.miss}</td></tr>`).join("")}</tbody></table>
+    <p class="sa-pkey">P = Full day · ½ = Half day · A = Absent · CL = Leave · M = OUT missing · I = In school · – = Sunday / holiday · underlined = late</p>
+    <div class="rl-foot"><span>Printed ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(new Date()))}</span><span>Office</span><span>Principal</span></div></div>`);
+}
+async function excelRegister(data, ym) {
+    const g = buildGrid(data);
+    const columns = [{ key: "name", label: "Teacher", xw: 22 }, ...g.days.map((d) => ({ key: d, label: String(Number(d.slice(8))), xw: 4 })),
+        { key: "p", label: "Full" }, { key: "h", label: "Half" }, { key: "a", label: "Absent" }, { key: "cl", label: "Leave" }, { key: "late", label: "Late" }, { key: "m", label: "OUT missing" }];
+    const rows = g.teachers.map((t) => {
+        const r = { name: t.name, p: t.tot.full, h: t.tot.half, a: t.tot.absent, cl: t.tot.leave, late: t.tot.late, m: t.tot.miss };
+        for (const d of g.days) {
+            const c = g.cell(t.id, d);
+            r[d] = c ? (exports.STATUS[c.status]?.code || "") + (c.late ? " L" : "") : "";
+        }
+        return r;
+    });
+    const times = [];
+    for (const t of g.teachers)
+        for (const d of g.days) {
+            const c = g.cell(t.id, d);
+            if (c && (c.in || c.out || ["absent", "leave"].includes(c.status)))
+                times.push({ name: t.name, date: d, status: exports.STATUS[c.status]?.label || c.status, in: (0, exports.hm12)(c.in), out: (0, exports.hm12)(c.out), late: c.late ? "Late" : "", fixed: c.fixed ? "Corrected" : "" });
+        }
+    await (0, exporter_js_1.exportReportExcel)({
+        title: "Teacher Attendance Register", subtitle: (0, utils_js_1.monthLabel)(ym), filename: `Teacher_attendance_${ym}`,
+        info: [["Month", (0, utils_js_1.monthLabel)(ym)], ["Teachers", String(g.teachers.length)]],
+        sections: [
+            { sheet: "Register", columns, rows },
+            { sheet: "IN-OUT times", columns: [{ key: "date", label: "Date", xw: 12 }, { key: "name", label: "Teacher", xw: 22 }, { key: "status", label: "Status", xw: 14 },
+                    { key: "in", label: "IN" }, { key: "out", label: "OUT" }, { key: "late", label: "Late" }, { key: "fixed", label: "Corrected" }], rows: times },
+        ],
+    });
+}
+/* =====================================================================
+   SALARY
+   ===================================================================== */
+const net = (r) => num(r.calc?.monthly) - num(r.calc?.cut) - num(r.other_cut) + num(r.extra);
+function salaryTab(box) {
+    const today = (0, utils_js_1.todayIST)();
+    let ym = ymOf(today), data = null;
+    box.innerHTML = `<div class="stack-sm">
+    <div class="sa-bar">
+      <label class="small muted sa-date">Month <input type="month" id="sa-smonth" value="${ym}" max="${ymOf(today)}"></label>
+      <span style="flex:1"></span>
+      <button type="button" class="btn btn-sm" id="sa-amts">${(0, utils_js_1.icon)("fees", 15)} Salary amounts</button>
+      <button type="button" class="btn btn-sm" id="sa-sheet">${(0, utils_js_1.icon)("print", 15)} Salary sheet</button>
+      <button type="button" class="btn btn-sm" id="sa-slips">${(0, utils_js_1.icon)("print", 15)} All slips</button>
+      <button type="button" class="btn btn-sm" id="sa-sxls">${(0, utils_js_1.icon)("excel", 15)} Excel</button>
+    </div>
+    <div id="sa-sal">${(0, utils_js_1.loadingBlock)()}</div></div>`;
+    (0, utils_js_1.$)("#sa-smonth", box).onchange = (e) => { if (e.target.value) {
+        ym = e.target.value;
+        load();
+    } };
+    (0, utils_js_1.$)("#sa-amts", box).onclick = () => amountsModal(() => load());
+    (0, utils_js_1.$)("#sa-sheet", box).onclick = () => data && printSheet(data, ym);
+    (0, utils_js_1.$)("#sa-slips", box).onclick = () => data && printSlips(data.rows, ym);
+    (0, utils_js_1.$)("#sa-sxls", box).onclick = (e) => data && (0, utils_js_1.withBusy)(e.currentTarget, () => excelSalary(data, ym));
+    async function load() {
+        const out = (0, utils_js_1.$)("#sa-sal", box);
+        out.innerHTML = (0, utils_js_1.loadingBlock)();
+        try {
+            data = await api.staffSalaryMonth(monthStart(ym));
+        }
+        catch (e) {
+            out.innerHTML = errBlock(e);
+            return;
+        }
+        const rows = data.rows || [];
+        const r0 = data.rules || {};
+        const md = num(r0.month_days) || "the real days of the";
+        const rulesLine = `Per day = salary ÷ ${md} days · ${num(r0.cl_per_month)} free leave${num(r0.cl_per_month) === 1 ? "" : "s"} a month · half day = half a day's pay · Sundays & holidays are paid · ${r0.late_cut ? `every ${r0.late_per_half} lates = half day cut` : "no cut for late"}`;
+        if (!rows.length) {
+            out.innerHTML = (0, utils_js_1.emptyState)("No salary is set yet", "Press “Salary amounts” and write each teacher's monthly salary.", "fees");
+            return;
+        }
+        const drafts = rows.filter((r) => r.status !== "final");
+        const miss = drafts.reduce((a, r) => a + num(r.calc?.out_missing), 0);
+        const monthNotOver = monthEnd(ym) >= today;
+        const totalNet = rows.reduce((a, r) => a + net(r), 0);
+        out.innerHTML = `
+      <p class="small muted" style="margin:0">${(0, utils_js_1.esc)(rulesLine)} — <a href="#/settings/fingerprint">change rules</a></p>
+      ${monthNotOver ? `<div class="alert alert-info">This month is not over yet — the numbers count the days till today. Make the salary final after the month ends.</div>` : ""}
+      ${miss ? `<div class="alert alert-warn">${miss} day${miss === 1 ? " has" : "s have"} <b>OUT missing</b> (counted as full day). Check them in the Monthly register before making the salary final.</div>` : ""}
+      <div class="table-wrap"><table class="table responsive sa-saltab"><thead><tr><th>Teacher</th><th>Salary</th><th>Attendance</th><th>Cut</th><th>Other</th><th>Net pay</th><th>Status</th><th></th></tr></thead>
+      <tbody>${rows.map((r) => {
+            const c = r.calc || {};
+            const other = [num(r.other_cut) ? `<div class="sa-neg">−${rupee(r.other_cut)}${r.cut_note ? ` <span class="small muted">${(0, utils_js_1.esc)(r.cut_note)}</span>` : ""}</div>` : "",
+                num(r.extra) ? `<div class="sa-pos">+${rupee(r.extra)}${r.extra_note ? ` <span class="small muted">${(0, utils_js_1.esc)(r.extra_note)}</span>` : ""}</div>` : ""].join("");
+            return `<tr class="${r.status === "final" ? "sa-final" : ""}">
+          <td data-label="Teacher"><div><b>${(0, utils_js_1.esc)(r.name)}</b>${r.subject ? `<div class="small muted">${(0, utils_js_1.esc)(r.subject)}</div>` : ""}</div></td>
+          <td data-label="Salary">${rupee(c.monthly ?? r.salary)}</td>
+          <td data-label="Attendance"><div class="sa-att">
+            <span><b>${num(c.full)}</b> full</span><span><b>${num(c.half)}</b> half</span>
+            <span class="${num(c.absent) + num(c.leave) ? "sa-neg" : ""}"><b>${num(c.absent) + num(c.leave)}</b> absent${num(c.cl_free) ? ` (${num(c.cl_free)} free)` : ""}</span>
+            <span><b>${num(c.late)}</b> late</span>
+            ${num(c.out_missing) ? `<span class="sa-tag sa-tag-warn" title="Counted as full day">${num(c.out_missing)} OUT missing</span>` : ""}</div></td>
+          <td data-label="Cut" class="sa-neg"><div>${num(c.cut) ? `−${rupee(c.cut)}<div class="small muted">${num(c.cut_days)} day${num(c.cut_days) === 1 ? "" : "s"}</div>` : "—"}</div></td>
+          <td data-label="Other"><div>${other || `<span class="muted">—</span>`}</div></td>
+          <td data-label="Net pay"><b class="sa-net">${rupee(net(r))}</b></td>
+          <td data-label="Status"><div>${r.status === "final" ? `<span class="sa-chip sa-full">Final</span><div class="small muted sa-nowrap">${(0, utils_js_1.esc)(r.slip_no || "")}</div>` : `<span class="sa-chip sa-wait">Draft</span>`}</div></td>
+          <td data-label="" class="sa-act">
+            ${r.status === "final" ? `<button type="button" class="btn btn-sm btn-ghost" data-reopen="${r.teacher_id}">Reopen</button>` : `<button type="button" class="btn btn-sm" data-adj="${r.teacher_id}" title="Other cut / extra">${(0, utils_js_1.icon)("edit", 14)} Edit</button>`}
+            <button type="button" class="btn btn-sm" data-slip="${r.teacher_id}">${(0, utils_js_1.icon)("print", 14)} Slip</button></td></tr>`;
+        }).join("")}</tbody>
+      <tfoot><tr><td colspan="5" style="text-align:right"><b>Total net pay</b></td><td><b class="sa-net">${rupee(totalNet)}</b></td><td colspan="2"></td></tr></tfoot></table></div>
+      ${drafts.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button type="button" class="btn btn-primary" id="sa-final" ${monthNotOver ? "disabled title=\"After the month ends\"" : ""}>${(0, utils_js_1.icon)("lock", 16)} Make final (${drafts.length})</button>
+        <span class="small muted">Final salary does not change any more (attendance of that month is locked for that teacher). Reopen to change it.</span></div>` : `<p class="small muted">All salaries of ${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(ym))} are final.</p>`}`;
+        (0, utils_js_1.$$)("[data-adj]", out).forEach((b) => b.onclick = () => adjustModal(rows.find((r) => String(r.teacher_id) === b.dataset.adj), ym, load));
+        (0, utils_js_1.$$)("[data-slip]", out).forEach((b) => b.onclick = () => printSlips([rows.find((r) => String(r.teacher_id) === b.dataset.slip)], ym));
+        (0, utils_js_1.$$)("[data-reopen]", out).forEach((b) => b.onclick = async () => {
+            const r = rows.find((x) => String(x.teacher_id) === b.dataset.reopen);
+            if (!(await (0, utils_js_1.confirmDialog)({ title: "Reopen salary", message: `Reopen the ${(0, utils_js_1.monthLabel)(ym)} salary of ${r.name}? It becomes a draft and is worked out again from the attendance.`, confirmText: "Reopen" })))
+                return;
+            try {
+                await api.staffSalaryReopen(r.teacher_id, monthStart(ym));
+                (0, utils_js_1.toast)("Salary reopened", "success");
+                load();
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+        });
+        const fin = (0, utils_js_1.$)("#sa-final", out);
+        if (fin)
+            fin.onclick = async () => {
+                const msg = `Make the ${(0, utils_js_1.monthLabel)(ym)} salary of ${drafts.length} teacher${drafts.length === 1 ? "" : "s"} final? Total net pay ${rupee(drafts.reduce((a, r) => a + net(r), 0))}.${miss ? ` ${miss} OUT-missing day${miss === 1 ? " is" : "s are"} counted as full day.` : ""}`;
+                if (!(await (0, utils_js_1.confirmDialog)({ title: "Make salary final", message: msg, confirmText: "Make final" })))
+                    return;
+                try {
+                    const n = await api.staffSalaryFinalize(monthStart(ym), drafts.map((r) => r.teacher_id));
+                    (0, utils_js_1.toast)(`${n} salary slip${n === 1 ? "" : "s"} made final`, "success");
+                    load();
+                }
+                catch (e) {
+                    (0, utils_js_1.toast)(e.message, "error", 7000);
+                }
+            };
+    }
+    load();
+}
+function adjustModal(r, ym, onSaved) {
+    const m = (0, utils_js_1.openModal)({
+        title: `${r.name} — ${(0, utils_js_1.monthLabel)(ym)}`,
+        body: `<p class="small muted" style="margin-top:0">Salary ${rupee(r.calc?.monthly)} · attendance cut ${rupee(r.calc?.cut)}. Add anything else here.</p>
+      <div class="sa-fixgrid">
+        <label class="field"><span>Other cut (₹)</span><input type="number" id="aj-oc" min="0" step="1" value="${num(r.other_cut) || ""}" placeholder="0"></label>
+        <label class="field"><span>Why</span><input id="aj-ocn" maxlength="200" value="${(0, utils_js_1.esc)(r.cut_note || "")}" placeholder="e.g. Advance taken"></label>
+        <label class="field"><span>Extra (₹)</span><input type="number" id="aj-ex" min="0" step="1" value="${num(r.extra) || ""}" placeholder="0"></label>
+        <label class="field"><span>Why</span><input id="aj-exn" maxlength="200" value="${(0, utils_js_1.esc)(r.extra_note || "")}" placeholder="e.g. Exam duty"></label>
+      </div>`,
+        footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-go>${(0, utils_js_1.icon)("check", 16)} Save</button>`,
+    });
+    const q = (s) => m.el.querySelector(s);
+    q("[data-x]").onclick = m.close;
+    q("[data-go]").onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+        try {
+            await api.staffSalaryAdjust(r.teacher_id, monthStart(ym), { other_cut: q("#aj-oc").value, cut_note: q("#aj-ocn").value, extra: q("#aj-ex").value, extra_note: q("#aj-exn").value });
+            m.close();
+            (0, utils_js_1.toast)("Saved", "success");
+            onSaved?.();
+        }
+        catch (err) {
+            (0, utils_js_1.toast)(err.message, "error");
+        }
+    });
+}
+async function amountsModal(onSaved) {
+    const m = (0, utils_js_1.openModal)({ title: "Monthly salary of each teacher", size: "lg", body: (0, utils_js_1.loadingBlock)(),
+        footer: `<span class="small muted" style="flex:1">Only the admin sees salaries.</span><button class="btn" data-x>Close</button><button class="btn btn-primary" data-go>${(0, utils_js_1.icon)("check", 16)} Save</button>` });
+    const q = (s) => m.el.querySelector(s);
+    q("[data-x]").onclick = m.close;
+    let list = [];
+    try {
+        list = (await api.fpTeachers()).filter((t) => t.is_active || t.salary != null);
+    }
+    catch (e) {
+        m.body.innerHTML = errBlock(e);
+        return;
+    }
+    m.body.innerHTML = `<div class="sa-amts">${list.map((t) => `<label class="sa-amt"><span><b>${(0, utils_js_1.esc)(t.name)}</b>${t.subject ? ` <span class="small muted">${(0, utils_js_1.esc)(t.subject)}</span>` : ""}</span>
+    <input type="number" min="0" step="100" data-amt="${t.id}" value="${t.salary != null ? num(t.salary) : ""}" placeholder="Not set"></label>`).join("")}</div>
+    <p class="small muted">Leave empty for a teacher who is not paid through this list.</p>`;
+    q("[data-go]").onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+        let n = 0;
+        try {
+            for (const inp of (0, utils_js_1.$$)("[data-amt]", m.body)) {
+                const t = list.find((x) => String(x.id) === inp.dataset.amt);
+                const v = inp.value === "" ? null : Number(inp.value);
+                const old = t.salary == null ? null : num(t.salary);
+                if (v === old)
+                    continue;
+                if (v != null && (!(v >= 0) || v > 10000000)) {
+                    (0, utils_js_1.toast)(`Salary of ${t.name} is not valid`, "error");
+                    return;
+                }
+                await api.staffSalarySet(t.id, v);
+                t.salary = v;
+                n++;
+            }
+            m.close();
+            (0, utils_js_1.toast)(n ? `${n} salary amount${n === 1 ? "" : "s"} saved` : "Nothing changed", n ? "success" : "info");
+            onSaved?.();
+        }
+        catch (err) {
+            (0, utils_js_1.toast)(err.message, "error");
+        }
+    });
+}
+function rowsForPrint(r) {
+    const c = r.calc || {};
+    return {
+        att: [["Full days", num(c.full)], ["Half days", num(c.half)], ["Absent", num(c.absent)], ["Leave (CL)", num(c.leave)], ["Free leave", num(c.cl_free)],
+            ["Late", num(c.late)], ["OUT missing", num(c.out_missing)], ["Sundays / holidays", num(c.off)]],
+        cutAbs: (num(c.absent) + num(c.leave) - num(c.cl_free)) * num(c.per_day),
+        cutHalf: num(c.half) * num(c.per_day) / 2,
+        cutLate: num(c.late_half) * num(c.per_day) / 2,
+    };
+}
+function printSlips(rows, ym) {
+    const s = api_js_1.state.settings || {};
+    const slips = rows.filter(Boolean).map((r) => {
+        const c = r.calc || {};
+        const p = rowsForPrint(r);
+        const total = net(r);
+        return `<div class="sa-slip ${r.status === "final" ? "" : "draft"}">
+      ${r.status === "final" ? "" : `<div class="sa-wm">DRAFT</div>`}
+      ${schoolHead(`SALARY SLIP — ${(0, utils_js_1.monthLabel)(ym).toUpperCase()}`, r.slip_no || "")}
+      <table class="sa-skv"><tr><td>Name</td><td><b>${(0, utils_js_1.esc)(r.name)}</b></td><td>Subject</td><td>${(0, utils_js_1.esc)(r.subject || "—")}</td></tr>
+        <tr><td>Monthly salary</td><td>${rupee(c.monthly)}</td><td>Per day</td><td>${rupee(c.per_day)} (÷ ${num(c.month_days)})</td></tr></table>
+      <div class="sa-scols">
+        <table class="sa-stab"><thead><tr><th colspan="2">Attendance</th></tr></thead><tbody>${p.att.map(([k, v]) => `<tr><td>${(0, utils_js_1.esc)(k)}</td><td>${v}</td></tr>`).join("")}</tbody></table>
+        <table class="sa-stab"><thead><tr><th colspan="2">Pay</th></tr></thead><tbody>
+          <tr><td>Monthly salary</td><td>${rupee(c.monthly)}</td></tr>
+          ${p.cutAbs ? `<tr><td>Absent (${num(c.absent) + num(c.leave) - num(c.cl_free)} day)</td><td>−${rupee(p.cutAbs)}</td></tr>` : ""}
+          ${p.cutHalf ? `<tr><td>Half day (${num(c.half)} × ½)</td><td>−${rupee(p.cutHalf)}</td></tr>` : ""}
+          ${p.cutLate ? `<tr><td>Late (${num(c.late_half)} × ½ day)</td><td>−${rupee(p.cutLate)}</td></tr>` : ""}
+          ${num(r.other_cut) ? `<tr><td>Other cut${r.cut_note ? ` — ${(0, utils_js_1.esc)(r.cut_note)}` : ""}</td><td>−${rupee(r.other_cut)}</td></tr>` : ""}
+          ${num(r.extra) ? `<tr><td>Extra${r.extra_note ? ` — ${(0, utils_js_1.esc)(r.extra_note)}` : ""}</td><td>+${rupee(r.extra)}</td></tr>` : ""}
+          <tr class="sa-snet"><td>Net pay</td><td>${rupee(total)}</td></tr></tbody></table>
+      </div>
+      <p class="sa-swords">Rupees ${(0, utils_js_1.esc)(inWords(Math.round(total)))} only</p>
+      <div class="rl-foot"><span>${r.finalized_at ? `Final on ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(String(r.finalized_at).slice(0, 10)))}` : "Not final yet"}</span><span>Teacher</span><span>Principal</span></div>
+    </div>`;
+    });
+    if (!slips.length) {
+        (0, utils_js_1.toast)("No slip to print", "info");
+        return;
+    }
+    const pages = [];
+    for (let i = 0; i < slips.length; i += 2)
+        pages.push(`<div class="sa-slippage">${slips.slice(i, i + 2).join("")}</div>`);
+    runPrint(pages.join(""));
+    void s;
+}
+function printSheet(data, ym) {
+    const rows = data.rows || [];
+    runPrint(`<div class="sa-psheet">${schoolHead("SALARY SHEET", (0, utils_js_1.monthLabel)(ym))}
+    <table class="rl-tab"><thead><tr><th>#</th><th>Teacher</th><th>Salary</th><th>Full</th><th>Half</th><th>Absent</th><th>Late</th><th>Cut</th><th>Other</th><th>Extra</th><th>Net pay</th><th>Sign</th></tr></thead>
+    <tbody>${rows.map((r, i) => {
+        const c = r.calc || {};
+        return `<tr><td>${i + 1}</td><td><b>${(0, utils_js_1.esc)(r.name)}</b>${r.status === "final" ? "" : " <span class='rl-sec'>(draft)</span>"}</td><td>${rupee(c.monthly)}</td><td>${num(c.full)}</td><td>${num(c.half)}</td>
+        <td>${num(c.absent) + num(c.leave)}</td><td>${num(c.late)}</td><td>${num(c.cut) ? rupee(c.cut) : ""}</td><td>${num(r.other_cut) ? rupee(r.other_cut) : ""}</td>
+        <td>${num(r.extra) ? rupee(r.extra) : ""}</td><td><b>${rupee(net(r))}</b></td><td style="width:22mm"></td></tr>`;
+    }).join("")}
+      <tr><td colspan="10" style="text-align:right"><b>Total</b></td><td><b>${rupee(rows.reduce((a, r) => a + net(r), 0))}</b></td><td></td></tr></tbody></table>
+    <div class="rl-foot"><span>Printed ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(new Date()))}</span><span>Accountant</span><span>Principal</span></div></div>`);
+}
+async function excelSalary(data, ym) {
+    const rows = (data.rows || []).map((r) => {
+        const c = r.calc || {};
+        return { name: r.name, subject: r.subject || "", salary: num(c.monthly), per_day: num(c.per_day), full: num(c.full), half: num(c.half), absent: num(c.absent),
+            leave: num(c.leave), free: num(c.cl_free), late: num(c.late), miss: num(c.out_missing), cut_days: num(c.cut_days), cut: num(c.cut),
+            other: num(r.other_cut), other_note: r.cut_note || "", extra: num(r.extra), extra_note: r.extra_note || "", net: net(r), status: r.status === "final" ? `Final ${r.slip_no || ""}` : "Draft" };
+    });
+    await (0, exporter_js_1.exportReportExcel)({ title: "Salary Sheet", subtitle: (0, utils_js_1.monthLabel)(ym), filename: `Salary_${ym}`, info: [["Month", (0, utils_js_1.monthLabel)(ym)]],
+        sections: [{ sheet: "Salary", rows, columns: [
+                    { key: "name", label: "Teacher", xw: 22 }, { key: "subject", label: "Subject" }, { key: "salary", label: "Salary" }, { key: "per_day", label: "Per day" },
+                    { key: "full", label: "Full" }, { key: "half", label: "Half" }, { key: "absent", label: "Absent" }, { key: "leave", label: "Leave" }, { key: "free", label: "Free leave" },
+                    { key: "late", label: "Late" }, { key: "miss", label: "OUT missing" }, { key: "cut_days", label: "Cut days" }, { key: "cut", label: "Cut" },
+                    { key: "other", label: "Other cut" }, { key: "other_note", label: "Why", xw: 20 }, { key: "extra", label: "Extra" }, { key: "extra_note", label: "Why", xw: 20 },
+                    { key: "net", label: "Net pay" }, { key: "status", label: "Status", xw: 20 }
+                ] }] });
+}
+// 12345 -> "Twelve Thousand Three Hundred Forty Five" (Indian lakh / crore)
+function inWords(n) {
+    const a = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+    const b = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+    const two = (x) => (x < 20 ? a[x] : `${b[Math.floor(x / 10)]}${x % 10 ? " " + a[x % 10] : ""}`);
+    const three = (x) => `${x >= 100 ? `${a[Math.floor(x / 100)]} Hundred${x % 100 ? " " : ""}` : ""}${x % 100 ? two(x % 100) : ""}`;
+    n = Math.floor(Math.abs(Number(n) || 0));
+    if (!n)
+        return "Zero";
+    const parts = [];
+    const cr = Math.floor(n / 1e7);
+    n %= 1e7;
+    const lk = Math.floor(n / 1e5);
+    n %= 1e5;
+    const th = Math.floor(n / 1e3);
+    n %= 1e3;
+    if (cr)
+        parts.push(`${three(cr)} Crore`);
+    if (lk)
+        parts.push(`${two(lk)} Lakh`);
+    if (th)
+        parts.push(`${two(th)} Thousand`);
+    if (n)
+        parts.push(three(n));
+    return parts.join(" ");
+}
+/* =====================================================================
+   FINGERPRINTS (enroll / remove)
+   ===================================================================== */
+async function fingersTab(box) {
+    box.innerHTML = (0, utils_js_1.loadingBlock)();
+    let machines = [], teachers = [];
+    try {
+        [machines, teachers] = await Promise.all([api.fpMachines(), api.fpTeachers()]);
+    }
+    catch (e) {
+        box.innerHTML = errBlock(e);
+        return;
+    }
+    const active = machines.filter((m) => m.is_active);
+    const head = !machines.length
+        ? `<div class="alert alert-warn">No fingerprint machine yet. <a href="#/settings/fingerprint">Add the machine in Settings → Fingerprint Machine</a>, then save the teachers' fingers here.</div>`
+        : `<div class="sa-mlist">${machines.map((m) => `<span class="sa-mchip ${(0, exports.machineOnline)(m) ? "on" : ""}">${(0, utils_js_1.icon)("lock", 14)} ${(0, utils_js_1.esc)(m.name)} · ${m.is_active ? ((0, exports.machineOnline)(m) ? "online" : `offline (${(0, utils_js_1.esc)(ago(m.last_seen_at))})`) : "turned off"}</span>`).join("")}</div>`;
+    const list = teachers.filter((t) => t.is_active || t.fingers.length);
+    box.innerHTML = `<div class="stack-sm">${head}
+    <p class="small muted" style="margin:0">Save 2 fingers of every teacher (e.g. right thumb and right index). Press <b>Save finger</b>, then the teacher puts the finger on the machine twice. The fingerprint stays inside the machine; SHSP keeps only its number.</p>
+    <div class="table-wrap"><table class="table responsive"><thead><tr><th>Teacher</th><th>Saved fingers</th><th></th></tr></thead><tbody>
+    ${list.map((t) => `<tr><td data-label="Teacher"><div><b>${(0, utils_js_1.esc)(t.name)}</b>${t.is_active ? "" : ` <span class="chip">left</span>`}${t.subject ? `<div class="small muted">${(0, utils_js_1.esc)(t.subject)}</div>` : ""}</div></td>
+      <td data-label="Saved fingers"><div>${t.fingers.length ? t.fingers.map((f) => `<span class="sa-finger">☝ ${(0, utils_js_1.esc)(f.finger || "Finger")} <span class="muted">#${f.fp_id}${machines.length > 1 ? ` · ${(0, utils_js_1.esc)(f.machine)}` : ""}</span>
+        <button type="button" class="btn-icon" data-rm="${f.id}" title="Remove this finger" aria-label="Remove">${(0, utils_js_1.icon)("x", 13)}</button></span>`).join(" ") : `<span class="muted small">No finger saved</span>`}</div></td>
+      <td data-label="" class="sa-act">${active.length ? `<button type="button" class="btn btn-sm btn-primary" data-enroll="${t.id}">${(0, utils_js_1.icon)("plus", 14)} Save finger</button>` : ""}</td></tr>`).join("")}
+    </tbody></table></div></div>`;
+    (0, utils_js_1.$$)("[data-enroll]", box).forEach((b) => b.onclick = () => enrollModal(teachers.find((t) => String(t.id) === b.dataset.enroll), active, () => fingersTab(box)));
+    (0, utils_js_1.$$)("[data-rm]", box).forEach((b) => b.onclick = async () => {
+        const t = teachers.find((x) => x.fingers.some((f) => String(f.id) === b.dataset.rm));
+        const f = t.fingers.find((x) => String(x.id) === b.dataset.rm);
+        if (!(await (0, utils_js_1.confirmDialog)({ title: "Remove finger", message: `Remove ${f.finger || "finger"} #${f.fp_id} of ${t.name}? Scans of this finger will not count any more, and the machine deletes it when it is online.`, confirmText: "Remove", danger: true })))
+            return;
+        try {
+            await api.fpFingerRemove(f.id);
+            (0, utils_js_1.toast)("Finger removed", "success");
+            fingersTab(box);
+        }
+        catch (e) {
+            (0, utils_js_1.toast)(e.message, "error");
+        }
+    });
+}
+function enrollModal(t, machines, onDone) {
+    const used = new Set(t.fingers.map((f) => f.finger));
+    const first = FINGERS.find((f) => !used.has(f)) || FINGERS[0];
+    const m = (0, utils_js_1.openModal)({
+        title: `Save finger — ${t.name}`,
+        body: `<div id="en-form" class="sa-fixgrid">
+        <label class="field"><span>Finger</span><select id="en-f">${FINGERS.map((f) => `<option ${f === first ? "selected" : ""}>${(0, utils_js_1.esc)(f)}</option>`).join("")}</select></label>
+        ${machines.length > 1 ? `<label class="field"><span>Machine</span><select id="en-m">${machines.map((x) => `<option value="${x.id}">${(0, utils_js_1.esc)(x.name)}${(0, exports.machineOnline)(x) ? "" : " (offline)"}</option>`).join("")}</select></label>` : ""}
+      </div>
+      <div id="en-live" class="sa-enroll" hidden></div>`,
+        footer: `<button class="btn" data-x>Close</button><button class="btn btn-primary" data-go>${(0, utils_js_1.icon)("check", 16)} Start</button>`,
+        onClose: () => { stop(); if (cmdId && !finished)
+            api.fpCommandCancel(cmdId).catch(() => { }); },
+    });
+    const q = (s) => m.el.querySelector(s);
+    let cmdId = null, poll = null, finished = false;
+    const stop = () => { if (poll) {
+        clearInterval(poll);
+        poll = null;
+    } };
+    q("[data-x]").onclick = m.close;
+    const live = (html, cls = "") => { const l = q("#en-live"); if (!l)
+        return; l.hidden = false; l.className = `sa-enroll ${cls}`; l.innerHTML = html; };
+    q("[data-go]").onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+        const machine = machines.length > 1 ? Number(q("#en-m").value) : machines[0].id;
+        try {
+            const c = await api.fpEnroll(machine, t.id, q("#en-f").value);
+            cmdId = c.id;
+            finished = false;
+            q("#en-form").hidden = true;
+            q("[data-go]").hidden = true;
+            live(`<div class="sa-big">☝</div><b>Waiting for the machine…</b><p class="small muted">${c.online ? `${(0, utils_js_1.esc)(c.machine)} is online. The LCD will show “${(0, utils_js_1.esc)(t.name)}” in a few seconds.` : `${(0, utils_js_1.esc)(c.machine)} looks offline. Switch it on and connect it to WiFi.`}</p>`);
+            poll = setInterval(check, 1500);
+        }
+        catch (err) {
+            (0, utils_js_1.toast)(err.message, "error", 7000);
+        }
+    });
+    async function check() {
+        let c;
+        try {
+            c = await api.fpCommand(cmdId);
+        }
+        catch {
+            return;
+        }
+        if (c.status === "pending") {
+            live(`<div class="sa-big">☝</div><b>Waiting for the machine…</b><p class="small muted">${c.online ? "The machine is online — it starts in a moment." : `The machine is offline (last seen ${(0, utils_js_1.esc)(ago(c.last_seen_at))}).`}</p>`);
+        }
+        else if (c.status === "working") {
+            live(`<div class="sa-big pulse">☝</div><b>${(0, utils_js_1.esc)(c.message || "Put the finger on the machine")}</b><p class="small muted">Put the same finger on the sensor, lift it, and put it again when the machine beeps.</p>`, "work");
+        }
+        else if (c.status === "done") {
+            finished = true;
+            stop();
+            live(`<div class="sa-big">✅</div><b>Finger saved</b><p class="small muted">${(0, utils_js_1.esc)(t.name)} · finger #${c.fp_id}. Now a scan on the machine shows the name.</p>`, "ok");
+            (0, utils_js_1.toast)(`Finger of ${t.name} saved`, "success");
+            onDone?.();
+            q("[data-x]").textContent = "Done";
+        }
+        else {
+            finished = true;
+            stop();
+            live(`<div class="sa-big">⚠</div><b>${c.status === "cancelled" ? "Cancelled" : "Not saved"}</b><p class="small muted">${(0, utils_js_1.esc)(c.message || "")}</p>`, "bad");
+            const g = q("[data-go]");
+            g.hidden = false;
+            g.innerHTML = `${(0, utils_js_1.icon)("refresh", 16)} Try again`;
+            q("#en-form").hidden = false;
+        }
+    }
+}
+/* =====================================================================
+   SETTINGS → FINGERPRINT MACHINE (machines + rules)
+   ===================================================================== */
+async function fingerprintSettings(box) {
+    box.innerHTML = (0, utils_js_1.loadingBlock)();
+    let machines = [], rules = {};
+    try {
+        [machines, rules] = await Promise.all([api.fpMachines(), api.staffRules()]);
+    }
+    catch (e) {
+        box.innerHTML = errBlock(e);
+        return;
+    }
+    box.innerHTML = `<div class="stack">
+    <section class="stack-sm">
+      <div class="section-title"><h3 style="margin:0">Machines</h3><button type="button" class="btn btn-primary btn-sm" id="fm-add">${(0, utils_js_1.icon)("plus", 15)} Add machine</button></div>
+      <div id="fm-list"></div>
+    </section>
+    <section class="stack-sm"><h3 style="margin:0">Attendance & salary rules</h3><form id="fr" class="form" novalidate></form></section>
+  </div>`;
+    const listBox = (0, utils_js_1.$)("#fm-list", box);
+    const drawMachines = () => {
+        listBox.innerHTML = machines.length ? `<div class="sa-machines">${machines.map((m) => {
+            const inf = m.info || {};
+            const bits = [inf.fw && `Version ${inf.fw}`, inf.ip && `IP ${inf.ip}`, inf.rssi != null && `WiFi ${inf.rssi} dBm`, inf.queue != null && `${inf.queue} scans waiting`, inf.templates != null && `${inf.templates} fingers in sensor`].filter(Boolean);
+            return `<div class="sa-mcard ${m.is_active ? "" : "off"}">
+        <div class="sa-mtop"><b>${(0, utils_js_1.esc)(m.name)}</b>${m.is_active ? ((0, exports.machineOnline)(m) ? `<span class="sa-chip sa-full">Online</span>` : `<span class="sa-chip sa-miss">Offline</span>`) : `<span class="sa-chip sa-none">Turned off</span>`}</div>
+        <div class="small muted">Last seen: ${(0, utils_js_1.esc)(ago(m.last_seen_at))} · ${m.fingers} finger${m.fingers === 1 ? "" : "s"} saved · ${m.scans_today} scan${m.scans_today === 1 ? "" : "s"} today · code ends with <b class="mono">${(0, utils_js_1.esc)(m.key_hint || "")}</b></div>
+        ${bits.length ? `<div class="small muted">${(0, utils_js_1.esc)(bits.join(" · "))}</div>` : ""}
+        <div class="sa-mbtns">
+          <button type="button" class="btn btn-sm" data-ren="${m.id}">${(0, utils_js_1.icon)("edit", 14)} Rename</button>
+          <button type="button" class="btn btn-sm" data-key="${m.id}">${(0, utils_js_1.icon)("key", 14)} New code</button>
+          <button type="button" class="btn btn-sm" data-onoff="${m.id}">${m.is_active ? "Turn off" : "Turn on"}</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-del="${m.id}">${(0, utils_js_1.icon)("x", 14)} Delete</button></div></div>`;
+        }).join("")}</div>`
+            : (0, utils_js_1.emptyState)("No machine yet", "Press “Add machine”. You get a machine code to type on the machine's setup page.", "lock");
+        const find = (id) => machines.find((m) => String(m.id) === id);
+        (0, utils_js_1.$$)("[data-ren]", listBox).forEach((b) => b.onclick = async () => {
+            const m = find(b.dataset.ren);
+            const name = prompt("Machine name", m.name);
+            if (!name || name.trim() === m.name)
+                return;
+            try {
+                await api.fpMachineSave(m.id, name.trim(), m.is_active);
+                (0, utils_js_1.toast)("Saved", "success");
+                reload();
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+        });
+        (0, utils_js_1.$$)("[data-onoff]", listBox).forEach((b) => b.onclick = async () => {
+            const m = find(b.dataset.onoff);
+            if (m.is_active && !(await (0, utils_js_1.confirmDialog)({ title: "Turn off machine", message: `Turn off “${m.name}”? Its scans will not be taken till you turn it on again.`, confirmText: "Turn off", danger: true })))
+                return;
+            try {
+                await api.fpMachineSave(m.id, m.name, !m.is_active);
+                (0, utils_js_1.toast)(m.is_active ? "Machine turned off" : "Machine turned on", "success");
+                reload();
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+        });
+        (0, utils_js_1.$$)("[data-key]", listBox).forEach((b) => b.onclick = async () => {
+            const m = find(b.dataset.key);
+            if (!(await (0, utils_js_1.confirmDialog)({ title: "New machine code", message: `Make a new code for “${m.name}”? The old code stops working at once — you must type the new code on the machine.`, confirmText: "Make new code", danger: true })))
+                return;
+            try {
+                const r = await api.fpMachineNewKey(m.id);
+                showKey(m.name, r.key);
+                reload();
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+        });
+        (0, utils_js_1.$$)("[data-del]", listBox).forEach((b) => b.onclick = async () => {
+            const m = find(b.dataset.del);
+            if (!(await (0, utils_js_1.confirmDialog)({ title: "Delete machine", message: `Delete “${m.name}”? Its ${m.fingers} saved finger link${m.fingers === 1 ? "" : "s"} are removed too (old scans stay). Use “Turn off” if you only want to stop it for a while.`, confirmText: "Delete", danger: true })))
+                return;
+            try {
+                await api.fpMachineDelete(m.id);
+                (0, utils_js_1.toast)("Machine deleted", "success");
+                reload();
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+        });
+    };
+    const reload = async () => { try {
+        machines = await api.fpMachines();
+        drawMachines();
+    }
+    catch (e) {
+        listBox.innerHTML = errBlock(e);
+    } };
+    drawMachines();
+    (0, utils_js_1.$)("#fm-add", box).onclick = async () => {
+        const name = prompt("Machine name (e.g. Office machine)", machines.length ? `Machine ${machines.length + 1}` : "Office machine");
+        if (!name || !name.trim())
+            return;
+        try {
+            const r = await api.fpMachineAdd(name.trim());
+            showKey(r.name, r.key);
+            reload();
+        }
+        catch (e) {
+            (0, utils_js_1.toast)(e.message, "error");
+        }
+    };
+    // ---- rules ----
+    const f = (0, utils_js_1.$)("#fr", box);
+    const offs = new Set((rules.weekly_off || [0]).map(Number));
+    f.innerHTML = `
+    <div class="sa-rules">
+      <label class="field"><span>School starts</span><input type="time" name="start" value="${(0, utils_js_1.esc)(rules.start || "09:00")}"></label>
+      <label class="field"><span>Late if IN after</span><input type="time" name="late_after" value="${(0, utils_js_1.esc)(rules.late_after || "")}"></label>
+      <label class="field"><span>School ends (chhutti)</span><input type="time" name="end" value="${(0, utils_js_1.esc)(rules.end || "15:00")}"></label>
+      <label class="field"><span>Half Day if IN after</span><input type="time" name="half_in_after" value="${(0, utils_js_1.esc)(rules.half_in_after || "")}"><span class="hint">Empty = never</span></label>
+      <label class="field"><span>Half Day if OUT before</span><input type="time" name="half_out_before" value="${(0, utils_js_1.esc)(rules.half_out_before || "")}"><span class="hint">Leaving before this = half day. Empty = never</span></label>
+      <label class="field"><span>Same scan within (minutes)</span><input type="number" name="min_gap" min="0" max="120" value="${num(rules.min_gap)}"><span class="hint">Two scans this close count as one</span></label>
+      <label class="field"><span>Free leaves (CL) a month</span><input type="number" name="cl_per_month" min="0" max="10" step="0.5" value="${num(rules.cl_per_month)}"></label>
+      <label class="field"><span>Days in a month (for salary)</span><select name="month_days">${[[30, "30 days"], [26, "26 days"], [31, "31 days"], [0, "Real days of the month"]].map(([v, l]) => `<option value="${v}" ${num(rules.month_days) === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <label class="field"><span>Count attendance from</span><input type="date" name="count_from" value="${(0, utils_js_1.esc)(rules.count_from || "")}"><span class="hint">Days before this are not counted (e.g. the day the machine started). Empty = from each teacher's first saved finger.</span></label>
+    </div>
+    <div class="field"><span>Weekly off (paid)</span><div class="sa-days">${DOW.map((d, i) => `<label class="check"><input type="checkbox" name="off" value="${i}" ${offs.has(i) ? "checked" : ""}> ${d}</label>`).join("")}</div>
+      <span class="hint">School holidays come from Daily Attendance → Holidays and are paid too.</span></div>
+    <div class="field"><label class="check"><input type="checkbox" name="late_cut" ${rules.late_cut ? "checked" : ""}> Cut half a day's pay for every
+      <input type="number" name="late_per_half" min="1" max="31" value="${num(rules.late_per_half) || 3}" style="width:64px;display:inline-block"> lates in a month</label></div>
+    <p class="small muted" style="margin:0">Salary: per day = monthly salary ÷ days in a month. Absent days beyond the free leaves are cut fully, half days by half. The first scan of a day is IN, the last scan is OUT — a teacher who goes out and comes back before chhutti stays Full Day.</p>
+    <div><button class="btn btn-primary" type="submit">${(0, utils_js_1.icon)("check", 16)} Save rules</button></div>`;
+    f.onsubmit = (e) => {
+        e.preventDefault();
+        const d = new FormData(f);
+        const p = {
+            start: d.get("start"), late_after: d.get("late_after"), end: d.get("end"), half_in_after: d.get("half_in_after"), half_out_before: d.get("half_out_before"),
+            min_gap: Number(d.get("min_gap") || 0), cl_per_month: Number(d.get("cl_per_month") || 0), month_days: Number(d.get("month_days")),
+            count_from: d.get("count_from") || "", weekly_off: d.getAll("off").map(Number), late_cut: !!d.get("late_cut"), late_per_half: Number(d.get("late_per_half") || 3),
+        };
+        (0, utils_js_1.withBusy)(f.querySelector("[type=submit]"), async () => {
+            try {
+                rules = await api.staffRulesSave(p);
+                (0, utils_js_1.toast)("Rules saved", "success");
+            }
+            catch (err) {
+                (0, utils_js_1.toast)(err.message, "error", 7000);
+            }
+        });
+    };
+}
+function showKey(name, key) {
+    const m = (0, utils_js_1.openModal)({
+        title: `Machine code — ${name}`,
+        body: `<p style="margin-top:0">Type this code on the machine's setup page (connect a phone to the WiFi <b>SHSP-Machine</b>, a page opens). Write it down now — it is shown <b>only this once</b>.</p>
+      <div class="sa-key mono" id="mk">${(0, utils_js_1.esc)(key)}</div>
+      <p class="small muted">Lost the code later? Press “New code” — the old one stops working.</p>`,
+        footer: `<button class="btn" data-copy>${(0, utils_js_1.icon)("doc", 15)} Copy</button><button class="btn btn-primary" data-x>Done</button>`,
+        dismissible: false,
+    });
+    m.el.querySelector("[data-x]").onclick = m.close;
+    m.el.querySelector("[data-copy]").onclick = async () => {
+        try {
+            await navigator.clipboard.writeText(key);
+            (0, utils_js_1.toast)("Code copied", "success");
+        }
+        catch {
+            (0, utils_js_1.toast)("Copy did not work — write the code down", "info");
+        }
+    };
 }
 
 };
