@@ -2192,6 +2192,15 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 .cr-f .field:has([data-f=title]) { grid-column: span 2; } .cr-g > span { line-height: 1.2; }
 .gw-print.gw-flow .gw-part:not(:last-of-type) { break-after: auto; }
 .gw-print .gw-h { break-after: avoid; } .gw-bar .cr-split { margin: 0 0 10px; }
+.gw-bar .gw-inline span { white-space: nowrap; }
+/* Family (brothers and sisters) */
+.sib-line { font-size: .84rem; color: var(--navy-800); margin-top: 3px; } .sib-line svg { vertical-align: -2px; }
+.fam .card-head h2 { display: flex; align-items: center; gap: 6px; }
+.fam-kid { display: flex; align-items: center; gap: 10px; text-align: left; } .fam-act { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.fam tr.cur td { background: #eef4ff; }
+.fam-total { padding: 12px 18px; border-top: 1px solid var(--grey-200); font-size: 1rem; }
+.gw-t tr.top td { border-top: 2px solid #0f2a5c; }
+.gw-maybe { display: grid; gap: 10px; margin-top: 12px; } .gw-maybe .cr-box { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -2723,6 +2732,9 @@ exports.rteList = rteList;
 exports.rteSave = rteSave;
 exports.rteDelete = rteDelete;
 exports.reportStudents = reportStudents;
+exports.siblingsAll = siblingsAll;
+exports.siblingsLink = siblingsLink;
+exports.siblingsUnlink = siblingsUnlink;
 exports.busLists = busLists;
 exports.reportFormats = reportFormats;
 exports.reportFormatSave = reportFormatSave;
@@ -4434,6 +4446,10 @@ async function rteSave(p) { return ok(await exports.sb.rpc("rte_save", { p })); 
 async function rteDelete(id) { return ok(await exports.sb.rpc("rte_delete", { p_id: id })); }
 /** student details for a Custom Report: always fresh, never kept on the device (it has Aadhaar numbers) */
 async function reportStudents(session) { return ok(await exports.sb.rpc("report_students", { p_session: session })) || []; }
+// brothers and sisters
+async function siblingsAll() { return memo("siblingsAll", [], async () => ok(await exports.sb.rpc("siblings_all")) || [], () => []); }
+async function siblingsLink(a, b) { return ok(await exports.sb.rpc("siblings_link", { p_a: a, p_b: b })); }
+async function siblingsUnlink(id) { return ok(await exports.sb.rpc("siblings_unlink", { p_student: id })); }
 /** bus routes and who goes on which one (the database gives this only to the admin) */
 async function busLists() {
     return memo("busLists", [], async () => {
@@ -4844,7 +4860,7 @@ const NAV_WORDS = {
     "parent-visit": "parent meeting",
     students: "student records list phone",
     reports: "report excel print",
-    goshwara: "summary enrollment result attendance rte year category boys girls custom bus route",
+    goshwara: "summary enrollment result attendance rte year category boys girls custom bus route age wise umar siblings family brother sister",
     fees: "fee fees payment receipt due",
     results: "result marks exam report card subjects",
     certificates: "certificate",
@@ -7024,6 +7040,164 @@ function buildStudentReport(student, records, { periodLabel = "All sessions", mo
         note: "This report shows the student's monthly attendance and progress, good work and complaints recorded by teachers, and the action taken by the school. Internal staff notes are not included.",
         signatures: ["Class Teacher", "Principal", "Parent / Guardian"],
     };
+}
+
+};
+
+__defs["js/family.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.familyMap = familyMap;
+exports.addSiblingLines = addSiblingLines;
+exports.isRte = isRte;
+exports.familyCard = familyCard;
+// Family: all brothers and sisters together — in search, Parent Visit and Fees.
+const api = require("./api.js");
+const utils_js_1 = require("./utils.js");
+const components_js_1 = require("./components.js");
+const photos_js_1 = require("./photos.js");
+const rs = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
+/** student id -> the whole family (the child too), oldest class first */
+async function familyMap() {
+    const by = new Map(), out = new Map();
+    let rows = [];
+    try {
+        rows = await api.siblingsAll();
+    }
+    catch {
+        return out;
+    } // siblings are extra: never stop the page
+    rows.forEach((r) => { if (!by.has(r.family_no))
+        by.set(r.family_no, []); by.get(r.family_no).push(r); });
+    by.forEach((l) => l.forEach((r) => out.set(r.id, l)));
+    return out;
+}
+/** in a list of search results: a line with the names of the brothers and sisters */
+async function addSiblingLines(root, rows) {
+    const m = await familyMap();
+    (0, utils_js_1.$$)(".result-item", root).forEach((b) => {
+        const s = rows[Number(b.dataset.i)], l = (m.get(s?.id) || []).filter((x) => x.id !== s.id);
+        if (!l.length || b.querySelector(".sib-line"))
+            return;
+        b.querySelector(".result-main")?.insertAdjacentHTML("beforeend", `<div class="sib-line">${(0, utils_js_1.icon)("users", 13)} Siblings: ${l.map((x) => `<b>${(0, utils_js_1.esc)(x.full_name)}</b> (${(0, utils_js_1.esc)(x.class_name)})`).join(", ")}</div>`);
+    });
+}
+/** is this child on an RTE seat in this session? */
+async function isRte(studentId, session) {
+    try {
+        return (await api.rteList()).some((r) => r.student_id === studentId && r.start_session <= session && (!r.end_session || r.end_session >= session));
+    }
+    catch {
+        return false;
+    }
+}
+/** the card with every child of the family. go(id): open another child here. fees: money columns first */
+async function familyCard(box, student, { go, fees = false, parent = false, session = (0, utils_js_1.currentSession)(), refresh } = {}) {
+    if (!box)
+        return;
+    const kids = (await familyMap()).get(student.id) || [];
+    if (!box.isConnected)
+        return;
+    const edit = !parent;
+    if (!kids.length) {
+        box.innerHTML = edit ? `<button type="button" class="btn btn-sm btn-ghost" data-add>${(0, utils_js_1.icon)("users", 14)} Add brother / sister</button>` : "";
+        (0, utils_js_1.$)("[data-add]", box)?.addEventListener("click", addForm);
+        return;
+    }
+    const money = api.hasFeature("fees");
+    const row = (k, i) => `<tr class="${k.id === student.id ? "cur" : ""}" data-k="${k.id}">
+    <td data-label="Child"><div class="fam-kid">${(0, photos_js_1.avatar)(k, "stu-ava")}<div><b>${(0, utils_js_1.esc)(k.full_name)}</b><div class="muted small">${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(k.class_name, k.section))} · Adm. ${(0, utils_js_1.esc)(k.admission_no)}</div></div></div></td>
+    ${fees ? "" : `<td data-label="Attendance" data-c="att">…</td><td data-label="Complaints" data-c="bad">…</td><td data-label="Good remarks" data-c="good">…</td>`}
+    ${money ? `${fees ? `<td data-label="Year total" data-c="year">…</td><td data-label="Paid" data-c="paid">…</td>` : ""}<td data-label="Fees due today" data-c="due">…</td><td data-label="Balance (full year)" data-c="bal">…</td>` : ""}
+    <td data-label=""><div class="fam-act">${k.id === student.id ? `<span class="chip chip-green">Open now</span>` : `<button type="button" class="btn btn-sm" data-go="${k.id}">Open</button>`}${edit ? `<button type="button" class="btn-icon" data-un="${k.id}" aria-label="Take ${(0, utils_js_1.esc)(k.full_name)} out of this family" title="Not a sibling">${(0, utils_js_1.icon)("x", 14)}</button>` : ""}</div></td></tr>`;
+    box.innerHTML = `<section class="card fam"><div class="card-head"><h2>${(0, utils_js_1.icon)("users", 17)} Family: ${kids.length} children in this school</h2>${edit ? `<button type="button" class="btn btn-sm" data-add>${(0, utils_js_1.icon)("plus", 14)} Add</button>` : ""}</div>
+    <div class="table-wrap"><table class="table responsive"><thead><tr><th>Child</th>${fees ? "" : "<th>Attendance</th><th>Complaints</th><th>Good remarks</th>"}${money ? `${fees ? "<th>Year total</th><th>Paid</th>" : ""}<th>Fees due today</th><th>Balance (full year)</th>` : ""}<th></th></tr></thead>
+    <tbody>${kids.map(row).join("")}</tbody></table></div>
+    ${money ? `<div class="fam-total" data-total>Working out the fees of the family…</div>` : ""}</section>`;
+    (0, photos_js_1.hydratePhotos)(box);
+    (0, utils_js_1.$$)("[data-go]", box).forEach((b) => (b.onclick = () => go(b.dataset.go)));
+    (0, utils_js_1.$)("[data-add]", box)?.addEventListener("click", addForm);
+    (0, utils_js_1.$$)("[data-un]", box).forEach((b) => (b.onclick = async () => {
+        const k = kids.find((x) => x.id === b.dataset.un);
+        if (!(await (0, utils_js_1.confirmDialog)({ title: "Not a sibling?", message: `${k.full_name} will be taken out of this family. The student record stays.`, confirmText: "Take out", danger: true })))
+            return;
+        try {
+            await api.siblingsUnlink(k.id);
+            (0, utils_js_1.toast)("Taken out of the family.", "success");
+            again();
+        }
+        catch (e) {
+            (0, utils_js_1.toast)(e.message, "error");
+        }
+    }));
+    const put = (id, c, html) => { const t = box.querySelector(`tr[data-k="${id}"] [data-c="${c}"]`); if (t)
+        t.innerHTML = html; };
+    if (!fees) {
+        api.attendanceTotals(kids, `${session.slice(0, 4)}-04-01`).then((t) => kids.forEach((k) => { const a = t.get(k.id); put(k.id, "att", a ? `<span class="att ${a.pct >= 75 ? "ok" : "low"}">${a.pct}%</span> <span class="muted small">${a.present}/${a.days}</span>` : "—"); }))
+            .catch(() => kids.forEach((k) => put(k.id, "att", "—")));
+        kids.forEach((k) => api.getStudentHistory(k.id).then((h) => {
+            const l = h.filter((x) => x.academic_session === session), bad = l.filter((x) => !(0, utils_js_1.isGood)(x)), open = bad.filter((x) => x.status !== "Resolved").length;
+            put(k.id, "bad", bad.length ? `<b class="bad-text">${bad.length}</b>${open ? ` <span class="muted small">${open} pending</span>` : ""}` : "0");
+            put(k.id, "good", String(l.length - bad.length));
+        }).catch(() => { put(k.id, "bad", "—"); put(k.id, "good", "—"); }));
+    }
+    if (money) {
+        const sum = { due: 0, bal: 0 };
+        let miss = 0;
+        await Promise.all(kids.map(async (k) => {
+            try {
+                const d = await api.feesStudent(k.id, session);
+                sum.due += Number(d.balance_now);
+                sum.bal += Number(d.balance_year);
+                put(k.id, "year", rs(d.year_total));
+                put(k.id, "paid", rs(d.paid));
+                put(k.id, "bal", rs(d.balance_year));
+                put(k.id, "due", Number(d.balance_now) > 0 ? `<b class="bad-text">${rs(d.balance_now)}</b>` : Number(d.year_total) <= 0 && !Number(d.paid) && !Number(d.concession) ? `<span class="muted">No fees set</span>` : `<span class="chip chip-green">Nothing due</span>`);
+            }
+            catch {
+                miss++;
+                ["year", "paid", "due", "bal"].forEach((c) => put(k.id, c, "—"));
+            }
+        }));
+        const t = box.querySelector("[data-total]");
+        if (t)
+            t.innerHTML = `Whole family: due today <b class="${sum.due > 0 ? "bad-text" : ""}">${rs(sum.due)}</b> · balance for the full year <b>${rs(sum.bal)}</b>${miss ? ` <span class="muted small">(${miss} child could not be read)</span>` : ""}`;
+    }
+    function again() { (refresh || (() => familyCard(box, student, { go, fees, parent, session, refresh })))(); }
+    function addForm() {
+        let pick = null;
+        const m = (0, utils_js_1.openModal)({ title: "Add brother / sister", body: `<p style="margin-top:0">Who is the brother or sister of <b>${(0, utils_js_1.esc)(student.full_name)}</b>?</p>
+      <div class="big-search"><span class="search-ico">${(0, utils_js_1.icon)("search", 20)}</span><input id="sb-q" type="search" placeholder="Name, admission number or father's name" autocomplete="off" style="min-height:48px"></div><div id="sb-p"></div><p class="gw-err" id="sb-e" role="alert"></p>`,
+            footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-ok>Add to this family</button>` });
+        const q = (0, utils_js_1.$)("#sb-q", m.el), err = (0, utils_js_1.$)("#sb-e", m.el), ok = (0, utils_js_1.$)("[data-ok]", m.el);
+        (0, components_js_1.attachStudentAutocomplete)(q, { onPick: async (s) => {
+                pick = s;
+                q.value = "";
+                err.textContent = "";
+                const p = (0, utils_js_1.$)("#sb-p", m.el);
+                p.innerHTML = (0, components_js_1.studentResultHTML)(s, 0);
+                const fam = (await familyMap()).get(s.id) || [], same = fam.some((x) => x.id === student.id), l = fam.filter((x) => x.id !== s.id);
+                if (l.length && !same && pick === s)
+                    p.insertAdjacentHTML("beforeend", `<div class="alert alert-info" style="margin-top:8px">${(0, utils_js_1.esc)(s.full_name)} already has: ${l.map((x) => `${(0, utils_js_1.esc)(x.full_name)} (${(0, utils_js_1.esc)(x.class_name)})`).join(", ")}. All of them will become one family.</div>`);
+            } });
+        (0, utils_js_1.$)("[data-x]", m.el).onclick = m.close;
+        q.focus();
+        ok.onclick = () => (0, utils_js_1.withBusy)(ok, async () => {
+            if (!pick) {
+                err.textContent = "Choose the child.";
+                return;
+            }
+            try {
+                await api.siblingsLink(student.id, pick.id);
+                m.close();
+                (0, utils_js_1.toast)("Added to the family.", "success");
+                again();
+            }
+            catch (e) {
+                err.textContent = e.message;
+            }
+        });
+    }
 }
 
 };
@@ -11471,6 +11645,7 @@ exports.default = feesPage;
 //    next follow-up date, call / WhatsApp reminder (one or many)
 //  * Collection: receipts between two dates, totals by mode, cancel (admin)
 //  * Setup (admin): fee heads, instalments, class-wise fees, late fine
+const family_js_1 = require("../family.js");
 const api = require("../api.js");
 const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
@@ -11581,6 +11756,7 @@ async function feesPage(el, params, query) {
           <div class="muted small">Adm. ${(0, utils_js_1.esc)(s.admission_no)} · ${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(s.class_name, s.section))}${s.father_name ? ` · Father: ${(0, utils_js_1.esc)(s.father_name)}` : ""}
             ${s.parent_phone ? ` · 📞 ${(0, utils_js_1.esc)(s.parent_phone)}` : ""}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
+            <span id="f-rte"></span>
             ${d.on_bus ? `<span class="chip">${(0, utils_js_1.icon)("bus", 12)} Bus student</span>` : ""}
             ${cRow ? `<span class="chip chip-green">Concession${Number(cRow.percent) ? ` ${Number(cRow.percent)}%` : ""}${Number(cRow.flat_amount) ? ` + ${rs(cRow.flat_amount)}` : ""}${cRow.reason ? ` · ${(0, utils_js_1.esc)(cRow.reason)}` : ""}</span>` : ""}
           </div>
@@ -11591,6 +11767,8 @@ async function feesPage(el, params, query) {
           ${isAdmin ? `<button type="button" class="btn btn-sm" id="fconc">Concession</button>` : ""}
         </div>
       </div>
+      <div id="f-rte-note"></div>
+      <div id="f-family"></div>
       ${noFees ? `<div class="alert alert-info">No fees are set for ${(0, utils_js_1.esc)(s.class_name)} in ${(0, utils_js_1.esc)(d.session)}. ${isAdmin ? `Open <a href="#/fees/setup">Setup</a> and enter the class-wise fees first.` : "Ask the admin to set the fee structure."}</div>` : ""}
       <div class="stats fee-stats">
         <div class="stat"><div class="stat-label">Year total</div><div class="stat-value">${rs(d.year_total)}</div>${Number(d.concession) ? `<div class="stat-foot">after ${rs(d.concession)} concession</div>` : ""}</div>
@@ -11661,6 +11839,15 @@ async function feesPage(el, params, query) {
               ${isAdmin && !p.cancelled ? `<button type="button" class="btn btn-sm btn-ghost" data-cancel="${p.id}">Cancel</button>` : ""}
             </div></td></tr>`).join("")}</tbody></table></div>` : `<div class="card-body"><p class="muted small" style="margin:0">No fees received yet in this session.</p></div>`}
       </div>`;
+        // brothers and sisters with their fees; an RTE seat
+        (0, family_js_1.familyCard)((0, utils_js_1.$)("#f-family", out), s, { fees: true, session: d.session, go: (k) => { history.replaceState(null, "", `#/fees/collect/${k}`); openStudent(k); } });
+        (0, family_js_1.isRte)(s.id, d.session).then((y) => {
+            if (!y || !(0, utils_js_1.$)("#f-rte", out))
+                return;
+            (0, utils_js_1.$)("#f-rte", out).innerHTML = `<span class="chip chip-green">RTE student</span>`;
+            if (Number(d.balance_year) > 0 && !(Number(cRow?.percent) >= 100))
+                (0, utils_js_1.$)("#f-rte-note", out).innerHTML = `<div class="alert alert-info">This is an RTE student, but school fees are still being counted. ${isAdmin ? "Press Concession to remove them." : "Ask the admin to give the concession."}</div>`;
+        });
         // payment form
         const f = (0, utils_js_1.$)("#fpay", out);
         let mode = "cash";
@@ -12272,15 +12459,20 @@ const TABS = [
     { id: "enrollment", label: "Enrollment" },
     { id: "result", label: "Result", feature: "results" },
     { id: "attendance", label: "Attendance" },
+    { id: "age", label: "Age-wise" },
+    { id: "siblings", label: "Siblings" },
     { id: "rte", label: "RTE Students" },
     { id: "bus", label: "Bus Students", feature: "bus", admin: true },
     { id: "custom", label: "Custom Report" },
 ];
 // columns of the Custom Report: [key, label, how to show it]
 const dmy = (d) => (d ? String(d).slice(0, 10).split("-").reverse().join("/") : "");
+// full years completed on a day
+const ageOn = (dob, day) => { if (!dob)
+    return null; const a = String(dob).slice(0, 10), n = yr(day) - yr(a) - (day.slice(5) < a.slice(5) ? 1 : 0); return n >= 0 ? n : null; };
 const FIELDS = [
     ["Student", [["admission_no", "Admission no."], ["roll_no", "Roll no."], ["full_name", "Student name", { left: true }], ["father_name", "Father's name", { left: true }], ["mother_name", "Mother's name", { left: true }],
-            ["class_name", "Class", { nw: true }], ["section", "Section"], ["gender", "Gender"], ["date_of_birth", "Date of birth", { v: (r) => dmy(r.date_of_birth) }], ["category", "Category"], ["medium", "Medium"],
+            ["class_name", "Class", { nw: true }], ["section", "Section"], ["gender", "Gender"], ["date_of_birth", "Date of birth", { v: (r) => dmy(r.date_of_birth) }], ["age", "Age on 1 April", { v: (r) => ageOn(r.date_of_birth, `${yr((0, utils_js_1.currentSession)())}-04-01`) ?? "" }], ["category", "Category"], ["medium", "Medium"],
             ["parent_phone", "Mobile no."], ["address", "Address", { wrap: true }]]],
     ["ID numbers", [["sssm_id", "Samagra ID"], ["family_id", "Family ID"], ["pen", "PEN"], ["apaar_id", "APAAR ID"], ["aadhaar", "Aadhaar no."], ["father_aadhaar", "Father's Aadhaar"], ["mother_aadhaar", "Mother's Aadhaar"], ["birth_cert_no", "Birth certificate no."], ["caste_cert_no", "Caste certificate no."]]],
     ["Admission and RTE", [["admission_date", "Admission date", { v: (r) => dmy(r.admission_date) }], ["prev_school", "Previous school", { wrap: true }], ["rte", "RTE", { v: (r) => (r.rte ? "Yes" : "No") }], ["rte_since", "RTE since"], ["rte_app", "RTE application no."]]],
@@ -12324,7 +12516,7 @@ async function goshwaraPage(el, params) {
         tab = id;
         bar.innerHTML = "";
         (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === id));
-        ({ enrollment, result, attendance, rte, bus, custom })[id]();
+        ({ enrollment, result, attendance, age, siblings, rte, bus, custom })[id]();
     };
     (0, utils_js_1.$$)(".tabs button", el).forEach((b) => (b.onclick = () => go(b.dataset.t)));
     // ---------- Enrollment ----------
@@ -12429,6 +12621,102 @@ async function goshwaraPage(el, params) {
         inp.onchange = load;
         load();
     }
+    // ---------- Age-wise ----------
+    function age() {
+        let view = "summary", day = `${yr((0, utils_js_1.currentSession)())}-04-01`, who = "", cls = "", pick = "", all = [];
+        const draw = () => {
+            const list = all.map((s) => ({ ...s, age: ageOn(s.date_of_birth, day) }));
+            const none = list.filter((s) => s.age == null).length;
+            const ages = [...new Set(list.map((s) => s.age).filter((a) => a != null))].sort((a, b) => a - b);
+            const sel = (id, label, opts, cur) => `<label class="field gw-inline"><span>${label}</span><select id="${id}">${opts.map(([v, l]) => `<option value="${(0, utils_js_1.esc)(v)}"${String(v) === String(cur) ? " selected" : ""}>${(0, utils_js_1.esc)(l)}</option>`).join("")}</select></label>`;
+            bar.innerHTML = `<div class="seg">${[["summary", "Summary"], ["list", "Student list"]].map(([k, l]) => `<button type="button" data-v="${k}" class="${view === k ? "on" : ""}">${l}</button>`).join("")}</div>
+        <label class="field gw-inline"><span>Age as on</span><input type="date" id="ag-day" value="${day}"></label>
+        ${sel("ag-who", "Show", [["", "Boys and girls"], ["Male", "Boys"], ["Female", "Girls"]], who)}
+        ${view === "list" ? sel("ag-cls", "Class", [["", "All classes"], ...api_js_1.state.classes.map((c) => [c.id, c.name])], cls) + sel("ag-age", "Age", [["", "All ages"], ...ages.map((a) => [a, `${a} years`]), ["none", "Date of birth not filled"]], pick) : ""}`;
+            (0, utils_js_1.$$)("[data-v]", bar).forEach((b) => (b.onclick = () => { view = b.dataset.v; draw(); }));
+            (0, utils_js_1.$)("#ag-day", bar).onchange = (e) => { if (/^(19|20)\d\d-/.test(e.target.value)) {
+                day = e.target.value;
+                draw();
+            } };
+            (0, utils_js_1.$)("#ag-who", bar).onchange = (e) => { who = e.target.value; draw(); };
+            (0, utils_js_1.$)("#ag-cls", bar)?.addEventListener("change", (e) => { cls = e.target.value; draw(); });
+            (0, utils_js_1.$)("#ag-age", bar)?.addEventListener("change", (e) => { pick = e.target.value; draw(); });
+            const shown = list.filter((s) => !who || s.gender === who), WHO = { Male: "Boys", Female: "Girls" }[who] || "Boys and girls";
+            const missing = none ? `${none} student(s) have no date of birth: fill it in Student Records.` : "";
+            if (view === "summary") {
+                const cs = api_js_1.state.classes.filter((c) => shown.some((s) => s.class_id === c.id));
+                const line = (name, l) => ({ cls: name, b: l.filter((s) => s.gender === "Male").length, g: l.filter((s) => s.gender === "Female").length, t: l.length, ...Object.fromEntries(cs.map((c) => ["c" + c.id, l.filter((s) => s.class_id === c.id).length || ""])) });
+                const rows = ages.map((a) => line(`${a} years`, shown.filter((s) => s.age === a))).filter((o) => o.t);
+                if (shown.some((s) => s.age == null))
+                    rows.push(line("Not filled", shown.filter((s) => s.age == null)));
+                return report({ title: "Age-wise Goshwara", subtitle: `Age as on ${(0, utils_js_1.fmtDay)(day)} · ${WHO} · ${shown.length} students`, file: `Age_Goshwara_${day}`, first: "Total",
+                    groups: [["", 1], ["Class", cs.length], ["All", who ? 1 : 3]],
+                    cols: [{ key: "cls", label: "Age", left: true }, ...cs.map((c) => ({ key: "c" + c.id, label: c.name.replace(/^Class /, "") })), ...(who ? [] : [{ key: "b", label: "Boys" }, { key: "g", label: "Girls" }]), { key: "t", label: "Total", strong: true }],
+                    rows, total: line("Total", shown), note: ["Age is in completed years.", missing].join(" ") });
+            }
+            const rows = shown.filter((s) => (!cls || String(s.class_id) === cls) && (!pick || (pick === "none" ? s.age == null : String(s.age) === pick)))
+                .sort((a, b) => a.so - b.so || (a.age ?? 99) - (b.age ?? 99) || a.full_name.localeCompare(b.full_name));
+            report({ title: "Age-wise Student List", subtitle: `Age as on ${(0, utils_js_1.fmtDay)(day)} · ${[WHO, cls && api_js_1.state.classes.find((c) => String(c.id) === cls)?.name, pick && (pick === "none" ? "Date of birth not filled" : `${pick} years`)].filter(Boolean).join(" · ")} · ${rows.length} students`, file: `Age_List_${day}`, portrait: true,
+                cols: [{ key: "sn", label: "No." }, { key: "name", label: "Student", left: true }, { key: "father", label: "Father's name", left: true }, { key: "cn", label: "Class", nw: true }, { key: "gender", label: "Gender" }, { key: "dob", label: "Date of birth" }, { key: "age", label: "Age", strong: true }],
+                rows: rows.map((s) => ({ name: s.full_name, father: s.father_name || "", cn: s.class_name, gender: s.gender || "", dob: dmy(s.date_of_birth), age: s.age ?? "" })), note: missing });
+        };
+        show(async () => { all = await api.reportStudents((0, utils_js_1.currentSession)()); return draw; });
+    }
+    // ---------- Siblings ----------
+    function siblings() {
+        let view = "list", fam = [], all = [];
+        const load = () => show(async () => {
+            const [a, b] = await Promise.all([api.siblingsAll(), api.reportStudents((0, utils_js_1.currentSession)())]);
+            all = b;
+            fam = [...a.reduce((m, x) => m.set(x.family_no, [...(m.get(x.family_no) || []), x]), new Map()).values()].sort((x, y) => x[0].full_name.localeCompare(y[0].full_name));
+            return draw;
+        });
+        // same mobile or Samagra family ID, and the same father's first name, but not joined yet
+        const maybe = () => {
+            const g = new Map(fam.flatMap((l, i) => l.map((x) => [x.id, i]))), first = (n) => String(n || "").toLowerCase().replace(/\b(mr|shri|late)\b\.?/g, "").trim().split(/\s+/)[0].replace(/[^a-z\u0900-\u097f]/g, "");
+            const near = (a, b) => a && b && (a === b || (a.length > 4 && b.length > 4 && a.slice(0, 5) === b.slice(0, 5)));
+            const par = new Map(all.map((s) => [s.id, s.id])), root = (x) => { while (par.get(x) !== x)
+                x = par.get(x); return x; };
+            const by = new Map();
+            all.forEach((s) => [["p", String(s.parent_phone || "").replace(/\D/g, "").slice(-10)], ["f", String(s.family_id || "").trim()]].forEach(([t, v]) => { if (v.length >= 6 && !/^(\d)\1+$/.test(v))
+                by.set(t + v, [...(by.get(t + v) || []), s]); }));
+            by.forEach((l) => l.forEach((a, i) => l.slice(i + 1).forEach((b) => { if (near(first(a.father_name), first(b.father_name)))
+                par.set(root(a.id), root(b.id)); })));
+            const sets = new Map();
+            all.forEach((s) => { const k = root(s.id); sets.set(k, [...(sets.get(k) || []), s]); });
+            return [...sets.values()].filter((l) => l.length > 1 && (l.some((x) => !g.has(x.id)) || new Set(l.map((x) => g.get(x.id))).size > 1));
+        };
+        const draw = () => {
+            const mb = maybe();
+            bar.innerHTML = `<div class="seg">${[["list", `Families (${fam.length})`], ["maybe", `Not joined yet (${mb.length})`]].map(([k, l]) => `<button type="button" data-v="${k}" class="${view === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
+            (0, utils_js_1.$$)("[data-v]", bar).forEach((b) => (b.onclick = () => { view = b.dataset.v; draw(); }));
+            if (view === "maybe") {
+                out.innerHTML = mb.length ? `<p class="gw-note" style="margin-top:0">These children have the same mobile number or Samagra family ID, and the same father's name. Press Join if they are brothers and sisters.</p>
+          <div class="gw-maybe">${mb.map((l, i) => `<div class="cr-box"><div>${l.map((x) => `<div><b>${(0, utils_js_1.esc)(x.full_name)}</b> <span class="muted small">${(0, utils_js_1.esc)(x.class_name)} · Adm. ${(0, utils_js_1.esc)(x.admission_no)} · Father: ${(0, utils_js_1.esc)(x.father_name || "—")}</span></div>`).join("")}</div><button type="button" class="btn btn-sm btn-primary" data-j="${i}">Join</button></div>`).join("")}</div>` : (0, utils_js_1.emptyState)("Nothing to check", "Every likely family is already joined.");
+                (0, utils_js_1.$$)("[data-j]", out).forEach((b) => (b.onclick = () => (0, utils_js_1.withBusy)(b, async () => {
+                    const l = mb[Number(b.dataset.j)];
+                    try {
+                        for (const x of l.slice(1))
+                            await api.siblingsLink(l[0].id, x.id);
+                        (0, utils_js_1.toast)("Joined as one family.", "success");
+                        await load();
+                    }
+                    catch (e) {
+                        (0, utils_js_1.toast)(e.message, "error");
+                    }
+                })));
+                return;
+            }
+            if (!fam.length) {
+                out.innerHTML = (0, utils_js_1.emptyState)("No family yet", "Open a student in Search Student and press “Add brother / sister”.");
+                return;
+            }
+            const kids = fam.flatMap((l, i) => l.map((x, j) => ({ fam: j ? "" : i + 1, top: !j, name: x.full_name, adm: x.admission_no, cls: x.class_name, gender: x.gender || "", father: x.father_name || "", mother: x.mother_name || "", ph: x.parent_phone || "" })));
+            report({ title: "Siblings (Family-wise)", subtitle: `Session ${(0, utils_js_1.currentSession)()} · ${fam.length} families · ${kids.length} students`, file: "Siblings", portrait: true,
+                cols: [{ key: "fam", label: "Family", strong: true }, { key: "adm", label: "Adm. no." }, { key: "name", label: "Student", left: true }, { key: "cls", label: "Class", nw: true }, { key: "father", label: "Father's name", left: true }, { key: "mother", label: "Mother's name", left: true }, { key: "ph", label: "Mobile no." }], rows: kids });
+        };
+        load();
+    }
     // ---------- RTE ----------
     function rte() {
         const now = yr((0, utils_js_1.currentSession)());
@@ -12452,7 +12740,7 @@ async function goshwaraPage(el, params) {
         const years = (r) => { const o = []; for (let y = yr(r.start_session); y <= now; y++)
             if (classIn(r, y) != null)
                 o.push(y); return o; };
-        const base = (r) => ({ name: r.full_name, father: r.father_name || "", gender: r.gender || "", cat: r.category || "", sam: r.sssm_id || "", app: r.app_no || "", id: r.id });
+        const base = (r) => ({ name: r.full_name, father: r.father_name || "", gender: r.gender || "", cat: r.category || "", sam: r.sssm_id || "", app: r.app_no || "", id: r.id, adm: r.admission_no || "", dob: dmy(r.date_of_birth), ph: r.parent_phone || "", dt: r.doc_type || "", dn: r.doc_no || "" });
         const status = (r) => (r.end_reason || (r.end_session ? "RTE ended" : years(r).includes(now) ? "Studying" : "Completed Class 8"));
         const allYears = () => { const f = Math.min(now, ...list.map((r) => yr(r.start_session))); const o = []; for (let y = now; y >= f; y--)
             o.push(y); return o; };
@@ -12478,7 +12766,8 @@ async function goshwaraPage(el, params) {
                     .map(({ r, i }) => ({ ...base(r), cls: api_js_1.state.classes[i].name, from: r.start_session, isNew: r.start_session === year ? "New" : "Old" }));
                 const n = (g) => rows.filter((r) => r.gender === g).length;
                 report({ title: "RTE Students", subtitle: `Session ${year} · ${rows.length} students (Boys ${n("Male")}, Girls ${n("Female")}, New ${rows.filter((r) => r.isNew === "New").length})`, file: `RTE_Students_${year}`,
-                    cols: [...who, { key: "cls", label: "Class that year", strong: true }, { key: "gender", label: "Gender" }, { key: "cat", label: "Category" }, { key: "sam", label: "Samagra ID" }, { key: "app", label: "RTE application no." }, { key: "from", label: "RTE since", nw: true }, { key: "isNew", label: "New / Old" }], rows, onRow });
+                    cols: [who[0], { key: "adm", label: "Adm. no." }, ...who.slice(1), { key: "cls", label: "Class that year", strong: true }, { key: "gender", label: "Gender" }, { key: "dob", label: "Date of birth" }, { key: "cat", label: "Category" }, { key: "sam", label: "Samagra ID" }, { key: "ph", label: "Mobile no." },
+                        ...(rows.some((r) => r.app) ? [{ key: "app", label: "RTE application no." }] : []), ...(rows.some((r) => r.dt) ? [{ key: "dt", label: "Document", nw: true }, { key: "dn", label: "Document no." }] : []), { key: "from", label: "RTE since", nw: true }, { key: "isNew", label: "New / Old" }], rows, onRow });
             }
             else if (view === "summary") {
                 const ys = allYears().slice(0, 9).reverse(), T = "y";
@@ -12522,6 +12811,8 @@ async function goshwaraPage(el, params) {
             <label class="field"><span>RTE application no. <span class="hint">(optional)</span></span><input name="app_no" maxlength="40" value="${(0, utils_js_1.esc)(r?.app_no || "")}"></label>
             <label class="field"><span>Last RTE year <span class="hint">(only if it ended before Class 8)</span></span><select name="end_session">${(0, utils_js_1.options)(ys, r?.end_session || "", { blank: "Still going on" })}</select></label>
             <label class="field"><span>Reason it ended <span class="hint">(optional)</span></span><input name="end_reason" maxlength="80" value="${(0, utils_js_1.esc)(r?.end_reason || "")}" placeholder="e.g. TC issued, left the school"></label></div>
+          <div class="grid-2"><label class="field"><span>Document for RTE <span class="hint">(optional)</span></span><select name="doc_type">${(0, utils_js_1.options)([...new Set(["SC/ST certificate", "BPL ration card", "Orphan / Covid-19", "Disability certificate", ...(r?.doc_type ? [r.doc_type] : [])])], r?.doc_type || "", { blank: "Choose" })}</select></label>
+            <label class="field"><span>Document no. <span class="hint">(optional)</span></span><input name="doc_no" maxlength="40" value="${(0, utils_js_1.esc)(r?.doc_no || "")}"></label></div>
           <p class="hint">Classes of the later years are worked out by themselves, up to Class 8.</p><p class="gw-err" id="rt-err" role="alert"></p></form>`,
                 footer: `${r ? `<button class="btn btn-danger" id="rt-del">Remove from RTE list</button>` : ""}<button class="btn" id="rt-x">Cancel</button><button class="btn btn-primary" id="rt-ok">Save</button>` });
             const f = (0, utils_js_1.$)("#rtf", m.el), err = (0, utils_js_1.$)("#rt-err", m.el);
@@ -12767,7 +13058,7 @@ async function goshwaraPage(el, params) {
         const cell = (c, x) => `<td class="${c.left ? "l" : ""}${c.strong ? " s" : ""}${c.nw ? " nw" : ""}${c.wrap ? " wrap" : ""}${c.blank ? " blank" : ""}">${(0, utils_js_1.esc)(x[c.key] ?? "")}</td>`;
         const table = (t, tot, click) => `<table class="gw-t"><thead>${t.groups ? `<tr>${t.groups.map(([l, n]) => `<th colspan="${n}">${(0, utils_js_1.esc)(l)}</th>`).join("")}</tr>` : ""}
       <tr>${t.cols.map((c) => `<th class="${c.left ? "l" : ""}${c.nw ? " nw" : ""}">${(0, utils_js_1.esc)(c.label)}</th>`).join("")}</tr></thead>
-      <tbody>${t.rows.map((x) => `<tr${x.tot ? ` class="tot"` : ""}${click ? ` class="click" data-id="${x.id}" tabindex="0"` : ""}>${t.cols.map((c) => cell(c, x)).join("")}</tr>`).join("") || `<tr><td colspan="${t.cols.length}">No records.</td></tr>`}
+      <tbody>${t.rows.map((x) => `<tr${x.tot ? ` class="tot"` : x.top ? ` class="top"` : ""}${click ? ` class="click" data-id="${x.id}" tabindex="0"` : ""}>${t.cols.map((c) => cell(c, x)).join("")}</tr>`).join("") || `<tr><td colspan="${t.cols.length}">No records.</td></tr>`}
       ${tot ? `<tr class="tot">${t.cols.map((c) => cell(c, { ...tot, sn: "", cls: "Total" })).join("")}</tr>` : ""}</tbody></table>`;
         const body = (click) => `${r.split && r.rows.length ? parts.map((p) => `<section class="gw-part"><h4 class="gw-h">${(0, utils_js_1.esc)(p.n)} <span>(${p.rows.length})</span></h4>${table({ ...r, rows: p.rows }, null, click)}</section>`).join("") : table(r, r.total, click)}${r.extra ? `<h4 class="gw-h">${(0, utils_js_1.esc)(r.extra.heading)}</h4><div class="${r.extra.full ? "" : "gw-half"}">${table(r.extra)}</div>` : ""}${r.note ? `<p class="gw-note">${(0, utils_js_1.esc)(r.note)}</p>` : ""}`;
         out.innerHTML = `<div class="gw-head"><div><h3>${(0, utils_js_1.esc)(r.title)}</h3><p>${(0, utils_js_1.esc)(r.subtitle)}</p></div>
@@ -16628,6 +16919,7 @@ const components_js_1 = require("../components.js");
 const exporter_js_1 = require("../exporter.js");
 const aisummary_js_1 = require("../aisummary.js");
 const photos_js_1 = require("../photos.js");
+const family_js_1 = require("../family.js");
 const rate = (r) => (r ? `<span class="rate rate-${(0, utils_js_1.esc)(r.split(" ")[0])}">${(0, utils_js_1.esc)(r)}</span>` : `<span class="muted">—</span>`);
 function searchPage(el, params, query) { return studentRecords(el, params, query, { parent: false }); }
 function parentVisitPage(el, params, query) { return studentRecords(el, params, query, { parent: true }); }
@@ -16671,8 +16963,10 @@ async function studentRecords(el, params, query, { parent }) {
         ${rows.length > 1 ? `<span class="muted small">Check the admission number and class before opening a record.</span>` : ""}</div>
         <div class="results-list">${rows.map(components_js_1.studentResultHTML).join("") || `<div class="result-empty">No student matches “${(0, utils_js_1.esc)(q)}”. Try the admission number.</div>`}</div></div>`;
             (0, utils_js_1.$$)(".result-item", resultsBox).forEach((b) => b.onclick = () => { location.hash = `${base}/${rows[Number(b.dataset.i)].id}`; });
-            if (["admin", "office_staff"].includes(api_js_1.state.profile?.role) && rows.length)
+            if (["admin", "office_staff"].includes(api_js_1.state.profile?.role) && rows.length) {
+                (0, family_js_1.addSiblingLines)(resultsBox, rows);
                 addAttendance(rows, my);
+            }
         }
         catch (e) {
             resultsBox.innerHTML = (0, utils_js_1.errorBlock)(e);
@@ -16749,6 +17043,7 @@ async function showRecord(box, id, { parent }) {
               ${student.address ? `<span>Village: <b>${(0, utils_js_1.esc)(student.address)}</b></span>` : ""}
               ${!parent && student.parent_phone ? `<span>Phone: <b>${(0, utils_js_1.esc)(student.parent_phone)}</b></span>` : ""}
               ${student.is_active ? "" : `<span class="chip chip-warn">Inactive / left school</span>`}
+              <span id="rte-meta"></span>
               <span id="att-meta"></span>
             </div>
           </div>
@@ -16757,6 +17052,7 @@ async function showRecord(box, id, { parent }) {
         <div class="profile-stats" id="pstats"></div>
       </section>
 
+      <div id="family"></div>
       <div id="ai-sum"></div>
       <div id="att-card"></div>
       <div id="hd-card"></div>
@@ -16792,6 +17088,9 @@ async function showRecord(box, id, { parent }) {
       </div>
       <div id="tl"></div>
     </div>`;
+    (0, family_js_1.familyCard)((0, utils_js_1.$)("#family", box), student, { parent, go: (k) => { location.hash = `${parent ? "#/parent-visit" : "#/search"}/${k}`; } });
+    (0, family_js_1.isRte)(id, (0, utils_js_1.currentSession)()).then((y) => { const r = (0, utils_js_1.$)("#rte-meta", box); if (y && r)
+        r.innerHTML = `<span class="chip chip-green">RTE student</span>`; });
     (0, aisummary_js_1.mountAiSummary)((0, utils_js_1.$)("#ai-sum", box), id, { parent });
     attendanceCard((0, utils_js_1.$)("#att-card", box), student);
     if (api.hasFeature("halfday"))
