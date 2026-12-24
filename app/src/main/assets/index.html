@@ -2201,6 +2201,25 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 .fam-total { padding: 12px 18px; border-top: 1px solid var(--grey-200); font-size: 1rem; }
 .gw-t tr.top td { border-top: 2px solid #0f2a5c; }
 .gw-maybe { display: grid; gap: 10px; margin-top: 12px; } .gw-maybe .cr-box { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+/* Monitoring */
+.mo-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 14px 0; } .mo-bar .field { margin: 0; min-width: 150px; } .mo-bar .sp { flex: 1; }
+.mo-day { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(260px, .8fr); gap: 18px; align-items: start; }
+.mo-wa { background: #efe7dc; border-radius: 14px; padding: 16px; } .mo-wa div { background: #dcf8c6; border-radius: 10px 10px 2px 10px; padding: 12px 14px; white-space: pre-wrap; font-size: .92rem; line-height: 1.5; color: #14231a; box-shadow: 0 1px 1px rgba(0,0,0,.12); overflow-wrap: anywhere; }
+.mo-set { border: 1px solid var(--grey-200); border-radius: 14px; padding: 16px; display: grid; gap: 12px; }
+.mo-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 0 0 14px; } .mo-tile { border: 1px solid var(--grey-200); border-radius: 12px; padding: 10px 14px; background: #fff; } .mo-tile span { display: block; color: var(--grey-600, #52607a); font-size: .82rem; } .mo-tile b { font-size: 1.45rem; color: var(--navy-900, #0f2a5c); }
+.mo-list { display: grid; gap: 10px; } .mo-kid { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--grey-200); border-radius: 12px; padding: 12px 14px; background: #fff; text-align: left; width: 100%; font: inherit; color: inherit; cursor: pointer; } .mo-kid:hover { border-color: #9db4dc; }
+.mo-kid > div { flex: 1; min-width: 0; } .mo-why { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .mo-lv { flex: none; font-size: .78rem; font-weight: 700; border-radius: 99px; padding: 3px 10px; background: #fff4e0; color: #8a4b00; } .mo-lv.hi { background: #fdeceb; color: #a3201a; }
+.mo-cmp { width: 100%; border-collapse: collapse; } .mo-cmp th { text-align: left; font-size: .82rem; color: var(--grey-600, #52607a); font-weight: 600; padding: 6px 10px; border-bottom: 1px solid var(--grey-300); vertical-align: bottom; } .mo-cmp td { padding: 6px 10px; border-bottom: 1px solid var(--grey-200); white-space: nowrap; } .mo-cmp td:first-child { font-weight: 700; }
+.mo-b { display: flex; align-items: center; gap: 8px; } .mo-b i { position: relative; flex: 1; min-width: 90px; height: 14px; display: block; background: #eef1f6; border-radius: 0 4px 4px 0; } .mo-b i u { position: absolute; left: 0; top: 0; bottom: 0; background: #2a5fb8; border-radius: 0 4px 4px 0; } .mo-b i s { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #14203a; }
+.mo-b b { width: 46px; text-align: right; font-size: .9rem; } .mo-b em { font-style: normal; font-size: .76rem; width: 44px; color: var(--grey-600, #52607a); } .mo-low { color: #a3201a; }
+.mo-key { display: flex; flex-wrap: wrap; gap: 16px; font-size: .82rem; color: var(--grey-600, #52607a); margin: 10px 0 0; } .mo-key i { display: inline-block; vertical-align: -1px; margin-right: 6px; background: #2a5fb8; width: 18px; height: 10px; border-radius: 0 3px 3px 0; } .mo-key i.t { width: 2px; height: 14px; background: #14203a; border-radius: 0; vertical-align: -3px; }
+.mo-cols { display: flex; align-items: flex-end; gap: 4px; height: 130px; border-bottom: 1px solid #9aa6ba; margin-top: 6px; } .mo-cols div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; font-size: 10px; color: #3a4660; } .mo-cols u { width: 100%; max-width: 26px; background: #2a5fb8; border-radius: 4px 4px 0 0; } .mo-colx { display: flex; gap: 4px; font-size: 10px; color: #3a4660; } .mo-colx span { flex: 1; text-align: center; }
+.mo-paper { background: #fff; border: 1px solid var(--grey-300); border-radius: 6px; padding: 20px; max-width: 860px; margin: 0 auto; } .mo-doc h4 { margin: 16px 0 6px; color: #0f2a5c; font-size: 14px; } .mo-doc .gw-t { font-size: 12px; } .mo-doc .gw-t th, .mo-doc .gw-t td { padding: 4px 6px; } .mo-doc .gw-t th { font-size: 11px; } .mo-doc .mo-tiles { grid-template-columns: repeat(4, 1fr); gap: 8px; } .mo-doc .mo-tile { padding: 7px 10px; border-color: #b9c3d6; } .mo-doc .mo-tile b { font-size: 17px; } .mo-doc .mo-tile span { font-size: 11px; } .mo-doc .rp-sign { margin-top: 34px; } .mo-doc table, .mo-doc .mo-tiles, .mo-doc .mo-sec { break-inside: avoid; }
+.mo-print { page: port; } .mo-print u, .mo-print .gw-t th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.no-two { page: port; } .no-one { height: 132mm; box-sizing: border-box; padding: 0 2mm 4mm; font-size: 14px; line-height: 1.65; display: flex; flex-direction: column; color: #111; } .no-one + .no-one { border-top: 1px dashed #777; padding-top: 5mm; } .no-pg:not(:last-child) { break-after: page; }
+.no-h { text-align: center; border-bottom: 2px solid #0f2a5c; padding-bottom: 6px; } .no-h b { display: block; font-size: 19px; color: #0f2a5c; } .no-h span { font-size: 11.5px; } .no-t { text-align: center; font-weight: 700; font-size: 16px; margin: 8px 0 4px; text-decoration: underline; } .no-r { display: flex; justify-content: space-between; } .no-one p { margin: 6px 0; } .no-w i { display: block; border-bottom: 1px dotted #555; height: 26px; } .no-s { display: flex; justify-content: space-between; margin-top: auto; padding-top: 10px; text-align: center; } .no-s span { border-top: 1px solid #333; min-width: 150px; padding-top: 2px; font-size: 12.5px; }
+@media (max-width: 760px) { .mo-day { grid-template-columns: 1fr; } .mo-doc .mo-tiles { grid-template-columns: 1fr 1fr; } .mo-paper { padding: 12px; } .mo-paper .mo-scroll { overflow-x: auto; } .mo-kid { flex-wrap: wrap; } .mo-b i { min-width: 60px; } }
+.mo-set input[type=time] { min-height: 44px; border: 1px solid var(--grey-300); border-radius: 10px; padding: 0 12px; font: inherit; background: #fff; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -2732,6 +2751,10 @@ exports.rteList = rteList;
 exports.rteSave = rteSave;
 exports.rteDelete = rteDelete;
 exports.reportStudents = reportStudents;
+exports.dailyReport = dailyReport;
+exports.dailyReportSave = dailyReportSave;
+exports.dailyReportSend = dailyReportSend;
+exports.monitorData = monitorData;
 exports.classMediums = classMediums;
 exports.siblingsAll = siblingsAll;
 exports.siblingsLink = siblingsLink;
@@ -4447,6 +4470,32 @@ async function rteSave(p) { return ok(await exports.sb.rpc("rte_save", { p })); 
 async function rteDelete(id) { return ok(await exports.sb.rpc("rte_delete", { p_id: id })); }
 /** student details for a Custom Report: always fresh, never kept on the device (it has Aadhaar numbers) */
 async function reportStudents(session) { return ok(await exports.sb.rpc("report_students", { p_session: session })) || []; }
+// ---------- monitoring ----------
+async function dailyReport(date) { return ok(await exports.sb.rpc("daily_report", { p_date: date || null })); }
+async function dailyReportSave(enabled, phone, time) { return ok(await exports.sb.rpc("daily_report_save", { p_enabled: enabled, p_phone: phone, p_time: time })); }
+async function dailyReportSend(date) {
+    const { data, error } = await exports.sb.functions.invoke("daily-report", { body: { action: "now", date } });
+    if (error) {
+        let m = "";
+        try {
+            m = (await error.context.json()).error;
+        }
+        catch { /* no details */ }
+        throw new Error(m || "The report could not be sent. Check the internet and try again.");
+    }
+    return data;
+}
+/** what the Monitoring lists are made from; from = first month (YYYY-MM-01) */
+async function monitorData(from) {
+    return memo("monitorData", [from], async () => {
+        const [students, att, complaints] = await Promise.all([
+            allRows(() => exports.sb.from("students").select("id, full_name, admission_no, class_id, section, father_name, parent_phone, photo_path, photo_at").eq("is_active", true).order("id")),
+            allRows(() => exports.sb.from("monthly_summary").select("student_id, month, present_days, working_days").gte("month", from).gte("working_days", 1).order("id")),
+            allRows(() => exports.sb.from("complaints").select("student_id, class_name, record_type, status, complaint_date, reporter_name, teacher_name").gte("complaint_date", from).eq("is_archived", false).order("id"))
+        ]);
+        return { students, att, complaints };
+    });
+}
 /** class and medium of every student (for the heading of print-outs) */
 async function classMediums() { return memo("classMediums", [], () => allRows(() => exports.sb.from("students").select("class_id, medium").eq("is_active", true).order("id")), () => []); }
 // brothers and sisters
@@ -4490,6 +4539,7 @@ const complaints_js_1 = require("./pages/complaints.js");
 const search_js_1 = require("./pages/search.js");
 const students_js_1 = require("./pages/students.js");
 const goshwara_js_1 = require("./pages/goshwara.js");
+const monitor_js_1 = require("./pages/monitor.js");
 const reports_js_1 = require("./pages/reports.js");
 const teachers_js_1 = require("./pages/teachers.js");
 const settings_js_1 = require("./pages/settings.js");
@@ -4536,6 +4586,7 @@ const MENU = [
     { path: "students", label: "Student Records", icon: "students", roles: OFFICE, page: students_js_1.default },
     { path: "reports", label: "Reports", icon: "reports", roles: OFFICE, page: reports_js_1.default },
     { path: "goshwara", label: "Goshwara", icon: "reports", roles: OFFICE, page: goshwara_js_1.default },
+    { path: "monitor", label: "Monitoring", icon: "activity", roles: OFFICE, page: monitor_js_1.default },
     { path: "fees", label: "Fees", icon: "fees", roles: OFFICE, feature: "fees", page: fees_js_1.default },
     { path: "results", label: "Results", icon: "result", roles: OFFICE, feature: "results", page: results_js_1.default },
     { path: "certificates", label: "Certificates", icon: "award", roles: OFFICE, feature: "certificates", page: certificates_js_1.default },
@@ -4852,6 +4903,7 @@ window.addEventListener("school:switched", () => { reloadAfterSchoolSwitch().the
 };
 // extra words the menu search understands (besides the menu name itself)
 const NAV_WORDS = {
+    monitor: "daily report principal whatsapp evening watch list students attention low attendance notice class compare chart monthly school report",
     dashboard: "home",
     submit: "complaint good work remark",
     activity: "teacher work entries",
@@ -14593,6 +14645,313 @@ async function marksEntryPage(el) {
 
 };
 
+__defs["js/pages/monitor.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = monitorPage;
+// Monitoring (admin / office): evening report to the principal, students who need attention,
+// low attendance notices, classes compared, and the monthly school report.
+const api = require("../api.js");
+const api_js_1 = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const exporter_js_1 = require("../exporter.js");
+const printpreview_js_1 = require("../printpreview.js");
+const photos_js_1 = require("../photos.js");
+const whatsapp_js_1 = require("../whatsapp.js");
+const TABS = [["daily", "Daily Report"], ["watch", "Needs Attention"], ["low", "Low Attendance"], ["compare", "Compare Classes"], ["month", "Monthly Report"]];
+const MH = ["जनवरी", "फरवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"];
+const rs = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+const pc = (a, b) => (b > 0 ? Math.round((100 * a) / b) : null);
+const show1 = (p) => (p == null ? "—" : `${p}%`);
+const back = (ym, n) => { const d = new Date(`${ym}-15T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() - n); return d.toISOString().slice(0, 7); };
+const lastDay = (ym) => { const [y, m] = ym.split("-").map(Number); return `${ym}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0")}`; };
+const key = (s) => String(s || "").trim().toLowerCase();
+async function monitorPage(el, params) {
+    const admin = api_js_1.state.profile.role === "admin", today = (0, utils_js_1.todayIST)(), nowM = today.slice(0, 7), start = `${(0, utils_js_1.currentSession)().slice(0, 4)}-04`;
+    let tab = TABS.find((t) => t[0] === params[0])?.[0] || "daily", run = 0;
+    el.innerHTML = `<div class="card gw"><div class="card-body"><div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" data-t="${k}">${l}</button>`).join("")}</div><div id="mo"></div></div></div>`;
+    const box = (0, utils_js_1.$)("#mo", el);
+    (0, utils_js_1.$$)(".tabs button", el).forEach((b) => (b.onclick = () => go(b.dataset.t)));
+    function go(t) {
+        tab = t;
+        history.replaceState(null, "", `#/monitor/${t}`);
+        (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === t));
+        ({ daily, watch, low, compare, month })[t]();
+    }
+    const load = async (out, fn) => {
+        const my = ++run;
+        out.innerHTML = (0, utils_js_1.loadingBlock)();
+        try {
+            const html = await fn();
+            if (my === run && el.isConnected)
+                html();
+        }
+        catch (e) {
+            if (my === run)
+                out.innerHTML = api.goshwaraMissing(e) ? (0, utils_js_1.emptyState)("Not switched on yet", "The database update for this page has not been run.") : (0, utils_js_1.errorBlock)(e.message);
+        }
+    };
+    const clsName = (id) => api_js_1.state.classes.find((c) => c.id === id)?.name || "";
+    const cname = (s) => (0, utils_js_1.classLabel)(clsName(s.class_id), s.section);
+    /** the exam with the most marks filled, and each student's result in it */
+    async function lastExam() {
+        if (!api.hasFeature("results"))
+            return null;
+        const P = await api.tmarksSetup((0, utils_js_1.currentSession)()), n = new Map();
+        P.subjects.forEach((s) => n.set(s.exam_id, (n.get(s.exam_id) || 0) + Number(s.filled || 0)));
+        const e = P.exams.filter((x) => n.get(x.id)).sort((a, b) => n.get(b.id) - n.get(a.id))[0];
+        return e ? { exam: e, rows: await api.goshwaraResult(e.id), setup: P } : null;
+    }
+    const fees = async () => (api.hasFeature("fees") ? (await api.feesDues((0, utils_js_1.currentSession)(), null, null, true)).rows : []);
+    const attOf = (att, from, to = "9999") => { const m = new Map(); att.forEach((a) => { const x = a.month.slice(0, 7); if (x < from || x > to || a.present_days == null)
+        return; const t = m.get(a.student_id) || { p: 0, w: 0 }; t.p += a.present_days; t.w += a.working_days; m.set(a.student_id, t); }); return m; };
+    /* ---------- evening report ---------- */
+    function daily() {
+        let day = today;
+        const draw = () => load(box, async () => {
+            const d = await api.dailyReport(day), wa = admin ? await (0, whatsapp_js_1.waApiStatus)() : null;
+            return () => {
+                const own = String(wa?.number || "").replace(/\D/g, "").slice(-10);
+                box.innerHTML = `<div class="mo-bar"><label class="field"><span>Report of</span><input type="date" id="mo-d" value="${day}" max="${today}"></label></div>
+          <div class="mo-day"><div class="mo-wa"><div>${(0, utils_js_1.esc)(d.text).replace(/\*([^*\n]+)\*/g, "<b>$1</b>").replace(/_([^_\n]+)_/g, "<i>$1</i>")}</div></div>
+          <form class="mo-set" id="mo-f"><h3 style="margin:0">Send by itself every evening</h3>
+            <label class="check"><input type="checkbox" name="on" ${d.enabled ? "checked" : ""} ${admin ? "" : "disabled"}> <b>Switched on</b></label>
+            <label class="field"><span>Principal's WhatsApp number</span><input name="phone" inputmode="tel" maxlength="14" value="${(0, utils_js_1.esc)(d.phone || "")}" placeholder="10-digit number" ${admin ? "" : "disabled"}></label>
+            <label class="field"><span>Time</span><input type="time" name="time" min="14:00" max="22:59" value="${(0, utils_js_1.esc)(d.send_time)}" ${admin ? "" : "disabled"}></label>
+            ${own && own === d.phone ? `<div class="alert alert-info">This is the same number that sends the school's WhatsApp messages. The report will come in “Message yourself”, without a ring. Use another number to get a notification.</div>` : ""}
+            <p class="gw-err" id="mo-e" role="alert"></p>
+            ${admin ? `<div class="btn-row"><button class="btn btn-primary" type="submit">${(0, utils_js_1.icon)("check", 16)} Save</button><button class="btn" type="button" id="mo-now" ${d.phone ? "" : "disabled"}>${(0, utils_js_1.icon)("whatsapp", 16)} Send now</button></div>` : `<p class="muted small">Only the admin can change this.</p>`}
+            <p class="muted small" style="margin:0">${d.last_error ? `<span class="mo-low">Last try did not go: ${(0, utils_js_1.esc)(d.last_error)}</span>` : d.last_sent_at ? `Last sent: ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(d.last_sent_at))}` : "Not sent yet."}<br>No report on Sundays and holidays.</p></form></div>`;
+                (0, utils_js_1.$)("#mo-d", box).onchange = (e) => { if (e.target.value) {
+                    day = e.target.value;
+                    draw();
+                } };
+                const f = (0, utils_js_1.$)("#mo-f", box), err = (0, utils_js_1.$)("#mo-e", box);
+                f.onsubmit = (e) => {
+                    e.preventDefault();
+                    err.textContent = "";
+                    (0, utils_js_1.withBusy)(f.querySelector("[type=submit]"), async () => {
+                        try {
+                            await api.dailyReportSave(f.on.checked, f.phone.value, f.time.value);
+                            (0, utils_js_1.toast)(f.on.checked ? "Saved. The report goes every evening." : "Saved. The report is switched off.", "success");
+                            draw();
+                        }
+                        catch (x) {
+                            err.textContent = x.message;
+                        }
+                    });
+                };
+                const now = (0, utils_js_1.$)("#mo-now", box);
+                if (now)
+                    now.onclick = async () => {
+                        if (!(await (0, utils_js_1.confirmDialog)({ title: "Send this report now?", message: `The report of ${(0, utils_js_1.fmtDay)(day)} goes to ${d.phone} on WhatsApp.`, confirmText: "Send" })))
+                            return;
+                        (0, utils_js_1.withBusy)(now, async () => { try {
+                            await api.dailyReportSend(day);
+                            (0, utils_js_1.toast)("Report sent on WhatsApp ✓", "success");
+                        }
+                        catch (x) {
+                            err.textContent = x.message;
+                        } }, "Sending…");
+                    };
+            };
+        });
+        draw();
+    }
+    /* ---------- students who need attention ---------- */
+    function watch() {
+        const F = { cls: "", why: "", one: false };
+        let list = [], exam = "";
+        box.innerHTML = `<div class="mo-bar"><label class="field"><span>Class</span><select id="w-c">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), "", { blank: "All classes" })}</select></label>
+      <label class="field"><span>Reason</span><select id="w-w"><option value="">All reasons</option><option value="att">Low attendance</option><option value="now">Absent now</option><option value="bad">Complaints</option><option value="marks">Marks</option><option value="fee">Fees overdue</option></select></label>
+      <label class="check"><input type="checkbox" id="w-1"> Also with only one reason</label><span class="sp"></span><button class="btn btn-sm" id="w-p">${(0, utils_js_1.icon)("print", 15)} Print</button></div><div id="w-o"></div>`;
+        const out = (0, utils_js_1.$)("#w-o", box);
+        const pick = () => list.filter((x) => (!F.cls || String(x.s.class_id) === F.cls) && (!F.why || x.r.some((r) => r.k === F.why)) && (F.one || F.why ? x.n >= 1 : x.n >= 2));
+        const draw = () => {
+            const l = pick();
+            out.innerHTML = `<p class="gw-note" style="margin-top:0">${l.length} students. Attendance: last 3 months. Complaints: last 30 days.${exam ? ` Marks: ${(0, utils_js_1.esc)(exam)}.` : ""} Fees are shown but do not put a child on this list.</p>
+        ${l.length ? `<div class="mo-list">${l.map((x) => `<button type="button" class="mo-kid" data-id="${x.s.id}">${(0, photos_js_1.avatar)({ ...x.s }, "stu-ava")}<div><b>${(0, utils_js_1.esc)(x.s.full_name)}</b> <span class="muted small">${(0, utils_js_1.esc)(cname(x.s))} · Adm. ${(0, utils_js_1.esc)(x.s.admission_no)}${x.s.father_name ? ` · Father: ${(0, utils_js_1.esc)(x.s.father_name)}` : ""}</span>
+          <div class="mo-why">${x.r.map((r) => `<span class="chip ${r.k === "fee" ? "" : "chip-warn"}">${(0, utils_js_1.esc)(r.t)}</span>`).join("")}</div></div><span class="mo-lv ${x.n >= 3 ? "hi" : ""}">${x.n} reason${x.n === 1 ? "" : "s"}</span></button>`).join("")}</div>` : (0, utils_js_1.emptyState)("No student here", "Nobody matches this choice.", "check")}`;
+            (0, photos_js_1.hydratePhotos)(out);
+            (0, utils_js_1.$$)("[data-id]", out).forEach((b) => (b.onclick = () => { location.hash = `#/search/${b.dataset.id}`; }));
+        };
+        (0, utils_js_1.$)("#w-c", box).onchange = (e) => { F.cls = e.target.value; draw(); };
+        (0, utils_js_1.$)("#w-w", box).onchange = (e) => { F.why = e.target.value; draw(); };
+        (0, utils_js_1.$)("#w-1", box).onchange = (e) => { F.one = e.target.checked; draw(); };
+        (0, utils_js_1.$)("#w-p", box).onclick = () => paper("Students who need attention", `${(0, utils_js_1.fmtDay)(today)} · ${pick().length} students`, `<table class="gw-t"><thead><tr><th>No.</th><th class="l">Student</th><th>Class</th><th class="l">Father</th><th>Mobile</th><th class="l">Reasons</th></tr></thead><tbody>
+      ${pick().map((x, i) => `<tr><td>${i + 1}</td><td class="l">${(0, utils_js_1.esc)(x.s.full_name)}</td><td class="nw">${(0, utils_js_1.esc)(clsName(x.s.class_id))}</td><td class="l">${(0, utils_js_1.esc)(x.s.father_name || "")}</td><td>${(0, utils_js_1.esc)(x.s.parent_phone || "")}</td><td class="wrap" style="text-align:left">${x.r.map((r) => (0, utils_js_1.esc)(r.t)).join("; ")}</td></tr>`).join("")}</tbody></table>`, { flow: true });
+        load(out, async () => {
+            const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+            const [d, gone, ex, fee] = await Promise.all([api.monitorData(`${start}-01`), api.longAbsences(3), lastExam().catch(() => null), fees().catch(() => [])]);
+            const att = attOf(d.att, back(nowM, 2)), away = new Map(gone.map((g) => [g.student_id, g.days])), res = new Map((ex?.rows || []).map((r) => [r.student_id, r])), due = new Map(fee.map((r) => [r.student_id, r])), bad = new Map();
+            d.complaints.forEach((c) => { if (c.record_type !== "appreciation" && c.complaint_date >= since)
+                bad.set(c.student_id, (bad.get(c.student_id) || 0) + 1); });
+            exam = ex?.exam.name || "";
+            list = d.students.map((s) => {
+                const r = [], a = att.get(s.id), p = a && a.w >= 10 ? pc(a.p, a.w) : null, g = away.get(s.id), b = bad.get(s.id) || 0, m = res.get(s.id), f = due.get(s.id);
+                if (p != null && p < 75)
+                    r.push({ k: "att", t: `Attendance ${p}%` });
+                if (g)
+                    r.push({ k: "now", t: `Absent for ${g} days` });
+                if (b >= 2)
+                    r.push({ k: "bad", t: `${b} complaints` });
+                if (m?.appeared && ["fail", "supp"].includes(m.result))
+                    r.push({ k: "marks", t: `${m.result === "fail" ? "Failed" : "Supplementary"} (${Math.round(m.percent)}%)` });
+                const n = r.length;
+                if (f && Number(f.balance_now) > 0)
+                    r.push({ k: "fee", t: `Fees due ${rs(f.balance_now)}` });
+                return { s, r, n, p: p ?? 101 };
+            }).filter((x) => x.r.length).sort((a, b) => b.n - a.n || a.p - b.p);
+            return draw;
+        });
+    }
+    /* ---------- low attendance: notice on paper or WhatsApp ---------- */
+    function low() {
+        const F = { max: 60, per: "3", cls: "" };
+        let D = null, off = new Set();
+        box.innerHTML = `<div class="mo-bar"><label class="field"><span>Attendance less than</span><select id="l-m">${(0, utils_js_1.options)([50, 60, 65, 75].map((n) => ({ value: n, label: `${n}%` })), 60)}</select></label>
+      <label class="field"><span>Period</span><select id="l-p"><option value="1">This month</option><option value="3" selected>Last 3 months</option><option value="12">Whole session</option></select></label>
+      <label class="field"><span>Class</span><select id="l-c">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), "", { blank: "All classes" })}</select></label><span class="sp"></span>
+      <div class="btn-row"><button class="btn" id="l-pr">${(0, utils_js_1.icon)("print", 16)} Print notices</button><button class="btn btn-wa" id="l-wa">${(0, utils_js_1.icon)("whatsapp", 16)} WhatsApp</button></div></div><div id="l-o"></div>`;
+        const out = (0, utils_js_1.$)("#l-o", box), pr = (0, utils_js_1.$)("#l-pr", box), wa = (0, utils_js_1.$)("#l-wa", box);
+        const from = () => (F.per === "12" ? start : [back(nowM, Number(F.per) - 1), start].sort().pop());
+        const hi = (ym) => `${MH[Number(ym.slice(5)) - 1]} ${ym.slice(0, 4)}`;
+        const rows = () => {
+            const a = attOf(D.att, from()), per = from() === nowM ? hi(nowM) : `${hi(from())} से ${hi(nowM)}`;
+            return D.students.filter((s) => !F.cls || String(s.class_id) === F.cls).map((s) => { const t = a.get(s.id); return t && t.w >= 5 ? { ...s, student_id: s.id, class_name: clsName(s.class_id), present: t.p, days: t.w, pct: pc(t.p, t.w), raw: t.p / t.w, period: per } : null; })
+                .filter((s) => s && s.raw * 100 < F.max).sort((x, y) => x.raw - y.raw);
+        };
+        const chosen = () => rows().filter((r) => !off.has(r.id));
+        const count = () => { const n = chosen().length; pr.innerHTML = `${(0, utils_js_1.icon)("print", 16)} Print notices (${n})`; wa.innerHTML = `${(0, utils_js_1.icon)("whatsapp", 16)} WhatsApp (${n})`; pr.disabled = wa.disabled = !n; };
+        const draw = () => {
+            const l = rows();
+            out.innerHTML = l.length ? `<div class="table-wrap"><table class="table responsive"><thead><tr><th><input type="checkbox" id="l-all" ${l.every((r) => !off.has(r.id)) ? "checked" : ""} aria-label="All students"></th><th>Student</th><th>Class</th><th>Father</th><th>Mobile</th><th>Present</th><th>Attendance</th></tr></thead><tbody>
+        ${l.map((r) => `<tr><td data-label="Send"><input type="checkbox" data-k="${r.id}" ${off.has(r.id) ? "" : "checked"} aria-label="${(0, utils_js_1.esc)(r.full_name)}"></td><td data-label="Student"><a href="#/search/${r.id}"><b>${(0, utils_js_1.esc)(r.full_name)}</b></a> <span class="muted small">${(0, utils_js_1.esc)(r.admission_no)}</span></td><td data-label="Class" class="nowrap">${(0, utils_js_1.esc)(r.class_name)}</td><td data-label="Father">${(0, utils_js_1.esc)(r.father_name || "—")}</td><td data-label="Mobile">${(0, utils_js_1.esc)(r.parent_phone || "no number")}</td><td data-label="Present">${r.present} of ${r.days} days</td><td data-label="Attendance"><b class="mo-low">${r.pct}%</b></td></tr>`).join("")}</tbody></table></div>` : (0, utils_js_1.emptyState)("No student here", `Nobody has less than ${F.max}% attendance in this period.`, "check");
+            (0, utils_js_1.$$)("[data-k]", out).forEach((c) => (c.onchange = () => { c.checked ? off.delete(c.dataset.k) : off.add(c.dataset.k); count(); (0, utils_js_1.$)("#l-all", out).checked = l.every((r) => !off.has(r.id)); }));
+            const all = (0, utils_js_1.$)("#l-all", out);
+            if (all)
+                all.onchange = () => { l.forEach((r) => (all.checked ? off.delete(r.id) : off.add(r.id))); draw(); };
+            count();
+        };
+        [["#l-m", "max", Number], ["#l-p", "per", String], ["#l-c", "cls", String]].forEach(([q, k, f]) => ((0, utils_js_1.$)(q, box).onchange = (e) => { F[k] = f(e.target.value); if (D)
+            draw(); }));
+        pr.onclick = () => printNotices(chosen());
+        wa.onclick = () => (0, whatsapp_js_1.openWhatsAppQueue)((0, whatsapp_js_1.lowAttendanceQueueItems)(chosen()), { title: "Low attendance notice" });
+        pr.disabled = wa.disabled = true;
+        load(out, async () => { D = await api.monitorData(`${start}-01`); return draw; });
+    }
+    function printNotices(l) {
+        const sc = (0, exporter_js_1.school)(), d = today.split("-").reverse().join("/"), one = (r) => `<div class="no-one"><div class="no-h"><b>${(0, utils_js_1.esc)(sc.name)}</b><span>${(0, utils_js_1.esc)([sc.address, sc.phone && `फोन: ${sc.phone}`].filter(Boolean).join(" · "))}</span></div>
+      <div class="no-t">कम उपस्थिति की सूचना</div><div class="no-r"><span>प्रवेश क्र.: <b>${(0, utils_js_1.esc)(r.admission_no)}</b></span><span>दिनांक: <b>${d}</b></span></div>
+      <p>प्रति,<br>श्री <b>${(0, utils_js_1.esc)(r.father_name || "____________")}</b> (अभिभावक)</p>
+      <p>आपके बच्चे <b>${(0, utils_js_1.esc)(r.full_name)}</b>, कक्षा <b>${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(r.class_name, r.section).replace(/^Class\s+/i, ""))}</b> की उपस्थिति बहुत कम है। ${(0, utils_js_1.esc)(r.period)} में स्कूल <b>${r.days}</b> दिन लगा, जिसमें बच्चा केवल <b>${r.present}</b> दिन आया (<b>${r.pct}%</b>)।</p>
+      <p>कम उपस्थिति से बच्चे की पढ़ाई और परीक्षा पर असर पड़ता है। कृपया बच्चे को रोज़ स्कूल भेजें और स्कूल आकर कक्षा शिक्षक से मिलें।</p>
+      <p class="no-w">अभिभावक का उत्तर / न आने का कारण: <i></i><i></i></p>
+      <div class="no-s"><span>अभिभावक के हस्ताक्षर</span><span>कक्षा शिक्षक</span><span>प्राचार्य</span></div></div>`;
+        const pages = [];
+        for (let i = 0; i < l.length; i += 2)
+            pages.push(`<div class="no-pg">${one(l[i])}${l[i + 1] ? one(l[i + 1]) : ""}</div>`);
+        toPrint(`<div class="no-two">${pages.join("")}</div>`);
+        api.logAudit("LOW_ATTENDANCE_NOTICE", "report", "print", { students: l.length });
+    }
+    /* ---------- classes compared ---------- */
+    async function classNumbers(ym) {
+        const prev = back(ym, 1), [d, ex, fee] = await Promise.all([api.monitorData(`${[prev, start].sort()[0]}-01`), lastExam().catch(() => null), fees().catch(() => [])]);
+        const a = attOf(d.att, ym, ym), b = attOf(d.att, prev, prev);
+        const rows = api_js_1.state.classes.map((c) => {
+            const st = d.students.filter((s) => s.class_id === c.id), sum = (m) => st.reduce((t, s) => { const x = m.get(s.id); return x ? { p: t.p + x.p, w: t.w + x.w } : t; }, { p: 0, w: 0 }), x = sum(a), y = sum(b);
+            const r = (ex?.rows || []).filter((z) => z.class_id === c.id && z.appeared && z.result !== "incomplete" && z.percent != null), f = fee.filter((z) => z.class_id === c.id);
+            const cm = d.complaints.filter((z) => z.class_name === c.name && z.complaint_date.slice(0, 7) === ym);
+            return { c, n: st.length, att: pc(x.p, x.w), was: pc(y.p, y.w), avg: r.length ? Math.round(r.reduce((t, z) => t + Number(z.percent), 0) / r.length) : null, pass: r.length ? pc(r.filter((z) => z.result === "pass").length, r.length) : null, res: r.length,
+                due: f.reduce((t, z) => t + Number(z.due_now), 0), left: f.reduce((t, z) => t + Number(z.balance_now), 0), bad: cm.filter((z) => z.record_type !== "appreciation").length, good: cm.filter((z) => z.record_type === "appreciation").length };
+        }).filter((r) => r.n);
+        rows.forEach((r) => { r.fee = r.due > 0 ? Math.max(0, pc(r.due - r.left, r.due)) : null; });
+        return { rows, d, ex, prev, a };
+    }
+    function compare() {
+        let ym = nowM, sort = "";
+        const draw = () => load(box, async () => {
+            const { rows, ex, prev } = await classNumbers(ym);
+            return () => paint(rows, ex, prev);
+        });
+        const paint = (rows, ex, prev) => {
+            const l = sort ? [...rows].sort((a, b) => (b[sort] ?? -1) - (a[sort] ?? -1)) : rows, mx = Math.max(1, ...rows.map((r) => r.bad / r.n)), hasFee = rows.some((r) => r.fee != null), part = rows.some((r) => r.avg != null && r.res < r.n);
+            const bar = (v, { w = v, tick, sub = "", low, t = `${v}%` } = {}) => (v == null ? `<span class="muted">—</span>` : `<div class="mo-b" title="${(0, utils_js_1.esc)(t)}${sub.trim() ? ` (${(0, utils_js_1.esc)(sub)})` : ""}"><i><u style="width:${Math.min(100, w)}%"></u>${tick != null ? `<s style="left:calc(${Math.min(100, tick)}% - 1px)"></s>` : ""}</i><b class="${low ? "mo-low" : ""}">${(0, utils_js_1.esc)(t)}</b>${sub !== "" ? `<em>${(0, utils_js_1.esc)(sub.trim())}</em>` : ""}</div>`);
+            box.innerHTML = `<div class="mo-bar"><label class="field"><span>Month</span><input type="month" id="c-m" value="${ym}" min="${start}" max="${nowM}"></label>
+        <label class="field"><span>Order</span><select id="c-s"><option value="">By class</option><option value="att">Best attendance first</option><option value="avg">Best marks first</option>${hasFee ? `<option value="fee">Most fees paid first</option>` : ""}</select></label></div>
+        <div class="table-wrap"><table class="mo-cmp"><thead><tr><th>Class</th><th>Attendance, ${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(ym))}</th><th>Average marks${ex ? `, ${(0, utils_js_1.esc)(ex.exam.name)}` : ""}</th>${hasFee ? "<th>Fees paid (of what is due)</th>" : ""}<th>Complaints this month</th></tr></thead>
+        <tbody>${l.map((r) => { const ch = r.att != null && r.was != null ? r.att - r.was : null; return `<tr><td>${(0, utils_js_1.esc)(r.c.name)}</td><td>${bar(r.att, { tick: r.was, sub: ch == null ? " " : ch > 0 ? `▲ ${ch}` : ch < 0 ? `▼ ${-ch}` : "same", low: r.att < 75 })}</td><td>${bar(r.avg, { low: r.avg < 33, sub: r.res < r.n ? `${r.res}/${r.n}` : part ? " " : "" })}</td>${hasFee ? `<td>${bar(r.fee)}</td>` : ""}<td>${bar(r.bad, { w: (100 * (r.bad / r.n)) / mx, t: String(r.bad) })}</td></tr>`; }).join("")}</tbody></table></div>
+        <div class="mo-key"><span><i></i>This month</span><span><i class="t"></i>Attendance of ${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(prev))}</span><span>▲ ▼ change from last month</span><span class="mo-low">Red: attendance below 75%, marks below 33%</span></div>
+        <p class="gw-note">Marks count only the students whose marks are complete (for example 20/24). The length of the complaints bar is complaints per student.</p>`;
+            (0, utils_js_1.$)("#c-s", box).value = sort;
+            (0, utils_js_1.$)("#c-m", box).onchange = (e) => { if (e.target.value) {
+                ym = e.target.value;
+                draw();
+            } };
+            (0, utils_js_1.$)("#c-s", box).onchange = (e) => { sort = e.target.value; paint(rows, ex, prev); };
+        };
+        draw();
+    }
+    /* ---------- the school's month on paper ---------- */
+    function month() {
+        let ym = nowM;
+        const draw = () => load(box, async () => {
+            const from = `${ym}-01`, to = lastDay(ym) > today ? today : lastDay(ym);
+            const [N, days, pay, dir, asg, sizes, ent] = await Promise.all([classNumbers(ym), api.attendanceDays(from, to), api.hasFeature("fees") ? api.feesReport(from, to).catch(() => null) : null, api.listTeacherDirectory(), api.listAssignments(), api.studentCountsByClass(), api.listMonthly({ month: ym })]);
+            return () => {
+                const { rows, d, ex, prev, a } = N, T = rows.reduce((t, r) => ({ n: t.n + r.n, bad: t.bad + r.bad, good: t.good + r.good, due: t.due + r.due, left: t.left + r.left }), { n: 0, bad: 0, good: 0, due: 0, left: 0 });
+                const tot = [...a.values()].reduce((t, x) => ({ p: t.p + x.p, w: t.w + x.w }), { p: 0, w: 0 }), byDay = new Map();
+                days.forEach((x) => { const t = byDay.get(x.date) || { p: 0, w: 0 }; t.p += x.total - x.absent - x.on_leave; t.w += x.total; byDay.set(x.date, t); });
+                const dl = [...byDay.entries()].filter(([, x]) => x.w).sort(), pays = (pay?.payments || []).filter((x) => !x.cancelled), low = d.students.filter((s) => { const x = a.get(s.id); return x && x.w >= 5 && x.p / x.w < 0.6; }).length;
+                const pass = (ex?.rows || []).filter((r) => r.appeared && r.result !== "incomplete");
+                const done = new Map();
+                ent.forEach((e) => { const k = `${e.class_name}|${e.subject}`; if (!done.has(k))
+                    done.set(k, new Set()); done.get(k).add(e.student_id); });
+                const who = new Map(), left = new Map();
+                if (ex) {
+                    ex.setup.assign.forEach((x) => { const k = `${x.class_id}|${key(x.subject)}`; who.set(k, [...(who.get(k) || []), x.teacher_name]); });
+                    ex.setup.subjects.filter((x) => x.exam_id === ex.exam.id).forEach((x) => { if (Number(x.filled || 0) < Number(ex.setup.class_sizes?.[x.class_id] || 0))
+                        (who.get(`${x.class_id}|${key(x.subject)}`) || []).forEach((n) => left.set(key(n), (left.get(key(n)) || 0) + 1)); });
+                }
+                const teach = dir.filter((t) => t.track_activity !== false).map((t) => {
+                    const mine = asg.filter((x) => key(x.teacher_name) === key(t.name)), ok = mine.filter((x) => (done.get(`${clsName(x.class_id)}|${x.subject}`)?.size || 0) >= (sizes.get(x.class_id) || 1)).length, w = d.complaints.filter((c) => key(c.reporter_name || c.teacher_name) === key(t.name) && c.complaint_date.slice(0, 7) === ym);
+                    return { t: t.name, mine: mine.length, ok, days: new Set(w.map((c) => c.complaint_date)).size, bad: w.filter((c) => c.record_type !== "appreciation").length, good: w.filter((c) => c.record_type === "appreciation").length, att: days.filter((x) => key(x.marked_by_name) === key(t.name)).length, left: left.get(key(t.name)) || 0 };
+                });
+                const tile = (k, v) => `<div class="mo-tile"><span>${(0, utils_js_1.esc)(k)}</span><b>${(0, utils_js_1.esc)(v)}</b></div>`, hasFee = !!pay;
+                const body = `<div class="mo-tiles">${tile("Students", T.n)}${tile("Attendance", show1(pc(tot.p, tot.w)))}${tile("Below 60% attendance", low)}${hasFee ? tile("Fees received", rs(pay.total)) : ""}${hasFee ? tile("Fees still due", rs(T.left)) : ""}${tile("Complaints", T.bad)}${tile("Good remarks", T.good)}${pass.length ? tile(`Pass, ${ex.exam.name}`, `${pc(pass.filter((r) => r.result === "pass").length, pass.length)}%`) : ""}</div>
+          ${dl.length ? `<div class="mo-sec"><h4>Attendance of each day (%)</h4><div class="mo-cols">${dl.map(([k, x]) => { const p = pc(x.p, x.w); return `<div title="${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(k))}: ${p}%">${p}<u style="height:${p * 0.85}%"></u></div>`; }).join("")}</div><div class="mo-colx">${dl.map(([k]) => `<span>${Number(k.slice(8))}</span>`).join("")}</div></div>` : ""}
+          <h4>Classes</h4><div class="mo-scroll"><table class="gw-t"><thead><tr><th class="l">Class</th><th>Students</th><th>Attendance</th><th>${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(prev))}</th>${ex ? `<th>Average, ${(0, utils_js_1.esc)(ex.exam.name)}</th><th>Pass %</th>` : ""}${hasFee ? "<th>Fees received</th><th>Fees due</th>" : ""}<th>Complaints</th><th>Good remarks</th></tr></thead><tbody>
+          ${rows.map((r) => `<tr><td class="l">${(0, utils_js_1.esc)(r.c.name)}</td><td>${r.n}</td><td class="s">${show1(r.att)}</td><td>${show1(r.was)}</td>${ex ? `<td>${show1(r.avg)}</td><td>${show1(r.pass)}</td>` : ""}${hasFee ? `<td>${rs(pays.filter((x) => x.class_name === r.c.name).reduce((t, x) => t + Number(x.amount) + Number(x.fine || 0), 0))}</td><td>${rs(r.left)}</td>` : ""}<td>${r.bad}</td><td>${r.good}</td></tr>`).join("")}
+          <tr class="tot"><td class="l">Total</td><td>${T.n}</td><td>${show1(pc(tot.p, tot.w))}</td><td></td>${ex ? "<td></td><td></td>" : ""}${hasFee ? `<td>${rs(pay.total)}</td><td>${rs(T.left)}</td>` : ""}<td>${T.bad}</td><td>${T.good}</td></tr></tbody></table></div>
+          <div class="mo-sec"><h4>Teachers</h4><div class="mo-scroll"><table class="gw-t"><thead><tr><th class="l">Teacher</th><th>Attendance taken (class-days)</th><th>Complaints</th><th>Good remarks</th><th>Days with an entry</th><th>Monthly progress (subjects)</th>${ex ? `<th>${(0, utils_js_1.esc)(ex.exam.name)} marks left (subjects)</th>` : ""}</tr></thead><tbody>
+          ${teach.map((t) => `<tr><td class="l">${(0, utils_js_1.esc)(t.t)}</td><td>${t.att || "—"}</td><td>${t.bad}</td><td>${t.good}</td><td>${t.days}</td><td>${t.mine ? `${t.ok} of ${t.mine}` : "—"}</td>${ex ? `<td>${t.left || "✓"}</td>` : ""}</tr>`).join("")}</tbody></table></div></div>
+          <p class="gw-note">Fees due is the balance till today. Marks count only the students whose marks are complete.</p>`;
+                const title = "Monthly School Report", sub = `${(0, utils_js_1.monthLabel)(ym)}${ym === nowM ? ` (till ${(0, utils_js_1.fmtDay)(to)})` : ""}`;
+                box.innerHTML = `<div class="mo-bar"><label class="field"><span>Month</span><input type="month" id="m-m" value="${ym}" min="${start}" max="${nowM}"></label><span class="sp"></span><button class="btn btn-primary" id="m-p">${(0, utils_js_1.icon)("pdf", 16)} PDF / Print</button></div><div class="mo-paper mo-doc">${head(title, sub)}${body}</div>`;
+                (0, utils_js_1.$)("#m-m", box).onchange = (e) => { if (e.target.value) {
+                    ym = e.target.value;
+                    draw();
+                } };
+                (0, utils_js_1.$)("#m-p", box).onclick = () => { paper(title, sub, body); api.logAudit("MONTHLY_SCHOOL_REPORT", "report", ym, {}); };
+            };
+        });
+        draw();
+    }
+    /* ---------- paper ---------- */
+    function head(title, sub) { const sc = (0, exporter_js_1.school)(); return `<div class="rp-head"><img src="${(0, utils_js_1.esc)(sc.logo)}" alt=""><div class="rp-school"><div class="n">${(0, utils_js_1.esc)(sc.name)}</div><div class="s">${(0, utils_js_1.esc)([sc.address, sc.udise && `UDISE: ${sc.udise}`].filter(Boolean).join(" · "))}</div></div><div style="width:64px"></div></div><div class="rp-title">${(0, utils_js_1.esc)(title)}</div><div class="gw-sub" style="text-align:center;margin:-6px 0 12px">${(0, utils_js_1.esc)(sub)}</div>`; }
+    function toPrint(html) {
+        const root = document.getElementById("print-root");
+        root.innerHTML = html;
+        const done = () => { root.innerHTML = ""; window.removeEventListener("afterprint", done); };
+        window.addEventListener("afterprint", done);
+        (0, printpreview_js_1.printPreview)();
+    }
+    function paper(title, sub, body, { flow } = {}) { toPrint(`<div class="rp mo-print ${flow ? "" : "mo-doc"}">${head(title, sub)}${body}<div class="rp-sign"><div>Prepared by</div><div>Principal</div></div><div class="rp-foot"><span>${(0, utils_js_1.esc)((0, exporter_js_1.generatedLine)())}</span></div></div>`); }
+    go(tab);
+}
+
+};
+
 __defs["js/pages/monthly.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -22035,6 +22394,8 @@ exports.documentsQueueItems = documentsQueueItems;
 exports.absenceMessage = absenceMessage;
 exports.sendAbsenceWhatsApp = sendAbsenceWhatsApp;
 exports.absenceQueueItems = absenceQueueItems;
+exports.lowAttendanceMessage = lowAttendanceMessage;
+exports.lowAttendanceQueueItems = lowAttendanceQueueItems;
 exports.feeReminderMessage = feeReminderMessage;
 exports.sendFeeReminderWhatsApp = sendFeeReminderWhatsApp;
 exports.feeQueueItems = feeQueueItems;
@@ -22207,6 +22568,18 @@ function absenceQueueItems(rows) {
         build: (_s, f) => absenceMessage(a, f),
         api: (_s, f) => absenceParams(a, f),
     }));
+}
+/* ---------- Low attendance notice (saved like an absence message) ---------- */
+// a = { student_id, full_name, class_name, section, present, days, pct, period }
+function lowAttendanceMessage(a, f = {}) {
+    const note = String(f.note || "").trim();
+    return `*${school()}*\n\nआदरणीय अभिभावक,\nआपके बच्चे *${a.full_name}* (कक्षा ${clsHi(a.class_name, a.section)}) की उपस्थिति बहुत कम है।\n\n` +
+        `📅 ${a.period}: ${a.days} में से केवल *${a.present} दिन* उपस्थित (*${a.pct}%*)\n\n${note ? `📝 ${note}\n\n` : ""}` +
+        `कम उपस्थिति से बच्चे की पढ़ाई और परीक्षा पर असर पड़ता है। कृपया बच्चे को रोज़ स्कूल भेजें और स्कूल आकर कक्षा शिक्षक से मिलें।\n\n${signOff()}`;
+}
+function lowAttendanceQueueItems(rows) {
+    return rows.map((a) => ({ key: a.student_id, kind: "absence", markId: a.student_id, studentId: a.student_id, title: `${a.full_name} · ${a.pct}%`,
+        fields: [], build: (_s, f) => lowAttendanceMessage(a, f), api: () => ({ template: "shs_low_attendance_v1", params: [] }) }));
 }
 /* ---------- Fees: reminder (kind "fees") and receipt (kind "fee_receipt") ---------- */
 const rs = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
