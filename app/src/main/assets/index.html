@@ -2143,6 +2143,54 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 @media (prefers-reduced-motion: reduce) { .bg-task .bg-dot { animation: none; } }
 @media (max-width: 860px) { .bg-task { left: 12px; right: 12px; bottom: 12px; } body:has(.bg-task) .toast-root { bottom: 90px; } body:has(.sel-bar:not([hidden])) .bg-task { bottom: 130px; } .bg-task .bg-txt { flex: 1; } }
 
+/* ---------- Goshwara ---------- */
+.gw-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 16px; }
+.gw-bar:empty { display: none; }
+.gw-bar .field { min-width: 210px; margin: 0; }
+.gw-bar .gw-inline { display: flex; flex-direction: row; align-items: center; gap: 8px; min-width: 0; }
+.gw-bar .gw-add { margin-left: auto; }
+.gw-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.gw-head h3 { margin: 0; } .gw-head p { margin: 2px 0 0; color: var(--grey-600); font-size: .9rem; }
+.gw-t { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.gw-t th, .gw-t td { border: 1px solid var(--grey-300); padding: 7px 8px; text-align: center; }
+.gw-t th { background: #0f2a5c; color: #fff; font-weight: 600; font-size: .8rem; border-color: #38507f; }
+.gw-t .l { text-align: left; } .gw-t td.l { white-space: nowrap; font-weight: 600; }
+.gw-t td.s { font-weight: 700; background: #f3f6fb; }
+.gw-t .tot td { font-weight: 800; background: #e3eaf5; }
+.gw-t tr.click { cursor: pointer; } .gw-t tr.click:hover td { background: #eef4ff; }
+.gw-h { margin: 18px 0 8px; } .gw-half { max-width: 560px; }
+.gw-note { font-size: .84rem; color: var(--grey-600); margin: 10px 0 0; }
+@media (max-width: 860px) { .gw-bar .gw-add { margin-left: 0; width: 100%; } }
+.gw-print { page: land; } .gw-print .gw-sub { text-align: center; margin: -6px 0 10px; font-size: 12px; }
+.gw-print .gw-t { font-size: 11px; } .gw-print .gw-t th { font-size: 10.5px; } .gw-print .gw-t th, .gw-print .gw-t td { padding: 4px 5px; border-color: #999; }
+.gw-print .gw-t tr { page-break-inside: avoid; } .gw-print .rp-sign { margin-top: 30px; } .gw-print .rp-foot { margin-top: 6px; } .gw-print .rp-head { padding-bottom: 6px; margin-bottom: 6px; } .gw-print .gw-t th, .gw-print .gw-t td { line-height: 1.25; }
+.gw-t .nw { white-space: nowrap; }
+.gw-err { color: #b91c1c; font-weight: 600; margin: 0; } .gw-err:empty { display: none; }
+.gw-kind { width: fit-content; }
+/* Custom Report builder */
+.cr { width: 100%; display: grid; gap: 12px; }
+.cr-top { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.cr-box { border: 1px solid var(--grey-200); border-radius: 12px; padding: 12px 14px; }
+.cr-box h4 { margin: 0 0 10px; }
+.cr-g { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; margin-bottom: 8px; align-items: start; }
+.cr-g > span { font-size: .84rem; color: var(--grey-600); padding-top: 7px; }
+.cr-g > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.cr-chip { border: 1px solid var(--grey-300); background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .86rem; cursor: pointer; color: var(--grey-700, #374151); }
+.cr-chip.on { background: var(--navy-800); border-color: var(--navy-800); color: #fff; }
+.cr-order { display: flex; flex-wrap: wrap; gap: 8px; }
+.cr-o { display: flex; align-items: center; border: 1px solid var(--grey-300); border-radius: 10px; padding: 2px; background: #fff; }
+.cr-o input { width: 128px; border: 0; padding: 6px 4px; font: inherit; font-size: .88rem; font-weight: 600; text-align: center; min-height: 0; background: transparent; }
+.cr-o .btn-icon { width: 28px; height: 28px; font-size: 1.1rem; } .cr-o .btn-icon:disabled { opacity: .25; }
+.cr-f { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-top: 10px; } .cr-f .field { min-width: 0; }
+.cr-split { display: flex; align-items: center; gap: 8px; margin-top: 12px; } .cr-split input { width: 18px; height: 18px; }
+@media (max-width: 860px) { .cr-g { grid-template-columns: 1fr; } .cr-g > span { padding: 0; } }
+.gw-t td.wrap { white-space: normal; min-width: 130px; font-weight: 400; } .gw-t td.blank { min-width: 90px; }
+.gw-h span { font-weight: 500; color: var(--grey-600); }
+@page port { size: A4 portrait; margin: 10mm; }
+.gw-print.gw-port { page: port; }
+.gw-print .gw-part:not(:last-of-type) { break-after: page; }
+.cr-f .field:has([data-f=title]) { grid-column: span 2; } .cr-g > span { line-height: 1.2; }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="vendor/supabase.js"></script>
@@ -2445,7 +2493,7 @@ function render(s, meta, { parent }) {
 __defs["js/api.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.fpMissing = exports.twMissing = exports.isDeveloper = exports.hasFeature = exports.DEFAULT_SCHOOL = exports.queuedSize = exports.offlineRead = exports.hasOfflineLogin = exports.setOffline = exports.state = exports.DB_MESSAGES = exports.sb = exports.isConfigured = void 0;
+exports.goshwaraMissing = exports.fpMissing = exports.twMissing = exports.isDeveloper = exports.hasFeature = exports.DEFAULT_SCHOOL = exports.queuedSize = exports.offlineRead = exports.hasOfflineLogin = exports.setOffline = exports.state = exports.DB_MESSAGES = exports.sb = exports.isConfigured = void 0;
 exports.checkConnection = checkConnection;
 exports.checkOnline = checkOnline;
 exports.sendQueued = sendQueued;
@@ -2666,6 +2714,16 @@ exports.staffSalaryMonth = staffSalaryMonth;
 exports.staffSalaryAdjust = staffSalaryAdjust;
 exports.staffSalaryFinalize = staffSalaryFinalize;
 exports.staffSalaryReopen = staffSalaryReopen;
+exports.goshwaraEnrolment = goshwaraEnrolment;
+exports.goshwaraResult = goshwaraResult;
+exports.goshwaraAttendance = goshwaraAttendance;
+exports.rteList = rteList;
+exports.rteSave = rteSave;
+exports.rteDelete = rteDelete;
+exports.reportStudents = reportStudents;
+exports.reportFormats = reportFormats;
+exports.reportFormatSave = reportFormatSave;
+exports.reportFormatDelete = reportFormatDelete;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
 const store_js_1 = require("./store.js");
@@ -4364,6 +4422,21 @@ async function staffSalaryReopen(teacher, month) { return ok(await exports.sb.rp
 /** true when the database has no fingerprint tables yet (migration 46 not run) */
 const fpMissing = (e) => /fp_(machines|teachers|enroll|command|finger)|staff_(att|rules|salary)|PGRST20[25]|does not exist|schema cache/i.test(String(e?.message || e?.code || ""));
 exports.fpMissing = fpMissing;
+// ---------- Goshwara (school summaries) + RTE ----------
+async function goshwaraEnrolment() { return memo("goshwaraEnrolment", [], async () => ok(await exports.sb.rpc("goshwara_enrolment")) || []); }
+async function goshwaraResult(exam) { return memo("goshwaraResult", [exam], async () => ok(await exports.sb.rpc("goshwara_result", { p_exam: exam })) || []); }
+async function goshwaraAttendance(month) { return memo("goshwaraAttendance", [month], async () => ok(await exports.sb.rpc("goshwara_attendance", { p_month: month })) || []); }
+async function rteList() { return memo("rteList", [], async () => ok(await exports.sb.rpc("rte_list")) || []); }
+async function rteSave(p) { return ok(await exports.sb.rpc("rte_save", { p })); }
+async function rteDelete(id) { return ok(await exports.sb.rpc("rte_delete", { p_id: id })); }
+/** student details for a Custom Report: always fresh, never kept on the device (it has Aadhaar numbers) */
+async function reportStudents(session) { return ok(await exports.sb.rpc("report_students", { p_session: session })) || []; }
+async function reportFormats() { return memo("reportFormats", [], async () => ok(await exports.sb.rpc("report_formats_list")) || []); }
+async function reportFormatSave(name, config) { return ok(await exports.sb.rpc("report_format_save", { p_name: name, p_config: config })); }
+async function reportFormatDelete(id) { return ok(await exports.sb.rpc("report_format_delete", { p_id: id })); }
+/** true when the database has no Goshwara functions yet (migration 47 not run) */
+const goshwaraMissing = (e) => /PGRST20[25]|does not exist|schema cache/i.test(String(e?.message || e?.code || ""));
+exports.goshwaraMissing = goshwaraMissing;
 
 };
 
@@ -4383,6 +4456,7 @@ const submit_js_1 = require("./pages/submit.js");
 const complaints_js_1 = require("./pages/complaints.js");
 const search_js_1 = require("./pages/search.js");
 const students_js_1 = require("./pages/students.js");
+const goshwara_js_1 = require("./pages/goshwara.js");
 const reports_js_1 = require("./pages/reports.js");
 const teachers_js_1 = require("./pages/teachers.js");
 const settings_js_1 = require("./pages/settings.js");
@@ -4428,6 +4502,7 @@ const MENU = [
     { path: "parent-visit", label: "Parent Visit Mode", icon: "parent", roles: OFFICE, page: search_js_1.parentVisitPage },
     { path: "students", label: "Student Records", icon: "students", roles: OFFICE, page: students_js_1.default },
     { path: "reports", label: "Reports", icon: "reports", roles: OFFICE, page: reports_js_1.default },
+    { path: "goshwara", label: "Goshwara", icon: "reports", roles: OFFICE, page: goshwara_js_1.default },
     { path: "fees", label: "Fees", icon: "fees", roles: OFFICE, feature: "fees", page: fees_js_1.default },
     { path: "results", label: "Results", icon: "result", roles: OFFICE, feature: "results", page: results_js_1.default },
     { path: "certificates", label: "Certificates", icon: "award", roles: OFFICE, feature: "certificates", page: certificates_js_1.default },
@@ -4756,6 +4831,7 @@ const NAV_WORDS = {
     "parent-visit": "parent meeting",
     students: "student records list phone",
     reports: "report excel print",
+    goshwara: "summary enrollment result attendance rte year category boys girls",
     fees: "fee fees payment receipt due",
     results: "result marks exam report card subjects",
     certificates: "certificate",
@@ -6553,6 +6629,8 @@ __defs["js/exporter.js"] = function (module, exports, require) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.COMPLAINT_COLUMNS = void 0;
 exports.ensureXLSX = ensureXLSX;
+exports.school = school;
+exports.generatedLine = generatedLine;
 exports.reportToHTML = reportToHTML;
 exports.printReport = printReport;
 exports.exportReportPDF = exportReportPDF;
@@ -12161,6 +12239,521 @@ async function feesPage(el, params, query) {
         };
     }
     show();
+}
+
+};
+
+__defs["js/pages/goshwara.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = goshwaraPage;
+// Goshwara: school summaries — Enrollment, Result, Attendance and RTE students (year-wise).
+const api = require("../api.js");
+const api_js_1 = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const components_js_1 = require("../components.js");
+const exporter_js_1 = require("../exporter.js");
+const printpreview_js_1 = require("../printpreview.js");
+const CATS = ["General", "OBC", "SC", "ST"];
+const TABS = [
+    { id: "enrollment", label: "Enrollment" },
+    { id: "result", label: "Result", feature: "results" },
+    { id: "attendance", label: "Attendance" },
+    { id: "rte", label: "RTE Students" },
+    { id: "custom", label: "Custom Report" },
+];
+// columns of the Custom Report: [key, label, how to show it]
+const dmy = (d) => (d ? String(d).slice(0, 10).split("-").reverse().join("/") : "");
+const FIELDS = [
+    ["Student", [["admission_no", "Admission no."], ["roll_no", "Roll no."], ["full_name", "Student name", { left: true }], ["father_name", "Father's name", { left: true }], ["mother_name", "Mother's name", { left: true }],
+            ["class_name", "Class", { nw: true }], ["section", "Section"], ["gender", "Gender"], ["date_of_birth", "Date of birth", { v: (r) => dmy(r.date_of_birth) }], ["category", "Category"], ["medium", "Medium"],
+            ["parent_phone", "Mobile no."], ["address", "Address", { wrap: true }]]],
+    ["ID numbers", [["sssm_id", "Samagra ID"], ["family_id", "Family ID"], ["pen", "PEN"], ["apaar_id", "APAAR ID"], ["aadhaar", "Aadhaar no."], ["father_aadhaar", "Father's Aadhaar"], ["mother_aadhaar", "Mother's Aadhaar"], ["birth_cert_no", "Birth certificate no."], ["caste_cert_no", "Caste certificate no."]]],
+    ["Admission and RTE", [["admission_date", "Admission date", { v: (r) => dmy(r.admission_date) }], ["prev_school", "Previous school", { wrap: true }], ["rte", "RTE", { v: (r) => (r.rte ? "Yes" : "No") }], ["rte_since", "RTE since"], ["rte_app", "RTE application no."]]],
+    ["School work", [["att", "Attendance %", { v: (r) => (r.att_days ? pct(r.att_present, r.att_days) : "") }], ["complaints", "Complaints"], ["marks", "Exam %", { feature: "results" }], ["res", "Exam result", { feature: "results" }]]],
+    ["Empty columns to write in", [["blank1", "Signature", { blank: true }], ["blank2", "Remark", { blank: true }], ["blank3", "Amount", { blank: true }]]],
+];
+const ALLF = new Map(FIELDS.flatMap(([, l]) => l.map(([k, label, o]) => [k, { key: k, label, ...(o || {}) }])));
+const START = { cols: ["full_name", "father_name", "class_name", "gender", "category", "sssm_id"], names: {}, title: "Student List", classes: [], gender: "", category: "", rte: "", only: "", sort: "class", split: false, exam: "" };
+const pct = (a, b) => (b > 0 ? `${(100 * a / b).toFixed(1)}%` : "—");
+const add = (t, r) => { for (const k in r)
+    if (typeof r[k] === "number")
+        t[k] = (t[k] || 0) + r[k]; return t; };
+const sess = (y) => `${y}-${String((y + 1) % 100).padStart(2, "0")}`;
+const yr = (s) => Number(String(s).slice(0, 4));
+const classIdx = (id) => api_js_1.state.classes.findIndex((c) => c.id === id);
+const idxOf = (name) => api_js_1.state.classes.findIndex((c) => c.name === name);
+async function goshwaraPage(el, params) {
+    const tabs = TABS.filter((t) => !t.feature || api.hasFeature(t.feature));
+    let tab = tabs.find((t) => t.id === params[0])?.id || "enrollment";
+    el.innerHTML = `<div class="card gw"><div class="card-body">
+      <div class="tabs" role="tablist">${tabs.map((t) => `<button type="button" data-t="${t.id}">${(0, utils_js_1.esc)(t.label)}</button>`).join("")}</div>
+      <div id="gw-bar" class="gw-bar"></div><div id="gw-out"></div></div></div>`;
+    const bar = (0, utils_js_1.$)("#gw-bar", el), out = (0, utils_js_1.$)("#gw-out", el);
+    let run = 0;
+    const show = async (fn) => {
+        const my = ++run;
+        out.innerHTML = (0, utils_js_1.loadingBlock)();
+        try {
+            const r = await fn();
+            if (my === run && el.isConnected)
+                r();
+        }
+        catch (e) {
+            if (my === run)
+                out.innerHTML = api.goshwaraMissing(e) ? (0, utils_js_1.emptyState)("Not switched on yet", "The database update for Goshwara has not been run.") : (0, utils_js_1.errorBlock)(e.message);
+        }
+    };
+    const go = (id) => {
+        tab = id;
+        bar.innerHTML = "";
+        (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === id));
+        ({ enrollment, result, attendance, rte, custom })[id]();
+    };
+    (0, utils_js_1.$$)(".tabs button", el).forEach((b) => (b.onclick = () => go(b.dataset.t)));
+    // ---------- Enrollment ----------
+    function enrollment() {
+        show(async () => {
+            const rows = await api.goshwaraEnrolment();
+            const other = rows.some((r) => !CATS.includes(r.category)), cats = other ? [...CATS, "Not filled"] : CATS;
+            const noGender = rows.filter((r) => !["Male", "Female"].includes(r.gender)).reduce((n, r) => n + r.n, 0);
+            const data = api_js_1.state.classes.map((c) => {
+                const o = { cls: c.name, b: 0, g: 0, t: 0 };
+                cats.forEach((k) => { o[k + "b"] = o[k + "g"] = o[k + "t"] = 0; });
+                rows.filter((r) => r.class_id === c.id).forEach((r) => {
+                    const k = CATS.includes(r.category) ? r.category : "Not filled";
+                    if (r.gender === "Male") {
+                        o[k + "b"] += r.n;
+                        o.b += r.n;
+                    }
+                    else if (r.gender === "Female") {
+                        o[k + "g"] += r.n;
+                        o.g += r.n;
+                    }
+                    o[k + "t"] += r.n;
+                    o.t += r.n;
+                });
+                return o;
+            }).filter((o) => o.t);
+            const three = (p) => [{ key: p + "b", label: "Boys" }, { key: p + "g", label: "Girls" }, { key: p + "t", label: "Total", strong: true }];
+            return () => report({
+                title: "Enrollment Goshwara", subtitle: `Session ${(0, utils_js_1.currentSession)()} · As on ${(0, utils_js_1.fmtDay)((0, utils_js_1.todayIST)())}`, file: `Enrollment_Goshwara_${(0, utils_js_1.todayIST)()}`,
+                groups: [["", 2], ...cats.map((k) => [k, 3]), ["All", 3]],
+                cols: [{ key: "sn", label: "No." }, { key: "cls", label: "Class", left: true }, ...cats.flatMap(three), ...three("")],
+                rows: data, total: data.reduce(add, {}),
+                note: noGender ? `${noGender} student(s) have no gender filled: counted only in Total.` : "",
+            });
+        });
+    }
+    // ---------- Result ----------
+    function result() {
+        show(async () => {
+            const setup = await api.resultsSetup(null);
+            const exams = setup.exams || [];
+            if (!exams.length)
+                return () => { out.innerHTML = (0, utils_js_1.emptyState)("No exam yet", "Make an exam in Results first."); };
+            const divs = [...(setup.settings?.divisions || [{ min: 60 }, { min: 45 }, { min: 33 }])].sort((a, b) => b.min - a.min).slice(0, 3);
+            const DN = ["First", "Second", "Third"];
+            return () => {
+                bar.innerHTML = `<label class="field"><span>Exam</span><select id="gw-exam">${exams.map((e) => `<option value="${e.id}">${(0, utils_js_1.esc)(e.name)}</option>`).join("")}</select></label>`;
+                const sel = (0, utils_js_1.$)("#gw-exam", bar);
+                const load = () => show(async () => {
+                    const rows = await api.goshwaraResult(Number(sel.value));
+                    const line = (list) => {
+                        const app = list.filter((r) => r.appeared), pass = app.filter((r) => r.result === "pass");
+                        const o = { enr: list.length, app: app.length, pb: pass.filter((r) => r.gender === "Male").length, pg: pass.filter((r) => r.gender === "Female").length,
+                            pass: pass.length, supp: app.filter((r) => r.result === "supp").length, fail: app.filter((r) => r.result === "fail").length,
+                            inc: app.filter((r) => r.result === "incomplete").length };
+                        divs.forEach((d, i) => { o["d" + i] = pass.filter((r) => Number(r.percent) >= d.min && (i === 0 || Number(r.percent) < divs[i - 1].min)).length; });
+                        return o;
+                    };
+                    const fin = (o) => ({ ...o, pc: pct(o.pass, o.app - o.inc) });
+                    const data = api_js_1.state.classes.map((c) => ({ cls: c.name, ...line(rows.filter((r) => r.class_id === c.id)) })).filter((o) => o.enr);
+                    const total = data.reduce(add, {});
+                    const cat = CATS.map((k) => ({ cls: k, ...line(rows.filter((r) => r.category === k)) })).filter((o) => o.enr);
+                    return () => report({
+                        title: "Result Goshwara", subtitle: `${sel.selectedOptions[0].textContent} · Session ${setup.session || (0, utils_js_1.currentSession)()}`, file: `Result_Goshwara_${sel.selectedOptions[0].textContent}`,
+                        groups: [["", 4], ["Passed", 3], ["", 3], ["Division", divs.length], ["", 1]],
+                        cols: [{ key: "sn", label: "No." }, { key: "cls", label: "Class", left: true }, { key: "enr", label: "Enrolled" }, { key: "app", label: "Appeared" },
+                            { key: "pb", label: "Boys" }, { key: "pg", label: "Girls" }, { key: "pass", label: "Total", strong: true },
+                            { key: "supp", label: "Supple." }, { key: "fail", label: "Failed" }, { key: "inc", label: "Marks not complete" },
+                            ...divs.map((d, i) => ({ key: "d" + i, label: `${DN[i]} (${Number(d.min)}%+)` })), { key: "pc", label: "Pass %", strong: true }],
+                        rows: data.map(fin), total: fin(total),
+                        extra: { heading: "Category-wise result", cols: [{ key: "cls", label: "Category", left: true }, { key: "enr", label: "Enrolled" }, { key: "app", label: "Appeared" }, { key: "pass", label: "Passed" }, { key: "pc", label: "Pass %", strong: true }], rows: cat.map(fin) },
+                        note: "Pass % is worked out on students whose marks are complete. Grade-only subjects are not counted.",
+                    });
+                });
+                sel.onchange = load;
+                load();
+            };
+        });
+    }
+    // ---------- Attendance ----------
+    function attendance() {
+        bar.innerHTML = `<label class="field"><span>Month</span><input type="month" id="gw-month" value="${(0, utils_js_1.todayIST)().slice(0, 7)}" max="${(0, utils_js_1.todayIST)().slice(0, 7)}"></label>`;
+        const inp = (0, utils_js_1.$)("#gw-month", bar);
+        const load = () => inp.value && show(async () => {
+            const rows = (await api.goshwaraAttendance(`${inp.value}-01`)).filter((r) => r.boys + r.girls > 0);
+            if (!rows.some((r) => r.days))
+                return () => { out.innerHTML = (0, utils_js_1.emptyState)("No attendance", `Daily Attendance was not marked in ${(0, utils_js_1.monthLabel)(inp.value)}.`); };
+            const fin = (o) => ({ ...o, avg: o.avgN ? o.avgN.toFixed(1) : "—", bp: pct(o.bd - o.away_boys, o.bd), gp: pct(o.gd - o.away_girls, o.gd), pc: pct(o.present, o.total) });
+            const data = rows.map((r) => ({ ...r, cls: api_js_1.state.classes.find((c) => c.id === r.class_id)?.name || "", t: r.boys + r.girls, present: r.total - r.away,
+                bd: r.boys * r.days, gd: r.girls * r.days, avgN: r.days ? (r.total - r.away) / r.days : 0 }));
+            const total = data.reduce(add, {});
+            total.days = "";
+            return () => report({
+                title: "Attendance Goshwara", subtitle: (0, utils_js_1.monthLabel)(inp.value), file: `Attendance_Goshwara_${inp.value}`,
+                groups: [["", 2], ["Enrolled", 3], ["", 3], ["Average attendance", 3]],
+                cols: [{ key: "sn", label: "No." }, { key: "cls", label: "Class", left: true }, { key: "boys", label: "Boys" }, { key: "girls", label: "Girls" }, { key: "t", label: "Total", strong: true },
+                    { key: "days", label: "Days marked" }, { key: "present", label: "Total present" }, { key: "avg", label: "Present per day" },
+                    { key: "bp", label: "Boys" }, { key: "gp", label: "Girls" }, { key: "pc", label: "Total", strong: true }],
+                rows: data.map(fin), total: fin(total), note: "Only the days on which Daily Attendance was marked are counted. Half day is counted as present.",
+            });
+        });
+        inp.onchange = load;
+        load();
+    }
+    // ---------- RTE ----------
+    function rte() {
+        const admin = api_js_1.state.profile.role === "admin", now = yr((0, utils_js_1.currentSession)());
+        let view = "year", year = (0, utils_js_1.currentSession)(), list = [];
+        const last = idxOf("Class 8") >= 0 ? idxOf("Class 8") : api_js_1.state.classes.length - 1;
+        // the class of a child in one session (null = not in RTE that year)
+        const classIn = (r, y) => {
+            const a = yr(r.start_session), s = classIdx(r.start_class_id);
+            if (s < 0 || y < a || y > now || (r.end_session && y > yr(r.end_session)))
+                return null;
+            let i = s + (y - a);
+            const cur = r.student_id ? classIdx(r.class_id) : -1;
+            if (cur >= 0) {
+                if (y === now)
+                    i = cur;
+                else
+                    i = Math.min(i, cur);
+            }
+            return i > last ? null : i;
+        };
+        const years = (r) => { const o = []; for (let y = yr(r.start_session); y <= now; y++)
+            if (classIn(r, y) != null)
+                o.push(y); return o; };
+        const base = (r) => ({ name: r.full_name, father: r.father_name || "", gender: r.gender || "", cat: r.category || "", sam: r.sssm_id || "", app: r.app_no || "", id: r.id });
+        const status = (r) => (r.end_reason || (r.end_session ? "RTE ended" : years(r).includes(now) ? "Studying" : "Completed Class 8"));
+        const allYears = () => { const f = Math.min(now, ...list.map((r) => yr(r.start_session))); const o = []; for (let y = now; y >= f; y--)
+            o.push(y); return o; };
+        const drawBar = () => {
+            bar.innerHTML = `<div class="seg">${[["year", "Year-wise list"], ["summary", "Summary"], ["student", "Student-wise"]].map(([k, l]) => `<button type="button" data-v="${k}" class="${view === k ? "on" : ""}">${l}</button>`).join("")}</div>
+        ${view === "year" ? `<label class="field gw-inline"><span>Year</span><select id="gw-year">${(0, utils_js_1.options)(allYears().map(sess), year)}</select></label>` : ""}
+        ${admin ? `<button type="button" class="btn btn-primary gw-add" id="gw-add">${(0, utils_js_1.icon)("plus", 16)} Add RTE student</button>` : ""}`;
+            (0, utils_js_1.$$)("[data-v]", bar).forEach((b) => (b.onclick = () => { view = b.dataset.v; draw(); }));
+            (0, utils_js_1.$)("#gw-year", bar)?.addEventListener("change", (e) => { year = e.target.value; draw(); });
+            (0, utils_js_1.$)("#gw-add", bar)?.addEventListener("click", () => form());
+        };
+        const draw = () => {
+            drawBar();
+            if (!list.length) {
+                out.innerHTML = (0, utils_js_1.emptyState)("No RTE student yet", admin ? "Press “Add RTE student” and choose the child and the year of RTE admission." : "The admin has not added RTE students yet.");
+                return;
+            }
+            const onRow = admin ? (id) => form(list.find((r) => String(r.id) === id)) : null;
+            const who = [{ key: "sn", label: "No." }, { key: "name", label: "Student", left: true }, { key: "father", label: "Father's name", left: true }];
+            if (view === "year") {
+                const y = yr(year);
+                const rows = list.map((r) => ({ r, i: classIn(r, y) })).filter((x) => x.i != null).sort((a, b) => a.i - b.i || a.r.full_name.localeCompare(b.r.full_name))
+                    .map(({ r, i }) => ({ ...base(r), cls: api_js_1.state.classes[i].name, from: r.start_session, isNew: r.start_session === year ? "New" : "Old" }));
+                const n = (g) => rows.filter((r) => r.gender === g).length;
+                report({ title: "RTE Students", subtitle: `Session ${year} · ${rows.length} students (Boys ${n("Male")}, Girls ${n("Female")}, New ${rows.filter((r) => r.isNew === "New").length})`, file: `RTE_Students_${year}`,
+                    cols: [...who, { key: "cls", label: "Class that year", strong: true }, { key: "gender", label: "Gender" }, { key: "cat", label: "Category" }, { key: "sam", label: "Samagra ID" }, { key: "app", label: "RTE application no." }, { key: "from", label: "RTE since", nw: true }, { key: "isNew", label: "New / Old" }], rows, onRow });
+            }
+            else if (view === "summary") {
+                const ys = allYears().slice(0, 9).reverse(), T = "y";
+                const rows = api_js_1.state.classes.slice(0, last + 1).map((c, i) => { const o = { cls: c.name, any: 0 }; ys.forEach((y) => { o[T + y] = list.filter((r) => classIn(r, y) === i).length; o.any += o[T + y]; }); return o; }).filter((o) => o.any);
+                const inYear = (y, g) => list.filter((r) => classIn(r, y) != null && (!g || r.gender === g)).length;
+                report({ title: "RTE Summary", subtitle: `Number of RTE students · ${sess(ys[0])} to ${sess(now)}`, file: "RTE_Summary",
+                    cols: [{ key: "sn", label: "No." }, { key: "cls", label: "Class", left: true }, ...ys.map((y) => ({ key: T + y, label: sess(y), nw: true }))],
+                    rows, total: rows.reduce(add, {}),
+                    extra: { heading: "Boys, girls and new admissions", cols: [{ key: "yr", label: "Year", left: true }, { key: "b", label: "Boys" }, { key: "g", label: "Girls" }, { key: "t", label: "Total", strong: true }, { key: "nw", label: "New RTE admissions" }],
+                        rows: ys.map((y) => ({ yr: sess(y), b: inYear(y, "Male"), g: inYear(y, "Female"), t: inYear(y), nw: list.filter((r) => yr(r.start_session) === y).length })) } });
+            }
+            else {
+                const rows = [...list].sort((a, b) => a.full_name.localeCompare(b.full_name)).map((r) => {
+                    const ys = years(r);
+                    const e = ys[ys.length - 1] ?? yr(r.start_session);
+                    return { ...base(r), from: `${r.start_session.replace("-", "\u2011")} (${api_js_1.state.classes[classIdx(r.start_class_id)]?.name || ""})`, to: `${sess(e).replace("-", "\u2011")} (${api_js_1.state.classes[classIn(r, e)]?.name || ""})`, n: ys.length, st: status(r) };
+                });
+                report({ title: "RTE Students: from which year to which year", subtitle: `${rows.length} students`, file: "RTE_Student_wise",
+                    cols: [...who, { key: "gender", label: "Gender" }, { key: "cat", label: "Category" }, { key: "from", label: "RTE from" }, { key: "to", label: "RTE up to" }, { key: "n", label: "Years", strong: true }, { key: "app", label: "RTE application no." }, { key: "st", label: "Status" }], rows, onRow });
+            }
+        };
+        const reload = () => show(async () => { list = await api.rteList(); if (!allYears().map(sess).includes(year))
+            year = (0, utils_js_1.currentSession)(); return draw; });
+        function form(r) {
+            let st = r?.student_id ? { id: r.student_id, full_name: r.full_name } : null;
+            let left = !!(r && !r.student_id);
+            const ys = [];
+            for (let y = now; y >= 2011; y--)
+                ys.push(sess(y));
+            const cls = api_js_1.state.classes.slice(0, last + 1);
+            const m = (0, utils_js_1.openModal)({ title: r ? "RTE student" : "Add RTE student", size: "lg",
+                body: `<form class="form" id="rtf" novalidate>
+          ${r ? "" : `<div class="seg gw-kind" id="rt-kind"><button type="button" data-k="0" class="on">In Student Records</button><button type="button" data-k="1">Already left the school</button></div>`}
+          <div id="rt-in"><div class="field"><span class="field-label req">Student</span>${r?.student_id ? "" : `<div class="big-search"><span class="search-ico">${(0, utils_js_1.icon)("search", 20)}</span><input id="rt-q" type="search" placeholder="Name or admission number" autocomplete="off" style="min-height:48px"></div>`}<div id="rt-picked">${st ? `<b>${(0, utils_js_1.esc)(st.full_name)}</b>` : ""}</div></div></div>
+          <div id="rt-left" class="grid-2"><label class="field"><span class="req">Student name</span><input name="full_name" maxlength="80" value="${(0, utils_js_1.esc)(r?.full_name || "")}"></label>
+            <label class="field"><span>Father's name</span><input name="father_name" maxlength="80" value="${(0, utils_js_1.esc)(r?.father_name || "")}"></label>
+            <label class="field"><span>Gender</span><select name="gender">${(0, utils_js_1.options)(["Male", "Female"], r?.gender || "", { blank: "Choose" })}</select></label>
+            <label class="field"><span>Category</span><select name="category">${(0, utils_js_1.options)(CATS, r?.category || "", { blank: "Choose" })}</select></label></div>
+          <div class="grid-2"><label class="field"><span class="req">Year of RTE admission</span><select name="start_session">${(0, utils_js_1.options)(ys, r?.start_session || "", { blank: "Choose" })}</select></label>
+            <label class="field"><span class="req">Class at that time</span><select name="start_class_id"><option value="">Choose</option>${cls.map((c) => `<option value="${c.id}"${c.id === r?.start_class_id ? " selected" : ""}>${(0, utils_js_1.esc)(c.name)}</option>`).join("")}</select></label>
+            <label class="field"><span>RTE application no. <span class="hint">(optional)</span></span><input name="app_no" maxlength="40" value="${(0, utils_js_1.esc)(r?.app_no || "")}"></label>
+            <label class="field"><span>Last RTE year <span class="hint">(only if it ended before Class 8)</span></span><select name="end_session">${(0, utils_js_1.options)(ys, r?.end_session || "", { blank: "Still going on" })}</select></label>
+            <label class="field"><span>Reason it ended <span class="hint">(optional)</span></span><input name="end_reason" maxlength="80" value="${(0, utils_js_1.esc)(r?.end_reason || "")}" placeholder="e.g. TC issued, left the school"></label></div>
+          <p class="hint">Classes of the later years are worked out by themselves, up to Class 8.</p><p class="gw-err" id="rt-err" role="alert"></p></form>`,
+                footer: `${r ? `<button class="btn btn-danger" id="rt-del">Remove from RTE list</button>` : ""}<button class="btn" id="rt-x">Cancel</button><button class="btn btn-primary" id="rt-ok">Save</button>` });
+            const f = (0, utils_js_1.$)("#rtf", m.el), err = (0, utils_js_1.$)("#rt-err", m.el);
+            const sync = () => { (0, utils_js_1.$)("#rt-in", m.el).hidden = left; (0, utils_js_1.$)("#rt-left", m.el).style.display = left ? "" : "none"; };
+            sync();
+            (0, utils_js_1.$$)("#rt-kind button", m.el).forEach((b) => (b.onclick = () => { left = b.dataset.k === "1"; (0, utils_js_1.$$)("#rt-kind button", m.el).forEach((x) => x.classList.toggle("on", x === b)); sync(); }));
+            const q = (0, utils_js_1.$)("#rt-q", m.el);
+            if (q)
+                (0, components_js_1.attachStudentAutocomplete)(q, { onPick: (s) => { st = s; err.textContent = ""; q.value = ""; (0, utils_js_1.$)("#rt-picked", m.el).innerHTML = (0, components_js_1.studentResultHTML)(s, 0); } });
+            (0, utils_js_1.$)("#rt-x", m.el).onclick = m.close;
+            const ok = (0, utils_js_1.$)("#rt-ok", m.el);
+            ok.onclick = () => (0, utils_js_1.withBusy)(ok, async () => {
+                err.textContent = "";
+                const d = Object.fromEntries(new FormData(f));
+                if (!left && !st) {
+                    err.textContent = "Choose the student.";
+                    return;
+                }
+                if (!d.start_session || !d.start_class_id) {
+                    err.textContent = "Choose the year and class of RTE admission.";
+                    return;
+                }
+                try {
+                    await api.rteSave({ ...d, id: r?.id || null, student_id: left ? null : st.id });
+                    m.close();
+                    (0, utils_js_1.toast)("RTE student saved.", "success");
+                    reload();
+                }
+                catch (e) {
+                    err.textContent = e.message;
+                }
+            });
+            (0, utils_js_1.$)("#rt-del", m.el)?.addEventListener("click", async () => {
+                if (!(await (0, utils_js_1.confirmDialog)({ title: "Remove from RTE list?", message: `${r.full_name} will no longer be shown as an RTE student. The student record stays.`, confirmText: "Remove", danger: true })))
+                    return;
+                try {
+                    await api.rteDelete(r.id);
+                    m.close();
+                    (0, utils_js_1.toast)("Removed from the RTE list.", "success");
+                    reload();
+                }
+                catch (e) {
+                    err.textContent = e.message;
+                }
+            });
+        }
+        reload();
+    }
+    // ---------- Custom Report: the user picks the columns ----------
+    function custom() {
+        const feat = (f) => f && (!f.feature || api.hasFeature(f.feature));
+        let cfg = structuredClone(START), all = [], formats = [], exams = [], marks = new Map(), marksOf = "", openName = "";
+        const label = (k) => cfg.names[k] || ALLF.get(k).label;
+        const value = (f, r) => (f.blank ? "" : f.key === "marks" || f.key === "res" ? marks.get(r.id)?.[f.key] ?? "" : f.v ? f.v(r) : r[f.key] ?? "");
+        const needMarks = () => cfg.cols.includes("marks") || cfg.cols.includes("res");
+        function build() {
+            const seg = (n, list, cur) => `<label class="field"><span>${n[1]}</span><select data-f="${n[0]}">${list.map(([v, l]) => `<option value="${(0, utils_js_1.esc)(v)}"${String(v) === String(cur) ? " selected" : ""}>${(0, utils_js_1.esc)(l)}</option>`).join("")}</select></label>`;
+            bar.innerHTML = `<div class="cr">
+        <div class="cr-top"><label class="field"><span>Saved format</span><select id="cr-fmt"><option value="">${formats.length ? "Choose a saved format" : "No saved format yet"}</option>${formats.map((f) => `<option value="${f.id}"${f.name === openName ? " selected" : ""}>${(0, utils_js_1.esc)(f.name)}</option>`).join("")}</select></label>
+          <div class="btn-row"><button type="button" class="btn" id="cr-save">Save this format</button>${openName ? `<button type="button" class="btn" id="cr-del">Delete</button>` : ""}<button type="button" class="btn" id="cr-new">Start again</button></div></div>
+        <div class="cr-box"><h4>1. Choose columns</h4>${FIELDS.map(([g, l]) => `<div class="cr-g"><span>${(0, utils_js_1.esc)(g)}</span><div>${l.filter(([k]) => feat(ALLF.get(k))).map(([k]) => `<button type="button" class="cr-chip${cfg.cols.includes(k) ? " on" : ""}" data-c="${k}" aria-pressed="${cfg.cols.includes(k)}">${(0, utils_js_1.esc)(label(k))}</button>`).join("")}</div></div>`).join("")}</div>
+        <div class="cr-box"><h4>2. Order and heading of columns</h4><div class="cr-order">${cfg.cols.map((k, i) => `<div class="cr-o"><button type="button" class="btn-icon" data-l="${i}" aria-label="Move ${(0, utils_js_1.esc)(label(k))} left"${i ? "" : " disabled"}>‹</button><input data-n="${k}" value="${(0, utils_js_1.esc)(label(k))}" maxlength="40" aria-label="Heading"><button type="button" class="btn-icon" data-r="${i}" aria-label="Move ${(0, utils_js_1.esc)(label(k))} right"${i < cfg.cols.length - 1 ? "" : " disabled"}>›</button><button type="button" class="btn-icon" data-x="${k}" aria-label="Remove ${(0, utils_js_1.esc)(label(k))}">${(0, utils_js_1.icon)("x", 14)}</button></div>`).join("") || `<p class="gw-note">Choose at least one column.</p>`}</div></div>
+        <div class="cr-box"><h4>3. Which students</h4>
+          <div class="cr-g"><span>Class</span><div><button type="button" class="cr-chip${cfg.classes.length ? "" : " on"}" data-k="">All</button>${api_js_1.state.classes.map((c) => `<button type="button" class="cr-chip${cfg.classes.includes(c.name) ? " on" : ""}" data-k="${(0, utils_js_1.esc)(c.name)}">${(0, utils_js_1.esc)(c.name)}</button>`).join("")}</div></div>
+          <div class="cr-f">${seg(["gender", "Gender"], [["", "All"], ["Male", "Boys"], ["Female", "Girls"]], cfg.gender)}${seg(["category", "Category"], [["", "All"], ...CATS.map((c) => [c, c])], cfg.category)}
+            ${seg(["rte", "RTE"], [["", "All"], ["yes", "Only RTE"], ["no", "Without RTE"]], cfg.rte)}${seg(["only", "Details"], [["", "All students"], ["missing", "Something is empty"], ["full", "Everything is filled"]], cfg.only)}
+            ${seg(["sort", "Sort by"], [["class", "Class, then name"], ["roll", "Class, then roll no."], ["name", "Name"], ["adm", "Admission no."]], cfg.sort)}
+            ${needMarks() ? seg(["exam", "Exam"], exams.map((e) => [e.id, e.name]), cfg.exam) : ""}
+            <label class="field"><span>Report title</span><input data-f="title" value="${(0, utils_js_1.esc)(cfg.title)}" maxlength="80"></label></div>
+          <label class="check cr-split"><input type="checkbox" id="cr-split"${cfg.split ? " checked" : ""}> <span>Each class on a new page</span></label></div></div>`;
+            const change = () => { build(); table(); };
+            (0, utils_js_1.$$)("[data-c]", bar).forEach((b) => (b.onclick = () => { const k = b.dataset.c; cfg.cols = cfg.cols.includes(k) ? cfg.cols.filter((x) => x !== k) : [...cfg.cols, k]; change(); }));
+            (0, utils_js_1.$$)("[data-x]", bar).forEach((b) => (b.onclick = () => { cfg.cols = cfg.cols.filter((x) => x !== b.dataset.x); change(); }));
+            const move = (i, d) => { const c = cfg.cols; [c[i], c[i + d]] = [c[i + d], c[i]]; change(); };
+            (0, utils_js_1.$$)("[data-l]", bar).forEach((b) => (b.onclick = () => move(+b.dataset.l, -1)));
+            (0, utils_js_1.$$)("[data-r]", bar).forEach((b) => (b.onclick = () => move(+b.dataset.r, 1)));
+            (0, utils_js_1.$$)("[data-n]", bar).forEach((b) => (b.onchange = () => { const v = b.value.trim(), k = b.dataset.n; if (v && v !== ALLF.get(k).label)
+                cfg.names[k] = v;
+            else
+                delete cfg.names[k]; change(); }));
+            (0, utils_js_1.$$)("[data-k]", bar).forEach((b) => (b.onclick = () => { const k = b.dataset.k; cfg.classes = !k ? [] : cfg.classes.includes(k) ? cfg.classes.filter((x) => x !== k) : [...cfg.classes, k]; change(); }));
+            (0, utils_js_1.$$)("[data-f]", bar).forEach((b) => (b.onchange = () => { cfg[b.dataset.f] = b.value.trim(); if (b.dataset.f === "title" && !cfg.title) {
+                cfg.title = START.title;
+                b.value = cfg.title;
+            } table(); }));
+            (0, utils_js_1.$)("#cr-split", bar).onchange = (e) => { cfg.split = e.target.checked; table(); };
+            (0, utils_js_1.$)("#cr-new", bar).onclick = () => { cfg = structuredClone(START); openName = ""; change(); };
+            (0, utils_js_1.$)("#cr-fmt", bar).onchange = (e) => {
+                const f = formats.find((x) => String(x.id) === e.target.value);
+                if (!f)
+                    return;
+                cfg = { ...structuredClone(START), ...structuredClone(f.config) };
+                cfg.cols = cfg.cols.filter((k) => feat(ALLF.get(k)));
+                openName = f.name;
+                change();
+            };
+            (0, utils_js_1.$)("#cr-save", bar).onclick = saveForm;
+            (0, utils_js_1.$)("#cr-del", bar)?.addEventListener("click", async () => {
+                const f = formats.find((x) => x.name === openName);
+                if (!f || !(await (0, utils_js_1.confirmDialog)({ title: "Delete this format?", message: `“${f.name}” will be removed for everyone in the office. Student records are not changed.`, confirmText: "Delete", danger: true })))
+                    return;
+                try {
+                    await api.reportFormatDelete(f.id);
+                    formats = formats.filter((x) => x.id !== f.id);
+                    openName = "";
+                    build();
+                    (0, utils_js_1.toast)("Format deleted.", "success");
+                }
+                catch (e) {
+                    (0, utils_js_1.toast)(e.message, "error");
+                }
+            });
+        }
+        function saveForm() {
+            const m = (0, utils_js_1.openModal)({ title: "Save this format", body: `<label class="field"><span class="req">Name</span><input id="cr-name" maxlength="60" value="${(0, utils_js_1.esc)(openName || cfg.title)}"></label><p class="gw-note">The same name again replaces the old format. Only the choices are saved, not the students.</p><p class="gw-err" id="cr-err" role="alert"></p>`,
+                footer: `<button class="btn" id="cr-c">Cancel</button><button class="btn btn-primary" id="cr-ok">Save</button>` });
+            const b = (0, utils_js_1.$)("#cr-ok", m.el), n = (0, utils_js_1.$)("#cr-name", m.el);
+            n.focus();
+            (0, utils_js_1.$)("#cr-c", m.el).onclick = m.close;
+            n.onkeydown = (e) => { if (e.key === "Enter")
+                b.click(); };
+            b.onclick = () => (0, utils_js_1.withBusy)(b, async () => {
+                const name = n.value.trim();
+                if (name.length < 2) {
+                    (0, utils_js_1.$)("#cr-err", m.el).textContent = "Write a name for this format.";
+                    return;
+                }
+                try {
+                    await api.reportFormatSave(name, cfg);
+                    formats = await api.reportFormats();
+                    openName = name;
+                    m.close();
+                    build();
+                    (0, utils_js_1.toast)("Format saved.", "success");
+                }
+                catch (e) {
+                    (0, utils_js_1.$)("#cr-err", m.el).textContent = e.message;
+                }
+            });
+        }
+        async function table() {
+            if (!cfg.cols.length) {
+                out.innerHTML = (0, utils_js_1.emptyState)("No column chosen", "Choose at least one column above.");
+                return;
+            }
+            if (needMarks()) {
+                if (!cfg.exam)
+                    cfg.exam = String(exams[0]?.id || "");
+                if (cfg.exam && marksOf !== cfg.exam) {
+                    const want = cfg.exam;
+                    out.innerHTML = (0, utils_js_1.loadingBlock)();
+                    try {
+                        const l = await api.goshwaraResult(Number(want));
+                        if (want !== cfg.exam)
+                            return;
+                        marksOf = want;
+                        const W = { pass: "Pass", supp: "Supplementary", fail: "Fail", incomplete: "Marks not complete" };
+                        marks = new Map(l.map((x) => [x.student_id, { marks: x.appeared && x.result !== "incomplete" ? `${Number(x.percent).toFixed(1)}%` : "", res: x.appeared ? W[x.result] || "" : "" }]));
+                    }
+                    catch (e) {
+                        out.innerHTML = (0, utils_js_1.errorBlock)(e.message);
+                        return;
+                    }
+                }
+            }
+            if (tab !== "custom" || !el.isConnected)
+                return;
+            const F = cfg.cols.map((k) => ({ ...ALLF.get(k), label: label(k) }));
+            const real = F.filter((f) => !f.blank), full = (r) => real.every((f) => String(value(f, r)).trim() !== "");
+            const num = (v) => (Number.isFinite(parseInt(v, 10)) ? parseInt(v, 10) : 1e9), cmp = (a, b) => a.full_name.localeCompare(b.full_name);
+            const by = { class: (a, b) => a.so - b.so || cmp(a, b), roll: (a, b) => a.so - b.so || num(a.roll_no) - num(b.roll_no) || cmp(a, b), name: cmp, adm: (a, b) => num(a.admission_no) - num(b.admission_no) }[cfg.sort];
+            const pick = all.filter((r) => (!cfg.classes.length || cfg.classes.includes(r.class_name)) && (!cfg.gender || r.gender === cfg.gender) && (!cfg.category || r.category === cfg.category)
+                && (!cfg.rte || (cfg.rte === "yes") === !!r.rte) && (!cfg.only || (cfg.only === "full") === full(r))).sort(by);
+            const say = [`Session ${(0, utils_js_1.currentSession)()}`, cfg.classes.length ? api_js_1.state.classes.filter((c) => cfg.classes.includes(c.name)).map((c) => c.name).join(", ") : "All classes",
+                { Male: "Boys", Female: "Girls" }[cfg.gender], cfg.category, { yes: "RTE", no: "Without RTE" }[cfg.rte], { missing: "Something is empty", full: "Everything is filled" }[cfg.only],
+                needMarks() && exams.find((e) => String(e.id) === String(cfg.exam))?.name, `${pick.length} students`].filter(Boolean).join(" · ");
+            report({ title: cfg.title, subtitle: say, file: cfg.title, portrait: F.length <= 6, split: cfg.split ? "cn" : "", audit: cfg.cols,
+                cols: [{ key: "sn", label: "No." }, ...F.map((f) => ({ key: f.key, label: f.label, left: f.left || f.wrap, nw: !f.wrap && !f.blank, wrap: f.wrap, blank: f.blank }))],
+                rows: pick.map((r) => ({ cn: r.class_name, ...Object.fromEntries(F.map((f) => [f.key, value(f, r)])) })) });
+        }
+        show(async () => {
+            const [a, f, x] = await Promise.all([api.reportStudents((0, utils_js_1.currentSession)()), api.reportFormats(), api.hasFeature("results") ? api.resultsSetup(null).catch(() => ({})) : {}]);
+            all = a;
+            formats = f;
+            exams = x.exams || [];
+            return () => { build(); table(); };
+        });
+    }
+    // ---------- one table: on screen, print, Excel ----------
+    function report(r) {
+        const parts = r.split ? [...new Set(r.rows.map((x) => x[r.split]))].map((n) => ({ n, rows: r.rows.filter((x) => x[r.split] === n) })) : [{ n: "", rows: r.rows }];
+        parts.forEach((p) => p.rows.forEach((x, i) => { x.sn = i + 1; }));
+        const cell = (c, x) => `<td class="${c.left ? "l" : ""}${c.strong ? " s" : ""}${c.nw ? " nw" : ""}${c.wrap ? " wrap" : ""}${c.blank ? " blank" : ""}">${(0, utils_js_1.esc)(x[c.key] ?? "")}</td>`;
+        const table = (t, tot, click) => `<table class="gw-t"><thead>${t.groups ? `<tr>${t.groups.map(([l, n]) => `<th colspan="${n}">${(0, utils_js_1.esc)(l)}</th>`).join("")}</tr>` : ""}
+      <tr>${t.cols.map((c) => `<th class="${c.left ? "l" : ""}${c.nw ? " nw" : ""}">${(0, utils_js_1.esc)(c.label)}</th>`).join("")}</tr></thead>
+      <tbody>${t.rows.map((x) => `<tr${click ? ` class="click" data-id="${x.id}" tabindex="0"` : ""}>${t.cols.map((c) => cell(c, x)).join("")}</tr>`).join("") || `<tr><td colspan="${t.cols.length}">No records.</td></tr>`}
+      ${tot ? `<tr class="tot">${t.cols.map((c) => cell(c, { ...tot, sn: "", cls: "Total" })).join("")}</tr>` : ""}</tbody></table>`;
+        const body = (click) => `${r.split && r.rows.length ? parts.map((p) => `<section class="gw-part"><h4 class="gw-h">${(0, utils_js_1.esc)(p.n)} <span>(${p.rows.length})</span></h4>${table({ ...r, rows: p.rows }, null, click)}</section>`).join("") : table(r, r.total, click)}${r.extra ? `<h4 class="gw-h">${(0, utils_js_1.esc)(r.extra.heading)}</h4><div class="gw-half">${table(r.extra)}</div>` : ""}${r.note ? `<p class="gw-note">${(0, utils_js_1.esc)(r.note)}</p>` : ""}`;
+        out.innerHTML = `<div class="gw-head"><div><h3>${(0, utils_js_1.esc)(r.title)}</h3><p>${(0, utils_js_1.esc)(r.subtitle)}</p></div>
+      <div class="btn-row"><button class="btn btn-sm" id="gw-print">${(0, utils_js_1.icon)("print", 15)} Print</button><button class="btn btn-sm" id="gw-xls">${(0, utils_js_1.icon)("excel", 15)} Excel</button></div></div>
+      <div class="table-wrap">${body(!!r.onRow)}</div>${r.onRow && r.rows.length ? `<p class="gw-note">Press a student to change or remove.</p>` : ""}`;
+        if (r.onRow)
+            (0, utils_js_1.$$)("tr.click", out).forEach((tr) => { tr.onclick = () => r.onRow(tr.dataset.id); tr.onkeydown = (e) => { if (e.key === "Enter")
+                r.onRow(tr.dataset.id); }; });
+        (0, utils_js_1.$)("#gw-print", out).onclick = () => {
+            if (r.audit)
+                api.logAudit("REPORT_PRINT", "report", "custom", { title: r.title, subtitle: r.subtitle, columns: r.audit });
+            const sc = (0, exporter_js_1.school)(), root = document.getElementById("print-root");
+            root.innerHTML = `<div class="rp gw-print${r.portrait ? " gw-port" : ""}"><div class="rp-head"><img src="${(0, utils_js_1.esc)(sc.logo)}" alt=""><div class="rp-school"><div class="n">${(0, utils_js_1.esc)(sc.name)}</div>
+        <div class="s">${(0, utils_js_1.esc)([sc.address, sc.udise && `UDISE: ${sc.udise}`].filter(Boolean).join(" · "))}</div></div><div style="width:64px"></div></div>
+        <div class="rp-title">${(0, utils_js_1.esc)(r.title)}</div><div class="gw-sub">${(0, utils_js_1.esc)(r.subtitle)}</div>${body(false)}
+        <div class="rp-sign"><div>Prepared by</div><div>Principal</div></div><div class="rp-foot"><span>${(0, utils_js_1.esc)((0, exporter_js_1.generatedLine)())}</span></div></div>`;
+            const done = () => { root.innerHTML = ""; window.removeEventListener("afterprint", done); };
+            window.addEventListener("afterprint", done);
+            (0, printpreview_js_1.printPreview)();
+        };
+        const xb = (0, utils_js_1.$)("#gw-xls", out);
+        xb.onclick = () => (0, utils_js_1.withBusy)(xb, async () => {
+            try {
+                const XLSX = await (0, exporter_js_1.ensureXLSX)(), top = [[(0, exporter_js_1.school)().name], [r.title], [r.subtitle], []], merges = [];
+                const val = (c, x) => x[c.key] ?? "";
+                if (r.groups) {
+                    const g = [];
+                    r.groups.forEach(([l, n]) => { if (n > 1)
+                        merges.push({ s: { r: 4, c: g.length }, e: { r: 4, c: g.length + n - 1 } }); g.push(l, ...Array(n - 1).fill("")); });
+                    top.push(g);
+                }
+                const aoa = [...top, r.cols.map((c) => c.label), ...r.rows.map((x) => r.cols.map((c) => val(c, x))), ...(r.total ? [r.cols.map((c) => val(c, { ...r.total, sn: "", cls: "Total" }))] : [])];
+                if (r.extra)
+                    aoa.push([], [r.extra.heading], r.extra.cols.map((c) => c.label), ...r.extra.rows.map((x) => r.extra.cols.map((c) => val(c, x))));
+                const ws = XLSX.utils.aoa_to_sheet(aoa);
+                ws["!merges"] = merges;
+                ws["!cols"] = r.cols.map((c) => ({ wch: c.key === "sn" ? 5 : c.left ? 22 : Math.max(9, c.label.length + 2) }));
+                const wb = XLSX.utils.book_new();
+                if (r.split && r.rows.length)
+                    parts.forEach((p) => { const w = XLSX.utils.aoa_to_sheet([[(0, exporter_js_1.school)().name], [r.title], [p.n], [], r.cols.map((c) => c.label), ...p.rows.map((x) => r.cols.map((c) => val(c, x)))]); w["!cols"] = ws["!cols"]; XLSX.utils.book_append_sheet(wb, w, String(p.n).slice(0, 31)); });
+                else
+                    XLSX.utils.book_append_sheet(wb, ws, r.audit ? "Report" : "Goshwara");
+                if (r.audit)
+                    api.logAudit("REPORT_EXCEL", "report", "custom", { title: r.title, subtitle: r.subtitle, columns: r.audit });
+                XLSX.writeFile(wb, `${(0, utils_js_1.safeFile)(r.file)}.xlsx`);
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+        }, "Excel…");
+    }
+    go(tab);
 }
 
 };
