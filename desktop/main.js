@@ -14,7 +14,9 @@ function createWindow() {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      // keep timers running when the window is minimized (WhatsApp sending goes on in the background)
+      backgroundThrottling: false
     }
   });
 

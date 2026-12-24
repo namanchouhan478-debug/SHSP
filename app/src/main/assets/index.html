@@ -2115,6 +2115,34 @@ tr.has-pr td:first-child { box-shadow: inset 4px 0 0 #16a34a; }
 .sa-saltab .sa-act .btn { margin: 2px 0; }
 .modal .sa-key { font-size: clamp(1rem, 4.6vw, 1.7rem); letter-spacing: 1px; white-space: nowrap; word-break: normal; padding: 14px 6px; }
 
+/* ---------- menu search (admin) ---------- */
+.nav-search { display: flex; align-items: center; gap: 8px; margin: 12px 10px 0; padding: 0 10px; border-radius: 10px;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); color: rgba(255,255,255,.65); }
+.nav-search:focus-within { background: rgba(255,255,255,.13); border-color: rgba(255,255,255,.4); color: #fff; }
+.nav-search svg { width: 16px; height: 16px; flex: 0 0 16px; }
+.nav-search input[type=search] { flex: 1; min-width: 0; width: auto; background: transparent; border: 0; box-shadow: none; outline: none;
+  color: #fff; padding: 10px 0; font: inherit; font-size: .95rem; height: auto; border-radius: 0; }
+.nav-search input[type=search]:focus { box-shadow: none; border: 0; }
+.nav-search input::placeholder { color: rgba(255,255,255,.5); }
+.nav-search input::-webkit-search-cancel-button { filter: invert(1); opacity: .6; }
+.nav-search[hidden], .nav a[hidden], .nav-none[hidden] { display: none; }
+.nav-none { color: rgba(255,255,255,.55); font-size: .9rem; padding: 10px 12px; }
+
+/* ---------- background task box (WhatsApp sending while the window is minimized) ---------- */
+.bg-task { position: fixed; left: calc(var(--sidebar-w) + 18px); bottom: 18px; z-index: 90; display: flex; align-items: center; gap: 10px;
+  background: #fff; border: 1px solid var(--grey-200); border-radius: 14px; padding: 10px 12px;
+  box-shadow: 0 12px 32px rgba(10,31,69,.22); max-width: calc(100vw - 36px); animation: fade .15s ease; }
+body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
+.bg-task .bg-txt { display: grid; line-height: 1.25; min-width: 0; }
+.bg-task .bg-txt b { font-size: .95rem; color: var(--navy-800); }
+.bg-task .bg-txt span { font-size: .85rem; color: var(--grey-600); white-space: nowrap; }
+.bg-task .bg-dot { width: 12px; height: 12px; border-radius: 50%; background: #1fae54; flex: 0 0 12px; box-shadow: 0 0 0 0 rgba(31,174,84,.5); animation: bgPulse 1.4s infinite; }
+.bg-task .bg-ok { width: 26px; height: 26px; border-radius: 50%; background: #e7f8ee; color: #1a9a4a; display: grid; place-items: center; font-weight: 800; flex: 0 0 26px; }
+.bg-task .bg-ok.warn { background: #fff4e5; color: #b45309; }
+@keyframes bgPulse { 0% { box-shadow: 0 0 0 0 rgba(31,174,84,.5); } 70% { box-shadow: 0 0 0 9px rgba(31,174,84,0); } 100% { box-shadow: 0 0 0 0 rgba(31,174,84,0); } }
+@media (prefers-reduced-motion: reduce) { .bg-task .bg-dot { animation: none; } }
+@media (max-width: 860px) { .bg-task { left: 12px; right: 12px; bottom: 12px; } body:has(.bg-task) .toast-root { bottom: 90px; } body:has(.sel-bar:not([hidden])) .bg-task { bottom: 130px; } .bg-task .bg-txt { flex: 1; } }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="vendor/supabase.js"></script>
@@ -4673,7 +4701,7 @@ function leaveApp() {
     realtimeOff = null;
     clearInterval(clockTimer);
     clearInterval(idleTimer);
-    (0, utils_js_1.closeAllModals)();
+    (0, utils_js_1.closeAllModals)(true);
     (0, utils_js_1.$)("#page").innerHTML = "";
     api_js_1.state.profile = null;
     api_js_1.state.user = null;
@@ -4713,13 +4741,94 @@ window.addEventListener("school:switched", () => { reloadAfterSchoolSwitch().the
     history.replaceState(null, "", location.pathname);
     showLogin();
 };
+// extra words the menu search understands (besides the menu name itself)
+const NAV_WORDS = {
+    dashboard: "home",
+    submit: "complaint good work remark",
+    activity: "teacher work entries",
+    "teacher-week": "ranking best teacher",
+    "staff-attendance": "fingerprint machine biometric salary slip punch in out late teacher attendance",
+    documents: "pending documents papers",
+    attendance: "daily attendance present absent holiday",
+    monthly: "monthly progress observation",
+    halfday: "half day leave early",
+    search: "student find complaints",
+    "parent-visit": "parent meeting",
+    students: "student records list phone",
+    reports: "report excel print",
+    fees: "fee fees payment receipt due",
+    results: "result marks exam report card subjects",
+    certificates: "certificate",
+    admission: "new admission form",
+    tc: "tc transfer certificate",
+    rolls: "roll number",
+    promotion: "promote next class",
+    idcards: "id card",
+    letters: "letter staff",
+    bus: "bus route van",
+    teachers: "teacher login password user account",
+    settings: "whatsapp school logo password settings",
+    developer: "developer features",
+};
 function buildNav() {
     const r = api_js_1.state.profile.role;
-    (0, utils_js_1.$)("#nav").innerHTML = MENU.filter((m) => allowed(m, r)).map((m) => `
-    <a href="#/${m.path}" data-path="${m.path}">${(0, utils_js_1.icon)(m.icon, 19)}<span>${(0, utils_js_1.esc)(labelOf(m))}</span>${m.path === "dashboard" && OFFICE.includes(r) ? `<span class="nav-badge" id="new-badge" hidden>0</span>` : ""}</a>`).join("");
-    (0, utils_js_1.$)("#nav").onclick = (e) => { if (e.target.closest("a"))
-        closeSidebar(); };
+    const items = MENU.filter((m) => allowed(m, r));
+    (0, utils_js_1.$)("#nav").innerHTML = items.map((m) => `
+    <a href="#/${m.path}" data-path="${m.path}" data-words="${(0, utils_js_1.esc)(`${labelOf(m)} ${NAV_WORDS[m.path] || ""}`.toLowerCase())}">${(0, utils_js_1.icon)(m.icon, 19)}<span>${(0, utils_js_1.esc)(labelOf(m))}</span>${m.path === "dashboard" && OFFICE.includes(r) ? `<span class="nav-badge" id="new-badge" hidden>0</span>` : ""}</a>`).join("")
+        + `<div class="nav-none" id="nav-none" hidden>No option found</div>`;
+    (0, utils_js_1.$)("#nav").onclick = (e) => { if (e.target.closest("a")) {
+        clearNavSearch();
+        closeSidebar();
+    } };
+    // search box on top of the menu (admin has many options)
+    let box = (0, utils_js_1.$)("#nav-search");
+    if (r === "admin") {
+        if (!box) {
+            box = document.createElement("div");
+            box.id = "nav-search";
+            box.className = "nav-search";
+            box.innerHTML = `${(0, utils_js_1.icon)("search", 16)}<input id="nav-q" type="search" placeholder="Search menu…" autocomplete="off" aria-label="Search menu">`;
+            (0, utils_js_1.$)("#nav").before(box);
+            const q = (0, utils_js_1.$)("#nav-q");
+            q.oninput = filterNav;
+            q.onkeydown = (e) => {
+                if (e.key === "Enter") {
+                    const first = [...document.querySelectorAll("#nav a")].find((a) => !a.hidden);
+                    if (first) {
+                        location.hash = first.getAttribute("href");
+                        clearNavSearch();
+                        closeSidebar();
+                        q.blur();
+                    }
+                }
+                else if (e.key === "Escape") {
+                    clearNavSearch();
+                    q.blur();
+                }
+            };
+        }
+        box.hidden = false;
+    }
+    else if (box)
+        box.hidden = true;
 }
+function filterNav() {
+    const words = ((0, utils_js_1.$)("#nav-q")?.value || "").toLowerCase().trim().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    document.querySelectorAll("#nav a").forEach((a) => {
+        const ok = words.every((w) => a.dataset.words.includes(w));
+        a.hidden = !ok;
+        if (ok)
+            shown++;
+    });
+    const none = (0, utils_js_1.$)("#nav-none");
+    if (none)
+        none.hidden = shown > 0;
+}
+function clearNavSearch() { const q = (0, utils_js_1.$)("#nav-q"); if (q && q.value) {
+    q.value = "";
+    filterNav();
+} }
 function startClock() {
     const el = (0, utils_js_1.$)("#live-clock");
     const tick = () => {
@@ -20744,6 +20853,7 @@ const P = {
     check: '<path d="M5 12l5 5L20 7"/>',
     bus: '<rect x="4" y="3" width="16" height="14" rx="2"/><path d="M4 10h16M8 3v7M16 3v7"/><circle cx="8" cy="20" r="1.5"/><circle cx="16" cy="20" r="1.5"/><path d="M6 17v2M18 17v2"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    minus: '<path d="M5 12h14"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
@@ -20786,7 +20896,8 @@ function toast(msg, type = "info", ms = 4200) {
 }
 // ---------- modal ----------
 let modalStack = [];
-function openModal({ title, body = "", footer = "", size = "", onClose, dismissible = true } = {}) {
+const keptModals = new Set();
+function openModal({ title, body = "", footer = "", size = "", onClose, dismissible = true, keep = false } = {}) {
     const root = document.getElementById("modal-root");
     const wrap = document.createElement("div");
     wrap.className = "modal-backdrop";
@@ -20802,6 +20913,7 @@ function openModal({ title, body = "", footer = "", size = "", onClose, dismissi
         if (!wrap.isConnected)
             return;
         wrap.remove();
+        keptModals.delete(api);
         modalStack = modalStack.filter((m) => m !== api);
         document.removeEventListener("keydown", onKey);
         if (!modalStack.length)
@@ -20817,7 +20929,27 @@ function openModal({ title, body = "", footer = "", size = "", onClose, dismissi
     document.addEventListener("keydown", onKey);
     root.appendChild(wrap);
     document.body.style.overflow = "hidden";
-    const api = { el: wrap, body: wrap.querySelector(".modal-body"), foot: wrap.querySelector(".modal-foot"), close };
+    // minimize: hide the window but keep it (and the work inside it) running; restore brings it back
+    const minimize = () => {
+        if (!wrap.isConnected || wrap.hidden)
+            return;
+        wrap.hidden = true;
+        modalStack = modalStack.filter((m) => m !== api);
+        document.removeEventListener("keydown", onKey);
+        if (!modalStack.length)
+            document.body.style.overflow = "";
+    };
+    const restore = () => {
+        if (!wrap.isConnected || !wrap.hidden)
+            return;
+        wrap.hidden = false;
+        modalStack.push(api);
+        document.addEventListener("keydown", onKey);
+        document.body.style.overflow = "hidden";
+    };
+    const api = { el: wrap, body: wrap.querySelector(".modal-body"), foot: wrap.querySelector(".modal-foot"), close, minimize, restore, keep };
+    if (keep)
+        keptModals.add(api);
     modalStack.push(api);
     setTimeout(() => {
         if (wrap.contains(document.activeElement))
@@ -20826,7 +20958,12 @@ function openModal({ title, body = "", footer = "", size = "", onClose, dismissi
     }, 30);
     return api;
 }
-function closeAllModals() { [...modalStack].forEach((m) => m.close()); }
+// on a page change a "keep" window (e.g. WhatsApp sending) is only minimized; force (logout) closes everything
+function closeAllModals(force = false) {
+    [...modalStack].forEach((m) => (m.keep && !force ? m.minimize() : m.close()));
+    if (force)
+        [...keptModals].forEach((m) => m.close());
+}
 function confirmDialog({ title = "Please confirm", message, confirmText = "Confirm", danger = false }) {
     return new Promise((resolve) => {
         let done = false;
@@ -21564,12 +21701,57 @@ async function openWhatsAppQueue(items, { title = "WhatsApp to parents", onDone 
     }
     const Q = items.map((it, i) => ({ ...it, i, status: "prep", text: "", phone: "", student: null, aiNote: "" }));
     let changed = false, cur = -1, awaiting = false, autoRun = false, waSt = null;
-    const m = (0, utils_js_1.openModal)({ title: `${title} — ${Q.length}`, size: "lg", dismissible: false, body: `<div class="loading-block">Preparing…</div>`,
-        onClose: () => { autoRun = false; if (changed)
+    // the page that opened this window; its list is refreshed at the end only if the user is still on it
+    const openedHash = location.hash;
+    let movedAway = false, chip = null;
+    const onHash = () => {
+        if (location.hash !== openedHash)
+            movedAway = true;
+        if (m.el.isConnected && m.el.hidden)
+            showChip(); // a page change minimizes this window (see closeAllModals)
+    };
+    window.addEventListener("hashchange", onHash);
+    const m = (0, utils_js_1.openModal)({ title: `${title} — ${Q.length}`, size: "lg", dismissible: false, keep: true, body: `<div class="loading-block">Preparing…</div>`,
+        onClose: () => { autoRun = false; window.removeEventListener("hashchange", onHash); hideChip(); if (changed && !movedAway)
             onDone?.(); } });
     const foot = document.createElement("div");
     foot.className = "modal-foot q-foot";
     m.el.querySelector(".modal").appendChild(foot);
+    // while sending by itself, the X only minimizes (sending goes on); otherwise it closes
+    m.el.querySelector(".modal-close").onclick = () => (autoRun ? minimize() : m.close());
+    // ---- small box at the bottom corner while this window is minimized ----
+    function minimize() { m.minimize(); showChip(); }
+    function hideChip() { chip?.remove(); chip = null; }
+    function showChip() {
+        if (!chip) {
+            chip = document.createElement("div");
+            chip.className = "bg-task";
+            chip.setAttribute("role", "status");
+            document.body.appendChild(chip);
+        }
+        updateChip();
+    }
+    function updateChip() {
+        if (!chip)
+            return;
+        const c = counts(), bad = c.error + c.failed;
+        if (autoRun) {
+            chip.innerHTML = `<span class="bg-dot" aria-hidden="true"></span>
+        <div class="bg-txt"><b>Sending WhatsApp</b><span>${c.sent} sent · ${c.ready + c.sending} left</span></div>
+        <button type="button" class="btn btn-sm" data-b="open">Open</button>
+        <button type="button" class="btn btn-sm" data-b="stop">Stop</button>`;
+        }
+        else {
+            const head = c.ready ? "WhatsApp stopped" : "WhatsApp done";
+            chip.innerHTML = `<span class="bg-ok${c.ready || bad ? " warn" : ""}" aria-hidden="true">${c.ready || bad ? "!" : "✓"}</span>
+        <div class="bg-txt"><b>${head}</b><span>${c.sent} sent${c.ready ? ` · ${c.ready} left` : ""}${bad ? ` · ${bad} problem` : ""}</span></div>
+        <button type="button" class="btn btn-sm" data-b="open">View</button>
+        <button type="button" class="btn-icon" data-b="close" aria-label="Close">${(0, utils_js_1.icon)("x", 16)}</button>`;
+        }
+        chip.querySelector("[data-b=open]").onclick = () => { hideChip(); m.restore(); render(); };
+        chip.querySelector("[data-b=stop]")?.addEventListener("click", () => { autoRun = false; updateChip(); });
+        chip.querySelector("[data-b=close]")?.addEventListener("click", () => m.close());
+    }
     const nextReady = (from) => Q.find((q) => q.i > from && q.status === "ready") || null;
     const url = (q) => `https://wa.me/${q.phone}?text=${encodeURIComponent(q.text)}`;
     const label = { ready: "Ready", sending: "Sending…", sent: "✓ Sent", skipped: "Skipped", badphone: "No valid number", error: "Error", failed: "✗ Not delivered" };
@@ -21667,7 +21849,9 @@ async function openWhatsAppQueue(items, { title = "WhatsApp to parents", onDone 
         m.body.querySelectorAll("[data-edit]").forEach((t) => t.oninput = () => { const q = Q[Number(t.dataset.edit)]; q.custom = t.value; q.text = t.value; renderFoot(); });
         // (a message whose text was edited by hand can only go the 2-tap way)
         renderFoot();
-        m.body.querySelector(".q-row.cur")?.scrollIntoView({ block: "nearest" });
+        updateChip();
+        if (!m.el.hidden)
+            m.body.querySelector(".q-row.cur")?.scrollIntoView({ block: "nearest" });
     }
     function autoItems() {
         return Q.filter((q) => q.status === "ready" && q.api && (q.custom == null || waSt?.provider === "openwa")
@@ -21676,6 +21860,8 @@ async function openWhatsAppQueue(items, { title = "WhatsApp to parents", onDone 
     async function runAuto() {
         autoRun = true;
         renderFoot();
+        // go to the background at once: the user can keep working while the messages go
+        minimize();
         const list = autoItems(), wamids = new Map();
         for (const [n, q] of list.entries()) {
             if (!autoRun)
@@ -21733,9 +21919,11 @@ async function openWhatsAppQueue(items, { title = "WhatsApp to parents", onDone 
         const c = counts();
         const now = cur >= 0 ? Q[cur] : null;
         if (autoRun) {
-            foot.innerHTML = `<div class="q-ask">Sending automatically… ${c.sent} sent, ${c.ready + c.sending} left. Please keep this window open.</div>
+            foot.innerHTML = `<div class="q-ask">Sending automatically… ${c.sent} sent, ${c.ready + c.sending} left. It goes on in the background — you can minimize this and keep working.</div>
+        <button class="btn" data-act="min">${(0, utils_js_1.icon)("minus", 16)} Minimize</button>
         <button class="btn" data-act="stop">Stop</button>`;
-            foot.querySelector("[data-act=stop]").onclick = () => { autoRun = false; };
+            foot.querySelector("[data-act=min]").onclick = minimize;
+            foot.querySelector("[data-act=stop]").onclick = () => { autoRun = false; updateChip(); };
             return;
         }
         if (!awaiting) {
