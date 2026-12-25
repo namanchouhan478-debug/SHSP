@@ -2261,6 +2261,14 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 .idc-h.has-qr .id-r { grid-template-columns: 11.8mm minmax(0, 1fr); } .idc-h.has-qr .id-mid { gap: 1mm; }
 .idc .id-r span { white-space: nowrap; } .idc-h.has-qr .id-r { grid-template-columns: 11.7mm minmax(0, 1fr); column-gap: .7mm; } .idc-h.has-qr .id-r span::after { content: ":"; }
 
+/* admit card / slip already printed */
+.tts-pick { grid-template-columns: 1fr 1.3fr 1fr 1.5fr; }
+.tts-done { border: 0; font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.25; border-radius: 9px; padding: 4px 9px; text-align: left; }
+.tts-done small { font-weight: 500; font-size: .7rem; } .tts-cnt { color: #92400e; }
+.tts-old { display: flex; flex-direction: column; gap: 8px; } .tts-old > div:not(.muted) { background: #fffbeb; border-left: 4px solid #f59e0b; border-radius: 0 8px 8px 0; padding: 7px 10px; }
+@media (max-width: 700px) { .tts-pick { grid-template-columns: 1fr 1fr; } .tts-item { flex-wrap: wrap; } .tts-item > label { flex: 1 1 60%; } }
+@media (max-width: 700px) { .ttq-res .ttq-n { flex: 1 1 70%; } .ttq-res .chip { margin-left: 28px; } }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="vendor/supabase.js"></script>
@@ -2702,6 +2710,8 @@ exports.resultsLock = resultsLock;
 exports.resultsClass = resultsClass;
 exports.resultsStudent = resultsStudent;
 exports.timetableGet = timetableGet;
+exports.examPrints = examPrints;
+exports.examPrintsMark = examPrintsMark;
 exports.timetableSave = timetableSave;
 exports.certsSetup = certsSetup;
 exports.certsSaveSettings = certsSaveSettings;
@@ -4352,6 +4362,8 @@ async function resultsLock(examId, classId, lock) { return ok(await exports.sb.r
 async function resultsClass(examId, classId) { return memo("resultsClass", [...arguments], async () => { return ok(await exports.sb.rpc("results_class", { p_exam: examId, p_class: classId })); }); }
 async function resultsStudent(examId, studentId) { return memo("resultsStudent", [...arguments], async () => { return ok(await exports.sb.rpc("results_student", { p_exam: examId, p_student: studentId })); }); }
 async function timetableGet(examId) { return memo("timetableGet", [...arguments], async () => { return ok(await exports.sb.rpc("timetable_get", { p_exam: examId })); }); }
+async function examPrints(examId) { return ok(await exports.sb.rpc("exam_prints", { p_exam: examId })); }
+async function examPrintsMark(examId, ids, kind, undo = false) { return ok(await exports.sb.rpc("exam_prints_mark", { p_exam: examId, p_students: ids, p_kind: kind, p_undo: undo })); }
 async function timetableSave(examId, classIds, rows) {
     return ok(await exports.sb.rpc("timetable_save", { p_exam: examId, p_class_ids: classIds, p_rows: rows }));
 }
@@ -7961,7 +7973,7 @@ async function photoMap(rows) {
     }
 }
 const photoOf = (photos, r) => (r.photo_path ? photos.get(`${r.photo_path}|${r.photo_at || ""}`) || "" : "");
-function printHTML(html, fit) {
+function printHTML(html, fit, onPrint) {
     const root = document.getElementById("print-root");
     root.innerHTML = html;
     const imgs = Array.from(root.querySelectorAll("img"));
@@ -7974,7 +7986,7 @@ function printHTML(html, fit) {
         }
         const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
         window.addEventListener("afterprint", cleanup);
-        (0, printpreview_js_1.printPreview)();
+        (0, printpreview_js_1.printPreview)({ onPrint });
     };
     if (!imgs.length)
         return go();
@@ -8143,7 +8155,7 @@ async function printRegister(data, { lang = "both" } = {}) {
 /* ---------------- exam timetable ---------------- */
 // rows: timetable_get rows; classNames: which classes, in order;
 // students: Map className → result rows (for slips / admit cards)
-async function printTimetable(exam, rows, classNames, { fmt = "list", lang = "both", students = new Map(), settings = {} } = {}) {
+async function printTimetable(exam, rows, classNames, { fmt = "list", lang = "both", students = new Map(), settings = {}, onPrint = null } = {}) {
     await (0, medium_js_1.loadMediums)();
     const t = L(lang);
     const byClass = new Map();
@@ -8211,7 +8223,7 @@ async function printTimetable(exam, rows, classNames, { fmt = "list", lang = "bo
         html = classes.map((c) => `<div class="rp ms-page">${head(`${title} — ${c}`, sub, { cls: c })}${listTable(byClass.get(c))}
       ${sign([t("परीक्षा प्रभारी", "Exam Incharge"), t("प्राचार्य", "Principal")])}</div>`).join("");
     }
-    printHTML(html);
+    printHTML(html, null, onPrint);
 }
 /* =====================================================================
    PREMIUM REPORT CARD (one exam) and FINAL RESULT CARD (all exams)
@@ -16756,14 +16768,14 @@ async function resultsPage(el, params, query) {
                 return;
             await (0, utils_js_1.withBusy)(btn, async () => {
                 try {
-                    const students = new Map();
                     if (f.fmt === "slips" || f.fmt === "admit") {
-                        for (const id of classIds) {
-                            const D = await api.resultsClass(F.exam, id);
-                            students.set(clsName(id), D.rows);
-                        }
+                        const who = [];
+                        for (const id of classIds)
+                            who.push(...(await api.resultsClass(F.exam, id)).rows);
+                        await (0, ttstudents_js_1.printForStudents)({ exam: ex, rows: T.rows, classes: api_js_1.state.classes, who, ...f, settings: S.settings || {} });
+                        return;
                     }
-                    await (0, marksheet_js_1.printTimetable)(ex, T.rows, classIds.map(clsName), { ...f, students, settings: S.settings || {} });
+                    await (0, marksheet_js_1.printTimetable)(ex, T.rows, classIds.map(clsName), { ...f, settings: S.settings || {} });
                 }
                 catch (ex2) {
                     (0, utils_js_1.toast)(ex2.message, "error");
@@ -21595,7 +21607,7 @@ function close(printed) {
     if (!printed)
         window.dispatchEvent(new Event("afterprint"));
 }
-function printPreview({ title = "Print preview" } = {}) {
+function printPreview({ title = "Print preview", onPrint = null } = {}) {
     const root = document.getElementById("print-root");
     if (!root || !root.innerHTML.trim()) {
         window.print();
@@ -21692,7 +21704,7 @@ function printPreview({ title = "Print preview" } = {}) {
         }
     };
     const onHash = () => close(false);
-    const doPrint = () => { close(true); window.print(); };
+    const doPrint = () => { close(true); window.print(); onPrint?.(); };
     el.addEventListener("click", (e) => {
         const b = e.target.closest("[data-pp]");
         if (!b)
@@ -23925,6 +23937,7 @@ exports.clone = clone;
 __defs["js/ttstudents.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.printForStudents = printForStudents;
 exports.quickStudentPrint = quickStudentPrint;
 exports.openStudentTimetables = openStudentTimetables;
 // Exam timetable for students: admit cards / slips for one child (search),
@@ -23955,6 +23968,82 @@ const byClassMap = (who) => {
     }
     return m;
 };
+/* ---------- who has already got the admit card / slip of this exam ---------- */
+const PRINTS = new Map(); // exam id → Map(student id → { at, n, by, kinds })
+const watchers = new Set(); // screens to draw again after a print
+const setPrints = (examId, rows) => {
+    const m = new Map();
+    for (const r of rows || []) {
+        const x = m.get(r.s) || { n: 0, at: "", by: "", kinds: [] };
+        x.n += r.n;
+        x.kinds.push(r.k);
+        if (r.at > x.at) {
+            x.at = r.at;
+            x.by = r.by;
+        }
+        m.set(r.s, x);
+    }
+    PRINTS.set(examId, m);
+    for (const w of [...watchers]) {
+        if (w.el.isConnected)
+            w.fn();
+        else
+            watchers.delete(w);
+    }
+};
+const loadPrints = async (exam) => { try {
+    setPrints(exam.id, await api.examPrints(exam.id));
+}
+catch { /* the list still works without it */ } };
+const printOf = (exam, id) => PRINTS.get(exam.id)?.get(id);
+const when = (ts) => new Date(ts).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const what = (x) => (x.kinds.length > 1 ? "Card + slip" : x.kinds[0] === "admit" ? "Admit card" : "Slip");
+const printChip = (exam, id) => {
+    const x = printOf(exam, id);
+    return x ? `<button type="button" class="chip chip-amber tts-done" data-undo="${id}" title="Printed by ${(0, utils_js_1.esc)(x.by || "—")}. Tap if it did not come out of the printer.">✓ Already printed${x.n > 1 ? ` ×${x.n}` : ""}<small>${what(x)} · ${(0, utils_js_1.esc)(when(x.at))}</small></button>` : "";
+};
+function bindUndo(root, exam, nameOf) {
+    (0, utils_js_1.$$)("[data-undo]", root).forEach((b) => b.onclick = async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const id = b.dataset.undo, x = printOf(exam, id);
+        if (!(await (0, utils_js_1.confirmDialog)({ title: nameOf(id), message: `Printed ${when(x.at)} by ${x.by || "—"}. Take the mark off only if the paper did not come out.`, confirmText: "Mark as not printed", danger: true })))
+            return;
+        try {
+            setPrints(exam.id, await api.examPrintsMark(exam.id, [id], "admit", true));
+            (0, utils_js_1.toast)("Marked as not printed.", "success");
+        }
+        catch (ex) {
+            (0, utils_js_1.toast)(ex.message, "error");
+        }
+    });
+}
+// some of them already have it: → the ones to print, or null
+function askAgain(exam, who) {
+    const old = who.filter((r) => printOf(exam, r.student_id)), fresh = who.filter((r) => !printOf(exam, r.student_id));
+    if (!old.length)
+        return Promise.resolve(who);
+    return new Promise((resolve) => {
+        let out = null;
+        const m = (0, utils_js_1.openModal)({
+            title: old.length === 1 ? "Already printed" : `${old.length} already printed`, size: "sm",
+            body: `<div class="tts-old">${old.slice(0, 8).map((r) => { const x = printOf(exam, r.student_id); return `<div><b>${(0, utils_js_1.esc)(r.full_name)}</b> <span class="muted small">${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(r.class_name, r.section))}</span><br><span class="small">${what(x)} printed ${(0, utils_js_1.esc)(when(x.at))}${x.by ? ` by ${(0, utils_js_1.esc)(x.by)}` : ""}</span></div>`; }).join("")}${old.length > 8 ? `<div class="muted small">and ${old.length - 8} more</div>` : ""}</div>`,
+            footer: `<button class="btn" data-a="no">Cancel</button><button class="btn ${fresh.length ? "" : "btn-danger"}" data-a="all">${fresh.length ? `Print all ${who.length}` : "Print again"}</button>${fresh.length ? `<button class="btn btn-primary" data-a="new">Only the ${fresh.length} new</button>` : ""}`,
+            onClose: () => resolve(out),
+        });
+        (0, utils_js_1.$$)("[data-a]", m.el).forEach((b) => b.onclick = () => { out = b.dataset.a === "all" ? who : b.dataset.a === "new" ? fresh : null; m.close(); });
+    });
+}
+/** prints admit cards / slips of these students; asks first when some were already printed, and remembers the print */
+async function printForStudents({ exam, rows, classes, who, fmt, lang, settings, onDone = null }) {
+    await loadPrints(exam); // another computer may have printed in the meantime
+    who = await askAgain(exam, who);
+    if (!who?.length)
+        return;
+    const students = byClassMap(who), ids = who.map((r) => r.student_id);
+    await (0, marksheet_js_1.printTimetable)(exam, rows, classes.map((c) => c.name).filter((n) => students.has(n)), { fmt, lang, students, settings,
+        onPrint: () => (onDone?.(), api.examPrintsMark(exam.id, ids, fmt)).then((r) => setPrints(exam.id, r)).catch((e) => (0, utils_js_1.toast)(`Printed, but not marked: ${e.message}`, "error")) });
+}
 /** search box on the timetable page: one or two children of any class → tick → print.
  *  classes: every class; has(classId): does the class have a timetable */
 function quickStudentPrint(host, { exam, rows, classes, has, settings = {} }) {
@@ -23981,6 +24070,8 @@ function quickStudentPrint(host, { exam, rows, classes, has, settings = {} }) {
         go.disabled = !picked.size;
         go.innerHTML = `${(0, utils_js_1.icon)("print", 15)} Print${picked.size ? ` (${picked.size})` : ""}`;
     }
+    watchers.add({ el: host.firstElementChild, fn: () => paintRes() });
+    loadPrints(exam);
     function paintRes() {
         const k = q.toLowerCase();
         res.hidden = !k;
@@ -23995,8 +24086,9 @@ function quickStudentPrint(host, { exam, rows, classes, has, settings = {} }) {
         hit.sort((a, b) => (words(b).startsWith(k) - words(a).startsWith(k)));
         res.innerHTML = hit.length ? hit.slice(0, 12).map((r) => `<label class="tts-item ${r.tt ? "" : "off"}"><input type="checkbox" data-p="${r.student_id}" ${picked.has(r.student_id) ? "checked" : ""} ${r.tt ? "" : "disabled"}>
         <span class="ttq-n"><b>${(0, utils_js_1.esc)(r.full_name)}</b><br><span class="muted small">${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(r.class_name, r.section))} · Adm. ${(0, utils_js_1.esc)(r.admission_no)}${r.father_name ? ` · ${(0, utils_js_1.esc)(r.father_name)}` : ""}</span></span>
-        ${r.tt ? "" : `<span class="chip chip-amber">No timetable for this class</span>`}</label>`).join("") + (hit.length > 12 ? `<div class="muted small" style="padding:8px 12px">${hit.length - 12} more — write more letters.</div>` : "")
+        ${r.tt ? printChip(exam, r.student_id) : `<span class="chip">No timetable for this class</span>`}</label>`).join("") + (hit.length > 12 ? `<div class="muted small" style="padding:8px 12px">${hit.length - 12} more — write more letters.</div>` : "")
             : `<div class="muted small" style="padding:12px">No student found for “${(0, utils_js_1.esc)(q)}”.</div>`;
+        bindUndo(res, exam, (id) => all.find((x) => x.student_id === id)?.full_name || "");
         (0, utils_js_1.$$)("[data-p]", res).forEach((c) => c.onchange = () => { const r = all.find((x) => x.student_id === c.dataset.p); c.checked ? picked.set(r.student_id, r) : picked.delete(r.student_id); paintSel(); });
     }
     const search = (0, utils_js_1.debounce)(async () => { q = inp.value.trim(); paintRes(); if (q && !all) {
@@ -24012,8 +24104,7 @@ function quickStudentPrint(host, { exam, rows, classes, has, settings = {} }) {
     inp.onfocus = () => { load().catch(() => { }); };
     go.onclick = () => (0, utils_js_1.withBusy)(go, async () => {
         try {
-            const students = byClassMap([...picked.values()]);
-            await (0, marksheet_js_1.printTimetable)(exam, rows, classes.map((c) => c.name).filter((n) => students.has(n)), { fmt, lang: pref().lang || "both", students, settings });
+            await printForStudents({ exam, rows, classes, who: [...picked.values()], fmt, lang: pref().lang || "both", settings, onDone: () => { picked.clear(); paintSel(); paintRes(); } });
         }
         catch (e) {
             (0, utils_js_1.toast)(e.message, "error");
@@ -24024,7 +24115,7 @@ function quickStudentPrint(host, { exam, rows, classes, has, settings = {} }) {
 /** exam: result_exams row; rows: timetable rows; classes: [{id, name}] that have a timetable */
 function openStudentTimetables({ exam, rows, classes, classId = null, settings = {} }) {
     // a class id can be 0 (Pre-Nursery), so "all classes" is null
-    const F = { cls: classId ?? null, q: "", fee: "", fmt: pref().fmt || "admit", lang: pref().lang || "both" };
+    const F = { cls: classId ?? null, q: "", fee: "", done: "", fmt: pref().fmt || "admit", lang: pref().lang || "both" };
     const cache = new Map(); // class id → students
     const sel = new Set();
     let list = [], inst = [], fees = null, seq = 0;
@@ -24038,6 +24129,7 @@ function openStudentTimetables({ exam, rows, classes, classId = null, settings =
       <div class="tts-pick">
         <label class="field"><span>Class</span><select id="tts-cls"><option value="">All classes</option>${classes.map((c) => `<option value="${c.id}" ${Number(c.id) === F.cls ? "selected" : ""}>${(0, utils_js_1.esc)(c.name)}</option>`).join("")}</select></label>
         <label class="field"><span>Fees</span><select id="tts-fee"><option value="">Everyone</option></select></label>
+        <label class="field"><span>Printed</span><select id="tts-done"><option value="">All</option><option value="no">Not printed yet</option><option value="yes">Already printed</option></select></label>
         <label class="field tts-q"><span>Search one student</span><input type="search" id="tts-q" placeholder="Name, father's name or admission no." autocomplete="off"></label>
       </div>
       <div id="tts-info" class="tts-info"></div>
@@ -24056,6 +24148,7 @@ function openStudentTimetables({ exam, rows, classes, classId = null, settings =
     const shown = () => {
         const q = F.q.toLowerCase(), f = feeOf();
         return list.filter((r) => (!q || [r.full_name, r.father_name, r.admission_no, r.roll_no].some((v) => String(v || "").toLowerCase().includes(q)))
+            && (!F.done || (F.done === "yes") === !!printOf(exam, r.student_id))
             && (!f || !fees || (f.kind === "paid") === !((fees.get(r.student_id)?.balance_now || 0) > 0)));
     };
     const ticked = () => list.filter((r) => sel.has(r.student_id)); // stays when the search changes
@@ -24090,18 +24183,20 @@ function openStudentTimetables({ exam, rows, classes, classId = null, settings =
         return !x || !(x.year > 0) ? `<span class="chip">No fees</span>` : x.balance_now > 0 ? `<span class="chip chip-red">${rs(x.balance_now)} due</span>` : `<span class="chip chip-green">Paid</span>`;
     };
     function draw() {
-        const s = shown(), f = feeOf();
+        const s = shown(), f = feeOf(), nd = list.filter((r) => printOf(exam, r.student_id)).length;
+        const doneTxt = nd ? `<span class="tts-cnt">✓ <b>${nd}</b> already printed · <b>${list.length - nd}</b> left</span>` : "";
         if (f) {
             const due = list.filter((r) => (fees.get(r.student_id)?.balance_now || 0) > 0).length;
-            (0, utils_js_1.$)("#tts-info", el).innerHTML = `Till <b>${(0, utils_js_1.esc)(f.i.name)}</b> (${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(f.i.due_date))}): <span class="chip chip-green">${list.length - due} paid</span> <span class="chip chip-red">${due} due</span> <span class="muted small">The fee is not printed on the card.</span>`;
+            (0, utils_js_1.$)("#tts-info", el).innerHTML = `Till <b>${(0, utils_js_1.esc)(f.i.name)}</b> (${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(f.i.due_date))}): <span class="chip chip-green">${list.length - due} paid</span> <span class="chip chip-red">${due} due</span> <span class="muted small">The fee is not printed on the card.</span>${doneTxt ? `<br>${doneTxt}` : ""}`;
         }
         else
-            (0, utils_js_1.$)("#tts-info", el).innerHTML = "";
+            (0, utils_js_1.$)("#tts-info", el).innerHTML = doneTxt;
         box.innerHTML = s.length ? `<label class="tts-all"><input type="checkbox" id="tts-allc"> Select all <span class="muted small">· nothing ticked = all ${s.length} are printed</span></label>` + s.map((r) => `<div class="tts-item">
         <label><input type="checkbox" data-s="${r.student_id}" ${sel.has(r.student_id) ? "checked" : ""}>
           <span><b>${(0, utils_js_1.esc)(r.full_name)}</b><br><span class="muted small">${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(r.class_name, r.section))} · Adm. ${(0, utils_js_1.esc)(r.admission_no)}${r.father_name ? ` · ${(0, utils_js_1.esc)(r.father_name)}` : ""}</span></span></label>
-        ${chip(r)}<button type="button" class="btn btn-sm" data-one="${r.student_id}">${(0, utils_js_1.icon)("print", 14)} Print</button></div>`).join("")
+        ${printChip(exam, r.student_id)}${chip(r)}<button type="button" class="btn btn-sm" data-one="${r.student_id}">${(0, utils_js_1.icon)("print", 14)} Print</button></div>`).join("")
             : (0, utils_js_1.emptyState)("No student in this list", F.q ? "Check the name, or choose All classes." : "Choose another class or fees option.", "search");
+        bindUndo(box, exam, (id) => list.find((x) => x.student_id === id)?.full_name || "");
         (0, utils_js_1.$$)("[data-s]", box).forEach((c) => c.onchange = () => { c.checked ? sel.add(c.dataset.s) : sel.delete(c.dataset.s); foot(); });
         (0, utils_js_1.$$)("[data-one]", box).forEach((b) => b.onclick = () => print(b, list.filter((r) => r.student_id === b.dataset.one)));
         const all = (0, utils_js_1.$)("#tts-allc", box);
@@ -24116,8 +24211,7 @@ function openStudentTimetables({ exam, rows, classes, classId = null, settings =
     }
     const print = (btn, who) => (0, utils_js_1.withBusy)(btn, async () => {
         try {
-            const students = byClassMap(who);
-            await (0, marksheet_js_1.printTimetable)(exam, rows, classes.map((c) => c.name).filter((n) => students.has(n)), { fmt: F.fmt, lang: F.lang, students, settings });
+            await printForStudents({ exam, rows, classes, who, fmt: F.fmt, lang: F.lang, settings, onDone: () => { sel.clear(); draw(); } });
         }
         catch (e) {
             (0, utils_js_1.toast)(e.message, "error");
@@ -24125,9 +24219,14 @@ function openStudentTimetables({ exam, rows, classes, classId = null, settings =
     }, "Preparing…");
     (0, utils_js_1.$)("#tts-go", el).onclick = (e) => print(e.currentTarget, target());
     (0, utils_js_1.$)("#tts-cls", el).onchange = (e) => { F.cls = e.target.value === "" ? null : Number(e.target.value); load(); };
+    (0, utils_js_1.$)("#tts-done", el).onchange = (e) => { F.done = e.target.value; if (list.length)
+        draw(); };
+    watchers.add({ el, fn: () => { if (list.length)
+            draw(); } });
     (0, utils_js_1.$)("#tts-fee", el).onchange = (e) => { F.fee = e.target.value; load(); };
     (0, utils_js_1.$)("#tts-q", el).oninput = (0, utils_js_1.debounce)((e) => { F.q = e.target.value.trim(); if (list.length)
         draw(); }, 200);
+    loadPrints(exam);
     load();
     api.feesSetup(exam.session).then((S) => {
         inst = (S.installments || []).filter((i) => i.due_date);
