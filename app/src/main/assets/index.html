@@ -2221,6 +2221,30 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 @media (max-width: 760px) { .mo-day { grid-template-columns: 1fr; } .mo-doc .mo-tiles { grid-template-columns: 1fr 1fr; } .mo-paper { padding: 12px; } .mo-paper .mo-scroll { overflow-x: auto; } .mo-kid { flex-wrap: wrap; } .mo-b i { min-width: 60px; } }
 .mo-set input[type=time] { min-height: 44px; border: 1px solid var(--grey-300); border-radius: 10px; padding: 0 12px; font: inherit; background: #fff; }
 
+/* exam timetable: print for students */
+.tts { display: flex; flex-direction: column; gap: 12px; }
+.tts-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.tts-pick { display: grid; grid-template-columns: 1fr 1.4fr 1.6fr; gap: 10px; }
+.tts-info:empty { display: none; }
+.tts-info { background: var(--grey-50, #f8fafc); border: 1px solid var(--grey-200); border-radius: 10px; padding: 8px 12px; }
+.tts-list { border: 1px solid var(--grey-200); border-radius: 10px; max-height: 46vh; overflow: auto; }
+.tts-all { display: flex; gap: 10px; align-items: center; padding: 8px 12px; background: #f8fafc; border-bottom: 1px solid var(--grey-200); position: sticky; top: 0; z-index: 1; font-weight: 600; }
+.tts-item { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--grey-200); }
+.tts-item:last-child { border-bottom: 0; }
+.tts-item label { display: flex; gap: 10px; align-items: center; flex: 1; min-width: 0; cursor: pointer; }
+.tts-item .chip { white-space: nowrap; }
+@media (max-width: 700px) { .tts-pick { grid-template-columns: 1fr 1fr; } .tts-q { grid-column: 1 / -1; } .tts-list { max-height: none; } .tts-all .muted { display: none; } }
+.ttq { margin: 4px 16px 12px; padding: 12px; border: 1px solid var(--grey-200); border-radius: 12px; background: #f8fafc; }
+.ttq-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.ttq-box { flex: 1 1 300px; display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--grey-300); border-radius: 10px; padding: 0 12px; }
+.ttq-box:focus-within { border-color: var(--navy-800); }
+.ttq-box input { border: 0; outline: 0; box-shadow: none; flex: 1; min-width: 0; padding: 10px 0; font: inherit; background: transparent; }
+.ttq-sel { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; align-items: center; } .ttq-sel:empty { display: none; }
+.ttq-sel .chip button { border: 0; background: none; cursor: pointer; margin-left: 6px; padding: 2px 4px; font: inherit; color: inherit; }
+.ttq-res { margin-top: 10px; border: 1px solid var(--grey-200); border-radius: 10px; background: #fff; max-height: 330px; overflow: auto; }
+.ttq-res .tts-item { cursor: pointer; } .ttq-res .tts-item.off { opacity: .65; cursor: default; } .ttq-n { flex: 1; min-width: 0; }
+@media (max-width: 700px) { .ttq { margin: 4px 12px 12px; } .ttq-box { flex-basis: 100%; } .ttq-top .seg { flex: 1; } }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="vendor/supabase.js"></script>
@@ -16017,6 +16041,7 @@ const utils_js_1 = require("../utils.js");
 const whatsapp_js_1 = require("../whatsapp.js");
 const exporter_js_1 = require("../exporter.js");
 const marksheet_js_1 = require("../marksheet.js");
+const ttstudents_js_1 = require("../ttstudents.js");
 const MARKS_NOTE_SAMPLE = `1. Pehle apna naam chuniye, phir Exam chuniye (jo exam khula hai wahi dikhega).
 2. "Your subjects" mein apni class-subject par tap karein.
 3. Har bacche ke marks bharein. Subject ke aage full marks likhe hain (jaise /10), usse zyada nahi chadhega.
@@ -16685,8 +16710,10 @@ async function resultsPage(el, params, query) {
         const byClass = (cid) => T.rows.filter((r) => r.class_id === Number(cid));
         let cls = F.cls || Number(api_js_1.state.classes[0]?.id);
         out.innerHTML = `
+      <div id="tquick"></div>
       <div class="toolbar res-tools">
         <span class="muted small" style="flex:1">${T.rows.length ? `${new Set(T.rows.map((r) => r.class_id)).size} classes have a timetable` : "No timetable yet for this exam."}</span>
+        <button type="button" class="btn btn-sm btn-primary" id="tstu" ${T.rows.length ? "" : "disabled"}>${(0, utils_js_1.icon)("print", 14)} Print for students</button>
         <button type="button" class="btn btn-sm" id="tall" ${T.rows.length ? "" : "disabled"}>${(0, utils_js_1.icon)("print", 14)} Print all classes</button>
       </div>
       <div class="res-tt-classes">${api_js_1.state.classes.map((c) => `<button type="button" class="chip ${byClass(c.id).length ? "chip-green" : ""}" data-tc="${c.id}">${(0, utils_js_1.esc)(c.name)} ${byClass(c.id).length ? `· ${byClass(c.id).length}` : ""}</button>`).join("")}</div>
@@ -16712,6 +16739,10 @@ async function resultsPage(el, params, query) {
                 }
             }, "Preparing…");
         }
+        const forStudents = (classId = 0) => (0, ttstudents_js_1.openStudentTimetables)({ exam: ex, rows: T.rows, classId, settings: S.settings || {}, classes: api_js_1.state.classes.filter((c) => byClass(c.id).length) });
+        if (T.rows.length)
+            (0, ttstudents_js_1.quickStudentPrint)((0, utils_js_1.$)("#tquick", out), { exam: ex, rows: T.rows, classes: api_js_1.state.classes, has: (id) => byClass(id).length > 0, settings: S.settings || {} });
+        (0, utils_js_1.$)("#tstu", out).onclick = () => forStudents();
         (0, utils_js_1.$)("#tall", out).onclick = (e) => printTT(e.currentTarget, api_js_1.state.classes.map((c) => Number(c.id)).filter((id) => byClass(id).length), "Print timetable — all classes");
         (0, utils_js_1.$$)("[data-tc]", out).forEach((b) => b.onclick = () => { cls = Number(b.dataset.tc); F.cls = cls; url(); editor(); });
         function editor() {
@@ -16725,6 +16756,7 @@ async function resultsPage(el, params, query) {
                 ed.innerHTML = `<div class="card-body stack" style="padding-top:6px">
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <h3 style="margin:0;flex:1">${(0, utils_js_1.esc)(cname)} — ${(0, utils_js_1.esc)(ex.name)}</h3>
+            <button type="button" class="btn btn-sm" id="tcstu" ${byClass(cls).length ? "" : "disabled"}>${(0, utils_js_1.icon)("print", 14)} Print for students</button>
             <button type="button" class="btn btn-sm" id="tprint" ${rows.length ? "" : "disabled"}>${(0, utils_js_1.icon)("print", 14)} Print</button>
             ${(0, whatsapp_js_1.waButton)(`id="twa" ${rows.length ? "" : "disabled"}`, "WhatsApp to parents")}
           </div>
@@ -16790,6 +16822,7 @@ async function resultsPage(el, params, query) {
                         (0, utils_js_1.toast)(ex2.message, "error");
                     }
                 }, "Saving…"));
+                (0, utils_js_1.$)("#tcstu", ed).onclick = () => forStudents(cls);
                 (0, utils_js_1.$)("#tprint", ed)?.addEventListener("click", (e) => printTT(e.currentTarget, [cls], `Print timetable — ${cname}`));
                 (0, utils_js_1.$)("#twa", ed)?.addEventListener("click", (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
                     const papers = byClass(cls);
@@ -21896,6 +21929,223 @@ catch {
     return v == null ? v : JSON.parse(JSON.stringify(v));
 } };
 exports.clone = clone;
+
+};
+
+__defs["js/ttstudents.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.quickStudentPrint = quickStudentPrint;
+exports.openStudentTimetables = openStudentTimetables;
+// Exam timetable for students: admit cards / slips for one child (search),
+// a whole class, every class, or only the children whose fees are paid (or
+// still due) till a chosen instalment. The fee amount is only shown on the
+// screen — it is never printed on the card.
+const api = require("./api.js");
+const utils_js_1 = require("./utils.js");
+const marksheet_js_1 = require("./marksheet.js");
+const PREF = "shs-tt-students-v1";
+const pref = () => { try {
+    return JSON.parse(localStorage.getItem(PREF) || "{}");
+}
+catch {
+    return {};
+} };
+const rs = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+const savePref = (v) => { try {
+    localStorage.setItem(PREF, JSON.stringify({ ...pref(), ...v }));
+}
+catch { /* ignore */ } };
+const byClassMap = (who) => {
+    const m = new Map();
+    for (const r of who) {
+        if (!m.has(r.class_name))
+            m.set(r.class_name, []);
+        m.get(r.class_name).push(r);
+    }
+    return m;
+};
+/** search box on the timetable page: one or two children of any class → tick → print.
+ *  classes: every class; has(classId): does the class have a timetable */
+function quickStudentPrint(host, { exam, rows, classes, has, settings = {} }) {
+    const picked = new Map(); // student id → row
+    let all = null, loading = null, q = "", fmt = pref().qfmt || "admit";
+    host.innerHTML = `<div class="ttq">
+      <div class="ttq-top"><label class="ttq-box">${(0, utils_js_1.icon)("search", 17)}<input type="search" id="ttq-q" placeholder="Search a student of any class — name, father or admission no." autocomplete="off" aria-label="Search a student to print"></label>
+        <div class="seg" id="ttq-fmt"><button type="button" data-v="admit">Admit card</button><button type="button" data-v="slips">Slip</button></div>
+        <button type="button" class="btn btn-primary" id="ttq-go" disabled>${(0, utils_js_1.icon)("print", 15)} Print</button></div>
+      <div class="ttq-sel" id="ttq-sel"></div><div class="ttq-res" id="ttq-res" hidden></div></div>`;
+    const inp = (0, utils_js_1.$)("#ttq-q", host), res = (0, utils_js_1.$)("#ttq-res", host), go = (0, utils_js_1.$)("#ttq-go", host);
+    const load = () => loading || (loading = Promise.all(classes.map((c) => api.resultsClass(exam.id, Number(c.id)).then((D) => D.rows.map((r) => ({ ...r, tt: has(c.id) })))))
+        .then((x) => { all = x.flat(); }).catch((e) => { loading = null; throw e; }));
+    const paintFmt = () => (0, utils_js_1.$$)("#ttq-fmt button", host).forEach((b) => b.classList.toggle("on", b.dataset.v === fmt));
+    (0, utils_js_1.$$)("#ttq-fmt button", host).forEach((b) => b.onclick = () => { fmt = b.dataset.v; savePref({ qfmt: fmt }); paintFmt(); });
+    paintFmt();
+    function paintSel() {
+        (0, utils_js_1.$)("#ttq-sel", host).innerHTML = [...picked.values()].map((r) => `<span class="chip chip-blue">${(0, utils_js_1.esc)(r.full_name)} · ${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(r.class_name, r.section))}<button type="button" data-rm="${r.student_id}" aria-label="Remove ${(0, utils_js_1.esc)(r.full_name)}">✕</button></span>`).join("")
+            + (picked.size > 1 ? `<button type="button" class="btn-link small" id="ttq-clr">Clear</button>` : "");
+        (0, utils_js_1.$$)("[data-rm]", host).forEach((b) => b.onclick = () => { picked.delete(b.dataset.rm); paintSel(); paintRes(); });
+        const c = (0, utils_js_1.$)("#ttq-clr", host);
+        if (c)
+            c.onclick = () => { picked.clear(); paintSel(); paintRes(); };
+        go.disabled = !picked.size;
+        go.innerHTML = `${(0, utils_js_1.icon)("print", 15)} Print${picked.size ? ` (${picked.size})` : ""}`;
+    }
+    function paintRes() {
+        const k = q.toLowerCase();
+        res.hidden = !k;
+        if (!k)
+            return;
+        if (!all) {
+            res.innerHTML = (0, utils_js_1.loadingBlock)("Loading students…");
+            return;
+        }
+        const hit = all.filter((r) => [r.full_name, r.father_name, r.admission_no, r.roll_no].some((v) => String(v || "").toLowerCase().includes(k)));
+        const words = (r) => String(r.full_name).toLowerCase();
+        hit.sort((a, b) => (words(b).startsWith(k) - words(a).startsWith(k)));
+        res.innerHTML = hit.length ? hit.slice(0, 12).map((r) => `<label class="tts-item ${r.tt ? "" : "off"}"><input type="checkbox" data-p="${r.student_id}" ${picked.has(r.student_id) ? "checked" : ""} ${r.tt ? "" : "disabled"}>
+        <span class="ttq-n"><b>${(0, utils_js_1.esc)(r.full_name)}</b><br><span class="muted small">${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(r.class_name, r.section))} · Adm. ${(0, utils_js_1.esc)(r.admission_no)}${r.father_name ? ` · ${(0, utils_js_1.esc)(r.father_name)}` : ""}</span></span>
+        ${r.tt ? "" : `<span class="chip chip-amber">No timetable for this class</span>`}</label>`).join("") + (hit.length > 12 ? `<div class="muted small" style="padding:8px 12px">${hit.length - 12} more — write more letters.</div>` : "")
+            : `<div class="muted small" style="padding:12px">No student found for “${(0, utils_js_1.esc)(q)}”.</div>`;
+        (0, utils_js_1.$$)("[data-p]", res).forEach((c) => c.onchange = () => { const r = all.find((x) => x.student_id === c.dataset.p); c.checked ? picked.set(r.student_id, r) : picked.delete(r.student_id); paintSel(); });
+    }
+    const search = (0, utils_js_1.debounce)(async () => { q = inp.value.trim(); paintRes(); if (q && !all) {
+        try {
+            await load();
+            paintRes();
+        }
+        catch (e) {
+            res.innerHTML = (0, utils_js_1.errorBlock)(e);
+        }
+    } }, 180);
+    inp.oninput = search;
+    inp.onfocus = () => { load().catch(() => { }); };
+    go.onclick = () => (0, utils_js_1.withBusy)(go, async () => {
+        try {
+            const students = byClassMap([...picked.values()]);
+            await (0, marksheet_js_1.printTimetable)(exam, rows, classes.map((c) => c.name).filter((n) => students.has(n)), { fmt, lang: pref().lang || "both", students, settings });
+        }
+        catch (e) {
+            (0, utils_js_1.toast)(e.message, "error");
+        }
+    }, "Preparing…").then?.(paintSel);
+    paintSel();
+}
+/** exam: result_exams row; rows: timetable rows; classes: [{id, name}] that have a timetable */
+function openStudentTimetables({ exam, rows, classes, classId = 0, settings = {} }) {
+    const F = { cls: classId || 0, q: "", fee: "", fmt: pref().fmt || "admit", lang: pref().lang || "both" };
+    const cache = new Map(); // class id → students
+    const sel = new Set();
+    let list = [], inst = [], fees = null, seq = 0;
+    const m = (0, utils_js_1.openModal)({
+        title: `Print for students — ${exam.name}`, size: "lg",
+        body: `<div class="tts">
+      <div class="tts-row">
+        <div class="seg" id="tts-fmt"><button type="button" data-v="admit">Admit card (2 per A4)</button><button type="button" data-v="slips">Timetable slip (4 per A4)</button></div>
+        <div class="seg" id="tts-lang"><button type="button" data-v="both">हिंदी + English</button><button type="button" data-v="hi">हिंदी</button><button type="button" data-v="en">English</button></div>
+      </div>
+      <div class="tts-pick">
+        <label class="field"><span>Class</span><select id="tts-cls"><option value="0">All classes</option>${classes.map((c) => `<option value="${c.id}" ${Number(c.id) === F.cls ? "selected" : ""}>${(0, utils_js_1.esc)(c.name)}</option>`).join("")}</select></label>
+        <label class="field"><span>Fees</span><select id="tts-fee"><option value="">Everyone</option></select></label>
+        <label class="field tts-q"><span>Search one student</span><input type="search" id="tts-q" placeholder="Name, father's name or admission no." autocomplete="off"></label>
+      </div>
+      <div id="tts-info" class="tts-info"></div>
+      <div id="tts-list" class="tts-list">${(0, utils_js_1.loadingBlock)("Loading students…")}</div></div>`,
+        footer: `<button class="btn" data-x>Close</button><button class="btn btn-primary" id="tts-go" disabled>${(0, utils_js_1.icon)("print", 15)} Print</button>`,
+    });
+    const el = m.el, box = (0, utils_js_1.$)("#tts-list", el);
+    (0, utils_js_1.$)("[data-x]", el).onclick = m.close;
+    for (const [id, k] of [["#tts-fmt", "fmt"], ["#tts-lang", "lang"]]) {
+        const paint = () => (0, utils_js_1.$$)(`${id} button`, el).forEach((b) => b.classList.toggle("on", b.dataset.v === F[k]));
+        (0, utils_js_1.$$)(`${id} button`, el).forEach((b) => b.onclick = () => { F[k] = b.dataset.v; paint(); savePref({ fmt: F.fmt, lang: F.lang }); });
+        paint();
+    }
+    // "paid:<id>" / "due:<id>"
+    const feeOf = () => { const [k, id] = F.fee.split(":"); return k ? { kind: k, i: inst.find((x) => String(x.id) === id) } : null; };
+    const shown = () => {
+        const q = F.q.toLowerCase(), f = feeOf();
+        return list.filter((r) => (!q || [r.full_name, r.father_name, r.admission_no, r.roll_no].some((v) => String(v || "").toLowerCase().includes(q)))
+            && (!f || !fees || (f.kind === "paid") === !((fees.get(r.student_id)?.balance_now || 0) > 0)));
+    };
+    const ticked = () => list.filter((r) => sel.has(r.student_id)); // stays when the search changes
+    const target = () => { const t = ticked(); return t.length ? t : shown(); };
+    async function load() {
+        const my = ++seq, f = feeOf();
+        box.innerHTML = (0, utils_js_1.loadingBlock)(f ? "Checking fees…" : "Loading students…");
+        (0, utils_js_1.$)("#tts-info", el).innerHTML = "";
+        (0, utils_js_1.$)("#tts-go", el).disabled = true;
+        try {
+            const ids = F.cls ? [F.cls] : classes.map((c) => Number(c.id));
+            await Promise.all(ids.filter((id) => !cache.has(id)).map(async (id) => { cache.set(id, (await api.resultsClass(exam.id, id)).rows); }));
+            let map = null;
+            if (f)
+                map = new Map((await api.feesDues(exam.session, F.cls || null, f.i.due_date, true)).rows.map((r) => [r.student_id, { balance_now: Number(r.balance_now), year: Number(r.year_total) }]));
+            if (my !== seq)
+                return;
+            list = ids.flatMap((id) => cache.get(id));
+            fees = map;
+            sel.clear();
+            draw();
+        }
+        catch (e) {
+            if (my === seq)
+                box.innerHTML = (0, utils_js_1.errorBlock)(e);
+        }
+    }
+    const chip = (r) => {
+        if (!fees)
+            return "";
+        const x = fees.get(r.student_id);
+        return !x || !(x.year > 0) ? `<span class="chip">No fees</span>` : x.balance_now > 0 ? `<span class="chip chip-red">${rs(x.balance_now)} due</span>` : `<span class="chip chip-green">Paid</span>`;
+    };
+    function draw() {
+        const s = shown(), f = feeOf();
+        if (f) {
+            const due = list.filter((r) => (fees.get(r.student_id)?.balance_now || 0) > 0).length;
+            (0, utils_js_1.$)("#tts-info", el).innerHTML = `Till <b>${(0, utils_js_1.esc)(f.i.name)}</b> (${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(f.i.due_date))}): <span class="chip chip-green">${list.length - due} paid</span> <span class="chip chip-red">${due} due</span> <span class="muted small">The fee is not printed on the card.</span>`;
+        }
+        else
+            (0, utils_js_1.$)("#tts-info", el).innerHTML = "";
+        box.innerHTML = s.length ? `<label class="tts-all"><input type="checkbox" id="tts-allc"> Select all <span class="muted small">· nothing ticked = all ${s.length} are printed</span></label>` + s.map((r) => `<div class="tts-item">
+        <label><input type="checkbox" data-s="${r.student_id}" ${sel.has(r.student_id) ? "checked" : ""}>
+          <span><b>${(0, utils_js_1.esc)(r.full_name)}</b><br><span class="muted small">${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(r.class_name, r.section))} · Adm. ${(0, utils_js_1.esc)(r.admission_no)}${r.father_name ? ` · ${(0, utils_js_1.esc)(r.father_name)}` : ""}</span></span></label>
+        ${chip(r)}<button type="button" class="btn btn-sm" data-one="${r.student_id}">${(0, utils_js_1.icon)("print", 14)} Print</button></div>`).join("")
+            : (0, utils_js_1.emptyState)("No student in this list", F.q ? "Check the name, or choose All classes." : "Choose another class or fees option.", "search");
+        (0, utils_js_1.$$)("[data-s]", box).forEach((c) => c.onchange = () => { c.checked ? sel.add(c.dataset.s) : sel.delete(c.dataset.s); foot(); });
+        (0, utils_js_1.$$)("[data-one]", box).forEach((b) => b.onclick = () => print(b, list.filter((r) => r.student_id === b.dataset.one)));
+        const all = (0, utils_js_1.$)("#tts-allc", box);
+        if (all)
+            all.onchange = () => { s.forEach((r) => all.checked ? sel.add(r.student_id) : sel.delete(r.student_id)); (0, utils_js_1.$$)("[data-s]", box).forEach((c) => { c.checked = all.checked; }); foot(); };
+        foot();
+    }
+    function foot() {
+        const s = shown(), n = ticked().length, b = (0, utils_js_1.$)("#tts-go", el);
+        b.disabled = !s.length && !n;
+        b.innerHTML = `${(0, utils_js_1.icon)("print", 15)} ${n ? `Print selected (${n})` : `Print all (${s.length})`}`;
+    }
+    const print = (btn, who) => (0, utils_js_1.withBusy)(btn, async () => {
+        try {
+            const students = byClassMap(who);
+            await (0, marksheet_js_1.printTimetable)(exam, rows, classes.map((c) => c.name).filter((n) => students.has(n)), { fmt: F.fmt, lang: F.lang, students, settings });
+        }
+        catch (e) {
+            (0, utils_js_1.toast)(e.message, "error");
+        }
+    }, "Preparing…");
+    (0, utils_js_1.$)("#tts-go", el).onclick = (e) => print(e.currentTarget, target());
+    (0, utils_js_1.$)("#tts-cls", el).onchange = (e) => { F.cls = Number(e.target.value) || 0; load(); };
+    (0, utils_js_1.$)("#tts-fee", el).onchange = (e) => { F.fee = e.target.value; load(); };
+    (0, utils_js_1.$)("#tts-q", el).oninput = (0, utils_js_1.debounce)((e) => { F.q = e.target.value.trim(); if (list.length)
+        draw(); }, 200);
+    load();
+    api.feesSetup(exam.session).then((S) => {
+        inst = (S.installments || []).filter((i) => i.due_date);
+        if (!inst.length)
+            return;
+        const opts = (k) => inst.map((i) => `<option value="${k}:${i.id}">${k === "paid" ? "Paid" : "Due"} till ${(0, utils_js_1.esc)(i.name)} (${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(i.due_date))})</option>`).join("");
+        (0, utils_js_1.$)("#tts-fee", el).insertAdjacentHTML("beforeend", `<optgroup label="Fees paid">${opts("paid")}</optgroup><optgroup label="Fees due">${opts("due")}</optgroup>`);
+    }).catch(() => { });
+}
 
 };
 
