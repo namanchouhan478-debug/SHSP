@@ -1903,6 +1903,7 @@ input, textarea { max-width: 100%; }
 /* Monthly progress: the teacher's own classes / subjects with done / pending */
 .mp-mine { margin-top: 4px; grid-column: 1 / -1; }
 .mp-mine:empty { display: none; }
+.mp-sw { border: 1px solid var(--grey-200, #e5e7eb); border-radius: 10px; padding: 8px 12px; margin: 0 0 12px; background: var(--grey-50, #f9fafb); } .mp-sw p { margin: 2px 0 0; }
 .mp-mine-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; font-size: .92rem; }
 #mp-other { margin-top: 10px; }
 
@@ -2726,6 +2727,8 @@ exports.appLock = appLock;
 exports.setAppLock = setAppLock;
 exports.attendanceWindow = attendanceWindow;
 exports.setAttendanceWindow = setAttendanceWindow;
+exports.monthlyCt = monthlyCt;
+exports.setMonthlyCt = setMonthlyCt;
 exports.setClassTeacher = setClassTeacher;
 exports.devOverview = devOverview;
 exports.devCreateSchool = devCreateSchool;
@@ -4304,6 +4307,9 @@ async function attendanceWindow() {
 async function setAttendanceWindow(start, end, openUntil) {
     return ok(await exports.sb.rpc("set_attendance_window", { p_start: start, p_end: end, p_open_until: openUntil || null }));
 }
+/** may a teacher login tick "I am the class teacher" in Monthly Progress (and type attendance)? The admin switches it */
+async function monthlyCt() { return memo("monthlyCt", [...arguments], async () => !!ok(await exports.sb.from("school_settings").select("monthly_ct").order("id").limit(1).maybeSingle())?.monthly_ct); }
+async function setMonthlyCt(on) { return ok(await exports.sb.rpc("set_monthly_ct", { p_on: !!on })); }
 async function setClassTeacher(classId, name) {
     ok(await exports.sb.from("classes").update({ class_teacher: name || null }).eq("id", classId));
     const c = exports.state.classes.find((x) => x.id === classId);
@@ -9341,7 +9347,7 @@ async function prefetch() {
     }
     prefetching = true;
     try {
-        const jobs = [() => api.studentDirectory(), () => api.complaintDirectory(), () => api.listTeacherDirectory(), () => api.attendanceWindow()];
+        const jobs = [() => api.studentDirectory(), () => api.complaintDirectory(), () => api.listTeacherDirectory(), () => api.attendanceWindow(), () => api.monthlyCt()];
         if (api_js_1.state.profile?.role !== "teacher")
             jobs.push(() => api.teacherNames());
         for (const c of api_js_1.state.classes || []) {
@@ -15579,11 +15585,11 @@ async function monitorPage(el, params) {
           <div class="tr-part"><b>Times of the day</b><div class="tr-chips" id="tr-t"></div>
             <div class="tr-row">${ck("holidays", D.holidays, "Also on holidays")}${ck("sundays", D.sundays, "Also on Sundays")}</div><p class="muted small">On such a day: only marks and monthly progress, only to those with work left, once (at the first time).</p></div>
           <div class="tr-part">${ck("complaints", D.complaints, "<b>Complaints and good remarks of today</b>")}<p class="muted small">How many bad and how many good. If there is none, the teacher is asked to write today's.</p></div>
-          <div class="tr-part">${ck("marks", D.marks, "<b>Exam marks left.</b> Which exam?")}<div class="tr-chips" data-g="exam">${chip("examA", "", !D.exam_ids, "Automatic (running exam)")}${D.exams.map((e) => chip("exam", e.id, (D.exam_ids || []).includes(e.id), `${e.open ? "" : "🔒 "}${(0, utils_js_1.esc)(e.name)}`, !e.open)).join("")}</div>${D.exams.some((e) => !e.open) ? `<p class="muted small">🔒 = locked, marks cannot be entered now.</p>` : ""}<label class="field tr-by"><span>Finish by (optional)</span><input type="date" name="marks_by" value="${(0, utils_js_1.esc)(D.marks_by || "")}" ${dis}>${D.marks_by && D.marks_by < D.date ? `<b class="mo-low small">This day is over</b>` : ""}</label></div>
-          <div class="tr-part">${ck("progress", D.progress, "<b>Monthly progress left.</b> Which month?")}<div class="tr-chips" data-g="month">${chip("monthA", "", !D.months, `Automatic (${(0, utils_js_1.esc)(autoM)})`)}${[...D.all_months].reverse().map((m) => chip("month", m, (D.months || []).includes(m), (0, utils_js_1.esc)((0, utils_js_1.monthLabel)(m)))).join("")}</div><label class="field tr-by"><span>Finish by (optional)</span><input type="date" name="progress_by" value="${(0, utils_js_1.esc)(D.progress_by || "")}" ${dis}>${D.progress_by && D.progress_by < D.date ? `<b class="mo-low small">This day is over</b>` : ""}</label></div>
+          <div class="tr-part">${ck("marks", D.marks, "<b>Exam marks left.</b> Which exam?")}<div class="tr-chips" data-g="exam">${chip("examA", "", !D.exam_ids, "Automatic (running exam)")}${D.exams.map((e) => chip("exam", e.id, (D.exam_ids || []).includes(e.id), `${e.open ? "" : "🔒 "}${(0, utils_js_1.esc)(e.name)}`, !e.open)).join("")}</div>${D.exams.some((e) => !e.open) ? `<p class="muted small">🔒 = locked, marks cannot be entered now.</p>` : ""}<label class="field tr-by"><span>Finish by</span><input type="date" name="marks_by" value="${(0, utils_js_1.esc)(D.marks_by || "")}" ${dis}>${D.marks_by && D.marks_by < D.date ? `<b class="mo-low small">This day is over</b>` : ""}</label></div>
+          <div class="tr-part">${ck("progress", D.progress, "<b>Monthly progress left.</b> Which month?")}<div class="tr-chips" data-g="month">${chip("monthA", "", !D.months, `Automatic (${(0, utils_js_1.esc)(autoM)})`)}${[...D.all_months].reverse().map((m) => chip("month", m, (D.months || []).includes(m), (0, utils_js_1.esc)((0, utils_js_1.monthLabel)(m)))).join("")}</div><label class="field tr-by"><span>Finish by</span><input type="date" name="progress_by" value="${(0, utils_js_1.esc)(D.progress_by || "")}" ${dis}>${D.progress_by && D.progress_by < D.date ? `<b class="mo-low small">This day is over</b>` : ""}</label></div>
           <p class="gw-err" id="tr-e" role="alert"></p>
           <div class="btn-row">${admin ? `<button class="btn btn-primary" type="submit">${(0, utils_js_1.icon)("check", 16)} Save</button><span class="muted small" id="tr-ch"></span>` : `<span class="muted small">Only the admin can change this.</span>`}</div>
-          <p class="muted small" style="margin:0">On a school day it starts after the first class has taken attendance.</p></form>
+          <p class="muted small" style="margin:0">A time before 10 am sends only the work that is left. Later times start after the first class has taken attendance.</p></form>
         ${no ? `<div class="alert alert-warn">${no} teacher${no === 1 ? " has" : "s have"} no mobile number yet. Write the number in the list; it is saved when you leave the box.</div>` : ""}
         <div class="toolbar tr-tools"><b style="flex:1">Today, ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(D.date))}${D.off_today ? ` <span class="chip">Holiday</span>` : ""}</b>${admin ? `<button class="btn btn-sm" type="button" id="tr-own">${(0, utils_js_1.icon)("edit", 15)} Write your own message</button><button class="btn btn-sm btn-wa" type="button" id="tr-go"></button>` : ""}</div>
         <div class="table-wrap"><table class="table responsive"><thead><tr>${admin ? `<th class="sel-col"><input type="checkbox" id="tr-all" aria-label="All teachers"></th>` : ""}<th>Teacher</th><th>Mobile number</th><th>Complaints</th><th>Marks</th>${prog ? "<th>Progress</th>" : ""}<th></th></tr></thead>
@@ -16060,7 +16066,8 @@ async function monthlyPage(el, params, query) {
     const role = api_js_1.state.profile.role;
     const isOff = role === "admin" || role === "office_staff";
     const pickTeacher = !!api_js_1.state.profile.is_shared || isOff; // choose the teacher's name
-    const teacherDir = await api.listTeacherDirectory().catch(() => []);
+    const [teacherDir, ctOn] = await Promise.all([api.listTeacherDirectory().catch(() => []), api.monthlyCt().catch(() => false)]);
+    const mayCt = isOff || ctOn; // teacher login: the tick shows only while the admin has it switched on
     const teacherList = teacherDir.map((n) => n.name);
     const thisMonth = (0, utils_js_1.monthOf)();
     // the report of a month is filled in the first days of the next month,
@@ -16079,6 +16086,7 @@ async function monthlyPage(el, params, query) {
         </div>
         <div class="card-body">
           <p class="muted small" style="margin-top:0" id="mp-help"></p>
+          ${role === "admin" ? `<div class="mp-sw"><label class="check"><input type="checkbox" id="mp-ct-on" ${ctOn ? "checked" : ""}> <b>Teachers can tick "I am the class teacher"</b></label><p class="muted small" id="mp-ct-t"></p></div>` : ""}
           <form id="mp-f" class="grid-4" novalidate>
             <label class="field"><span class="req">Month</span><input type="month" name="month" value="${(0, utils_js_1.esc)(openMonth)}" max="${(0, utils_js_1.esc)(thisMonth)}"></label>
             <label class="field" id="cls-field"><span id="cls-label">Class</span><select name="classId">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), query.class || "", { blank: "All classes" })}</select></label>
@@ -16125,7 +16133,7 @@ async function monthlyPage(el, params, query) {
                 F.subject.value = last.subject;
             if (last.classId != null && api_js_1.state.classes.some((c) => String(c.id) === String(last.classId)))
                 F.classId.value = String(last.classId);
-            F.ct.checked = !!last.ct;
+            F.ct.checked = mayCt && !!last.ct;
         }
         if (!entry && !initial) {
             F.subject.value = "";
@@ -16142,7 +16150,7 @@ async function monthlyPage(el, params, query) {
         const entry = mode === "entry", own = entry && !showOther;
         (0, utils_js_1.$)("#cls-field", el).hidden = own;
         (0, utils_js_1.$)("#subj-field", el).hidden = own;
-        (0, utils_js_1.$)("#ct-field", el).hidden = !entry;
+        (0, utils_js_1.$)("#ct-field", el).hidden = !entry || !mayCt;
         (0, utils_js_1.$)("#mp-mine", el).hidden = !entry;
         (0, utils_js_1.$)("#mp-other", el).hidden = !entry;
         (0, utils_js_1.$)("#mp-other", el).textContent = showOther ? "Back to your list" : "Other class / subject (not in your list)";
@@ -16185,7 +16193,7 @@ async function monthlyPage(el, params, query) {
             const items = [];
             teacherDir.filter((t) => String(t.name).toLowerCase() === me && t.home_class_id != null)
                 .forEach((t) => items.push({ class_id: Number(t.home_class_id), subject: utils_js_1.CLASS_TEACHER, ct: true }));
-            const myCt = ctClassOf(me); // ticked "I am the class teacher" on this phone
+            const myCt = mayCt ? ctClassOf(me) : null; // ticked "I am the class teacher" on this phone
             if (myCt != null && !items.some((x) => x.ct && x.class_id === myCt) && api_js_1.state.classes.some((c) => Number(c.id) === myCt))
                 items.push({ class_id: myCt, subject: utils_js_1.CLASS_TEACHER, ct: true });
             (TM.assign || []).filter((a) => String(a.teacher_name).toLowerCase() === me && utils_js_1.SUBJECTS.includes(a.subject))
@@ -16201,7 +16209,7 @@ async function monthlyPage(el, params, query) {
                 ...ent.filter((e) => e.subject === utils_js_1.CLASS_TEACHER).map((e) => e.student_id)]);
             mineItems = items.map((x) => {
                 const st = kids.get(x.class_id) || [], size = st.length || Number(TM.class_sizes?.[String(x.class_id)] || 0);
-                const filled = x.ct ? st.filter((s) => ctDone.has(s.id)).length
+                const filled = x.ct && mayCt ? st.filter((s) => ctDone.has(s.id)).length
                     : new Set(ent.filter((e) => e.class_name === clsName(x.class_id) && e.subject === x.subject).map((e) => e.student_id)).size;
                 return { ...x, size, filled, done: size > 0 && filled >= size };
             });
@@ -16222,7 +16230,7 @@ async function monthlyPage(el, params, query) {
                 showFields();
                 F.classId.value = String(x.class_id);
                 F.subject.value = x.subject;
-                F.ct.checked = !!x.ct || ctClassOf(meKey()) === Number(x.class_id);
+                F.ct.checked = mayCt && (!!x.ct || ctClassOf(meKey()) === Number(x.class_id));
                 F.working.value = "";
                 syncWorking();
                 remember({ ...recall(), teacher: F.teacher?.value || recall().teacher, subject: x.subject, ct: F.ct.checked, classId: x.class_id });
@@ -16661,6 +16669,28 @@ async function monthlyPage(el, params, query) {
         (lastView ? renderView(...lastView) : load()); }, 250));
     F.q.addEventListener("keydown", (e) => { if (e.key === "Enter")
         e.preventDefault(); });
+    const sw = (0, utils_js_1.$)("#mp-ct-on", el);
+    if (sw) {
+        const say = () => {
+            (0, utils_js_1.$)("#mp-ct-t", el).textContent = sw.checked
+                ? "On. In the teacher login they can tick it and type working days and days present."
+                : "Off. The tick is hidden in the teacher login. Attendance comes by itself from daily attendance. The office and the admin can still type it.";
+        };
+        say();
+        sw.onchange = async () => {
+            sw.disabled = true;
+            try {
+                await api.setMonthlyCt(sw.checked);
+                (0, utils_js_1.toast)(sw.checked ? "Switched on for the teacher login." : "Switched off for the teacher login.", "success");
+            }
+            catch (e) {
+                sw.checked = !sw.checked;
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+            sw.disabled = false;
+            say();
+        };
+    }
     setMode(mode);
 }
 
