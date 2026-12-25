@@ -244,7 +244,11 @@ begin
   end loop;
 end $$;
 
--- the clock (UTC) now also works in the morning: 7:30 am till 2 am in India (the evening report keeps its own time)
+-- the clock (UTC) now also works in the morning (7:30 am till 2 am in India) and wakes the sender when a report OR a teacher is due
 do $$ begin
-  if exists (select 1 from pg_extension where extname = 'pg_cron') then perform cron.alter_job(j.jobid, schedule => '*/5 2-20 * * *') from cron.job j where j.jobname = 'daily-report'; end if;
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    perform cron.alter_job(j.jobid, schedule => '*/5 2-20 * * *',
+      command => case when j.command like '%teacher_reminders_due%' then j.command else j.command || ' or exists (select 1 from public.teacher_reminders_due(1))' end)
+      from cron.job j where j.jobname = 'daily-report';
+  end if;
 end $$;
