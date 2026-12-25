@@ -2306,6 +2306,18 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 .xw-list { max-height: 230px; overflow: auto; border: 1px solid var(--border, #e5e7eb); border-radius: 10px; }
 .xw-i { display: flex; gap: 10px; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--border, #e5e7eb); cursor: pointer; } .xw-i:last-child { border-bottom: 0; } .xw-i > span:nth-child(2) { flex: 1; min-width: 0; } .xw-i input { width: 18px; height: 18px; flex: 0 0 18px; }
 .xw-pv { margin-top: 14px; } .xw-pv pre { white-space: pre-wrap; font: inherit; font-size: 14px; line-height: 1.55; background: #e9f7ee; border: 1px solid #c4e8d1; border-radius: 10px; padding: 12px 14px; margin: 6px 0 0; }
+.tr-set { max-width: none; margin-bottom: 14px; } .tr-set h3 { margin: 0; } .tr-row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; } .tr-row .field { margin: 0; flex-direction: row; align-items: center; gap: 8px; } .tr-row .field input, .tr-row .field select { width: auto; }
+.tr-tools { padding: 10px 0; } .tr-t { min-width: 130px; } input.tr-ph { width: 124px; min-height: 38px; font-variant-numeric: tabular-nums; } input.tr-ph.bad { border-color: #dc2626; background: #fef2f2; } .tr-ok { color: #13703a; } .tr-n { white-space: nowrap; } .tr-act { justify-content: flex-end; flex-wrap: nowrap; gap: 4px; } .tr-act .btn { padding-inline: 9px; }
+@media (max-width: 760px) { .tr-act { flex-wrap: wrap; } }
+@media (max-width: 760px) { .table.responsive td.tr-t { display: block; text-align: left; } .table.responsive td.tr-t::before { display: none; } .tr-t b { font-size: 16px; } }
+.tr-part { border-top: 1px solid var(--grey-200); padding-top: 12px; display: grid; gap: 8px; } .tr-part p { margin: 0; }
+.tr-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .tr-chip { cursor: pointer; } .tr-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; } .tr-chip span { display: inline-flex; align-items: center; min-height: 36px; padding: 5px 13px; border: 1.5px solid var(--grey-300, #cbd5e1); border-radius: 999px; font-size: 14px; background: #fff; }
+.tr-chip input:checked + span { background: var(--navy, #0f2a5c); border-color: var(--navy, #0f2a5c); color: #fff; font-weight: 600; } .tr-chip input:focus-visible + span { box-shadow: 0 0 0 3px rgba(15,42,92,.25); } .tr-chip.off { cursor: default; } .tr-chip.off span { color: #94a3b8; background: #f8fafc; }
+.tr-time { display: inline-flex; align-items: center; gap: 2px; } .tr-row select { max-width: 100%; }
+.tr-set, .tr-part { grid-template-columns: minmax(0, 1fr); } .tr-set .field, .tr-row > * { min-width: 0; max-width: 100%; } .tr-t b { white-space: nowrap; }
+@media (max-width: 760px) { .tr-row .field { flex-direction: column; align-items: stretch; gap: 4px; width: 100%; } .tr-row .field select { width: 100%; text-overflow: ellipsis; } .tr-tools b { flex: 1 1 100% !important; } .tr-tools .btn { flex: 1; } }
+.tr-sent { margin-top: 18px; } .tr-sent h3 { margin: 0 0 8px; } .tr-sent > div { border: 1px solid var(--grey-200); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; } .tr-sent p { margin: 0 0 4px; white-space: pre-wrap; } .mo-low { overflow-wrap: anywhere; }
+.field.tr-by { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0; } .field.tr-by input { width: auto; min-width: 160px; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -2850,6 +2862,10 @@ exports.rteDelete = rteDelete;
 exports.reportStudents = reportStudents;
 exports.dailyReport = dailyReport;
 exports.dailyReportSave = dailyReportSave;
+exports.teacherReminders = teacherReminders;
+exports.teacherReminderSave = teacherReminderSave;
+exports.teacherContactSave = teacherContactSave;
+exports.teacherReminderSend = teacherReminderSend;
 exports.dailyReportSend = dailyReportSend;
 exports.monitorData = monitorData;
 exports.classMediums = classMediums;
@@ -4581,6 +4597,23 @@ async function reportStudents(session) { return ok(await exports.sb.rpc("report_
 // ---------- monitoring ----------
 async function dailyReport(date) { return ok(await exports.sb.rpc("daily_report", { p_date: date || null })); }
 async function dailyReportSave(enabled, phone, time) { return ok(await exports.sb.rpc("daily_report_save", { p_enabled: enabled, p_phone: phone, p_time: time })); }
+/** every teacher's own work of the day (complaints, marks, monthly progress) and the message he gets */
+async function teacherReminders() { return ok(await exports.sb.rpc("teacher_reminders")); }
+async function teacherReminderSave(p) { return ok(await exports.sb.rpc("teacher_reminder_save", { p })); }
+async function teacherContactSave(id, phone, skip) { return ok(await exports.sb.rpc("teacher_contact_save", { p_teacher: id, p_phone: phone, p_skip: !!skip })); }
+/** text = the admin's own words; without it the teacher gets his own work of today */
+async function teacherReminderSend(id, text) {
+    const { data, error } = await exports.sb.functions.invoke("daily-report", { body: { action: "teacher", id, ...(text ? { text } : {}) } });
+    if (error) {
+        let m = error.message;
+        try {
+            m = (await error.context.json()).error || m;
+        }
+        catch { /* keep */ }
+        throw new Error(m);
+    }
+    return data;
+}
 async function dailyReportSend(date) {
     const { data, error } = await exports.sb.functions.invoke("daily-report", { body: { action: "now", date } });
     if (error) {
@@ -5014,7 +5047,7 @@ window.addEventListener("school:switched", () => { (0, back_js_1.resetBack)(); r
 };
 // extra words the menu search understands (besides the menu name itself)
 const NAV_WORDS = {
-    monitor: "daily report principal whatsapp evening watch list students attention low attendance notice class compare chart monthly school report",
+    monitor: "teacher reminder daily report principal whatsapp evening watch list students attention low attendance notice class compare chart monthly school report",
     dashboard: "home",
     submit: "complaint good work remark",
     activity: "teacher work entries",
@@ -15428,7 +15461,7 @@ const exporter_js_1 = require("../exporter.js");
 const printpreview_js_1 = require("../printpreview.js");
 const photos_js_1 = require("../photos.js");
 const whatsapp_js_1 = require("../whatsapp.js");
-const TABS = [["daily", "Daily Report"], ["watch", "Needs Attention"], ["low", "Low Attendance"], ["compare", "Compare Classes"], ["month", "Monthly Report"]];
+const TABS = [["daily", "Daily Report"], ["teachers", "Teacher Reminder"], ["watch", "Needs Attention"], ["low", "Low Attendance"], ["compare", "Compare Classes"], ["month", "Monthly Report"]];
 const MH = ["जनवरी", "फरवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"];
 const rs = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 const pc = (a, b) => (b > 0 ? Math.round((100 * a) / b) : null);
@@ -15446,7 +15479,7 @@ async function monitorPage(el, params) {
         tab = t;
         history.replaceState(null, "", `#/monitor/${t}`);
         (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === t));
-        ({ daily, watch, low, compare, month })[t]();
+        ({ daily, teachers, watch, low, compare, month })[t]();
     }
     const load = async (out, fn) => {
         const my = ++run;
@@ -15527,6 +15560,247 @@ async function monitorPage(el, params) {
             };
         });
         draw();
+    }
+    /* ---------- every teacher's own work on WhatsApp ---------- */
+    function teachers() {
+        let D = null, busy = false, stop = false;
+        const sel = new Set();
+        const wa = (t) => (0, utils_js_1.esc)(t).replace(/\*([^*\n]+)\*/g, "<b>$1</b>").replace(/_([^_\n]+)_/g, "<i>$1</i>");
+        const again = () => load(box, async () => { D = await api.teacherReminders(); return draw; });
+        const left = (r) => (D.marks ? r.m_left : 0) + (D.progress ? r.p_left : 0);
+        const cell = (l, t) => (!t ? `<span class="muted">—</span>` : l ? `<b class="mo-low">${l} left</b> <span class="muted small">of ${t}</span>` : `<span class="chip chip-green">Done</span>`);
+        const status = (r) => (r.skip ? `<span class="chip">Off for this teacher</span>` : r.last_error ? `<span class="mo-low small">${(0, utils_js_1.esc)(r.last_error)}</span>` : r.sent_today ? `<span class="chip chip-sent">${(0, utils_js_1.icon)("check", 12)} Sent ${(0, utils_js_1.esc)(new Date(r.last_sent_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }))}</span>` : r.last_sent_at ? `<span class="muted small" title="${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(r.last_sent_at))}">Last: ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(r.last_sent_at.slice(0, 10)).slice(0, 6))}</span>` : "");
+        const draw = () => {
+            const no = D.rows.filter((r) => !r.phone).length, prog = D.progress && D.rows.some((r) => r.p_total), ck = (n, on, l) => `<label class="check"><input type="checkbox" name="${n}" ${on ? "checked" : ""} ${admin ? "" : "disabled"}> ${l}</label>`;
+            const dis = admin ? "" : "disabled", chip = (n, v, on, l, off) => `<label class="tr-chip ${off ? "off" : ""}"><input type="checkbox" name="${n}" value="${(0, utils_js_1.esc)(v)}" ${on ? "checked" : ""} ${admin && !off ? "" : "disabled"}><span>${l}</span></label>`;
+            const autoM = Number(today.slice(8)) <= 10 ? (0, utils_js_1.monthLabel)(back(nowM, 1)) : Number(today.slice(8)) >= 20 ? (0, utils_js_1.monthLabel)(nowM) : "nothing today";
+            box.innerHTML = `<form class="mo-set tr-set" id="tr-f" novalidate><h3>Send every teacher their own work by itself</h3>
+          <div class="tr-row">${ck("enabled", D.enabled, "<b>Switched on</b>")}<label class="field"><span>Send to</span><select name="who" ${dis}>${[["first", "First time everyone, later only those with work left"], ["all", "Everyone, every time"], ["left", "Only those with work left"]].map(([v, l]) => `<option value="${v}" ${D.who === v ? "selected" : ""}>${l}</option>`).join("")}</select></label></div>
+          <div class="tr-part"><b>Times of the day</b><div class="tr-chips" id="tr-t"></div></div>
+          <div class="tr-part">${ck("complaints", D.complaints, "<b>Complaints and good remarks of today</b>")}<p class="muted small">How many bad and how many good. If there is none, the teacher is asked to write today's.</p></div>
+          <div class="tr-part">${ck("marks", D.marks, "<b>Exam marks left.</b> Which exam?")}<div class="tr-chips" data-g="exam">${chip("examA", "", !D.exam_ids, "Automatic (running exam)")}${D.exams.map((e) => chip("exam", e.id, (D.exam_ids || []).includes(e.id), `${e.open ? "" : "🔒 "}${(0, utils_js_1.esc)(e.name)}`, !e.open)).join("")}</div>${D.exams.some((e) => !e.open) ? `<p class="muted small">🔒 = locked, marks cannot be entered now.</p>` : ""}<label class="field tr-by"><span>Finish by (optional)</span><input type="date" name="marks_by" value="${(0, utils_js_1.esc)(D.marks_by || "")}" ${dis}>${D.marks_by && D.marks_by < D.date ? `<b class="mo-low small">This day is over</b>` : ""}</label></div>
+          <div class="tr-part">${ck("progress", D.progress, "<b>Monthly progress left.</b> Which month?")}<div class="tr-chips" data-g="month">${chip("monthA", "", !D.months, `Automatic (${(0, utils_js_1.esc)(autoM)})`)}${[...D.all_months].reverse().map((m) => chip("month", m, (D.months || []).includes(m), (0, utils_js_1.esc)((0, utils_js_1.monthLabel)(m)))).join("")}</div><label class="field tr-by"><span>Finish by (optional)</span><input type="date" name="progress_by" value="${(0, utils_js_1.esc)(D.progress_by || "")}" ${dis}>${D.progress_by && D.progress_by < D.date ? `<b class="mo-low small">This day is over</b>` : ""}</label></div>
+          <p class="gw-err" id="tr-e" role="alert"></p>
+          <div class="btn-row">${admin ? `<button class="btn btn-primary" type="submit">${(0, utils_js_1.icon)("check", 16)} Save</button><span class="muted small" id="tr-ch"></span>` : `<span class="muted small">Only the admin can change this.</span>`}</div>
+          <p class="muted small" style="margin:0">Not sent on Sundays, on listed holidays, or before any attendance is taken that day.</p></form>
+        ${no ? `<div class="alert alert-warn">${no} teacher${no === 1 ? " has" : "s have"} no mobile number yet. Write the number in the list; it is saved when you leave the box.</div>` : ""}
+        <div class="toolbar tr-tools"><b style="flex:1">Today, ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(D.date))}</b>${admin ? `<button class="btn btn-sm" type="button" id="tr-own">${(0, utils_js_1.icon)("edit", 15)} Write your own message</button><button class="btn btn-sm btn-wa" type="button" id="tr-go"></button>` : ""}</div>
+        <div class="table-wrap"><table class="table responsive"><thead><tr>${admin ? `<th class="sel-col"><input type="checkbox" id="tr-all" aria-label="All teachers"></th>` : ""}<th>Teacher</th><th>Mobile number</th><th>Complaints</th><th>Marks</th>${prog ? "<th>Progress</th>" : ""}<th></th></tr></thead>
+        <tbody>${D.rows.map((r) => `<tr data-r="${r.id}">${admin ? `<td data-label="Send"><input type="checkbox" data-s="${r.id}" ${sel.has(r.id) ? "checked" : ""} ${r.phone ? "" : "disabled"} aria-label="${(0, utils_js_1.esc)(r.name)}"></td>` : ""}
+          <td data-label="Teacher" class="tr-t"><b>${(0, utils_js_1.esc)(r.name)}</b><div data-st="${r.id}">${status(r)}</div></td>
+          <td data-label="Mobile number"><input class="tr-ph" data-ph="${r.id}" inputmode="tel" maxlength="20" value="${(0, utils_js_1.esc)(r.phone || "")}" placeholder="Mobile no." autocomplete="off" aria-label="Mobile number of ${(0, utils_js_1.esc)(r.name)}"></td>
+          <td data-label="Complaints today">${r.bad + r.good ? `<span class="tr-n"><b class="mo-low">${r.bad}</b> bad · <b class="tr-ok">${r.good}</b> good</span>` : `<span class="muted">None</span>`}</td>
+          <td data-label="Marks">${cell(r.m_left, r.m_total)}</td>${prog ? `<td data-label="Monthly progress">${cell(r.p_left, r.p_total)}</td>` : ""}
+          <td data-label=""><div class="btn-row tr-act"><button type="button" class="btn btn-sm" data-v="${r.id}">Message</button><button type="button" class="btn btn-sm btn-ghost" data-k="${r.id}">${r.skip ? "Turn on" : "Turn off"}</button></div></td></tr>`).join("")}</tbody></table></div>
+        ${D.sent.length ? `<div class="tr-sent"><h3>Your own messages</h3>${D.sent.map((x) => `<div><p>${wa(x.text)}</p><span class="muted small">${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(x.at))} · to ${(0, utils_js_1.esc)(x.to)}</span></div>`).join("")}</div>` : ""}`;
+            const f = (0, utils_js_1.$)("#tr-f", box), err = (0, utils_js_1.$)("#tr-e", box), byId = (i) => D.rows.find((r) => r.id === Number(i));
+            let times = [...D.times], dirty = false;
+            const touch = () => { dirty = true; const c = (0, utils_js_1.$)("#tr-ch", box); if (c)
+                c.innerHTML = `<b style="color:#b45309">Not saved yet</b>`; };
+            const drawTimes = () => {
+                const tb = (0, utils_js_1.$)("#tr-t", box);
+                tb.innerHTML = times.map((t, i) => `<span class="tr-time"><input type="time" min="08:00" max="20:59" value="${(0, utils_js_1.esc)(t)}" data-i="${i}" ${dis} aria-label="Time ${i + 1}">${admin && times.length > 1 ? `<button type="button" class="btn-icon" data-del="${i}" aria-label="Remove this time">${(0, utils_js_1.icon)("x", 14)}</button>` : ""}</span>`).join("") + (admin && times.length < 4 ? `<button type="button" class="btn btn-sm" id="tr-add">${(0, utils_js_1.icon)("plus", 14)} Add time</button>` : "");
+                (0, utils_js_1.$$)("[data-i]", tb).forEach((x) => (x.onchange = () => { times[Number(x.dataset.i)] = x.value; touch(); }));
+                (0, utils_js_1.$$)("[data-del]", tb).forEach((x) => (x.onclick = () => { times.splice(Number(x.dataset.del), 1); touch(); drawTimes(); }));
+                const add = (0, utils_js_1.$)("#tr-add", tb);
+                if (add)
+                    add.onclick = () => { const l = [...times].sort().pop() || "09:30", h = Math.min(20, Number(l.slice(0, 2)) + 2); times.push(`${String(h).padStart(2, "0")}:${l.slice(3)}`); touch(); drawTimes(); };
+            };
+            drawTimes();
+            f.addEventListener("change", (e) => {
+                touch();
+                for (const g of ["exam", "month"]) { // Automatic and a choice of one's own exclude each other
+                    if (e.target.name === `${g}A`) {
+                        if (e.target.checked)
+                            (0, utils_js_1.$$)(`[name=${g}]`, f).forEach((x) => (x.checked = false));
+                    }
+                    else if (e.target.name === g)
+                        (0, utils_js_1.$)(`[name=${g}A]`, f).checked = !(0, utils_js_1.$$)(`[name=${g}]`, f).some((x) => x.checked);
+                }
+            });
+            f.onsubmit = (e) => {
+                e.preventDefault();
+                err.textContent = "";
+                (0, utils_js_1.withBusy)(f.querySelector("[type=submit]"), async () => {
+                    const vals = (g) => ((0, utils_js_1.$)(`[name=${g}A]`, f).checked ? null : (0, utils_js_1.$$)(`[name=${g}]:checked`, f).map((x) => x.value));
+                    try {
+                        await api.teacherReminderSave({ enabled: f.enabled.checked, times, who: f.who.value, complaints: f.complaints.checked, marks: f.marks.checked, progress: f.progress.checked, exam_ids: vals("exam"), months: vals("month"), marks_by: f.marks_by.value, progress_by: f.progress_by.value });
+                        (0, utils_js_1.toast)(f.enabled.checked ? `Saved. Teachers get the message ${times.length === 1 ? "once" : `${times.length} times`} every working day.` : "Saved. The reminder is switched off.", "success");
+                        again();
+                    }
+                    catch (x) {
+                        err.textContent = x.message;
+                    }
+                }, "Saving…");
+            };
+            const go = (0, utils_js_1.$)("#tr-go", box), count = () => { if (!go)
+                return; go.innerHTML = busy ? "Stop" : `${(0, utils_js_1.icon)("whatsapp", 15)} Send now (${sel.size})`; go.disabled = !busy && !sel.size; const a = (0, utils_js_1.$)("#tr-all", box), can = D.rows.filter((r) => r.phone); a.checked = can.length > 0 && can.every((r) => sel.has(r.id)); };
+            count();
+            (0, utils_js_1.$$)("[data-s]", box).forEach((c) => (c.onchange = () => { c.checked ? sel.add(Number(c.dataset.s)) : sel.delete(Number(c.dataset.s)); count(); }));
+            const all = (0, utils_js_1.$)("#tr-all", box);
+            if (all)
+                all.onchange = () => { D.rows.forEach((r) => (all.checked && r.phone ? sel.add(r.id) : sel.delete(r.id))); (0, utils_js_1.$$)("[data-s]", box).forEach((c) => (c.checked = sel.has(Number(c.dataset.s)))); count(); };
+            (0, utils_js_1.$$)("[data-ph]", box).forEach((i) => (i.onchange = async () => {
+                const r = byId(i.dataset.ph), n = i.value.replace(/\D/g, "").replace(/^0+/, ""), v = n.length === 12 && n.startsWith("91") ? n.slice(2) : n;
+                i.classList.remove("bad");
+                if (v && !/^[6-9]\d{9}$/.test(v)) {
+                    i.classList.add("bad");
+                    (0, utils_js_1.toast)(`${r.name}: write a 10-digit mobile number.`, "error");
+                    return;
+                }
+                try {
+                    await api.teacherContactSave(r.id, v, r.skip);
+                    r.phone = v || null;
+                    r.last_error = null;
+                    i.value = v;
+                    const c = (0, utils_js_1.$)(`[data-s="${r.id}"]`, box);
+                    if (c) {
+                        c.disabled = !v;
+                        if (!v) {
+                            c.checked = false;
+                            sel.delete(r.id);
+                        }
+                    }
+                    count();
+                    (0, utils_js_1.toast)(v ? `Number of ${r.name} saved.` : `Number of ${r.name} removed.`, "success");
+                }
+                catch (x) {
+                    i.classList.add("bad");
+                    (0, utils_js_1.toast)(x.message, "error");
+                }
+            }));
+            (0, utils_js_1.$$)("[data-k]", box).forEach((b) => (b.onclick = () => (0, utils_js_1.withBusy)(b, async () => { const r = byId(b.dataset.k); try {
+                await api.teacherContactSave(r.id, r.phone, !r.skip);
+                (0, utils_js_1.toast)(r.skip ? `${r.name} gets the message again.` : `${r.name} will not get the message by itself.`, "success");
+                again();
+            }
+            catch (x) {
+                (0, utils_js_1.toast)(x.message, "error");
+            } }, "…")));
+            (0, utils_js_1.$$)("[data-v]", box).forEach((b) => (b.onclick = () => { const r = byId(b.dataset.v), m = (0, utils_js_1.openModal)({ title: `Message to ${r.name}`, body: `<div class="mo-wa"><div>${wa(r.body)}</div></div>`, footer: `<button class="btn btn-primary" data-x>Close</button>` }); (0, utils_js_1.$)("[data-x]", m.el).onclick = m.close; }));
+            const own = (0, utils_js_1.$)("#tr-own", box);
+            if (own)
+                own.onclick = () => ownMessage();
+            if (go)
+                go.onclick = async () => {
+                    if (busy) {
+                        stop = true;
+                        go.disabled = true;
+                        return;
+                    }
+                    if (dirty) {
+                        (0, utils_js_1.toast)("Press Save first: the exam, month or time was changed.", "error");
+                        return;
+                    }
+                    const l = D.rows.filter((r) => sel.has(r.id)), old = l.filter((r) => r.sent_today).length;
+                    if (!(await (0, utils_js_1.confirmDialog)({ title: `Send to ${l.length} teacher${l.length === 1 ? "" : "s"} now?`, message: `Everyone gets their own work of today on WhatsApp.${old ? ` ${old} of them already got it today.` : ""}${l.length > 3 ? ` It takes about ${Math.ceil((l.length * 10) / 60)} minutes; keep this page open.` : ""}`, confirmText: "Send" })))
+                        return;
+                    busy = true;
+                    stop = false;
+                    count();
+                    let n = 0;
+                    for (const [i, r] of l.entries()) {
+                        if (stop || !el.isConnected || tab !== "teachers")
+                            break;
+                        const st = (0, utils_js_1.$)(`[data-st="${r.id}"]`, box);
+                        if (st)
+                            st.innerHTML = `<span class="muted small">Sending…</span>`;
+                        if (i)
+                            await new Promise((k) => setTimeout(k, 5000 + Math.random() * 4000));
+                        try {
+                            await api.teacherReminderSend(r.id);
+                            r.sent_today = true;
+                            r.last_sent_at = new Date().toISOString();
+                            r.last_error = null;
+                            sel.delete(r.id);
+                            n++;
+                        }
+                        catch (x) {
+                            r.last_error = x.message;
+                        }
+                        if (st)
+                            st.innerHTML = status(r);
+                        const c = (0, utils_js_1.$)(`[data-s="${r.id}"]`, box);
+                        if (c)
+                            c.checked = sel.has(r.id);
+                    }
+                    busy = false;
+                    go.disabled = false;
+                    count();
+                    (0, utils_js_1.toast)(`Sent to ${n} of ${l.length} teachers.`, n === l.length ? "success" : "error");
+                };
+        };
+        // the admin's own words to the teachers he ticks
+        function ownMessage() {
+            const pick = new Set(D.rows.filter((r) => r.phone && sel.has(r.id)).map((r) => r.id));
+            let going = false, halt = false;
+            const m = (0, utils_js_1.openModal)({ title: "Your own message to teachers", size: "lg", body: `<label class="field"><span>Message</span><textarea id="ow-t" rows="4" maxlength="1400" placeholder="जैसे: कल सुबह 9 बजे स्टाफ मीटिंग है, सभी समय पर आएँ।"></textarea></label>
+        <label class="field tr-by" style="margin-top:10px"><span>Finish by (optional)</span><input type="date" id="ow-d" min="${today}"></label>
+        <div class="xw-head" style="margin-top:12px"><b id="ow-c"></b><button type="button" class="btn btn-sm" data-all="1">Tick all</button><button type="button" class="btn btn-sm" data-all="0">Untick all</button></div>
+        <div class="xw-list">${D.rows.map((r) => `<label class="xw-i"><input type="checkbox" data-o="${r.id}" ${pick.has(r.id) ? "checked" : ""} ${r.phone ? "" : "disabled"}><span><b>${(0, utils_js_1.esc)(r.name)}</b></span><span data-os="${r.id}">${r.phone ? `<span class="muted small">${(0, utils_js_1.esc)(r.phone)}</span>` : `<span class="chip chip-warn">No number</span>`}</span></label>`).join("")}</div>
+        <div class="xw-pv"><div class="muted small">How it looks</div><pre id="ow-p"></pre></div><p class="gw-err" id="ow-e" role="alert"></p>`,
+                footer: `<button class="btn" data-x>Close</button><button class="btn btn-wa" data-ok></button>`, onClose: () => { halt = true; again(); } });
+            const t = (0, utils_js_1.$)("#ow-t", m.el), ok = (0, utils_js_1.$)("[data-ok]", m.el), err = (0, utils_js_1.$)("#ow-e", m.el);
+            // his words and, when a day is chosen, the line with the last day
+            const full = () => { const d = (0, utils_js_1.$)("#ow-d", m.el).value; return t.value.trim() + (t.value.trim() && d ? `\n\n⏰ *${Number(d.slice(8))} ${MH[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)} तक पूरा करना है*` : ""); };
+            const paint = () => {
+                const f = D.rows.find((r) => pick.has(r.id));
+                (0, utils_js_1.$)("#ow-c", m.el).textContent = `${pick.size} teacher${pick.size === 1 ? "" : "s"} ticked`;
+                (0, utils_js_1.$)("#ow-p", m.el).innerHTML = wa(`*${(0, exporter_js_1.school)().name}*\n\nनमस्ते *${f?.name || "…"} जी*,\n\n${full() || "…"}\n\nधन्यवाद 🙏`);
+                ok.innerHTML = going ? "Stop" : `${(0, utils_js_1.icon)("whatsapp", 16)} Send to ${pick.size}`;
+                ok.disabled = !going && (!pick.size || !t.value.trim());
+            };
+            m.el.addEventListener("input", (e) => { err.textContent = ""; const i = Number(e.target.dataset.o); if (i)
+                e.target.checked ? pick.add(i) : pick.delete(i); paint(); });
+            (0, utils_js_1.$$)("[data-all]", m.el).forEach((b) => (b.onclick = () => { if (going)
+                return; (0, utils_js_1.$$)("[data-o]:not(:disabled)", m.el).forEach((x) => { x.checked = b.dataset.all === "1"; x.checked ? pick.add(Number(x.dataset.o)) : pick.delete(Number(x.dataset.o)); }); paint(); }));
+            (0, utils_js_1.$)("[data-x]", m.el).onclick = m.close;
+            ok.onclick = async () => {
+                if (going) {
+                    halt = true;
+                    ok.disabled = true;
+                    return;
+                }
+                const l = D.rows.filter((r) => pick.has(r.id)), text = full();
+                let n = 0;
+                going = true;
+                halt = false;
+                t.disabled = true;
+                (0, utils_js_1.$$)("[data-o]", m.el).forEach((x) => (x.disabled = true));
+                paint();
+                for (const [i, r] of l.entries()) {
+                    if (halt)
+                        break;
+                    const st = (0, utils_js_1.$)(`[data-os="${r.id}"]`, m.el);
+                    st.innerHTML = `<span class="muted small">Sending…</span>`;
+                    st.scrollIntoView({ block: "nearest" });
+                    if (i) {
+                        await new Promise((k) => setTimeout(k, 5000 + Math.random() * 4000));
+                        if (halt) {
+                            st.innerHTML = "";
+                            break;
+                        }
+                    }
+                    try {
+                        await api.teacherReminderSend(r.id, text);
+                        n++;
+                        pick.delete(r.id);
+                        st.innerHTML = `<span class="chip chip-sent">${(0, utils_js_1.icon)("check", 12)} Sent</span>`;
+                    }
+                    catch (x) {
+                        st.innerHTML = `<span class="mo-low small">${(0, utils_js_1.esc)(x.message)}</span>`;
+                    }
+                }
+                going = false;
+                t.disabled = false;
+                (0, utils_js_1.$$)("[data-o]", m.el).forEach((x) => { const r = D.rows.find((z) => z.id === Number(x.dataset.o)); x.disabled = !r.phone; x.checked = pick.has(r.id); });
+                paint();
+                (0, utils_js_1.toast)(`Sent to ${n} of ${l.length} teacher${l.length === 1 ? "" : "s"}.`, n === l.length ? "success" : "error");
+            };
+            paint();
+            t.focus();
+        }
+        again();
     }
     /* ---------- students who need attention ---------- */
     function watch() {
