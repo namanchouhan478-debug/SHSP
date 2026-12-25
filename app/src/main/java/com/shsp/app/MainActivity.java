@@ -201,13 +201,18 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
     }
 
+    private long lastBack = 0;
+
     @Override
     public void onBackPressed() {
-        if (webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
-        }
+        // the page closes what is open, or goes to the page before; on the first page Back twice closes the app
+        webView.evaluateJavascript("window.appBack ? window.appBack() : false", value -> {
+            if ("true".equals(value)) return;
+            long now = System.currentTimeMillis();
+            if (now - lastBack < 2500) { MainActivity.super.onBackPressed(); return; }
+            lastBack = now;
+            Toast.makeText(this, "Press Back again to close SHSP", Toast.LENGTH_SHORT).show();
+        });
     }
 
     @Override

@@ -2269,6 +2269,12 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 @media (max-width: 700px) { .tts-pick { grid-template-columns: 1fr 1fr; } .tts-item { flex-wrap: wrap; } .tts-item > label { flex: 1 1 60%; } }
 @media (max-width: 700px) { .ttq-res .ttq-n { flex: 1 1 70%; } .ttq-res .chip { margin-left: 28px; } }
 
+/* Back */
+.back-btn { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--grey-300); background: #fff; color: var(--navy-800); font: inherit; font-size: .86rem; font-weight: 700; border-radius: 9px; padding: 0 12px 0 7px; min-height: 36px; cursor: pointer; flex: none; }
+.back-btn:hover { background: var(--navy-50); } .back-btn[hidden] { display: none; }
+.modal-head h3 { flex: 1; min-width: 0; }
+@media (max-width: 420px) { .topbar .back-btn { padding: 0 9px 0 5px; } }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="vendor/supabase.js"></script>
@@ -2347,6 +2353,9 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
       <header class="topbar">
         <button id="menu-btn" class="btn-icon menu-btn" aria-label="Open menu">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+        <button type="button" id="back-btn" class="back-btn" hidden aria-label="Back">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span>
         </button>
         <h1 id="page-title" class="page-title">Dashboard</h1>
         <div class="topbar-right">
@@ -4614,6 +4623,7 @@ const developer_js_1 = require("./pages/developer.js");
 const fees_js_1 = require("./pages/fees.js");
 const results_js_1 = require("./pages/results.js");
 const certificates_js_1 = require("./pages/certificates.js");
+const back_js_1 = require("./back.js");
 const idcards_js_1 = require("./pages/idcards.js");
 const letters_js_1 = require("./pages/letters.js");
 const admissions_js_1 = require("./pages/admissions.js");
@@ -4725,6 +4735,7 @@ async function boot() {
             showLogin("You have been logged out.");
         }
     });
+    (0, back_js_1.resetBack)();
     window.addEventListener("hashchange", route);
     // the internet came back: a page that was waiting for it opens now
     window.addEventListener("net:change", () => { if (inApp && !api_js_1.state.offline && (0, utils_js_1.$)("#page .offline-block"))
@@ -4950,7 +4961,7 @@ async function reloadAfterSchoolSwitch() {
     if (OFFICE.includes(api_js_1.state.profile?.role))
         startRealtime();
 }
-window.addEventListener("school:switched", () => { reloadAfterSchoolSwitch().then(() => { location.hash = "#/dashboard"; route(); }); });
+window.addEventListener("school:switched", () => { (0, back_js_1.resetBack)(); reloadAfterSchoolSwitch().then(() => { location.hash = "#/dashboard"; route(); }); });
 (0, utils_js_1.$)("#logout-btn").onclick = async () => {
     const wait = (0, offline_js_1.waitingCount)();
     if (wait && !(await (0, utils_js_1.confirmDialog)({ title: "Not uploaded yet", message: `${wait} saved item${wait === 1 ? " is" : "s are"} only on this phone (no internet). They will upload the next time this login is opened with internet. Log out anyway?`, confirmText: "Log out" })))
@@ -4959,6 +4970,7 @@ window.addEventListener("school:switched", () => { reloadAfterSchoolSwitch().the
     leaveApp();
     await api.signOut();
     history.replaceState(null, "", location.pathname);
+    (0, back_js_1.resetBack)();
     showLogin();
 };
 // extra words the menu search understands (besides the menu name itself)
@@ -5172,6 +5184,102 @@ boot().catch((e) => {
     console.error(e);
     (0, utils_js_1.$)("#boot").innerHTML = `<div class="login-card" style="color:var(--text)"><h2>Could not start</h2><p>${(0, utils_js_1.esc)(e.message)}</p></div>`;
 });
+
+};
+
+__defs["js/back.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.setBackGuard = setBackGuard;
+exports.resetBack = resetBack;
+exports.appBack = appBack;
+// Back: closes what is open on top (print preview → window → menu), else goes to the page or tab that was open before.
+// Used by the Back button of the phone, the "Back" button at the top, and Alt + ← on the computer.
+const stack = []; // hashes of the pages / tabs visited, the last one is open now
+let acted = false, guard = null, going = false;
+const base = (h) => h.split("?")[0].replace(/\/+$/, "");
+const HOME = "#/dashboard";
+const here = () => location.hash || HOME;
+function note(replace) {
+    const h = here();
+    if (base(h) === HOME) {
+        stack.length = 0;
+        stack.push(HOME);
+        paint();
+        return;
+    }
+    const top = stack[stack.length - 1];
+    if (top && base(top) === base(h))
+        stack[stack.length - 1] = h; // same page, other filter
+    else if (replace && stack.length && base(top) !== HOME)
+        stack[stack.length - 1] = h; // the page itself corrected its address
+    else
+        stack.push(h);
+    if (stack.length > 60)
+        stack.splice(1, stack.length - 60);
+    paint();
+}
+// tabs change the address with replaceState: a tap on a tab is one more step, a correction while loading is not
+const orig = history.replaceState.bind(history);
+history.replaceState = (...a) => { orig(...a); if (String(a[2] || "").includes("#/"))
+    note(!acted); };
+window.addEventListener("hashchange", () => { note(false); acted = false; guard = null; });
+for (const ev of ["pointerdown", "keydown"])
+    window.addEventListener(ev, () => { acted = true; }, true);
+/** a page with unsaved work asks before Back leaves it: fn → true / false (may be async) */
+function setBackGuard(fn) { guard = fn; }
+function resetBack() { stack.length = 0; guard = null; note(false); }
+const btn = () => document.getElementById("back-btn");
+function paint() { const b = btn(); if (b)
+    b.hidden = stack.length < 2 && base(here()) === HOME; }
+/** → true when there was something to go back from */
+function appBack() {
+    const app = document.getElementById("app-view");
+    const pp = document.querySelector('.pp-wrap [data-pp="close"]');
+    if (pp) {
+        pp.click();
+        return true;
+    }
+    const wins = [...document.querySelectorAll("#modal-root .modal-backdrop")].filter((w) => !w.hidden);
+    if (wins.length) {
+        wins[wins.length - 1].querySelector(".modal-close")?.click();
+        return true;
+    }
+    if (!app || app.hidden)
+        return false;
+    const side = document.getElementById("sidebar");
+    if (side?.classList.contains("open")) {
+        document.getElementById("scrim")?.click();
+        return true;
+    }
+    if (base(here()) === HOME)
+        return false;
+    if (going)
+        return true;
+    going = true;
+    (async () => {
+        try {
+            if (guard && !(await guard()))
+                return;
+            stack.pop();
+            const to = stack[stack.length - 1] || HOME;
+            if (!stack.length)
+                stack.push(HOME);
+            location.hash = to.slice(1);
+        }
+        finally {
+            going = false;
+        }
+    })();
+    return true;
+}
+window.appBack = appBack;
+window.addEventListener("keydown", (e) => { if (e.altKey && e.key === "ArrowLeft") {
+    e.preventDefault();
+    appBack();
+} });
+document.addEventListener("click", (e) => { if (e.target.closest?.("#back-btn, .modal-back"))
+    appBack(); });
 
 };
 
@@ -14349,6 +14457,7 @@ exports.default = marksEntryPage;
 // Exams, subjects and full marks come from the admin's Results set-up.
 // The shared teacher login picks the teacher's name first. A class the admin
 // has locked is shown but cannot be changed. No totals / ranks here.
+const back_js_1 = require("../back.js");
 const api = require("../api.js");
 const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
@@ -14427,6 +14536,7 @@ async function marksEntryPage(el) {
   </div>`;
     const out = (0, utils_js_1.$)("#tout", el);
     const leaveOk = async () => !dirty || (0, utils_js_1.confirmDialog)({ title: "Marks are not saved", message: "Leave without saving the marks you typed?", confirmText: "Leave", danger: true });
+    (0, back_js_1.setBackGuard)(leaveOk);
     const filledText = (s) => {
         const size = Number(S.class_sizes?.[String(s.class_id)] || 0), done = Number(s.filled || 0);
         return { all: size > 0 && done >= size, txt: size > 0 && done >= size ? "✓ done" : `${done}/${size || "?"}` };
@@ -16081,6 +16191,7 @@ exports.default = resultsPage;
 const api = require("../api.js");
 const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
+const back_js_1 = require("../back.js");
 const whatsapp_js_1 = require("../whatsapp.js");
 const exporter_js_1 = require("../exporter.js");
 const marksheet_js_1 = require("../marksheet.js");
@@ -16127,6 +16238,7 @@ async function resultsPage(el, params, query) {
     </div>`;
     const box = (0, utils_js_1.$)("#rtab", el);
     const leaveOk = async () => !dirty || (0, utils_js_1.confirmDialog)({ title: "Marks are not saved", message: "Leave without saving the changes?", confirmText: "Leave", danger: true });
+    (0, back_js_1.setBackGuard)(leaveOk);
     (0, utils_js_1.$)("#rsess", el).onchange = async (e) => { if (!(await leaveOk())) {
         e.target.value = session;
         return;
@@ -21343,7 +21455,7 @@ function showPins(list, after) {
     });
     let printed = false;
     m.el.querySelector("[data-p]").onclick = () => { printed = true; printPinSlips(list); };
-    m.el.querySelector("[data-x]").onclick = async () => {
+    m.el.querySelector("[data-x]").onclick = m.el.querySelector(".modal-close").onclick = async () => {
         if (!printed && !(await (0, utils_js_1.confirmDialog)({ title: "Close without printing?", message: "These PINs will not be shown again.", confirmText: "Close", danger: true })))
             return;
         m.close();
@@ -24604,7 +24716,7 @@ function openModal({ title, body = "", footer = "", size = "", onClose, dismissi
     wrap.className = "modal-backdrop";
     wrap.innerHTML = `
     <div class="modal ${size}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
-      <div class="modal-head"><h3>${esc(title)}</h3>
+      <div class="modal-head">${size === "sm" ? "" : `<button type="button" class="back-btn modal-back" aria-label="Back"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></button>`}<h3>${esc(title)}</h3>
         <button class="btn-icon modal-close" aria-label="Close">${icon("x", 20)}</button></div>
       <div class="modal-body">${body}</div>
       ${footer ? `<div class="modal-foot">${footer}</div>` : ""}
