@@ -2258,6 +2258,8 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 .pin-slip { border: 1px dashed #777; padding: 3mm 4mm; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; font-size: 10px; line-height: 1.35; margin: 0 -1px -1px 0; }
 .ps-h { font-weight: 800; color: #0f2a5c; font-size: 11px; } .ps-n { font-size: 11px; } .ps-p { font-size: 12px; } .ps-p b { font-size: 22px; letter-spacing: 4px; margin-left: 6px; }
 .ps-t { color: #333; font-size: 9.5px; }
+.idc-h.has-qr .id-r { grid-template-columns: 11.8mm minmax(0, 1fr); } .idc-h.has-qr .id-mid { gap: 1mm; }
+.idc .id-r span { white-space: nowrap; } .idc-h.has-qr .id-r { grid-template-columns: 11.7mm minmax(0, 1fr); column-gap: .7mm; } .idc-h.has-qr .id-r span::after { content: ":"; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -7480,7 +7482,7 @@ function idCardHTML(p, kind, design, { session, sign, photo, qr: showQr = true }
         ? [["Post", p.designation], ["Subject", p.subject], ["Emp. Code", p.employee_code], ["Mobile", p.phone],
             ["D.O.B.", p.date_of_birth && (0, utils_js_1.fmtDay)(p.date_of_birth)], ["Address", p.address]]
         : [["Class", (0, utils_js_1.classLabel)(p.class_name, p.section).replace(/^Class\s+/i, "") + (p.roll_no ? `  ·  Roll ${p.roll_no}` : "")], ["Adm. No.", p.admission_no],
-            ["Father", p.father_name && `Shri ${p.father_name}`], ["D.O.B.", p.date_of_birth && (0, utils_js_1.fmtDay)(p.date_of_birth)],
+            ["Father", p.father_name && `Mr. ${String(p.father_name).replace(/^(shri|sh|mr)\b\.?\s*/i, "")}`], ["D.O.B.", p.date_of_birth && (0, utils_js_1.fmtDay)(p.date_of_birth)],
             ["Mobile", p.parent_phone], ["Address", p.address]];
     const table = rows.filter(([, v]) => v).map(([k, v]) => `<div class="id-r ${k === "Address" ? "id-addr" : ""}"><span>${k}</span><b>${(0, utils_js_1.esc)(v)}</b></div>`).join("");
     const ph = `<div class="id-photo">${photo ? `<img src="${(0, utils_js_1.esc)(photo)}" alt="">` : `<span>${(0, utils_js_1.esc)((0, utils_js_1.initials)(name || "?"))}</span>`}</div>`;
