@@ -2274,6 +2274,16 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 .back-btn:hover { background: var(--navy-50); } .back-btn[hidden] { display: none; }
 .modal-head h3 { flex: 1; min-width: 0; }
 @media (max-width: 420px) { .topbar .back-btn { padding: 0 9px 0 5px; } }
+.id-bar .field[hidden] { display: none; }
+
+/* more than one ID card design */
+.idp { position: relative; } .idp-tick { position: absolute; top: 2px; right: 2px; z-index: 2; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 2px solid #cbd5e1; color: transparent; font: 800 13px/20px sans-serif; }
+.idp.on .idp-tick { background: #2563eb; border-color: #2563eb; color: #fff; }
+.idp-sum { text-align: center; background: #eff6ff; border-radius: 10px; padding: 8px 12px; margin: 10px 0; }
+.id-sheet-m { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0; }
+.id-mrow { display: grid; column-gap: 5mm; } .id-mrow-v { grid-template-columns: repeat(3, 54mm); } .id-mrow-h { grid-template-columns: repeat(2, 85.6mm); }
+.id-mrow-v + .id-mrow { margin-top: 4mm; } .id-mrow-h + .id-mrow-h, .id-mrow-v + .id-mrow-h { margin-top: 2.5mm; }
+.idp-grid:not(.multi) .idp-tick { display: none; } .idp-multi { justify-content: center; background: #f8fafc; border: 1px solid var(--grey-200); border-radius: 10px; padding: 9px 12px; margin-bottom: 10px; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -6883,6 +6893,8 @@ __defs["js/exporter.js"] = function (module, exports, require) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.COMPLAINT_COLUMNS = void 0;
 exports.ensureXLSX = ensureXLSX;
+exports.saveBlob = saveBlob;
+exports.ensurePDF = ensurePDF;
 exports.school = school;
 exports.generatedLine = generatedLine;
 exports.reportToHTML = reportToHTML;
@@ -6920,6 +6932,16 @@ function loadScript(url) {
 }
 async function ensureXLSX() { if (!window.XLSX)
     await loadScript(LIBS.xlsx); return window.XLSX; }
+/** gives the file to the computer / phone (the phone app picks up this link and puts it in Downloads) */
+function saveBlob(blob, name) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
 async function ensurePDF() {
     if (!window.jspdf)
         await loadScript(LIBS.jspdf);
@@ -7556,6 +7578,7 @@ __defs["js/idprint.js"] = function (module, exports, require) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ID_DESIGNS = void 0;
 exports.idCardHTML = idCardHTML;
+exports.idPages = idPages;
 exports.chooseIdDesign = chooseIdDesign;
 exports.printIdCards = printIdCards;
 // ID cards: 5 designs (3 vertical, 2 horizontal), real card size 54 × 85.6 mm,
@@ -7634,48 +7657,99 @@ function idCardHTML(p, kind, design, { session, sign, photo, qr: showQr = true }
     <div class="id-foot"><span>Session ${(0, utils_js_1.esc)(session)}</span>${p.card_no ? `<span>${(0, utils_js_1.esc)(p.card_no)}</span>` : ""}</div>
   </div>`;
 }
-/** design picker with live previews of the first card → design id or null */
-function chooseIdDesign(sample, kind, opts, count) {
-    let design = localStorage.getItem(PREF) || "v-blue";
-    if (!exports.ID_DESIGNS.some((d) => d.id === design))
-        design = "v-blue";
+const GAP = { v: 4, h: 2.5, x: 5 }, PAGE_H = 285; // mm between cards; height of an A4 page inside its margins
+const shapeOf = (id) => (exports.ID_DESIGNS.find((x) => x.id === id) || exports.ID_DESIGNS[0]).shape;
+/** every card in every chosen design, laid on A4 pages → [[{ shape, cards: [{ it, design }] }, … rows], … pages].
+ *  Vertical cards stand 3 in a row, horizontal ones 2; both kinds can share a page. */
+function idPages(items, designs) {
+    const rows = [];
+    for (const shape of ["v", "h"]) {
+        const ds = designs.filter((d) => shapeOf(d) === shape), all = items.flatMap((it) => ds.map((design) => ({ it, design }))), n = shape === "v" ? 3 : 2;
+        for (let i = 0; i < all.length; i += n)
+            rows.push({ shape, cards: all.slice(i, i + n) });
+    }
+    const pages = [];
+    let h = Infinity;
+    for (const r of rows) {
+        const need = r.shape === "v" ? 85.6 : 54;
+        if (h + GAP[r.shape] + need > PAGE_H) {
+            pages.push([]);
+            h = need;
+        }
+        else
+            h += GAP[r.shape] + need;
+        pages[pages.length - 1].push(r);
+    }
+    return pages;
+}
+/** design picker with live previews of the first card; one or more designs → [ids], or null.
+ *  save = true: the buttons are "Save photo" and "Save PDF" → { designs, as } */
+function chooseIdDesign(sample, kind, opts, count, save = false) {
+    let on = [];
+    try {
+        on = String(localStorage.getItem(PREF) || "").split(",").filter((x) => exports.ID_DESIGNS.some((d) => d.id === x)).slice(0, 1);
+    }
+    catch { /* ignore */ }
+    if (!on.length)
+        on = ["v-blue"];
     return new Promise((resolve) => {
         let done = false;
         const m = (0, utils_js_1.openModal)({
-            title: `Print ${count} ID card${count > 1 ? "s" : ""}`, size: "lg",
-            body: `<div class="idp-grid">${exports.ID_DESIGNS.map((d) => `<label class="idp ${d.id === design ? "on" : ""}">
-          <input type="radio" name="idd" value="${d.id}" ${d.id === design ? "checked" : ""}>
+            title: `${save ? "Save" : "Print"} ${count} ID card${count > 1 ? "s" : ""}`, size: "lg",
+            body: `<label class="check idp-multi"><input type="checkbox" id="idp-multi"> <span><b>Choose more than one design</b> <span class="muted small">— ${count === 1 ? "the card" : "every card"} comes in each of them, together on the page</span></span></label>
+        <div class="idp-grid">${exports.ID_DESIGNS.map((d) => `<label class="idp ${on.includes(d.id) ? "on" : ""}">
+          <input type="checkbox" name="idd" value="${d.id}" ${on.includes(d.id) ? "checked" : ""}><i class="idp-tick">✓</i>
           <span class="idp-card idp-${d.shape}">${idCardHTML(sample, kind, d.id, opts)}</span>
           <span class="idp-t"><b>${(0, utils_js_1.esc)(d.name)}</b><span class="small muted">${(0, utils_js_1.esc)(d.desc)} · ${d.shape === "v" ? "9" : "10"} per A4</span></span></label>`).join("")}</div>
-        <p class="muted small" style="margin-bottom:0">Print on A4 at <b>100% / Actual size</b> (not “Fit to page”) so the cards come out at the real ID card size, 54 × 85.6 mm. Turn on “Background graphics” for the colours. Cut along the thin grey lines.</p>`,
-            footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-go>Print</button>`,
+        <div class="idp-sum" id="idp-sum" role="status"></div>
+        ${save ? `<p class="muted small" style="margin-bottom:0"><b>Photo</b>: a picture of every card (JPG, good for WhatsApp; more than one comes in a ZIP file). <b>PDF</b>: A4 sheets with the cards in the real size, to print later or give to a print shop.</p>` : `<p class="muted small" style="margin-bottom:0">Print on A4 at <b>100% / Actual size</b> (not “Fit to page”) so the cards come out at the real ID card size, 54 × 85.6 mm. Turn on “Background graphics” for the colours. Cut along the thin grey lines.</p>`}`,
+            footer: `<button class="btn" data-x>Cancel</button>${save ? `<button class="btn" data-go="img">Save photo</button><button class="btn btn-primary" data-go="pdf">Save PDF</button>` : `<button class="btn btn-primary" data-go>Print</button>`}`,
             onClose: () => { if (!done)
                 resolve(null); },
         });
-        m.el.querySelectorAll("[name=idd]").forEach((r) => r.onchange = () => {
-            design = r.value;
+        const multi = m.el.querySelector("#idp-multi");
+        const paint = () => {
+            m.el.querySelector(".idp-grid").classList.toggle("multi", multi.checked);
             m.el.querySelectorAll(".idp").forEach((c) => c.classList.toggle("on", c.querySelector("input").checked));
+            const n = count * on.length, pages = on.length ? idPages(Array(count).fill(0), on).length : 0;
+            m.el.querySelector("#idp-sum").innerHTML = on.length ? `<b>${on.length}</b> design${on.length > 1 ? "s" : ""} × ${count} ${count > 1 ? (kind === "staff" ? "people" : "students") : (kind === "staff" ? "person" : "student")} = <b>${n} card${n > 1 ? "s" : ""}</b> on <b>${pages} A4 page${pages > 1 ? "s" : ""}</b>` : "Choose at least one design.";
+            m.el.querySelectorAll("[data-go]").forEach((b) => { b.disabled = !on.length; });
+        };
+        m.el.querySelectorAll("[name=idd]").forEach((r) => r.onchange = () => {
+            const all = [...m.el.querySelectorAll("[name=idd]")];
+            if (!multi.checked) {
+                all.forEach((x) => { x.checked = x === r; });
+            } // one design: a tap changes it
+            on = all.filter((x) => x.checked).map((x) => x.value);
+            paint();
         });
+        multi.onchange = () => { if (!multi.checked && on.length > 1) {
+            on = [on[0]];
+            m.el.querySelectorAll("[name=idd]").forEach((x) => { x.checked = x.value === on[0]; });
+        } paint(); };
+        paint();
         m.el.querySelector("[data-x]").onclick = m.close;
-        m.el.querySelector("[data-go]").onclick = () => {
+        m.el.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => {
+            if (!on.length)
+                return;
             done = true;
             try {
-                localStorage.setItem(PREF, design);
+                localStorage.setItem(PREF, on[0]);
             }
             catch { /* ignore */ }
             m.close();
-            resolve(design);
-        };
+            resolve(save ? { designs: on, as: b.dataset.go } : on);
+        });
     });
 }
-/** prints the cards: items = [{ p, photo }] */
-function printIdCards(items, kind, design, opts) {
-    const d = exports.ID_DESIGNS.find((x) => x.id === design) || exports.ID_DESIGNS[0];
-    const per = d.shape === "v" ? 9 : 10;
-    const sheets = [];
-    for (let i = 0; i < items.length; i += per) {
-        sheets.push(`<div class="id-sheet id-sheet-${d.shape}">${items.slice(i, i + per).map((it) => idCardHTML(it.p, kind, design, { ...opts, photo: it.photo })).join("")}</div>`);
-    }
+/** prints the cards: items = [{ p, photo }], designs = [ids] */
+function printIdCards(items, kind, designs, opts) {
+    const card = (c) => idCardHTML(c.it.p, kind, c.design, { ...opts, photo: c.it.photo });
+    const sheets = idPages(items, designs).map((rows) => {
+        const one = rows.every((r) => r.shape === rows[0].shape);
+        return one ? `<div class="id-sheet id-sheet-${rows[0].shape}">${rows.flatMap((r) => r.cards).map(card).join("")}</div>`
+            : `<div class="id-sheet id-sheet-m">${rows.map((r) => `<div class="id-mrow id-mrow-${r.shape}">${r.cards.map(card).join("")}</div>`).join("")}</div>`;
+    });
     const root = document.getElementById("print-root");
     root.innerHTML = `<div class="id-print">${sheets.join("")}</div>`;
     const imgs = Array.from(root.querySelectorAll("img"));
@@ -7715,6 +7789,178 @@ const maskAadhaar = (a) => (a ? `XXXX XXXX ${String(a).slice(-4)}` : "");
 exports.maskAadhaar = maskAadhaar;
 /** usual number of digits (used only to warn, never to block) */
 exports.USUAL_LEN = { apaar_id: [12, "APAAR ID"], pen: [11, "PEN"], sssm_id: [9, "SSSM ID"], family_id: [8, "Family ID"] };
+
+};
+
+__defs["js/idsave.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.saveIdCards = saveIdCards;
+// ID cards saved as a file: PDF (same A4 sheets as the print-out) or pictures (one JPG, or a ZIP for many).
+// Each card is drawn by the browser itself (SVG → canvas), so it looks exactly like the printed one.
+const idprint_js_1 = require("./idprint.js");
+const exporter_js_1 = require("./exporter.js");
+const MM = 96 / 25.4;
+let css = "";
+function cardCss() {
+    if (css)
+        return css;
+    const out = [];
+    for (const sh of document.styleSheets) {
+        let rules;
+        try {
+            rules = sh.cssRules;
+        }
+        catch {
+            continue;
+        }
+        for (const r of rules)
+            if (r.selectorText && /\.id(c|-)/.test(r.selectorText) && !/\.id-(sheet|print|bar|tools|rows?|form)/.test(r.selectorText))
+                out.push(r.cssText);
+    }
+    css = `*{margin:0;padding:0}${out.join("\n")}.idc{outline:0 !important}`;
+    return css;
+}
+const asData = async (url) => {
+    if (!url || url.startsWith("data:"))
+        return url || "";
+    const r = await fetch(url);
+    if (!r.ok)
+        throw new Error("photo");
+    const b = await r.blob();
+    return new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(f.result); f.onerror = rej; f.readAsDataURL(b); });
+};
+async function drawCard(item, kind, design, opts, scale) {
+    const d = idprint_js_1.ID_DESIGNS.find((x) => x.id === design) || idprint_js_1.ID_DESIGNS[0];
+    const w = (d.shape === "v" ? 54 : 85.6) * MM, h = (d.shape === "v" ? 85.6 : 54) * MM;
+    let photo = "";
+    try {
+        photo = await asData(item.photo);
+    }
+    catch {
+        item.noPhoto = true; /* the initials are shown */
+    }
+    const box = document.createElement("div");
+    box.innerHTML = (0, idprint_js_1.idCardHTML)(item.p, kind, design, { ...opts, photo });
+    const card = box.firstElementChild;
+    card.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
+    const xml = new XMLSerializer().serializeToString(card);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * scale}" height="${h * scale}" viewBox="0 0 ${w} ${h}"><foreignObject width="${w}" height="${h}"><div xmlns="http://www.w3.org/1999/xhtml"><style>${cardCss().replace(/&/g, "&amp;").replace(/</g, "&lt;")}</style>${xml}</div></foreignObject></svg>`;
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error("The card could not be drawn on this device.")); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`; });
+    if (photo || opts.sign?.sign_data)
+        await new Promise((r) => setTimeout(r, 30)); // pictures inside the card need a moment
+    const c = document.createElement("canvas");
+    c.width = Math.round(w * scale);
+    c.height = Math.round(h * scale);
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    return c;
+}
+/* a ZIP without compression (JPG files do not get smaller anyway) */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++)
+        c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+} return t; })();
+const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++)
+    c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+function zip(files) {
+    const enc = new TextEncoder(), parts = [], dir = [];
+    let at = 0;
+    for (const f of files) {
+        const name = enc.encode(f.name), crc = crc32(f.data), n = f.data.length;
+        const head = (sig, extra) => { const v = new DataView(new ArrayBuffer(extra)); v.setUint32(0, sig, true); return v; };
+        const l = head(0x04034b50, 30);
+        l.setUint16(4, 20, true);
+        l.setUint16(6, 0x0800, true);
+        l.setUint16(12, 0x21, true);
+        l.setUint32(14, crc, true);
+        l.setUint32(18, n, true);
+        l.setUint32(22, n, true);
+        l.setUint16(26, name.length, true);
+        const c = head(0x02014b50, 46);
+        c.setUint16(4, 20, true);
+        c.setUint16(6, 20, true);
+        c.setUint16(8, 0x0800, true);
+        c.setUint16(14, 0x21, true);
+        c.setUint32(16, crc, true);
+        c.setUint32(20, n, true);
+        c.setUint32(24, n, true);
+        c.setUint16(28, name.length, true);
+        c.setUint32(42, at, true);
+        parts.push(l, name, f.data);
+        dir.push(c, name);
+        at += 30 + name.length + n;
+    }
+    const size = dir.reduce((a, x) => a + (x.byteLength ?? x.length), 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true);
+    e.setUint16(8, files.length, true);
+    e.setUint16(10, files.length, true);
+    e.setUint32(12, size, true);
+    e.setUint32(16, at, true);
+    return new Blob([...parts, ...dir, e], { type: "application/zip" });
+}
+const clean = (s) => String(s || "").replace(/[^\p{L}\p{N} _-]+/gu, " ").replace(/\s+/g, " ").trim();
+const nameOf = (it, kind) => clean(kind === "staff" ? `${it.p.name} ID` : `${it.p.full_name} ${String(it.p.class_name || "").replace(/^Class\s+/i, "Class ")} ${it.p.admission_no || ""}`) || "ID card";
+/** items = [{ p, photo }]; designs = [ids]; as = "pdf" | "img"; say(done, total) */
+async function saveIdCards(items, kind, designs, opts, as, say = () => { }) {
+    const total = items.length * designs.length;
+    if (as === "img") {
+        const files = [], used = new Set();
+        for (const it of items)
+            for (const design of designs) {
+                const c = await drawCard(it, kind, design, opts, 4);
+                const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.94));
+                if (!blob)
+                    throw new Error("The picture could not be made on this device.");
+                let n = nameOf(it, kind) + (designs.length > 1 ? ` ${clean(idprint_js_1.ID_DESIGNS.find((x) => x.id === design)?.name)}` : "");
+                while (used.has(n))
+                    n += " 2";
+                used.add(n);
+                if (total === 1) {
+                    (0, exporter_js_1.saveBlob)(blob, `${n}.jpg`);
+                    return `${n}.jpg`;
+                }
+                files.push({ name: `${n}.jpg`, data: new Uint8Array(await blob.arrayBuffer()) });
+                say(files.length, total);
+            }
+        const n = `ID cards ${total} photos.zip`;
+        (0, exporter_js_1.saveBlob)(zip(files), n);
+        return n;
+    }
+    const PDF = await (0, exporter_js_1.ensurePDF)(), doc = new PDF({ unit: "mm", format: "a4", compress: true }), scale = total > 60 ? 3 : 4; // 290 / 380 dots per inch
+    let done = 0;
+    const pages = (0, idprint_js_1.idPages)(items, designs);
+    for (let i = 0; i < pages.length; i++) {
+        if (i)
+            doc.addPage();
+        let y = 6; // the same places as on the printed sheet
+        for (const r of pages[i]) {
+            const [w, h, n] = r.shape === "v" ? [54, 85.6, 3] : [85.6, 54, 2];
+            if (y > 6)
+                y += r.shape === "v" ? 4 : 2.5;
+            let x = (210 - n * w - (n - 1) * 5) / 2;
+            for (const c of r.cards) {
+                const pic = await drawCard(c.it, kind, c.design, opts, scale);
+                doc.addImage(pic.toDataURL("image/jpeg", 0.93), "JPEG", x, y, w, h, undefined, "NONE");
+                doc.setDrawColor(150);
+                doc.setLineWidth(0.1);
+                doc.setLineDashPattern([1, 1], 0);
+                doc.rect(x, y, w, h);
+                x += w + 5;
+                say(++done, total);
+            }
+            y += h;
+        }
+    }
+    const n = items.length === 1 ? `${nameOf(items[0], kind)}.pdf` : `ID cards ${items.length}.pdf`;
+    (0, exporter_js_1.saveBlob)(doc.output("blob"), n);
+    return n;
+}
 
 };
 
@@ -13661,6 +13907,7 @@ const photos_js_1 = require("../photos.js");
 const exporter_js_1 = require("../exporter.js");
 const parentpins_js_1 = require("../parentpins.js");
 const idprint_js_1 = require("../idprint.js");
+const idsave_js_1 = require("../idsave.js");
 async function idcardsPage(el, params) {
     const isAdmin = api_js_1.state.profile.role === "admin";
     let tab = ["students", "staff", "register", "parents"].includes(params[0]) ? params[0] : "students";
@@ -13683,7 +13930,7 @@ async function idcardsPage(el, params) {
       <div id="itab">${(0, utils_js_1.loadingBlock)()}</div>
     </div>`;
     const box = (0, utils_js_1.$)("#itab", el);
-    (0, utils_js_1.$)("#isess", el).onchange = async (e) => { session = e.target.value; S = null; staff = null; rows = []; picked.clear(); show(); };
+    (0, utils_js_1.$)("#isess", el).onchange = async (e) => { session = e.target.value; S = null; staff = null; rows = []; everyone = null; everyoneP = null; found.clear(); picked.clear(); show(); };
     (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.onclick = () => { tab = b.dataset.t; history.replaceState(null, "", `#/idcards/${tab}`); picked.clear(); show(); });
     async function show() {
         (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
@@ -13710,14 +13957,16 @@ async function idcardsPage(el, params) {
     async function studentsTab() {
         const noSign = !S.sign?.sign_data;
         box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px">
+      <div id="iquick"></div>
       <div class="id-bar">
-        <label class="field" style="margin:0;min-width:220px;flex:1"><span>Class</span>
+        <label class="field" style="margin:0;min-width:220px;flex:1"><span>Or choose a whole class</span>
           <select id="icls"><option value="">— choose a class —</option>${S.classes.map((c) => `<option value="${c.class_id}" ${c.class_id === classId ? "selected" : ""}>${(0, utils_js_1.esc)(c.class_name)} · ${c.students} students${c.no_photo ? ` · ${c.no_photo} without photo` : ""}${c.cards ? ` · ${c.cards} printed` : ""}</option>`).join("")}</select></label>
-        <label class="field" style="margin:0;flex:1;min-width:160px"><span>Search</span><input id="iq" placeholder="Name or admission no." value="${(0, utils_js_1.esc)(q)}"></label>
+        <label class="field" style="margin:0;flex:1;min-width:160px" ${classId == null ? "hidden" : ""}><span>Search in this class</span><input id="iq" placeholder="Name or admission no." value="${(0, utils_js_1.esc)(q)}"></label>
       </div>
       ${noSign ? `<div class="alert alert-warn small">The principal's signature is not added yet. Add it in <a href="#/certificates/sign">Certificates → Signature & seal</a> (admin); the cards will then show it.</div>` : ""}
       <div id="ilist">${classId != null ? (0, utils_js_1.loadingBlock)() : (0, utils_js_1.emptyState)("Choose a class", "Then tick the students (or all) and press Print. Each card gets its number the first time it is printed.", "idcard")}</div>
     </div></div>`;
+        quickSearch((0, utils_js_1.$)("#iquick", box));
         (0, utils_js_1.$)("#icls", box).onchange = async (e) => { classId = e.target.value === "" ? null : Number(e.target.value); picked.clear(); rows = []; studentsTab(); };
         (0, utils_js_1.$)("#iq", box).oninput = (0, utils_js_1.debounce)((e) => { q = e.target.value.trim(); drawStudents(); }, 200);
         if (classId == null)
@@ -13745,6 +13994,7 @@ async function idcardsPage(el, params) {
         <label class="small"><input type="checkbox" id="iall" ${vis.length && vis.every((r) => picked.has(r.student_id)) ? "checked" : ""}> Select all (${vis.length})</label>
         <span style="flex:1"></span>
         <button type="button" class="btn btn-sm" id="ixl">${(0, utils_js_1.icon)("download", 14)} Excel</button>
+        <button type="button" class="btn btn-sm" id="isave" ${picked.size ? "" : "disabled"}>${(0, utils_js_1.icon)("download", 14)} Save ${picked.size || ""} card${picked.size === 1 ? "" : "s"}</button>
         <button type="button" class="btn btn-sm btn-primary" id="iprint" ${picked.size ? "" : "disabled"}>${(0, utils_js_1.icon)("print", 14)} Print ${picked.size || ""} card${picked.size === 1 ? "" : "s"}</button>
       </div>
       <div class="id-rows">${vis.map((r) => `<div class="id-row ${picked.has(r.student_id) ? "on" : ""}" data-id="${r.student_id}">
@@ -13800,20 +14050,23 @@ async function idcardsPage(el, params) {
             }
         }, "…");
         (0, utils_js_1.$)("#iprint", list).onclick = (e) => printStudents(e.currentTarget);
+        (0, utils_js_1.$)("#isave", list).onclick = (e) => printStudents(e.currentTarget, undefined, true);
     }
-    async function printStudents(btn) {
-        const ids = rows.filter((r) => picked.has(r.student_id)).map((r) => r.student_id);
+    /** list = student rows (of one class or of the search) → print, or save as a file */
+    async function printStudents(btn, list = rows.filter((r) => picked.has(r.student_id)), save = false) {
+        const ids = list.map((r) => r.student_id);
         if (!ids.length)
-            return;
-        const first = rows.find((r) => r.student_id === ids[0]);
+            return false;
+        const first = list[0];
         let sampleUrl = "";
         try {
             sampleUrl = first.photo_path ? (await api.photoUrls([first])).get(`${first.photo_path}|${first.photo_at || ""}`) || "" : "";
         }
         catch { /* initials */ }
-        const design = await (0, idprint_js_1.chooseIdDesign)({ ...first, card_no: first.card_no || "SHS/ID/…", qr_token: first.qr_token || "0000000000000000" }, "student", { ...opts(), photo: sampleUrl }, ids.length);
-        if (!design)
-            return;
+        const pick = await (0, idprint_js_1.chooseIdDesign)({ ...first, card_no: first.card_no || "SHS/ID/…", qr_token: first.qr_token || "0000000000000000" }, "student", { ...opts(), photo: sampleUrl }, ids.length, save);
+        if (!pick)
+            return false;
+        let ok = false;
         await (0, utils_js_1.withBusy)(btn, async () => {
             try {
                 const out = await api.idcardsPrintStudents(ids, session);
@@ -13826,17 +14079,84 @@ async function idcardsPage(el, params) {
                     urls = await api.photoUrls(out.filter((r) => r.photo_path));
                 }
                 catch { /* initials */ }
-                (0, idprint_js_1.printIdCards)(out.map((p) => ({ p, photo: p.photo_path ? urls.get(`${p.photo_path}|${p.photo_at || ""}`) || "" : "" })), "student", design, opts());
+                const items = out.map((p) => ({ p, photo: p.photo_path ? urls.get(`${p.photo_path}|${p.photo_at || ""}`) || "" : "" }));
+                if (save)
+                    await saveFile(btn, items, "student", pick);
+                else
+                    (0, idprint_js_1.printIdCards)(items, "student", pick, opts());
                 const byId = new Map(out.map((r) => [r.student_id, r]));
-                rows = rows.map((r) => (byId.has(r.student_id) ? { ...r, ...byId.get(r.student_id) } : r));
+                const fresh = (l) => l.map((r) => (byId.has(r.student_id) ? { ...r, ...byId.get(r.student_id) } : r));
+                rows = fresh(rows);
+                if (everyone)
+                    everyone = fresh(everyone);
                 S.classes.forEach((c) => { if (c.class_id === classId)
                     c.cards = rows.filter((r) => r.card_no).length; });
                 drawStudents();
+                ok = true;
             }
             catch (e) {
                 (0, utils_js_1.toast)(e.message, "error");
             }
         });
+        return ok;
+    }
+    async function saveFile(btn, items, kind, { designs, as }) {
+        const name = await (0, idsave_js_1.saveIdCards)(items, kind, designs, opts(), as, (n, all) => { if (all > 1)
+            btn.innerHTML = `<span class="spinner"></span> ${n} of ${all}…`; });
+        const bad = items.filter((x) => x.noPhoto).length;
+        (0, utils_js_1.toast)(bad ? `Saved, but the photo of ${bad} card${bad > 1 ? "s" : ""} did not load. Check the internet and save again.` : `Saved: ${name} (Downloads)`, bad ? "error" : "success");
+    }
+    /* one or two children of any class: search → tick → print / save */
+    let everyone = null, everyoneP = null;
+    const found = new Map();
+    function quickSearch(host) {
+        let k = "";
+        host.innerHTML = `<div class="ttq" style="margin:0"><div class="ttq-top"><label class="ttq-box">${(0, utils_js_1.icon)("search", 17)}<input type="search" id="iqs" placeholder="Search a student of any class — name, father or admission no." autocomplete="off" aria-label="Search a student of any class"></label>
+        <button type="button" class="btn" id="iqsave" disabled></button><button type="button" class="btn btn-primary" id="iqprint" disabled></button></div>
+      <div class="ttq-sel" id="iqsel"></div><div class="ttq-res" id="iqres" hidden></div></div>`;
+        const res = (0, utils_js_1.$)("#iqres", host), bp = (0, utils_js_1.$)("#iqprint", host), bs = (0, utils_js_1.$)("#iqsave", host);
+        const load = () => everyoneP || (everyoneP = api.idcardsStudents(null, session).then((r) => { everyone = r; }).catch((e) => { everyoneP = null; throw e; }));
+        function sel() {
+            (0, utils_js_1.$)("#iqsel", host).innerHTML = [...found.values()].map((r) => `<span class="chip chip-blue">${(0, utils_js_1.esc)(r.full_name)} · ${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(r.class_name, r.section))}<button type="button" data-rm="${r.student_id}" aria-label="Remove ${(0, utils_js_1.esc)(r.full_name)}">✕</button></span>`).join("");
+            (0, utils_js_1.$$)("[data-rm]", host).forEach((b) => b.onclick = () => { found.delete(b.dataset.rm); sel(); draw(); });
+            const n = found.size;
+            bp.disabled = bs.disabled = !n;
+            bp.innerHTML = `${(0, utils_js_1.icon)("print", 15)} Print${n ? ` (${n})` : ""}`;
+            bs.innerHTML = `${(0, utils_js_1.icon)("download", 15)} Save${n ? ` (${n})` : ""}`;
+        }
+        function draw() {
+            const q2 = k.toLowerCase();
+            res.hidden = !q2;
+            if (!q2)
+                return;
+            if (!everyone) {
+                res.innerHTML = (0, utils_js_1.loadingBlock)("Loading students…");
+                return;
+            }
+            const hit = everyone.filter((r) => [r.full_name, r.father_name, r.admission_no].some((v) => String(v || "").toLowerCase().includes(q2)));
+            hit.sort((a, b) => b.full_name.toLowerCase().startsWith(q2) - a.full_name.toLowerCase().startsWith(q2));
+            res.innerHTML = hit.length ? hit.slice(0, 12).map((r) => `<label class="tts-item"><input type="checkbox" data-p="${r.student_id}" ${found.has(r.student_id) ? "checked" : ""}>
+          ${(0, photos_js_1.avatar)(r, "stu-ava id-ava")}<span class="ttq-n"><b>${(0, utils_js_1.esc)(r.full_name)}</b><br><span class="muted small">${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(r.class_name, r.section))} · Adm. ${(0, utils_js_1.esc)(r.admission_no || "—")}${r.father_name ? ` · ${(0, utils_js_1.esc)(r.father_name)}` : ""}</span></span>
+          ${r.photo_path ? "" : `<span class="chip chip-red">No photo</span>`}${r.print_count ? `<span class="chip chip-amber">✓ Card made${r.last_printed_at ? ` · ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(r.last_printed_at))}` : ""}</span>` : ""}</label>`).join("") + (hit.length > 12 ? `<div class="muted small" style="padding:8px 12px">${hit.length - 12} more — write more letters.</div>` : "")
+                : `<div class="muted small" style="padding:12px">No student found for “${(0, utils_js_1.esc)(k)}”.</div>`;
+            (0, photos_js_1.hydratePhotos)(res);
+            (0, utils_js_1.$$)("[data-p]", res).forEach((c) => c.onchange = () => { const r = everyone.find((x) => x.student_id === c.dataset.p); c.checked ? found.set(r.student_id, r) : found.delete(r.student_id); sel(); });
+        }
+        (0, utils_js_1.$)("#iqs", host).oninput = (0, utils_js_1.debounce)(async (e) => { k = e.target.value.trim(); draw(); if (k && !everyone) {
+            try {
+                await load();
+                draw();
+            }
+            catch (ex) {
+                res.innerHTML = (0, utils_js_1.errorBlock)(ex);
+            }
+        } }, 180);
+        (0, utils_js_1.$)("#iqs", host).onfocus = () => { load().catch(() => { }); };
+        const run = (b, save) => async () => { if (await printStudents(b, [...found.values()], save))
+            found.clear(); sel(); draw(); };
+        bp.onclick = run(bp, false);
+        bs.onclick = run(bs, true);
+        sel();
     }
     /* ========================= STAFF ========================= */
     async function staffTab() {
@@ -13857,6 +14177,7 @@ async function idcardsPage(el, params) {
         <button type="button" class="btn btn-sm btn-primary" id="sadd">${(0, utils_js_1.icon)("plus", 14)} Add staff</button>
         <button type="button" class="btn btn-sm" id="simp">${(0, utils_js_1.icon)("users", 14)} Copy teachers from teacher list</button>
         <span style="flex:1"></span>
+        <button type="button" class="btn btn-sm" id="ssave" ${picked.size ? "" : "disabled"}>${(0, utils_js_1.icon)("download", 14)} Save ${picked.size || ""} card${picked.size === 1 ? "" : "s"}</button>
         <button type="button" class="btn btn-sm btn-primary" id="sprint" ${picked.size ? "" : "disabled"}>${(0, utils_js_1.icon)("print", 14)} Print ${picked.size || ""} card${picked.size === 1 ? "" : "s"}</button>
       </div>
       ${noPh ? `<div class="alert alert-warn small">${(0, utils_js_1.icon)("alert", 14)} <b>${noPh}</b> staff member${noPh > 1 ? "s have" : " has"} no photo. Press the name to add one.</div>` : ""}
@@ -13890,6 +14211,7 @@ async function idcardsPage(el, params) {
             row.querySelector("[data-edit]").onclick = () => staffForm(Number(id));
         });
         (0, utils_js_1.$)("#sprint", box).onclick = (e) => printStaff(e.currentTarget);
+        (0, utils_js_1.$)("#ssave", box).onclick = (e) => printStaff(e.currentTarget, true);
     }
     async function staffForm(id) {
         let t = { name: "", designation: "Teacher", is_active: true };
@@ -13966,7 +14288,7 @@ async function idcardsPage(el, params) {
             });
         };
     }
-    async function printStaff(btn) {
+    async function printStaff(btn, save = false) {
         const ids = staff.filter((t) => picked.has(String(t.id))).map((t) => t.id);
         if (!ids.length)
             return;
@@ -13978,13 +14300,17 @@ async function idcardsPage(el, params) {
             (0, utils_js_1.toast)(e.message, "error");
             return;
         }
-        const design = await (0, idprint_js_1.chooseIdDesign)({ ...sample, card_no: "SHS/ST/…" }, "staff", { ...opts(), photo: sample.photo_data || "" }, ids.length);
+        const design = await (0, idprint_js_1.chooseIdDesign)({ ...sample, card_no: "SHS/ST/…" }, "staff", { ...opts(), photo: sample.photo_data || "" }, ids.length, save);
         if (!design)
             return;
         await (0, utils_js_1.withBusy)(btn, async () => {
             try {
                 const out = await api.idcardsPrintStaff(ids, session);
-                (0, idprint_js_1.printIdCards)(out.map((p) => ({ p, photo: p.photo_data || "" })), "staff", design, opts());
+                const items = out.map((p) => ({ p, photo: p.photo_data || "" }));
+                if (save)
+                    await saveFile(btn, items, "staff", design);
+                else
+                    (0, idprint_js_1.printIdCards)(items, "staff", design, opts());
                 staff = null;
                 setTimeout(() => tab === "staff" && staffTab(), 1500);
             }
