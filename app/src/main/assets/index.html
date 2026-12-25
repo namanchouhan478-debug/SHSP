@@ -2285,6 +2285,23 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 .id-mrow-v + .id-mrow { margin-top: 4mm; } .id-mrow-h + .id-mrow-h, .id-mrow-v + .id-mrow-h { margin-top: 2.5mm; }
 .idp-grid:not(.multi) .idp-tick { display: none; } .idp-multi { justify-content: center; background: #f8fafc; border: 1px solid var(--grey-200); border-radius: 10px; padding: 9px 12px; margin-bottom: 10px; }
 
+/* absent in an exam / test given later */
+.ms-late { font-size: .74em; font-weight: 700; color: #1d4ed8; margin-left: 1px; line-height: 0; }
+.xa-blue { color: #1d4ed8; }
+.xa-chip { background: #eaf1ff; color: #1d4ed8; border-color: #c5d7fb; }
+.xa-tag { display: inline-block; font-size: 10.5px; font-weight: 600; line-height: 1.3; white-space: nowrap; } .xa-tag.late { color: #1d4ed8; } .xa-tag.ab { color: #b91c1c; }
+.xa-under { min-height: 0; } .xa-under:empty { display: none; }
+.res-grid input.rg-in.is-ab:not(.bad), .tm-ins .tm-in.is-ab:not(.bad) { background: #fef2f2; color: #b91c1c; border-color: #f3b4b4; }
+.res-grid input.rg-in.is-late:not(.bad), .tm-ins .tm-in.is-late:not(.bad) { background: #eaf1ff; color: #1d4ed8; border-color: #9dbbf7; }
+.xa-list { display: grid; gap: 8px; margin-top: 12px; }
+.xa-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding: 10px 12px; border: 1px solid var(--border, #e5e7eb); border-radius: 10px; }
+.xa-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; } .xa-form .field { margin: 0; }
+.ab-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ab-chip { font: inherit; font-size: 13px; font-weight: 600; min-height: 32px; padding: 4px 11px; border-radius: 999px; border: 1px solid; cursor: pointer; white-space: nowrap; }
+.ab-chip.ab { background: #fef2f2; color: #b91c1c; border-color: #f3c0c0; } .ab-chip.late { background: #eaf1ff; color: #1d4ed8; border-color: #bcd0fa; } .ab-chip:hover { filter: brightness(.97); }
+@media (max-width: 760px) { .ab-chip { min-height: 38px; } }
+.tm-chips { display: flex; flex-wrap: wrap; gap: 6px; } @media (max-width: 760px) { .tm-head { flex-wrap: wrap; } }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="vendor/supabase.js"></script>
@@ -2725,6 +2742,8 @@ exports.resultsSaveSubjects = resultsSaveSubjects;
 exports.resultsCopySubjects = resultsCopySubjects;
 exports.resultsSaveSettings = resultsSaveSettings;
 exports.resultsSheet = resultsSheet;
+exports.examAbsences = examAbsences;
+exports.examLateMark = examLateMark;
 exports.resultsLock = resultsLock;
 exports.resultsClass = resultsClass;
 exports.resultsStudent = resultsStudent;
@@ -3169,7 +3188,7 @@ const KINDS = {
                     remarks[r.student_id] = r.remark;
                 else
                     delete remarks[r.student_id]; });
-                return { ...v, marks: [...mk.values()], remarks };
+                return { ...v, marks: [...mk.values()], remarks, abs: (0, store_js_1.applyAbs)(v.abs, a.rows || []) };
             },
         },
     },
@@ -4376,6 +4395,11 @@ async function resultsSaveSettings(p) { return ok(await exports.sb.rpc("results_
 async function resultsSheet(examId, classId) { return memo("resultsSheet", [...arguments], async () => { return ok(await exports.sb.rpc("results_sheet", { p_exam: examId, p_class: classId })); }); }
 async function resultsSaveMarksNow(examId, classId, rows, remarks) {
     return ok(await exports.sb.rpc("results_save_marks", { p_exam: examId, p_class: classId, p_rows: rows, p_remarks: remarks || [] }));
+}
+/** Results → Absent: who had AB in which paper, and who gave it later */
+async function examAbsences(session, examId) { return memo("examAbsences", [...arguments], async () => ok(await exports.sb.rpc("exam_absences_list", { p_session: session, p_exam: examId || null }))); }
+async function examLateMark(subjectId, studentId, theory, practical, on, mistake) {
+    return ok(await exports.sb.rpc("exam_late_mark", { p_subject: subjectId, p_student: studentId, p_theory: theory, p_practical: practical, p_on: on, p_mistake: !!mistake }));
 }
 async function resultsLock(examId, classId, lock) { return ok(await exports.sb.rpc("results_lock", { p_exam: examId, p_class: classId, p_lock: lock })); }
 async function resultsClass(examId, classId) { return memo("resultsClass", [...arguments], async () => { return ok(await exports.sb.rpc("results_class", { p_exam: examId, p_class: classId })); }); }
@@ -6888,6 +6912,187 @@ function appLink() {
 
 };
 
+__defs["js/examabsent.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.absLine = absLine;
+exports.askLate = askLate;
+exports.fillLate = fillLate;
+exports.absentTab = absentTab;
+// Absent in an exam: who had AB in which subject, who gave the test later (kept apart, with the date)
+const api = require("./api.js");
+const api_js_1 = require("./api.js");
+const utils_js_1 = require("./utils.js");
+const marksheet_js_1 = require("./marksheet.js");
+const exporter_js_1 = require("./exporter.js");
+const n2 = (v) => (v == null || v === "" ? "" : Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 }));
+const short = (d) => { const x = new Date(`${String(d).slice(0, 10)}T00:00:00`); return x.toLocaleDateString("en-IN", { day: "numeric", month: "short" }); };
+/** the line under a mark box: "Was absent" / "Later: 25 Dec" ("" when the child was never absent) */
+function absLine(rec, m) {
+    if (!rec)
+        return "";
+    if (m && !m.absent && rec.late_on)
+        return `<span class="xa-tag late" title="Was absent (AB). Gave the test later: ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(rec.late_on))}${rec.late_by ? ` · by ${(0, utils_js_1.esc)(rec.late_by)}` : ""}">Later ${(0, utils_js_1.esc)(short(rec.late_on))}</span>`;
+    return m?.absent ? "" : `<span class="xa-tag ab" title="Was absent (AB) in this test">Was absent</span>`;
+}
+/** before saving: these children had AB and now have marks. → rows with late / late_on filled, or null (cancel) */
+function askLate(items) {
+    return new Promise((done) => {
+        if (!items.length) {
+            done([]);
+            return;
+        }
+        let out = null;
+        const many = items.length > 1;
+        const m = (0, utils_js_1.openModal)({
+            title: "Was absent, now has marks", onClose: () => done(out),
+            body: `<p style="margin-top:0">${many ? "These children were" : "This child was"} <b>absent (AB)</b>. If the test was given later, the marks are kept apart with the date.</p>
+        <label class="field" style="max-width:230px"><span>Test given later on</span><input type="date" id="xa-d" value="${(0, utils_js_1.todayIST)()}" max="${(0, utils_js_1.todayIST)()}"></label>
+        <div class="xa-list">${items.map((x, i) => `<div class="xa-row"><div><b>${(0, utils_js_1.esc)(x.name)}</b><div class="muted small">${(0, utils_js_1.esc)(x.subject)} · <b>${(0, utils_js_1.esc)(x.marks)}</b></div></div>
+          <div class="seg" data-i="${i}"><button type="button" data-v="1" class="on">Gave later</button><button type="button" data-v="0">AB was a mistake</button></div></div>`).join("")}</div><p class="gw-err" id="xa-e"></p>`,
+            footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-ok>Save marks</button>`,
+        });
+        (0, utils_js_1.$$)(".seg button", m.el).forEach((b) => (b.onclick = () => (0, utils_js_1.$$)("button", b.parentElement).forEach((y) => y.classList.toggle("on", y === b))));
+        (0, utils_js_1.$)("[data-x]", m.el).onclick = m.close;
+        (0, utils_js_1.$)("[data-ok]", m.el).onclick = () => {
+            const d = (0, utils_js_1.$)("#xa-d", m.el).value, late = (0, utils_js_1.$$)(".seg", m.el).map((s) => (0, utils_js_1.$)(".on", s).dataset.v === "1");
+            if (late.some(Boolean) && (!d || d > (0, utils_js_1.todayIST)())) {
+                (0, utils_js_1.$)("#xa-e", m.el).textContent = "Choose the day of the later test (not after today).";
+                return;
+            }
+            out = items.map((x, i) => ({ ...x, late: late[i], late_on: late[i] ? d : null }));
+            m.close();
+        };
+    });
+}
+/** fills late / late_on in the rows that are going to be saved. false = the user pressed Cancel */
+async function fillLate(rows, abs, nameOf, subjectOf) {
+    const key = (r) => `${r.student_id}|${r.subject_id}`;
+    const open = rows.filter((r) => !r.absent && (r.theory != null || r.practical != null) && abs.has(key(r)) && !abs.get(key(r)).late_on);
+    const got = await askLate(open.map((r) => ({ r, name: nameOf(r), subject: subjectOf(r), marks: [r.theory, r.practical].filter((v) => v != null).map(n2).join(" + ") })));
+    if (!got)
+        return false;
+    got.forEach((x) => { x.r.late = x.late; x.r.late_on = x.late_on; });
+    return true;
+}
+/* ===================== Results → Absent ===================== */
+async function absentTab(box, { exams, exam, session, cls = 0 }) {
+    const F = { exam: String(exam || ""), cls: cls ? String(cls) : "", st: "all", q: "" };
+    let rows = [];
+    box.innerHTML = `<div class="card"><div class="filters">
+      <select id="ab-e" aria-label="Exam"><option value="">All exams</option>${exams.map((e) => `<option value="${e.id}" ${String(e.id) === F.exam ? "selected" : ""}>${(0, utils_js_1.esc)(e.name)}</option>`).join("")}</select>
+      <select id="ab-c" aria-label="Class">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), F.cls, { blank: "All classes" })}</select>
+      <input id="ab-q" type="search" placeholder="Name / adm. no. / subject" aria-label="Filter"></div>
+    <div id="ab-b">${(0, utils_js_1.loadingBlock)()}</div></div>`;
+    const out = (0, utils_js_1.$)("#ab-b", box);
+    const state3 = (r) => (r.has && r.late_on ? "late" : "open");
+    const load = async () => { out.innerHTML = (0, utils_js_1.loadingBlock)(); try {
+        rows = await api.examAbsences(session, F.exam ? Number(F.exam) : null);
+        draw();
+    }
+    catch (e) {
+        out.innerHTML = (0, utils_js_1.errorBlock)(e);
+    } };
+    const base = () => rows.filter((r) => (!F.cls || String(r.class_id) === F.cls) && (!F.q || [r.full_name, r.admission_no, r.subject, r.father_name].some((v) => String(v || "").toLowerCase().includes(F.q))));
+    // one line per child (and exam)
+    const group = (l) => [...l.reduce((m, r) => { const k = `${r.exam_id}|${r.student_id}`; m.set(k, [...(m.get(k) || []), r]); return m; }, new Map()).values()];
+    const total = (r) => n2(Number(r.theory || 0) + Number(r.practical || 0)), max = (r) => n2(Number(r.max_theory) + Number(r.max_practical));
+    const kids = (l) => new Set(l.map((r) => r.student_id)).size;
+    function draw() {
+        const all = base(), list = all.filter((r) => F.st === "all" || state3(r) === F.st), g = group(list), open = all.filter((r) => state3(r) === "open"), late = all.filter((r) => state3(r) === "late");
+        const ex = !F.exam;
+        out.innerHTML = `<div class="stats" style="padding:12px 16px">
+        <div class="stat"><div class="stat-label">Children absent</div><div class="stat-value">${kids(all)}</div><div class="stat-foot">${all.length} papers</div></div>
+        <div class="stat stat-bad"><div class="stat-label">Still to give</div><div class="stat-value">${open.length}</div><div class="stat-foot">${kids(open)} children</div></div>
+        <div class="stat" style="--stat-color:#1d4ed8"><div class="stat-label">Given later</div><div class="stat-value">${late.length}</div><div class="stat-foot">${kids(late)} children</div></div></div>
+      <div class="toolbar res-tools"><div class="seg" id="ab-f">${[["all", "All"], ["open", "Still to give"], ["late", "Given later"]].map(([k, l]) => `<button type="button" data-f="${k}" class="${F.st === k ? "on" : ""}">${l}</button>`).join("")}</div><span style="flex:1"></span>
+        <button type="button" class="btn btn-sm" id="ab-p" ${g.length ? "" : "disabled"}>${(0, utils_js_1.icon)("print", 14)} Print</button><button type="button" class="btn btn-sm" id="ab-x" ${g.length ? "" : "disabled"}>${(0, utils_js_1.icon)("excel", 14)} Excel</button></div>
+      ${!g.length ? `<div class="card-body">${(0, utils_js_1.emptyState)(rows.length ? "No child in this list" : "Nobody was absent", rows.length ? "" : "When AB is typed in Marks entry, the child comes here.", "check")}</div>` : `
+      <p class="muted small" style="margin:0 16px 8px">Tap a subject to write the marks of the later test.</p>
+      <div class="table-wrap"><table class="table responsive"><thead><tr><th>Child</th><th>Class</th>${ex ? "<th>Exam</th>" : ""}<th>Absent in</th><th>Given later</th></tr></thead>
+      <tbody>${g.map((l) => {
+            const s = l[0], a = l.filter((r) => state3(r) === "open"), b = l.filter((r) => state3(r) === "late");
+            const chip = (r, t, c) => `<button type="button" class="ab-chip ${c}" data-k="${r.student_id}|${r.subject_id}">${t}</button>`;
+            return `<tr><td data-label="Child"><b>${(0, utils_js_1.esc)(s.full_name)}</b><div class="muted small">Adm. ${(0, utils_js_1.esc)(s.admission_no)}${s.father_name ? ` · ${(0, utils_js_1.esc)(s.father_name)}` : ""}</div></td><td data-label="Class" style="white-space:nowrap">${(0, utils_js_1.esc)(s.class_name)}${s.section ? ` – ${(0, utils_js_1.esc)(s.section)}` : ""}</td>
+          ${ex ? `<td data-label="Exam">${(0, utils_js_1.esc)(s.exam)}</td>` : ""}
+          <td data-label="Absent in"><div class="ab-chips">${a.map((r) => chip(r, (0, utils_js_1.esc)(r.subject), "ab")).join("") || `<span class="muted">—</span>`}</div></td>
+          <td data-label="Given later"><div class="ab-chips">${b.map((r) => chip(r, `${(0, utils_js_1.esc)(r.subject)} <b>${total(r)}/${max(r)}</b> <small>${(0, utils_js_1.esc)(short(r.late_on))}</small>`, "late")).join("") || `<span class="muted">—</span>`}</div></td></tr>`;
+        }).join("")}</tbody></table></div>`}`;
+        (0, utils_js_1.$$)("#ab-f button", out).forEach((b) => (b.onclick = () => { F.st = b.dataset.f; draw(); }));
+        (0, utils_js_1.$$)("[data-k]", out).forEach((b) => (b.onclick = () => give(rows.find((r) => `${r.student_id}|${r.subject_id}` === b.dataset.k))));
+        (0, utils_js_1.$)("#ab-p", out).onclick = () => print(g, ex);
+        (0, utils_js_1.$)("#ab-x", out).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            try {
+                await (0, exporter_js_1.exportReportExcel)({ title: "Absent in exams", subtitle: sub(), filename: "Absent_in_exams",
+                    summary: [["Children absent", kids(all)], ["Papers still to give", open.length], ["Papers given later", late.length]],
+                    sections: [{ heading: "Absent", sheet: "Absent", columns: [["exam", "Exam", 22], ["cls", "Class", 10], ["adm", "Adm. No.", 10], ["name", "Student", 24], ["father", "Father", 24], ["ph", "Mobile", 13], ["sub", "Subject", 14], ["st", "Status", 14], ["on", "Given on", 13], ["mk", "Marks", 8], ["mx", "Max", 7]].map(([key, label, xw]) => ({ key, label, xw })),
+                            rows: list.map((r) => { const l = state3(r) === "late"; return { exam: r.exam, cls: r.class_name, adm: r.admission_no, name: r.full_name, father: r.father_name || "", ph: r.parent_phone || "", sub: r.subject, st: l ? "Given later" : "Absent", on: l ? (0, utils_js_1.fmtDay)(r.late_on) : "", mk: l ? Number(r.theory || 0) + Number(r.practical || 0) : "AB", mx: Number(r.max_theory) + Number(r.max_practical) }; }) }] });
+            }
+            catch (ex2) {
+                (0, utils_js_1.toast)(ex2.message, "error");
+            }
+        }, "…");
+    }
+    const sub = () => `${F.exam ? exams.find((e) => String(e.id) === F.exam)?.name : `All exams · ${session}`}${F.cls ? ` · ${api_js_1.state.classes.find((c) => String(c.id) === F.cls)?.name}` : ""}${F.st === "open" ? " · Still to give" : F.st === "late" ? " · Given later" : ""}`;
+    const print = (g, ex) => (0, marksheet_js_1.printAbsentList)({ sub: sub(), withExam: ex, rows: g.map((l) => ({ name: l[0].full_name, father: l[0].father_name || "", adm: l[0].admission_no, cls: l[0].class_name, exam: l[0].exam,
+            ab: l.filter((r) => state3(r) === "open").map((r) => r.subject).join(", "), late: l.filter((r) => state3(r) === "late").map((r) => `${r.subject} ${total(r)}/${max(r)} (${short(r.late_on)})`).join(", ") })) });
+    function give(r) {
+        const late = state3(r) === "late", p = Number(r.max_practical) > 0, admin = api_js_1.state.profile.role === "admin";
+        if (r.locked && !admin) {
+            (0, utils_js_1.toast)("The marks of this class are locked. Ask the admin.", "error");
+            return;
+        }
+        const m = (0, utils_js_1.openModal)({ title: `${r.full_name} · ${r.subject}`, body: `<p class="muted" style="margin-top:0">${(0, utils_js_1.esc)(r.exam)} · ${(0, utils_js_1.esc)(r.class_name)}<br>Absent (AB)${r.absent_by ? ` · marked by ${(0, utils_js_1.esc)(r.absent_by)}` : ""}${late ? `<br>Given later on <b>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(r.late_on))}</b>${r.late_by ? ` · marks by ${(0, utils_js_1.esc)(r.late_by)}` : ""}` : ""}</p>
+      <div class="xa-form"><label class="field"><span>Marks (out of ${n2(r.max_theory)})</span><input id="gv-t" inputmode="decimal" maxlength="6" autocomplete="off" value="${late ? n2(r.theory) : ""}"></label>
+      ${p ? `<label class="field"><span>Practical (out of ${n2(r.max_practical)})</span><input id="gv-p" inputmode="decimal" maxlength="6" autocomplete="off" value="${late ? n2(r.practical) : ""}"></label>` : ""}
+      <label class="field"><span>Test given on</span><input type="date" id="gv-d" max="${(0, utils_js_1.todayIST)()}" value="${late ? String(r.late_on).slice(0, 10) : (0, utils_js_1.todayIST)()}"></label></div>
+      <button type="button" class="btn btn-sm btn-ghost" id="gv-m">AB was a mistake, the child was present</button><p class="gw-err" id="gv-e"></p>`,
+            footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-ok>Save</button>` });
+        const err = (0, utils_js_1.$)("#gv-e", m.el), num = (q) => { const v = (0, utils_js_1.$)(q, m.el)?.value.trim(); return v ? Number(v) : null; };
+        (0, utils_js_1.$)("[data-x]", m.el).onclick = m.close;
+        (0, utils_js_1.$)("#gv-t", m.el).focus();
+        m.el.addEventListener("input", () => (err.textContent = ""));
+        const save = (t, pr, d, wrong, msg) => api.examLateMark(r.subject_id, r.student_id, t, pr, d, wrong).then(async () => { m.close(); (0, utils_js_1.toast)(msg, "success"); await load(); });
+        (0, utils_js_1.$)("[data-ok]", m.el).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+            const t = num("#gv-t"), pr = num("#gv-p"), d = (0, utils_js_1.$)("#gv-d", m.el).value;
+            if (t == null && pr == null) {
+                err.textContent = "Write the marks.";
+                return;
+            }
+            if ([[t, r.max_theory], [pr, r.max_practical]].some(([v, x]) => v != null && !(v >= 0 && v <= Number(x)))) {
+                err.textContent = "The marks are more than the full marks, or not a number.";
+                return;
+            }
+            if (!d || d > (0, utils_js_1.todayIST)()) {
+                err.textContent = "Choose the day of the test (not after today).";
+                return;
+            }
+            try {
+                await save(t, pr, d, false, "Saved as given later.");
+            }
+            catch (ex) {
+                err.textContent = ex.message;
+            }
+        });
+        (0, utils_js_1.$)("#gv-m", m.el).onclick = async () => {
+            if (!(await (0, utils_js_1.confirmDialog)({ title: "Was the child present?", message: late ? `${r.full_name} will be taken out of the absent list. The marks stay.` : `AB will be removed and the ${r.subject} box becomes empty. Write the real marks in Marks entry.`, confirmText: "Yes, remove AB" })))
+                return;
+            try {
+                await save(late ? r.theory : null, late ? r.practical : null, null, true, "Taken out of the absent list.");
+            }
+            catch (ex) {
+                err.textContent = ex.message;
+            }
+        };
+    }
+    (0, utils_js_1.$)("#ab-e", box).onchange = (e) => { F.exam = e.target.value; load(); };
+    (0, utils_js_1.$)("#ab-c", box).onchange = (e) => { F.cls = e.target.value; draw(); };
+    (0, utils_js_1.$)("#ab-q", box).oninput = (0, utils_js_1.debounce)((e) => { F.q = e.target.value.trim().toLowerCase(); draw(); }, 200);
+    await load();
+}
+
+};
+
 __defs["js/exporter.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -8215,6 +8420,7 @@ exports.chooseFormat = chooseFormat;
 exports.printMarksheets = printMarksheets;
 exports.printProgressCards = printProgressCards;
 exports.printRegister = printRegister;
+exports.printAbsentList = printAbsentList;
 exports.printTimetable = printTimetable;
 exports.printAnnualCards = printAnnualCards;
 // Marksheet (report card), progress card, result register and exam
@@ -8388,7 +8594,7 @@ function marksheetHTML(r, exam, S, photoUrl, fmt, lang) {
         ${hasPr && !compact ? `<td class="c">${x.absent ? "AB" : n2(x.theory)}${Number(x.max_theory) ? `<small>/${n2(x.max_theory)}</small>` : ""}</td>
                    <td class="c">${Number(x.max_practical) ? `${x.absent ? "AB" : n2(x.practical)}<small>/${n2(x.max_practical)}</small>` : "—"}</td>` : ""}
         <td class="c">${n2(x.max)}</td>${compact ? "" : `<td class="c">${n2(Math.ceil(Number(x.pass_marks || 0)))}</td>`}
-        <td class="c"><b>${x.absent ? "AB" : x.entered ? n2(x.total) : "—"}</b>${fail(x) ? " *" : ""}</td>
+        <td class="c"><b>${x.absent ? "AB" : x.entered ? n2(x.total) : "—"}</b>${(0, utils_js_1.lateTag)(x)}${fail(x) ? " *" : ""}</td>
         ${g ? `<td class="c">${(0, utils_js_1.esc)(x.grade || "—")}</td>` : ""}</tr>`).join("")}
         <tr class="ms-total"><td>${t("योग", "Total")}</td>${hasPr && !compact ? "<td></td><td></td>" : ""}<td class="c">${n2(r.max_total)}</td>${compact ? "" : "<td></td>"}
           <td class="c"><b>${n2(r.total)}</b></td>${g ? `<td class="c"><b>${(0, utils_js_1.esc)(r.result === "incomplete" ? "—" : r.grade || "—")}</b></td>` : ""}</tr>
@@ -8407,7 +8613,7 @@ function marksheetHTML(r, exam, S, photoUrl, fmt, lang) {
     ${exam.result_date && !compact ? `<p class="ms-note">${t("परिणाम दिनांक", "Result date")}: ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(exam.result_date))}</p>` : ""}
     <div class="rp-sign">${fmt === "border" ? `<div class="ms-seal">${t("विद्यालय की मुहर", "School seal")}</div>` : ""}
       <div>${t("कक्षा शिक्षक", "Class Teacher")}</div>${compact ? "" : `<div>${t("अभिभावक", "Parent")}</div>`}<div>${t("प्राचार्य", "Principal")}</div></div>
-    ${marks.length && !compact ? `<p class="ms-key">* = ${t("उत्तीर्णांक से कम", "below pass marks")} · AB = ${t("अनुपस्थित", "absent")}</p>` : ""}
+    ${marks.length && !compact ? `<p class="ms-key">* = ${t("उत्तीर्णांक से कम", "below pass marks")} · AB = ${t("अनुपस्थित", "absent")}${(0, utils_js_1.anyLate)(marks) ? ` · ${lateKey(t)}` : ""}</p>` : (0, utils_js_1.anyLate)(marks) ? `<p class="ms-key">${lateKey(t)}</p>` : ""}
   ${fmt === "border" ? "</div>" : ""}</div>`;
 }
 /** print marksheets of many students (one page each, or two per page) */
@@ -8442,7 +8648,7 @@ async function printProgressCards(students, perExam, settings, { lang = "both" }
         const subjNames = [...new Set(by.flatMap((x) => (x.r?.subjects || []).filter((s) => !s.grade_only).map((s) => s.subject)))];
         const gradeNames = [...new Set(by.flatMap((x) => (x.r?.subjects || []).filter((s) => s.grade_only).map((s) => s.subject)))];
         const cell = (x, name) => { const s = x.r?.subjects.find((y) => y.subject === name); if (!s)
-            return "—"; return s.absent ? "AB" : s.entered ? `${n2(s.total)}<small>/${n2(s.max)}</small>` : "—"; };
+            return "—"; return s.absent ? "AB" : s.entered ? `${n2(s.total)}${(0, utils_js_1.lateTag)(s)}<small>/${n2(s.max)}</small>` : "—"; };
         const fr = final ? by.find((x) => x.exam.id === final.exam.id)?.r : null;
         const ph = photoOf(photos, st);
         return `<div class="rp ms-page ms-progress">
@@ -8470,6 +8676,7 @@ async function printProgressCards(students, perExam, settings, { lang = "both" }
         ${fr.result !== "grades" ? `<div class="ms-final ms-${fr.result}"><span>${t("अंतिम परिणाम", "Final result")} (${(0, utils_js_1.esc)(final.exam.name)})</span><b>${(0, utils_js_1.esc)(resLabel(t, fr.result))}</b></div>` : ""}
       </div>` : ""}
       ${fr?.remark ? `<p class="ms-remark"><b>${t("टिप्पणी", "Remark")}:</b> ${(0, utils_js_1.esc)(fr.remark)}</p>` : ""}
+      ${by.some((x) => (0, utils_js_1.anyLate)(x.r?.subjects)) ? `<p class="ms-key">${lateKey(t)}</p>` : ""}
       <div class="rp-sign"><div>${t("कक्षा शिक्षक", "Class Teacher")}</div><div>${t("अभिभावक", "Parent")}</div><div>${t("प्राचार्य", "Principal")}</div></div>
     </div>`;
     });
@@ -8496,15 +8703,24 @@ async function printRegister(data, { lang = "both" } = {}) {
     <tbody>${rows.map((r, i) => `<tr><td>${hasRoll ? (0, utils_js_1.esc)(r.roll_no || "—") : i + 1}</td><td>${(0, utils_js_1.esc)(r.full_name)}${r.section ? ` <small>(${(0, utils_js_1.esc)(r.section)})</small>` : ""}</td><td>${(0, utils_js_1.esc)(r.admission_no)}</td>
       ${marks.map((x) => {
         const m = r.subjects.find((s) => s.subject_id === x.id) || {};
-        return `<td class="c ${m.pass === false ? "ms-failc" : ""}">${m.absent ? "AB" : m.entered ? n2(m.total) : ""}</td>`;
+        return `<td class="c ${m.pass === false ? "ms-failc" : ""}">${m.absent ? "AB" : m.entered ? n2(m.total) + (0, utils_js_1.lateTag)(m) : ""}</td>`;
     }).join("")}
       <td class="c"><b>${r.subjects.some((x) => x.entered && !x.grade_only) ? n2(r.total) : ""}</b></td><td class="c">${r.result === "incomplete" ? "" : n2(r.percent)}</td>
       ${S.show_grade !== false ? `<td class="c">${(0, utils_js_1.esc)(r.result === "incomplete" ? "" : r.grade || "")}</td>` : ""}
       ${S.show_division !== false ? `<td>${(0, utils_js_1.esc)(r.division || "")}</td>` : ""}${S.show_rank !== false ? `<td class="c">${r.rank || ""}</td>` : ""}
       <td>${(0, utils_js_1.esc)(resLabel(t, r.result))}${r.result === "supp" ? ` <small>(${(0, utils_js_1.esc)(r.failed_subjects.join(", "))})</small>` : ""}</td></tr>`).join("")}</tbody></table>
     <div class="rp-sign"><div>${t("कक्षा शिक्षक", "Class Teacher")}</div><div>${t("परीक्षा प्रभारी", "Exam Incharge")}</div><div>${t("प्राचार्य", "Principal")}</div></div>
+    ${rows.some((r) => (0, utils_js_1.anyLate)(r.subjects)) ? `<p class="ms-key">${lateKey(t)}</p>` : ""}
     <div class="rp-foot"><span>Printed ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(new Date()))}</span><span>Confidential school record</span></div>
   </div>`);
+}
+const lateKey = (t) => `L = ${t("बाद में दी गई परीक्षा", "test given later")}`;
+/** Results → Absent: one line per child */
+function printAbsentList({ sub, withExam, rows }) {
+    printHTML(`<div class="rp ms-land">${head("Absent in exams", sub)}
+    <table class="rp-table"><thead><tr><th>#</th><th>Name</th><th>Father</th><th>Adm.</th><th>Class</th>${withExam ? "<th>Exam</th>" : ""}<th>Absent in (AB)</th><th>Given later (marks, date)</th></tr></thead>
+    <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td><b>${(0, utils_js_1.esc)(r.name)}</b></td><td>${(0, utils_js_1.esc)(r.father)}</td><td>${(0, utils_js_1.esc)(r.adm)}</td><td>${(0, utils_js_1.esc)(r.cls)}</td>${withExam ? `<td>${(0, utils_js_1.esc)(r.exam)}</td>` : ""}<td>${(0, utils_js_1.esc)(r.ab) || "—"}</td><td>${(0, utils_js_1.esc)(r.late) || "—"}</td></tr>`).join("")}</tbody></table>
+    <div class="rp-foot"><span>Printed ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(new Date()))}</span><span>Confidential school record</span></div></div>`);
 }
 /* ---------------- exam timetable ---------------- */
 // rows: timetable_get rows; classNames: which classes, in order;
@@ -8668,9 +8884,9 @@ function pmSign(t, seal) {
     return `<div class="pm-sign"><div>${t("कक्षा शिक्षक", "Class Teacher")}</div><div>${t("अभिभावक", "Parent")}</div>
     ${seal ? `<div class="pm-seal">${t("विद्यालय की मुहर", "School Seal")}</div>` : ""}<div>${t("प्राचार्य", "Principal")}</div></div>`;
 }
-function pmFoot(t, resultDate) {
+function pmFoot(t, resultDate, late) {
     return `<div class="pm-foot"><span>${resultDate ? `${t("परिणाम दिनांक", "Result date")}: ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(resultDate))}` : ""}</span>
-    <span>AB = ${t("अनुपस्थित", "Absent")} · * = ${t("उत्तीर्णांक से कम", "below pass marks")}</span><span>${t("मुद्रण", "Printed")}: ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(new Date().toISOString().slice(0, 10)))}</span></div>`;
+    <span>AB = ${t("अनुपस्थित", "Absent")} · * = ${t("उत्तीर्णांक से कम", "below pass marks")}${late ? ` · ${lateKey(t)}` : ""}</span><span>${t("मुद्रण", "Printed")}: ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(new Date().toISOString().slice(0, 10)))}</span></div>`;
 }
 function promoText(t, className, result, failed) {
     if (result === "pass") {
@@ -8723,7 +8939,7 @@ function premiumHTML(r, exam, S, photo, lang) {
           ${hasPr ? `<td>${x.absent ? "AB" : n2(x.theory)}<span class="pm-max">/${n2(x.max_theory)}</span></td>
                      <td>${Number(x.max_practical) ? `${x.absent ? "AB" : n2(x.practical)}<span class="pm-max">/${n2(x.max_practical)}</span>` : "—"}</td>` : ""}
           <td>${n2(x.max)}</td><td>${n2(Math.ceil(Number(x.pass_marks || 0)))}</td>
-          <td class="pm-ob">${x.absent ? "AB" : x.entered ? n2(x.total) : "—"}${x.pass === false ? " *" : ""}</td>${g ? `<td>${chip(x.grade)}</td>` : ""}</tr>`).join("")}
+          <td class="pm-ob">${x.absent ? "AB" : x.entered ? n2(x.total) : "—"}${(0, utils_js_1.lateTag)(x)}${x.pass === false ? " *" : ""}</td>${g ? `<td>${chip(x.grade)}</td>` : ""}</tr>`).join("")}
         ${marks.length ? `<tr class="pm-tot"><td>${t("कुल योग", "Grand Total")}</td>${hasPr ? "<td></td><td></td>" : ""}<td>${n2(r.max_total)}</td><td></td>
           <td class="pm-ob">${inc ? "—" : n2(r.total)}</td>${g ? `<td>${inc ? "—" : chip(r.grade)}</td>` : ""}</tr>` : ""}
         ${grades.length ? `<tr class="pm-sec"><td colspan="${cols + 1}">${t("सह-शैक्षिक क्षेत्र (ग्रेड)", "Co-scholastic areas (grade)")}</td></tr>
@@ -8742,7 +8958,7 @@ function premiumHTML(r, exam, S, photo, lang) {
         : r.result === "supp" && r.failed_subjects?.length ? `<span class="pm-warn">${t("पूरक", "Supplementary")}: ${(0, utils_js_1.esc)(r.failed_subjects.join(", "))}</span>` : "")}</div>
     ${pmScale(t, S)}
     ${pmSign(t, true)}
-    ${pmFoot(t, exam.result_date)}`;
+    ${pmFoot(t, exam.result_date, (0, utils_js_1.anyLate)(marks))}`;
     return pmFrame(body, school().logo);
 }
 /* ---------- final result card: every exam of the session ---------- */
@@ -8822,7 +9038,7 @@ function annualHTML(st, C, S, photo, lang) {
         if (!s)
             return "—";
         const m = maxOf(i);
-        const v = s.absent ? "AB" : s.entered ? n2(s.total) : "—";
+        const v = s.absent ? "AB" : s.entered ? n2(s.total) + (0, utils_js_1.lateTag)(s) : "—";
         return m != null ? v : `${v}<span class="pm-max">/${n2(s.max)}</span>`;
     };
     const examTot = c.by.map((x) => (x.r && x.r.result !== "grades" && x.r.result !== "incomplete" ? x.r : null));
@@ -8852,7 +9068,7 @@ function annualHTML(st, C, S, photo, lang) {
     <div class="pm-res">${res ? pmStamp(t, c.result) : ""}${pmRemark(t, c.remark, promoText(t, st.class_name, c.result, c.failed))}</div>
     ${pmScale(t, S)}
     ${pmSign(t, true)}
-    ${pmFoot(t, C.final?.exam?.result_date)}`;
+    ${pmFoot(t, C.final?.exam?.result_date, c.subs.some((s) => (0, utils_js_1.anyLate)(s.cells)))}`;
     return pmFrame(body, school().logo);
 }
 async function printAnnualCards(students, perExam, settings, { lang = "both" } = {}) {
@@ -14788,6 +15004,7 @@ const api = require("../api.js");
 const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
 const store_js_1 = require("../store.js");
+const examabsent_js_1 = require("../examabsent.js");
 const KEY = "shs-tmarks";
 const n2 = (v) => (v == null || v === "" ? "" : String(Number(v)));
 const load = () => { try {
@@ -14956,13 +15173,15 @@ async function marksEntryPage(el) {
             return n2(part === "t" ? m.theory : m.practical);
         };
         const max = Number(s.max_theory) + Number(s.max_practical);
+        const abs = new Map((D.abs || []).map((a) => [`${a.student_id}|${a.subject_id}`, a]));
+        const lateN = D.students.filter((st) => abs.get(`${st.id}|${s.id}`)?.late_on).length, abN = D.students.filter((st) => mk.get(st.id)?.absent).length;
         const filled = D.students.filter((st) => mk.has(st.id)).length;
         const me = shared ? F.teacher : S.me?.name;
         out.innerHTML = `<div class="card tm-card">
       <div class="tm-head">
         <div><b>${(0, utils_js_1.esc)(D.class_name || clsName(F.cls))} · ${(0, utils_js_1.esc)(s.subject)}</b>
           <div class="muted small">${(0, utils_js_1.esc)(D.exam.name)} · ${isG ? "Grade only" : `Full marks ${n2(max)}${hasP ? ` (Theory ${n2(s.max_theory)} + Practical ${n2(s.max_practical)})` : ""}`}</div></div>
-        <span class="chip ${filled === D.students.length ? "chip-green" : ""}" id="tfill">${filled}/${D.students.length} filled</span>
+        <div class="tm-chips"><span class="chip ${filled === D.students.length ? "chip-green" : ""}" id="tfill">${filled}/${D.students.length} filled</span>${abN ? `<span class="chip chip-red">${abN} absent</span>` : ""}${lateN ? `<span class="chip xa-chip">${lateN} given later</span>` : ""}</div>
       </div>
       ${D.pending ? `<div class="alert ${D.pending_failed ? "alert-error" : "alert-warn"} tm-alert">${(0, utils_js_1.icon)(D.pending_failed ? "alert" : "upload", 15)} ${D.pending_failed
             ? `Marks of ${D.pending_failed} student(s) were not accepted by the server — tap the red button at the top to see why.`
@@ -14974,11 +15193,11 @@ async function marksEntryPage(el) {
             const by = m?.updated_by && m.updated_by !== me ? `<div class="tm-by">by ${(0, utils_js_1.esc)(m.updated_by)}</div>` : "";
             return `<div class="tm-row" data-i="${i}">
           <span class="tm-roll">${(0, utils_js_1.esc)(st.roll_no || String(i + 1))}</span>
-          <div class="tm-name"><b>${(0, utils_js_1.esc)(st.full_name)}</b><div class="muted small">Adm ${(0, utils_js_1.esc)(st.admission_no || "—")}${st.section ? ` · ${(0, utils_js_1.esc)(st.section)}` : ""}</div>${by}</div>
+          <div class="tm-name"><b>${(0, utils_js_1.esc)(st.full_name)}</b><div class="muted small">Adm ${(0, utils_js_1.esc)(st.admission_no || "—")}${st.section ? ` · ${(0, utils_js_1.esc)(st.section)}` : ""}</div>${by}${(0, examabsent_js_1.absLine)(abs.get(`${st.id}|${s.id}`), m)}</div>
           <div class="tm-ins">${isG
                 ? `<select class="tm-in tm-g" data-st="${st.id}" data-part="g" data-orig="${(0, utils_js_1.esc)(val(m, "g"))}" ${lock ? "disabled" : ""} aria-label="${(0, utils_js_1.esc)(st.full_name)} grade">
                  <option value="">—</option>${[...new Set([...grades, val(m, "g")].filter(Boolean))].map((g) => `<option ${g === val(m, "g") ? "selected" : ""}>${(0, utils_js_1.esc)(g)}</option>`).join("")}</select>`
-                : `<input class="tm-in" data-st="${st.id}" data-part="t" data-i="${i}" data-orig="${(0, utils_js_1.esc)(val(m, "t"))}" value="${(0, utils_js_1.esc)(val(m, "t"))}" inputmode="decimal" maxlength="5" autocomplete="off"
+                : `<input class="tm-in ${m?.absent ? "is-ab" : abs.get(`${st.id}|${s.id}`)?.late_on ? "is-late" : ""}" data-st="${st.id}" data-part="t" data-i="${i}" data-orig="${(0, utils_js_1.esc)(val(m, "t"))}" value="${(0, utils_js_1.esc)(val(m, "t"))}" inputmode="decimal" maxlength="5" autocomplete="off"
                  placeholder="${hasP ? "T" : "—"}" ${lock ? "disabled" : ""} aria-label="${(0, utils_js_1.esc)(st.full_name)} marks">
                ${hasP ? `<input class="tm-in" data-st="${st.id}" data-part="p" data-i="${i}" data-orig="${(0, utils_js_1.esc)(val(m, "p"))}" value="${(0, utils_js_1.esc)(val(m, "p"))}" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="P" ${lock ? "disabled" : ""} aria-label="${(0, utils_js_1.esc)(st.full_name)} practical">` : ""}
                <span class="tm-max">/${n2(hasP ? s.max_theory : max)}</span>`}
@@ -15063,8 +15282,10 @@ async function marksEntryPage(el) {
             const rows = touched.map((st) => {
                 const cell = (p) => (0, utils_js_1.$)(`.tm-in[data-st="${st}"][data-part="${p}"]`, out)?.value.trim().toUpperCase() ?? "";
                 const t = cell("t"), p = cell("p"), g = cell("g");
-                return { student_id: st, absent: t === "AB", theory: t && t !== "AB" ? Number(t) : null, practical: p ? Number(p) : null, grade: g || null };
+                return { student_id: st, subject_id: s.id, absent: t === "AB", theory: t && t !== "AB" ? Number(t) : null, practical: p ? Number(p) : null, grade: g || null };
             });
+            if (!(await (0, examabsent_js_1.fillLate)(rows, abs, (r) => D.students.find((x) => x.id === r.student_id)?.full_name || "", () => s.subject)))
+                return;
             try {
                 const r = await api.tmarksSave(F.sub, rows, shared ? F.teacher : null, `${D.exam?.name || "Exam"} · ${D.class_name || clsName(F.cls)} · ${s.subject}`);
                 if (r.queued)
@@ -16521,6 +16742,8 @@ const back_js_1 = require("../back.js");
 const whatsapp_js_1 = require("../whatsapp.js");
 const exporter_js_1 = require("../exporter.js");
 const marksheet_js_1 = require("../marksheet.js");
+const examabsent_js_1 = require("../examabsent.js");
+const store_js_1 = require("../store.js");
 const ttstudents_js_1 = require("../ttstudents.js");
 const MARKS_NOTE_SAMPLE = `1. Pehle apna naam chuniye, phir Exam chuniye (jo exam khula hai wahi dikhega).
 2. "Your subjects" mein apni class-subject par tap karein.
@@ -16542,7 +16765,7 @@ function suggestedSubjects(className) {
 }
 async function resultsPage(el, params, query) {
     const isAdmin = api_js_1.state.profile.role === "admin";
-    let tab = ["marks", "result", "timetable", "setup"].includes(params[0]) ? params[0] : "marks";
+    let tab = ["marks", "absent", "result", "timetable", "setup"].includes(params[0]) ? params[0] : "marks";
     let session = (0, utils_js_1.currentSession)();
     let S = null; // results_setup()
     const F = { exam: Number(query.exam) || 0, cls: Number(query.class) || 0 };
@@ -16556,6 +16779,7 @@ async function resultsPage(el, params, query) {
       </div>
       <div class="tabs" style="padding:0 16px 12px">
         <button type="button" data-t="marks">Marks entry</button>
+        <button type="button" data-t="absent">Absent</button>
         <button type="button" data-t="result">Result & marksheet</button>
         <button type="button" data-t="timetable">Exam timetable</button>
         <button type="button" data-t="setup">Setup</button>
@@ -16617,6 +16841,8 @@ async function resultsPage(el, params, query) {
             box.innerHTML = `<div class="card"><div class="card-body">${(0, utils_js_1.emptyState)("No exam in this session", isAdmin ? "Open Setup and add the exams." : "Ask the admin to add the exams.", "result")}</div></div>`;
             return;
         }
+        if (tab === "absent")
+            return (0, examabsent_js_1.absentTab)(box, { exams: S.exams, exam: F.exam, session, cls: F.cls });
         if (tab === "result")
             return resultTab();
         if (tab === "timetable")
@@ -16650,6 +16876,7 @@ async function resultsPage(el, params, query) {
         const locked = !!D.lock;
         const subs = D.subjects;
         const mk = new Map(D.marks.map((m) => [`${m.student_id}|${m.subject_id}`, m]));
+        let abs = new Map((D.abs || []).map((a) => [`${a.student_id}|${a.subject_id}`, a]));
         const sections = [...new Set(D.students.map((s) => s.section).filter(Boolean))];
         let sec = "";
         const cellVal = (m, part) => {
@@ -16686,7 +16913,7 @@ async function resultsPage(el, params, query) {
             const v = cellVal(m, c.part);
             return `<td class="c"><input class="rg-in ${c.part === "g" ? "rg-g" : ""}" data-r="${i}" data-c="${j}" data-st="${st.id}" data-sub="${c.s.id}" data-part="${c.part}"
               data-orig="${(0, utils_js_1.esc)(v)}" value="${(0, utils_js_1.esc)(v)}" inputmode="${c.part === "g" ? "text" : "decimal"}" maxlength="${c.part === "g" ? 3 : 6}" autocomplete="off" ${locked ? "disabled" : ""}
-              aria-label="${(0, utils_js_1.esc)(st.full_name)} ${(0, utils_js_1.esc)(c.s.subject)}"></td>`;
+              aria-label="${(0, utils_js_1.esc)(st.full_name)} ${(0, utils_js_1.esc)(c.s.subject)}">${c.part === "p" ? "" : `<div class="xa-under" data-ab="${st.id}|${c.s.id}"></div>`}</td>`;
         }).join("")}
           <td class="c rg-tot" data-tot="${i}"></td>
           <td><input class="rg-rem" data-st="${st.id}" data-orig="${(0, utils_js_1.esc)(D.remarks[st.id] || "")}" value="${(0, utils_js_1.esc)(D.remarks[st.id] || "")}" maxlength="300" ${locked ? "disabled" : ""} placeholder="optional"></td>
@@ -16727,6 +16954,14 @@ async function resultsPage(el, params, query) {
             dirty = n > 0;
             (0, utils_js_1.$)("#mdirty", out).innerHTML = n ? `<b style="color:#b45309">${n} unsaved change${n > 1 ? "s" : ""}</b>` : "No changes";
         }
+        // red = AB, blue = the test was given later
+        const paintAbs = () => (0, utils_js_1.$$)("[data-ab]", out).forEach((x) => {
+            const inp = x.parentElement.querySelector(".rg-in"), ab = inp.dataset.orig.toUpperCase() === "AB", rec = abs.get(x.dataset.ab);
+            x.innerHTML = (0, examabsent_js_1.absLine)(rec, inp.dataset.orig ? { absent: ab } : null);
+            inp.classList.toggle("is-ab", ab);
+            inp.classList.toggle("is-late", !!rec?.late_on && !ab);
+        });
+        paintAbs();
         D.students.forEach((_, i) => rowTotal(i));
         inputs.forEach((inp) => {
             check(inp);
@@ -16790,10 +17025,14 @@ async function resultsPage(el, params, query) {
                 (0, utils_js_1.toast)("Nothing to save.");
                 return;
             }
+            if (!(await (0, examabsent_js_1.fillLate)(rows, abs, (r) => D.students.find((x) => x.id === r.student_id)?.full_name || "", (r) => subById.get(r.subject_id)?.subject || "")))
+                return;
             try {
                 const sv = await api.resultsSaveMarks(F.exam, F.cls, rows, remarks, `Marks · ${S.exams.find((x) => x.id === F.exam)?.name || ""} · ${api_js_1.state.classes.find((c) => Number(c.id) === Number(F.cls))?.name || ""}`);
                 inputs.forEach((x) => (x.dataset.orig = x.value.trim().toUpperCase()));
                 (0, utils_js_1.$$)(".rg-rem", out).forEach((x) => (x.dataset.orig = x.value.trim()));
+                abs = new Map((0, store_js_1.applyAbs)([...abs.values()], rows, api_js_1.state.profile.full_name).map((a) => [`${a.student_id}|${a.subject_id}`, a]));
+                paintAbs();
                 changed();
                 if (sv?.queued)
                     (0, utils_js_1.toast)("No internet — marks saved on this phone. They upload by themselves when the internet comes back.", "info", 6000);
@@ -17090,7 +17329,9 @@ async function resultsPage(el, params, query) {
           ${st.show_grade !== false ? `<td class="c" data-label="Grade">${(0, utils_js_1.esc)(r.grade || "—")}</td>` : ""}
           ${st.show_division !== false ? `<td data-label="Division">${(0, utils_js_1.esc)(r.division || "—")}</td>` : ""}
           <td data-label="Result"><span class="chip ${CHIP[r.result] || ""}">${(0, utils_js_1.esc)(marksheet_js_1.RESULT_SHORT[r.result] || r.result)}</span>
-            ${r.failed_subjects?.length ? `<div class="small" style="color:#b91c1c">${(0, utils_js_1.esc)(r.failed_subjects.join(", "))}</div>` : ""}</td>
+            ${r.failed_subjects?.length ? `<div class="small" style="color:#b91c1c">${(0, utils_js_1.esc)(r.failed_subjects.join(", "))}</div>` : ""}
+            ${((a) => a.length ? `<div class="small muted">Absent: ${(0, utils_js_1.esc)(a.join(", "))}</div>` : "")(r.subjects.filter((x) => x.absent).map((x) => x.subject))}
+            ${((a) => a.length ? `<div class="small xa-blue">Given later: ${(0, utils_js_1.esc)(a.join(", "))}</div>` : "")(r.subjects.filter((x) => x.late_on && x.entered && !x.absent).map((x) => x.subject))}</td>
           ${st.show_attendance !== false ? `<td class="c" data-label="Attendance">${r.working_days ? `${n2(r.present_days)}/${n2(r.working_days)}` : "—"}</td>` : ""}
           <td data-label="" class="doc-act"><div>
             <button type="button" class="btn btn-sm" data-ms="${r.student_id}">${(0, utils_js_1.icon)("print", 14)} Marksheet</button>
@@ -17149,10 +17390,11 @@ async function resultsPage(el, params, query) {
                                 { key: "rank", label: "Rank" }, { key: "adm", label: "Adm. No." }, { key: "name", label: "Student", xw: 26 }, { key: "sec", label: "Section" },
                                 ...marksSubs.map((s) => ({ key: "s" + s.id, label: `${s.subject} (${n2(Number(s.max_theory) + Number(s.max_practical))})` })),
                                 { key: "total", label: "Total" }, { key: "pct", label: "%" }, { key: "grade", label: "Grade" }, { key: "div", label: "Division", xw: 18 },
-                                { key: "res", label: "Result" }, { key: "failed", label: "Purak / fail subjects", xw: 24 }, { key: "att", label: "Attendance" }
+                                { key: "res", label: "Result" }, { key: "failed", label: "Purak / fail subjects", xw: 24 }, { key: "att", label: "Attendance" }, { key: "late", label: "Test given later", xw: 26 }
                             ],
                             rows: shown().map((r) => ({ rank: r.rank || "", adm: r.admission_no, name: r.full_name, sec: r.section || "",
                                 ...Object.fromEntries(marksSubs.map((s) => { const m = r.subjects.find((x) => x.subject_id === s.id) || {}; return ["s" + s.id, m.absent ? "AB" : m.total ?? ""]; })),
+                                late: r.subjects.filter((x) => x.late_on && x.entered && !x.absent).map((x) => `${x.subject} (${(0, utils_js_1.fmtDay)(x.late_on)})`).join(", "),
                                 total: r.total, pct: r.percent ?? "", grade: r.grade || "", div: r.division || "", res: marksheet_js_1.RESULT_SHORT[r.result] || r.result,
                                 failed: (r.failed_subjects || []).join(", "), att: r.working_days ? `${r.present_days}/${r.working_days}` : "" })) }],
                 });
@@ -18353,6 +18595,9 @@ async function marksCard(box, student) {
         if (weak.length)
             notes.push(`<span class="mk-down">Needs attention</span>: ${weak.map((s) => `<b>${(0, utils_js_1.esc)(s.name)}</b> ${fmtP(s.avg)}${s.classAvg != null ? ` (class ${fmtP(s.classAvg)})` : ""}`).join(", ")}.`);
         const abs = subStats.flatMap((s) => s.absent.map((e) => `${e} ${s.name}`));
+        const later = per.flatMap((p) => (p.row.subjects || []).filter((x) => x.late_on && x.entered && !x.absent).map((x) => `${examShort(p.exam.name)} ${x.subject} ${numTxt(x.total)}/${numTxt(x.max)} (${(0, utils_js_1.fmtDay)(x.late_on)})`));
+        if (later.length)
+            notes.push(`<span class="xa-blue">Given later (was absent)</span>, marked <b>L</b>: ${(0, utils_js_1.esc)(later.join(", "))}.`);
         if (abs.length)
             notes.push(`Absent (AB) in ${abs.length} paper${abs.length === 1 ? "" : "s"}: ${(0, utils_js_1.esc)(abs.join(", "))}.`);
         box.innerHTML = `<section class="card">
@@ -18376,7 +18621,7 @@ async function marksCard(box, student) {
                 if (x.absent)
                     return `<td class="c mk-lo"><b>AB</b></td>`;
                 const pc = pctOf(Number(x.total), Number(x.max));
-                return `<td class="c ${tone(pc)}" title="${fmtP(pc)}${p.subAvg.get(s.k) != null ? ` · class ${fmtP(p.subAvg.get(s.k))}` : ""}">${numTxt(x.total)}<span class="muted">/${numTxt(x.max)}</span></td>`;
+                return `<td class="c ${tone(pc)}" title="${fmtP(pc)}${p.subAvg.get(s.k) != null ? ` · class ${fmtP(p.subAvg.get(s.k))}` : ""}">${numTxt(x.total)}${(0, utils_js_1.lateTag)(x)}<span class="muted">/${numTxt(x.max)}</span></td>`;
             }).join("")}<td class="c ${tone(st?.avg)}"><b>${s.gradeOnly ? "" : fmtP(st?.avg)}</b></td></tr>`;
         }).join("")}</tbody></table></div>
         ${notes.length ? `<div class="mk-notes"><div class="mk-nh">Analysis</div><ul>${notes.map((n) => `<li>${n}</li>`).join("")}</ul></div>` : ""}
@@ -24188,6 +24433,7 @@ exports.cacheSet = cacheSet;
 exports.outboxSave = outboxSave;
 exports.outboxAddMarks = outboxAddMarks;
 exports.pendingMarks = pendingMarks;
+exports.applyAbs = applyAbs;
 exports.applyMarkRows = applyMarkRows;
 exports.outboxAdd = outboxAdd;
 exports.idbGet = idbGet;
@@ -24278,6 +24524,21 @@ function pendingMarks(uid, subject) {
     (0, exports.outboxList)(uid).filter((x) => x.kind === "marks" && x.subject === subject).forEach((x) => x.rows.forEach((r) => m.set(r.student_id, { ...r, _failed: !!x.failed })));
     return m;
 }
+/** the absence records after a save (same rule as the server): for the screen and for saving without internet */
+function applyAbs(abs, rows, by) {
+    const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+    const m = new Map((abs || []).map((a) => [`${a.student_id}|${a.subject_id}`, a]));
+    rows.forEach((r) => {
+        const k = `${r.student_id}|${r.subject_id}`, a = m.get(k), has = r.theory != null || r.practical != null || !!r.grade;
+        if (r.absent)
+            m.set(k, { student_id: r.student_id, subject_id: r.subject_id, late_on: null, late_by: null });
+        else if (r.late === false)
+            m.delete(k);
+        else if (a)
+            m.set(k, has ? { ...a, late_on: r.late_on || a.late_on || today, late_by: a.late_by || by || null } : { ...a, late_on: null, late_by: null });
+    });
+    return [...m.values()];
+}
 /** puts saved rows into a Marks Entry sheet (what the teacher typed is what the sheet shows) */
 function applyMarkRows(sheet, rows, by) {
     if (!sheet)
@@ -24291,7 +24552,7 @@ function applyMarkRows(sheet, rows, by) {
             marks.set(r.student_id, { ...(marks.get(r.student_id) || {}), student_id: r.student_id, theory: r.theory, practical: r.practical,
                 absent: !!r.absent, grade: r.grade, updated_by: by || marks.get(r.student_id)?.updated_by || null, _pending: true });
     });
-    return { ...sheet, marks: [...marks.values()] };
+    return { ...sheet, marks: [...marks.values()], abs: applyAbs(sheet.abs, rows.map((r) => ({ ...r, subject_id: sheet.subject?.id })), by) };
 }
 /** any save kind (complaint, attendance …): { kind, args, label } */
 function outboxAdd(uid, item) {
@@ -24797,7 +25058,7 @@ __defs["js/utils.js"] = function (module, exports, require) {
 "use strict";
 // Shared helpers: escaping, dates, toasts, modals, small UI pieces.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.subjList = exports.catList = exports.isGood = exports.$$ = exports.$ = exports.ROLE_LABEL = exports.STATUSES = exports.RATINGS = exports.bySubject = exports.subjectLabel = exports.MONTHLY_SUBJECTS = exports.CLASS_TEACHER = exports.SUBJECTS = exports.GOOD_CATEGORIES = exports.CATEGORIES = void 0;
+exports.anyLate = exports.lateTag = exports.subjList = exports.catList = exports.isGood = exports.$$ = exports.$ = exports.ROLE_LABEL = exports.STATUSES = exports.RATINGS = exports.bySubject = exports.subjectLabel = exports.MONTHLY_SUBJECTS = exports.CLASS_TEACHER = exports.SUBJECTS = exports.GOOD_CATEGORIES = exports.CATEGORIES = void 0;
 exports.esc = esc;
 exports.fmtDate = fmtDate;
 exports.fmtTime = fmtTime;
@@ -24954,6 +25215,11 @@ function monthOf(d = new Date()) {
 }
 function rolePill(r) { return `<span class="role-pill role-${esc(r)}">${esc(exports.ROLE_LABEL[r] || r)}</span>`; }
 function classLabel(cls, sec) { return sec ? `${cls} – ${sec}` : (cls || "—"); }
+/** L next to marks that were given later (the child was absent on the test day) */
+const lateTag = (x) => (x?.late_on && x.entered && !x.absent ? `<sup class="ms-late">L</sup>` : "");
+exports.lateTag = lateTag;
+const anyLate = (subjects) => (subjects || []).some((x) => x?.late_on && x.entered && !x.absent);
+exports.anyLate = anyLate;
 function plural(n, w) { return `${n} ${w}${n === 1 ? "" : "s"}`; }
 function options(list, selected, { blank } = {}) {
     const head = blank !== undefined ? `<option value="">${esc(blank)}</option>` : "";
