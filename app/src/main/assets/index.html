@@ -2301,6 +2301,11 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 .ab-chip.ab { background: #fef2f2; color: #b91c1c; border-color: #f3c0c0; } .ab-chip.late { background: #eaf1ff; color: #1d4ed8; border-color: #bcd0fa; } .ab-chip:hover { filter: brightness(.97); }
 @media (max-width: 760px) { .ab-chip { min-height: 38px; } }
 .tm-chips { display: flex; flex-wrap: wrap; gap: 6px; } @media (max-width: 760px) { .tm-head { flex-wrap: wrap; } }
+.ab-wa { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; } @media (max-width: 760px) { .ab-wa { justify-content: flex-end; } }
+.xw-head { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; } .xw-head b { flex: 1; }
+.xw-list { max-height: 230px; overflow: auto; border: 1px solid var(--border, #e5e7eb); border-radius: 10px; }
+.xw-i { display: flex; gap: 10px; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--border, #e5e7eb); cursor: pointer; } .xw-i:last-child { border-bottom: 0; } .xw-i > span:nth-child(2) { flex: 1; min-width: 0; } .xw-i input { width: 18px; height: 18px; flex: 0 0 18px; }
+.xw-pv { margin-top: 14px; } .xw-pv pre { white-space: pre-wrap; font: inherit; font-size: 14px; line-height: 1.55; background: #e9f7ee; border: 1px solid #c4e8d1; border-radius: 10px; padding: 12px 14px; margin: 6px 0 0; }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -6925,6 +6930,7 @@ const api_js_1 = require("./api.js");
 const utils_js_1 = require("./utils.js");
 const marksheet_js_1 = require("./marksheet.js");
 const exporter_js_1 = require("./exporter.js");
+const whatsapp_js_1 = require("./whatsapp.js");
 const n2 = (v) => (v == null || v === "" ? "" : Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 }));
 const short = (d) => { const x = new Date(`${String(d).slice(0, 10)}T00:00:00`); return x.toLocaleDateString("en-IN", { day: "numeric", month: "short" }); };
 /** the line under a mark box: "Was absent" / "Later: 25 Dec" ("" when the child was never absent) */
@@ -6998,6 +7004,8 @@ async function absentTab(box, { exams, exam, session, cls = 0 }) {
     const group = (l) => [...l.reduce((m, r) => { const k = `${r.exam_id}|${r.student_id}`; m.set(k, [...(m.get(k) || []), r]); return m; }, new Map()).values()];
     const total = (r) => n2(Number(r.theory || 0) + Number(r.practical || 0)), max = (r) => n2(Number(r.max_theory) + Number(r.max_practical));
     const kids = (l) => new Set(l.map((r) => r.student_id)).size;
+    // children who still have a paper to give, one line per child and exam (one message each)
+    const openKids = (l) => group(l.filter((r) => state3(r) === "open")).map((g) => ({ ...g[0], subjects: g.map((r) => r.subject), wa_at: g.map((r) => r.wa_at).filter(Boolean).sort().pop() || null, wa_new: g.some((r) => !r.wa_at) }));
     function draw() {
         const all = base(), list = all.filter((r) => F.st === "all" || state3(r) === F.st), g = group(list), open = all.filter((r) => state3(r) === "open"), late = all.filter((r) => state3(r) === "late");
         const ex = !F.exam;
@@ -7006,7 +7014,7 @@ async function absentTab(box, { exams, exam, session, cls = 0 }) {
         <div class="stat stat-bad"><div class="stat-label">Still to give</div><div class="stat-value">${open.length}</div><div class="stat-foot">${kids(open)} children</div></div>
         <div class="stat" style="--stat-color:#1d4ed8"><div class="stat-label">Given later</div><div class="stat-value">${late.length}</div><div class="stat-foot">${kids(late)} children</div></div></div>
       <div class="toolbar res-tools"><div class="seg" id="ab-f">${[["all", "All"], ["open", "Still to give"], ["late", "Given later"]].map(([k, l]) => `<button type="button" data-f="${k}" class="${F.st === k ? "on" : ""}">${l}</button>`).join("")}</div><span style="flex:1"></span>
-        <button type="button" class="btn btn-sm" id="ab-p" ${g.length ? "" : "disabled"}>${(0, utils_js_1.icon)("print", 14)} Print</button><button type="button" class="btn btn-sm" id="ab-x" ${g.length ? "" : "disabled"}>${(0, utils_js_1.icon)("excel", 14)} Excel</button></div>
+        ${openKids(all).length ? (0, whatsapp_js_1.waButton)(`id="ab-w"`, `WhatsApp to parents (${openKids(all).length})`) : ""}<button type="button" class="btn btn-sm" id="ab-p" ${g.length ? "" : "disabled"}>${(0, utils_js_1.icon)("print", 14)} Print</button><button type="button" class="btn btn-sm" id="ab-x" ${g.length ? "" : "disabled"}>${(0, utils_js_1.icon)("excel", 14)} Excel</button></div>
       ${!g.length ? `<div class="card-body">${(0, utils_js_1.emptyState)(rows.length ? "No child in this list" : "Nobody was absent", rows.length ? "" : "When AB is typed in Marks entry, the child comes here.", "check")}</div>` : `
       <p class="muted small" style="margin:0 16px 8px">Tap a subject to write the marks of the later test.</p>
       <div class="table-wrap"><table class="table responsive"><thead><tr><th>Child</th><th>Class</th>${ex ? "<th>Exam</th>" : ""}<th>Absent in</th><th>Given later</th></tr></thead>
@@ -7015,11 +7023,20 @@ async function absentTab(box, { exams, exam, session, cls = 0 }) {
             const chip = (r, t, c) => `<button type="button" class="ab-chip ${c}" data-k="${r.student_id}|${r.subject_id}">${t}</button>`;
             return `<tr><td data-label="Child"><b>${(0, utils_js_1.esc)(s.full_name)}</b><div class="muted small">Adm. ${(0, utils_js_1.esc)(s.admission_no)}${s.father_name ? ` · ${(0, utils_js_1.esc)(s.father_name)}` : ""}</div></td><td data-label="Class" style="white-space:nowrap">${(0, utils_js_1.esc)(s.class_name)}${s.section ? ` – ${(0, utils_js_1.esc)(s.section)}` : ""}</td>
           ${ex ? `<td data-label="Exam">${(0, utils_js_1.esc)(s.exam)}</td>` : ""}
-          <td data-label="Absent in"><div class="ab-chips">${a.map((r) => chip(r, (0, utils_js_1.esc)(r.subject), "ab")).join("") || `<span class="muted">—</span>`}</div></td>
+          <td data-label="Absent in"><div class="ab-chips">${a.map((r) => chip(r, (0, utils_js_1.esc)(r.subject), "ab")).join("") || `<span class="muted">—</span>`}</div>${((k) => k ? `<div class="ab-wa">${(0, whatsapp_js_1.waButton)(`data-w="${k.exam_id}|${k.student_id}"`)}${k.wa_at ? `<span class="chip chip-sent">${(0, utils_js_1.icon)("check", 12)} Sent ${(0, utils_js_1.esc)(short(k.wa_at))}</span>` : ""}</div>` : "")(openKids(l)[0])}</td>
           <td data-label="Given later"><div class="ab-chips">${b.map((r) => chip(r, `${(0, utils_js_1.esc)(r.subject)} <b>${total(r)}/${max(r)}</b> <small>${(0, utils_js_1.esc)(short(r.late_on))}</small>`, "late")).join("") || `<span class="muted">—</span>`}</div></td></tr>`;
         }).join("")}</tbody></table></div>`}`;
         (0, utils_js_1.$$)("#ab-f button", out).forEach((b) => (b.onclick = () => { F.st = b.dataset.f; draw(); }));
         (0, utils_js_1.$$)("[data-k]", out).forEach((b) => (b.onclick = () => give(rows.find((r) => `${r.student_id}|${r.subject_id}` === b.dataset.k))));
+        (0, utils_js_1.$)("#ab-w", out)?.addEventListener("click", () => {
+            if (!F.exam) {
+                (0, utils_js_1.toast)("Choose one exam at the top first.", "error");
+                (0, utils_js_1.$)("#ab-e", box).focus();
+                return;
+            }
+            whatsapp(openKids(base()));
+        });
+        (0, utils_js_1.$$)("[data-w]", out).forEach((b) => (b.onclick = () => whatsapp(openKids(rows.filter((r) => `${r.exam_id}|${r.student_id}` === b.dataset.w)))));
         (0, utils_js_1.$)("#ab-p", out).onclick = () => print(g, ex);
         (0, utils_js_1.$)("#ab-x", out).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
             try {
@@ -7036,6 +7053,35 @@ async function absentTab(box, { exams, exam, session, cls = 0 }) {
     const sub = () => `${F.exam ? exams.find((e) => String(e.id) === F.exam)?.name : `All exams · ${session}`}${F.cls ? ` · ${api_js_1.state.classes.find((c) => String(c.id) === F.cls)?.name}` : ""}${F.st === "open" ? " · Still to give" : F.st === "late" ? " · Given later" : ""}`;
     const print = (g, ex) => (0, marksheet_js_1.printAbsentList)({ sub: sub(), withExam: ex, rows: g.map((l) => ({ name: l[0].full_name, father: l[0].father_name || "", adm: l[0].admission_no, cls: l[0].class_name, exam: l[0].exam,
             ab: l.filter((r) => state3(r) === "open").map((r) => r.subject).join(", "), late: l.filter((r) => state3(r) === "late").map((r) => `${r.subject} ${total(r)}/${max(r)} (${short(r.late_on)})`).join(", ") })) });
+    // the message to the parents: written reason + give the test (last day is optional)
+    function whatsapp(list) {
+        const one = list.length === 1, noPh = (k) => !(0, whatsapp_js_1.waPhone)(k.parent_phone), sel = new Set(list.filter((k) => !noPh(k) && (one || k.wa_new)).map((k) => k.student_id));
+        const m = (0, utils_js_1.openModal)({ title: one ? `WhatsApp · ${list[0].full_name}` : "WhatsApp to parents of absent children", size: "lg", body: `<div class="xa-form">
+        <label class="field"><span>Give the test by (optional)</span><input type="date" id="xw-d" min="${(0, utils_js_1.todayIST)()}"></label>
+        <label class="field"><span>Extra line in Hindi (optional)</span><input id="xw-n" maxlength="200" autocomplete="off" placeholder="जैसे: टेस्ट सुबह 10 बजे होगा"></label></div>
+      ${one ? "" : `<div class="xw-head"><b id="xw-c"></b><button type="button" class="btn btn-sm" data-all="1">Tick all</button><button type="button" class="btn btn-sm" data-all="0">Untick all</button></div>
+      <div class="xw-list">${list.map((k) => `<label class="xw-i"><input type="checkbox" data-s="${k.student_id}" ${sel.has(k.student_id) ? "checked" : ""} ${noPh(k) ? "disabled" : ""}><span><b>${(0, utils_js_1.esc)(k.full_name)}</b> <span class="muted small">${(0, utils_js_1.esc)(k.class_name)} · ${(0, utils_js_1.esc)(k.subjects.join(", "))}</span></span>${noPh(k) ? `<span class="chip chip-warn">No number</span>` : k.wa_at ? `<span class="chip chip-sent">Sent ${(0, utils_js_1.esc)(short(k.wa_at))}</span>` : ""}</label>`).join("")}</div>`}
+      <div class="xw-pv"><div class="muted small">Message${one ? "" : " (as the first child's parents will get it)"}</div><pre id="xw-p"></pre></div>`,
+            footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-wa" data-ok></button>` });
+        const opt = () => ({ last: (0, utils_js_1.$)("#xw-d", m.el).value, note: (0, utils_js_1.$)("#xw-n", m.el).value }), chosen = () => list.filter((k) => sel.has(k.student_id));
+        const paint = () => {
+            const c = chosen(), ok = (0, utils_js_1.$)("[data-ok]", m.el);
+            if (!one)
+                (0, utils_js_1.$)("#xw-c", m.el).textContent = `${c.length} of ${list.length} children ticked`;
+            (0, utils_js_1.$)("#xw-p", m.el).textContent = (0, whatsapp_js_1.examAbsentMessage)(c[0] || list[0], opt());
+            ok.disabled = !c.length;
+            ok.textContent = one ? (c.length ? "Next: send" : "No valid number") : `Next: ${c.length} message${c.length === 1 ? "" : "s"}`;
+        };
+        m.el.addEventListener("input", (e) => { const s = e.target.dataset.s; if (s)
+            e.target.checked ? sel.add(s) : sel.delete(s); paint(); });
+        (0, utils_js_1.$$)("[data-all]", m.el).forEach((b) => (b.onclick = () => { (0, utils_js_1.$$)("[data-s]:not(:disabled)", m.el).forEach((x) => { x.checked = b.dataset.all === "1"; x.checked ? sel.add(x.dataset.s) : sel.delete(x.dataset.s); }); paint(); }));
+        (0, utils_js_1.$)("[data-x]", m.el).onclick = m.close;
+        (0, utils_js_1.$)("[data-ok]", m.el).onclick = () => { const o = opt(); if (o.last && o.last < (0, utils_js_1.todayIST)()) {
+            (0, utils_js_1.toast)("The last day is already over. Choose another day.", "error");
+            return;
+        } const items = (0, whatsapp_js_1.examAbsentQueueItems)(chosen(), o); m.close(); (0, whatsapp_js_1.openWhatsAppQueue)(items, { title: "WhatsApp: absent in exam", onDone: load }); };
+        paint();
+    }
     function give(r) {
         const late = state3(r) === "late", p = Number(r.max_practical) > 0, admin = api_js_1.state.profile.role === "admin";
         if (r.locked && !admin) {
@@ -18950,7 +18996,7 @@ async function waLog(box) {
         (0, utils_js_1.$)("#wa-log", box).innerHTML = rows.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Time</th><th>Student</th><th>Type</th><th>Status</th><th>By</th></tr></thead><tbody>
       ${rows.map((w) => `<tr><td data-label="Time">${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(w.created_at))}</td>
         <td data-label="Student">${(0, utils_js_1.esc)(w.student_name || "—")} <span class="muted small">…${(0, utils_js_1.esc)(w.phone_last4 || "")}</span></td>
-        <td data-label="Type">${w.kind === "complaint" ? (w.template === "shs_good_v1" ? "Good remark" : w.template === "openwa_text" ? "Complaint / remark" : "Complaint") : w.kind === "documents" ? "Pending documents" : "Monthly progress"}</td>
+        <td data-label="Type">${w.kind === "complaint" ? (w.template === "shs_good_v1" ? "Good remark" : w.template === "openwa_text" ? "Complaint / remark" : "Complaint") : ({ documents: "Pending documents", absence: "Absence / attendance", fees: "Fee reminder", fee_receipt: "Fee receipt", result: "Result", exam_tt: "Exam timetable", certificate: "Certificate", half_day: "Half day", exam_absent: "Absent in exam" })[w.kind] || "Monthly progress"}</td>
         <td data-label="Status"><span class="chip ${w.status === "failed" ? "chip-warn" : "chip-sent"}">${(0, utils_js_1.esc)(MSG_STATUS[w.status] || w.status)}</span>
           ${w.error ? `<div class="small ai-warn">${(0, utils_js_1.esc)(w.error)}</div>` : ""}</td>
         <td data-label="By">${(0, utils_js_1.esc)(w.sent_by || "")}</td></tr>`).join("")}</tbody></table></div>`
@@ -20597,6 +20643,8 @@ async function submitPage(el, params, query = {}) {
     }
     (0, utils_js_1.$)("#new-stu-btn", el).onclick = () => newStudentDialog((0, utils_js_1.$)("#stu-q", el).value.trim(), setStudent);
     form.addEventListener("reset", () => setTimeout(() => {
+        if (!el.isConnected || !(0, utils_js_1.$)("#stu-selected", el))
+            return; // the page was already left
         setStudent(null);
         (0, utils_js_1.$)("#desc-count", el).textContent = "0";
         setType(type);
@@ -25450,6 +25498,8 @@ exports.sendResultWhatsApp = sendResultWhatsApp;
 exports.resultQueueItems = resultQueueItems;
 exports.timetableMessage = timetableMessage;
 exports.timetableQueueItems = timetableQueueItems;
+exports.examAbsentMessage = examAbsentMessage;
+exports.examAbsentQueueItems = examAbsentQueueItems;
 exports.certificateMessage = certificateMessage;
 exports.sendCertificateWhatsApp = sendCertificateWhatsApp;
 exports.certificateQueueItems = certificateQueueItems;
@@ -25743,6 +25793,20 @@ function timetableQueueItems(students, exam, className, papers) {
         build: (_s, f) => timetableMessage(exam, className, papers, f.note),
         api: () => ({ template: "shs_timetable_v1", params: [exam.name, className] }),
     }));
+}
+/* ---------- Absent in an exam (kind "exam_absent", id = "exam:student") ---------- */
+const SUB_HI = { Hindi: "हिंदी", English: "अंग्रेज़ी", Maths: "गणित", EVS: "पर्यावरण", Science: "विज्ञान", "Social Science": "सामाजिक विज्ञान", Computer: "कंप्यूटर", GK: "सामान्य ज्ञान", Sanskrit: "संस्कृत", Drawing: "चित्रकला", Reading: "पठन", Games: "खेल", Rhymes: "कविता", "Rhymes / Poem": "कविता" };
+// a = { full_name, class_name, section, exam, subjects: [name] }, o = { last: "2026-12-30" | "", note }
+function examAbsentMessage(a, o = {}) {
+    const note = String(o.note || "").trim(), l = a.subjects.map((s) => SUB_HI[s] || s);
+    return `*${school()}*\n\nआदरणीय अभिभावक,\nआपके बच्चे *${a.full_name}* (कक्षा ${clsHi(a.class_name, a.section)}) ने *${a.exam}* में ${l.length > 1 ? "इन विषयों की परीक्षा" : "इस विषय की परीक्षा"} नहीं दी है (अनुपस्थित):\n\n` +
+        `${l.map((s) => `❌ ${s}`).join("\n")}\n\nकृपया:\n1️⃣ अनुपस्थित रहने का उचित कारण *लिखित में* स्कूल में दें।\n` +
+        `2️⃣ बच्चे को स्कूल भेजकर छूटी हुई परीक्षा ${o.last ? `*${(0, utils_js_1.fmtDay)(o.last)}* तक` : "जल्द से जल्द"} अवश्य दिलवाएँ।\n\n` +
+        `⚠️ परीक्षा न देने पर इसके अंक नहीं मिलेंगे और वार्षिक परीक्षा (Final) के परिणाम में बच्चे के अंक कम हो जाएँगे।\n\n${note ? `📝 ${note}\n\n` : ""}${signOff()}`;
+}
+function examAbsentQueueItems(rows, o) {
+    return rows.map((a) => ({ key: `${a.exam_id}:${a.student_id}`, kind: "exam_absent", markId: `${a.exam_id}:${a.student_id}`, studentId: a.student_id,
+        title: `${a.full_name} · ${a.class_name} · ${a.subjects.join(", ")}`, fields: [], build: () => examAbsentMessage(a, o), api: () => ({ template: "shs_exam_absent_v1", params: [] }) }));
 }
 /* ---------- Certificates (kind "certificate", id = certificate id) ---------- */
 const POS_HI = { first: "प्रथम स्थान 🥇", second: "द्वितीय स्थान 🥈", third: "तृतीय स्थान 🥉" };
