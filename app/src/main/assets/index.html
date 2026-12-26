@@ -843,22 +843,6 @@ body:has(.sel-bar:not([hidden])) .main { padding-bottom: 76px; }
 .login-school-line { margin: 8px 0 0; font-size: .82rem; color: var(--muted, #6b7280); display: flex; gap: 6px; align-items: center; justify-content: center; }
 .login-school-line b { letter-spacing: .05em; color: var(--text, #111); }
 .dev-chip { background: #111827; color: #facc15; font-weight: 700; font-size: .75rem; padding: 4px 10px; border-radius: 999px; text-decoration: none; margin-right: 8px; white-space: nowrap; }
-.dev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
-.dev-card { background: var(--card, #fff); border: 1px solid var(--border, #e5e7eb); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
-.dev-card.is-here { border-color: #2563eb; box-shadow: 0 0 0 2px #2563eb22; }
-.dev-card.is-off { opacity: .8; border-style: dashed; }
-.dev-head { display: flex; gap: 10px; align-items: center; }
-.dev-logo { width: 42px; height: 42px; border-radius: 10px; object-fit: contain; background: #f3f4f6; display: grid; place-items: center; font-weight: 800; color: #1d3557; font-size: .8rem; flex: none; }
-.dev-name { font-weight: 700; line-height: 1.2; }
-.dev-meta { font-size: .78rem; color: var(--muted, #6b7280); }
-.dev-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.dev-stat { background: #f8fafc; border-radius: 8px; padding: 6px; text-align: center; }
-.dev-stat b { display: block; font-size: 1.05rem; }
-.dev-stat span { font-size: .7rem; color: var(--muted, #6b7280); }
-.dev-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
-.dev-top { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px; }
-.dev-err { border-left: 3px solid #dc2626; padding: 8px 10px; background: #fff; border-radius: 6px; margin-bottom: 8px; font-size: .85rem; }
-.dev-err pre { white-space: pre-wrap; font-size: .72rem; max-height: 140px; overflow: auto; margin: 6px 0 0; color: #6b7280; }
 .chip-red { background: #fee2e2; color: #991b1b; }
 .chip-green { background: #dcfce7; color: #166534; }
 .chip-amber { background: #fef3c7; color: #92400e; }
@@ -2405,7 +2389,7 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
         <h1 id="page-title" class="page-title">Dashboard</h1>
         <div class="topbar-right">
           <button type="button" id="sync-chip" class="sync-chip" hidden></button>
-          <a id="dev-chip" class="dev-chip" href="#/developer" hidden title="Developer mode — open the Developer panel"></a>
+          <span id="dev-chip" class="dev-chip" hidden title="School opened with the developer login"></span>
           <span id="live-clock" class="live-clock" title="Indian Standard Time"></span>
         </div>
       </header>
@@ -2625,7 +2609,7 @@ function render(s, meta, { parent }) {
 __defs["js/api.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.goshwaraMissing = exports.fpMissing = exports.twMissing = exports.isDeveloper = exports.hasFeature = exports.DEFAULT_SCHOOL = exports.queuedSize = exports.offlineRead = exports.hasOfflineLogin = exports.setOffline = exports.state = exports.DB_MESSAGES = exports.sb = exports.isConfigured = void 0;
+exports.goshwaraMissing = exports.fpMissing = exports.twMissing = exports.mySchoolCode = exports.hasFeature = exports.DEFAULT_SCHOOL = exports.queuedSize = exports.offlineRead = exports.hasOfflineLogin = exports.setOffline = exports.state = exports.DB_MESSAGES = exports.sb = exports.isConfigured = void 0;
 exports.checkConnection = checkConnection;
 exports.checkOnline = checkOnline;
 exports.sendQueued = sendQueued;
@@ -2730,13 +2714,6 @@ exports.setAttendanceWindow = setAttendanceWindow;
 exports.monthlyCt = monthlyCt;
 exports.setMonthlyCt = setMonthlyCt;
 exports.setClassTeacher = setClassTeacher;
-exports.devOverview = devOverview;
-exports.devCreateSchool = devCreateSchool;
-exports.devUpdateSchool = devUpdateSchool;
-exports.devSwitchSchool = devSwitchSchool;
-exports.devErrors = devErrors;
-exports.devClearErrors = devClearErrors;
-exports.devSetMaintenance = devSetMaintenance;
 exports.feesSetup = feesSetup;
 exports.feesSaveHead = feesSaveHead;
 exports.feesSaveInstallment = feesSaveInstallment;
@@ -3282,8 +3259,9 @@ async function loadMySchool() {
 }
 const hasFeature = (f) => exports.state.school?.features?.[f] !== false;
 exports.hasFeature = hasFeature;
-const isDeveloper = () => !!exports.state.school?.is_developer;
-exports.isDeveloper = isDeveloper;
+/** the school this login is in right now (only the developer login can change it) */
+const mySchoolCode = async () => (await exports.sb.rpc("my_school")).data?.code || null;
+exports.mySchoolCode = mySchoolCode;
 // app errors are reported to the developer (at most one every 10 s)
 let lastErrAt = 0;
 function reportError(message, page, stack) {
@@ -4316,21 +4294,6 @@ async function setClassTeacher(classId, name) {
     if (c)
         c.class_teacher = name || null;
 }
-// ---------- developer panel (CodeNest) ----------
-async function devOverview() { return ok(await exports.sb.rpc("dev_overview")); }
-async function devCreateSchool(f) {
-    return ok(await exports.sb.rpc("dev_create_school", {
-        p_code: f.code, p_name: f.name, p_prefix: f.prefix, p_admin_username: f.admin_username,
-        p_admin_password: f.admin_password, p_admin_name: f.admin_name, p_address: f.address || null, p_phone: f.phone || null,
-        p_paid_until: f.paid_until || null, p_yearly_fee: f.yearly_fee ? Number(f.yearly_fee) : null,
-        p_contact_name: f.contact_name || null, p_contact_phone: f.contact_phone || null,
-    }));
-}
-async function devUpdateSchool(id, patch) { return ok(await exports.sb.rpc("dev_update_school", { p_id: id, p_patch: patch })); }
-async function devSwitchSchool(id) { return ok(await exports.sb.rpc("dev_switch_school", { p_id: id })); }
-async function devErrors(schoolId = null) { return ok(await exports.sb.rpc("dev_errors", { p_school: schoolId, p_limit: 300 })); }
-async function devClearErrors() { return ok(await exports.sb.rpc("dev_clear_errors", {})); }
-async function devSetMaintenance(on, message) { return ok(await exports.sb.rpc("dev_set_maintenance", { p_on: on, p_message: message || "" })); }
 // ---------- fees (admin / office) ----------
 async function feesSetup(session) { return memo("feesSetup", [...arguments], async () => { return ok(await exports.sb.rpc("fees_setup", { p_session: session || null })); }); }
 async function feesSaveHead(id, name, kind, active = true) {
@@ -4671,7 +4634,6 @@ exports.goshwaraMissing = goshwaraMissing;
 __defs["js/app.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.reloadAfterSchoolSwitch = reloadAfterSchoolSwitch;
 // App shell: start-up, login, menu, routing, idle logout.
 const medium_js_1 = require("./medium.js");
 const api = require("./api.js");
@@ -4697,7 +4659,6 @@ const staffatt_js_1 = require("./pages/staffatt.js");
 const documents_js_1 = require("./pages/documents.js");
 const bus_js_1 = require("./pages/bus.js");
 const attendance_js_1 = require("./pages/attendance.js");
-const developer_js_1 = require("./pages/developer.js");
 const fees_js_1 = require("./pages/fees.js");
 const results_js_1 = require("./pages/results.js");
 const certificates_js_1 = require("./pages/certificates.js");
@@ -4747,11 +4708,9 @@ const MENU = [
     { path: "bus", label: "Bus", icon: "bus", roles: ["admin"], feature: "bus", page: bus_js_1.default },
     { path: "teachers", label: "Teacher Management", icon: "teachers", roles: ["admin"], page: teachers_js_1.default },
     { path: "settings", label: "Settings", icon: "settings", roles: ALL, page: settings_js_1.default },
-    { path: "developer", label: "Developer", icon: "activity", roles: ALL, dev: true, page: developer_js_1.default },
 ];
-// a menu item is shown when the role fits, the school has the feature, and
-// developer pages only to the developer
-const allowed = (m, r) => m.roles.includes(r) && (!m.feature || api.hasFeature(m.feature)) && (!m.dev || api.isDeveloper());
+// a menu item is shown when the role fits and the school has the feature
+const allowed = (m, r) => m.roles.includes(r) && (!m.feature || api.hasFeature(m.feature));
 const labelOf = (m) => (typeof m.label === "function" ? m.label(api_js_1.state.profile?.role) : m.label);
 let cleanup = null;
 let realtimeOff = null;
@@ -5016,6 +4975,7 @@ function leaveApp() {
     api_js_1.state.school = null;
     api.loadSettings().then(branding_js_1.applyBranding, () => { });
 }
+// the developer login shows which school it is working in
 function showDevChip() {
     const chip = (0, utils_js_1.$)("#dev-chip");
     if (!chip)
@@ -5039,7 +4999,32 @@ async function reloadAfterSchoolSwitch() {
     if (OFFICE.includes(api_js_1.state.profile?.role))
         startRealtime();
 }
-window.addEventListener("school:switched", () => { (0, back_js_1.resetBack)(); reloadAfterSchoolSwitch().then(() => { location.hash = "#/dashboard"; route(); }); });
+// the developer opens another school in the separate SHSP Developer app: this app
+// notices it when it comes back to the front, and loads that school
+let switching = false;
+async function checkSchoolSwitch() {
+    if (switching || document.hidden || !inApp || api_js_1.state.offline || !api_js_1.state.school?.is_developer)
+        return;
+    switching = true;
+    try {
+        const code = await api.mySchoolCode();
+        if (code && inApp && api_js_1.state.school && code !== api_js_1.state.school.code) {
+            (0, back_js_1.resetBack)();
+            (0, utils_js_1.closeAllModals)(true);
+            await reloadAfterSchoolSwitch();
+            if (location.hash === "#/dashboard")
+                route();
+            else
+                location.hash = "#/dashboard";
+        }
+    }
+    catch { /* no internet: checked again the next time */ }
+    finally {
+        switching = false;
+    }
+}
+document.addEventListener("visibilitychange", checkSchoolSwitch);
+window.addEventListener("focus", checkSchoolSwitch);
 (0, utils_js_1.$)("#logout-btn").onclick = async () => {
     const wait = (0, offline_js_1.waitingCount)();
     if (wait && !(await (0, utils_js_1.confirmDialog)({ title: "Not uploaded yet", message: `${wait} saved item${wait === 1 ? " is" : "s are"} only on this phone (no internet). They will upload the next time this login is opened with internet. Log out anyway?`, confirmText: "Log out" })))
@@ -5080,7 +5065,6 @@ const NAV_WORDS = {
     bus: "bus route van",
     teachers: "teacher login password user account",
     settings: "whatsapp school logo password settings",
-    developer: "developer features",
 };
 function buildNav() {
     const r = api_js_1.state.profile.role;
@@ -5246,7 +5230,7 @@ function closeSidebar() { (0, utils_js_1.$)("#sidebar").classList.remove("open")
 (0, utils_js_1.$)("#scrim").onclick = closeSidebar;
 (0, update_js_1.startUpdateCheck)();
 (0, photos_js_1.watchPhotos)();
-// app errors go to the developer panel
+// app errors go to the SHSP Developer app
 window.addEventListener("error", (e) => { if (inApp)
     api.reportError(e.message, location.hash, e.error?.stack); });
 window.addEventListener("unhandledrejection", (e) => {
@@ -11785,321 +11769,6 @@ async function teacherDashboard(el, greeting) {
 
 };
 
-__defs["js/pages/developer.js"] = function (module, exports, require) {
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.default = developerPage;
-// Developer panel (CodeNest): all schools, add a school, suspend / activate,
-// subscription, features, open a school as its admin, app errors, maintenance.
-const api = require("../api.js");
-const utils_js_1 = require("../utils.js");
-const update_js_1 = require("../update.js");
-const bus_js_1 = require("./bus.js");
-const WEBSITE = "https://shspirjhalar.netlify.app";
-const num = (n) => Number(n || 0).toLocaleString("en-IN");
-const mb = (b) => `${(Number(b || 0) / 1048576).toFixed(1)} MB`;
-const FEATURES = [["whatsapp", "WhatsApp"], ["ai", "AI"], ["bus", "Bus"], ["fees", "Fees"], ["results", "Results"], ["certificates", "Certificates"], ["idcards", "ID Cards"], ["letters", "Staff Letters"], ["admissions", "Admissions"], ["tc", "TC"], ["rolls", "Roll Numbers"], ["halfday", "Half Day"], ["promotion", "Promotion"], ["fingerprint", "Teacher Fingerprint"]];
-async function developerPage(el, params) {
-    if (!api.isDeveloper()) {
-        el.innerHTML = (0, utils_js_1.errorBlock)(new Error("Only the developer can open this page."));
-        return;
-    }
-    let tab = ["schools", "errors"].includes(params[0]) ? params[0] : "schools";
-    el.innerHTML = `<div class="card"><div class="card-body">
-    <div class="tabs"><button type="button" data-t="schools">Schools</button><button type="button" data-t="errors">App errors</button></div>
-    <div id="dev-tab"></div></div></div>`;
-    const box = (0, utils_js_1.$)("#dev-tab", el);
-    const show = () => { (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === tab)); (tab === "errors" ? errors : schools)(box); };
-    (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.onclick = () => { tab = b.dataset.t; history.replaceState(null, "", `#/developer/${tab}`); show(); });
-    show();
-}
-/* ------------------------------ schools ------------------------------ */
-async function schools(box) {
-    box.innerHTML = (0, utils_js_1.loadingBlock)("Loading schools…");
-    let o;
-    try {
-        o = await api.devOverview();
-    }
-    catch (e) {
-        box.innerHTML = (0, utils_js_1.errorBlock)(e);
-        return;
-    }
-    const today = (0, utils_js_1.todayIST)();
-    const here = o.my_school;
-    const m = o.maintenance || {};
-    const totalStudents = o.schools.reduce((a, s) => a + Number(s.students || 0), 0);
-    const active = o.schools.filter((s) => s.status === "active").length;
-    box.innerHTML = `
-    <div class="stats" style="margin-bottom:14px">
-      <div class="stat"><div class="stat-label">Schools</div><div class="stat-value">${o.schools.length}</div><div class="stat-foot">${active} active</div></div>
-      <div class="stat"><div class="stat-label">Students (all)</div><div class="stat-value">${num(totalStudents)}</div></div>
-      <div class="stat"><div class="stat-label">Database used</div><div class="stat-value">${mb(o.db_bytes)}</div><div class="stat-foot">of 500 MB free / 8 GB Pro</div></div>
-      <div class="stat"><div class="stat-label">App errors (24 h)</div><div class="stat-value">${num(o.errors_24h)}</div></div>
-    </div>
-    <div class="alert ${m.on ? "alert-warn" : "alert-info"}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <div style="flex:1;min-width:220px"><b>Maintenance mode: ${m.on ? "ON" : "off"}</b>
-        <div class="small">${m.on ? `Nobody except you can log in. Message: ${(0, utils_js_1.esc)(m.message || "—")}` : "When ON, all schools see “The system is being updated” and cannot log in (you still can)."}</div></div>
-      <button class="btn ${m.on ? "btn-primary" : "btn-sm"}" id="maint">${m.on ? "Turn OFF" : "Turn ON"}</button>
-    </div>
-    <div style="display:flex;gap:8px;align-items:center;margin:14px 0 10px;flex-wrap:wrap">
-      <h3 style="margin:0;flex:1">All schools</h3>
-      <input type="search" id="dev-q" placeholder="Search school…" style="max-width:220px">
-      <button class="btn btn-primary" id="add-school">+ Add school</button>
-    </div>
-    <div class="dev-grid" id="dev-grid"></div>`;
-    const grid = (0, utils_js_1.$)("#dev-grid", box);
-    const draw = (q = "") => {
-        const list = o.schools.filter((s) => !q || `${s.name} ${s.code}`.toLowerCase().includes(q.toLowerCase()));
-        grid.innerHTML = list.length ? list.map((s) => card(s, here, today)).join("") : (0, utils_js_1.emptyState)("No school found");
-    };
-    draw();
-    (0, utils_js_1.$)("#dev-q", box).oninput = (e) => draw(e.target.value.trim());
-    (0, utils_js_1.$)("#add-school", box).onclick = () => addSchool(() => schools(box));
-    (0, utils_js_1.$)("#maint", box).onclick = async () => {
-        if (!m.on) {
-            const msg = prompt("Message for the schools (optional):", "Thodi der mein wapas aayega.");
-            if (msg === null)
-                return;
-            await api.devSetMaintenance(true, msg).catch((e) => (0, utils_js_1.toast)(e.message, "error"));
-        }
-        else
-            await api.devSetMaintenance(false, "").catch((e) => (0, utils_js_1.toast)(e.message, "error"));
-        schools(box);
-    };
-    grid.onclick = async (e) => {
-        const b = e.target.closest("button[data-a]");
-        if (!b)
-            return;
-        const s = o.schools.find((x) => x.id === b.dataset.id);
-        if (!s)
-            return;
-        const a = b.dataset.a;
-        if (a === "open") {
-            await (0, utils_js_1.withBusy)(b, async () => {
-                try {
-                    await api.devSwitchSchool(s.id);
-                    (0, utils_js_1.toast)(`Opened ${s.name} as admin.`, "success");
-                    window.dispatchEvent(new CustomEvent("school:switched"));
-                }
-                catch (ex) {
-                    (0, utils_js_1.toast)(ex.message, "error");
-                }
-            }, "Opening…");
-        }
-        else if (a === "edit")
-            editSchool(s, () => schools(box));
-        else if (a === "login")
-            loginMessage(s);
-        else if (a === "toggle") {
-            const off = s.status === "active";
-            const okk = await (0, utils_js_1.confirmDialog)({
-                title: off ? `Suspend ${s.name}?` : `Activate ${s.name}?`,
-                message: off ? "Nobody of this school can log in or use the apps until you activate it again. Their data stays safe."
-                    : "The school's staff can log in and use everything again.",
-                confirmText: off ? "Suspend" : "Activate", danger: off,
-            });
-            if (!okk)
-                return;
-            try {
-                await api.devUpdateSchool(s.id, { status: off ? "suspended" : "active" });
-                (0, utils_js_1.toast)(off ? "School suspended." : "School activated.", "success");
-                schools(box);
-            }
-            catch (ex) {
-                (0, utils_js_1.toast)(ex.message, "error");
-            }
-        }
-    };
-}
-function card(s, here, today) {
-    const expired = s.paid_until && s.paid_until < today;
-    const soon = s.paid_until && !expired && (new Date(s.paid_until) - new Date(today)) / 864e5 <= 30;
-    const status = s.status === "suspended" ? `<span class="chip chip-red">Suspended</span>` : `<span class="chip chip-green">Active</span>`;
-    const paid = s.paid_until
-        ? `<span class="chip ${expired ? "chip-red" : soon ? "chip-amber" : ""}">${expired ? "Expired" : "Paid till"} ${(0, utils_js_1.esc)((0, utils_js_1.fmtDate)(s.paid_until))}</span>`
-        : `<span class="chip">No end date</span>`;
-    const feats = FEATURES.map(([k, l]) => `<span class="chip ${s.features?.[k] === false ? "chip-red" : ""}" title="${l}">${l} ${s.features?.[k] === false ? "off" : "on"}</span>`).join(" ");
-    const logo = s.logo_url ? `<img class="dev-logo" src="${(0, utils_js_1.esc)(s.logo_url)}" alt="">` : `<div class="dev-logo">${(0, utils_js_1.esc)(s.code.slice(0, 4))}</div>`;
-    return `<div class="dev-card ${s.id === here ? "is-here" : ""} ${s.status !== "active" ? "is-off" : ""}">
-    <div class="dev-head">${logo}<div style="min-width:0">
-      <div class="dev-name">${(0, utils_js_1.esc)(s.name)}</div>
-      <div class="dev-meta">Code <b>${(0, utils_js_1.esc)(s.code)}</b> · numbers ${(0, utils_js_1.esc)(s.prefix)}-… ${s.id === here ? " · <b style='color:#2563eb'>you are here</b>" : ""}</div>
-    </div></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">${status} ${paid} ${s.yearly_fee ? `<span class="chip">₹${num(s.yearly_fee)}/yr</span>` : ""}</div>
-    <div class="dev-stats">
-      <div class="dev-stat"><b>${num(s.students)}</b><span>students</span></div>
-      <div class="dev-stat"><b>${num(s.staff)}</b><span>staff</span></div>
-      <div class="dev-stat"><b>${num(s.complaints_month)}</b><span>complaints this month</span></div>
-      <div class="dev-stat"><b>${num(s.attendance_days)}</b><span>attendance days</span></div>
-      <div class="dev-stat"><b>${num(s.photos)}</b><span>photos</span></div>
-      <div class="dev-stat"><b style="${Number(s.errors_7d) ? "color:#dc2626" : ""}">${num(s.errors_7d)}</b><span>errors (7 days)</span></div>
-    </div>
-    <div class="dev-meta">Last activity: ${s.last_activity ? (0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(s.last_activity)) : "never"} · WhatsApp ${s.whatsapp_linked ? "linked" : "not linked"}${s.contact_phone ? ` · 📞 ${(0, utils_js_1.esc)(s.contact_name || "")} ${(0, utils_js_1.esc)(s.contact_phone)}` : ""}</div>
-    <div>${feats}</div>
-    ${s.notes ? `<div class="dev-meta">📝 ${(0, utils_js_1.esc)(s.notes)}</div>` : ""}
-    <div class="dev-actions">
-      <button class="btn btn-sm btn-primary" data-a="open" data-id="${s.id}" ${s.id === here ? "disabled" : ""}>Open as admin</button>
-      <button class="btn btn-sm" data-a="edit" data-id="${s.id}">Edit</button>
-      <button class="btn btn-sm" data-a="login" data-id="${s.id}">Login message</button>
-      <button class="btn btn-sm ${s.status === "active" ? "btn-ghost" : "btn-primary"}" data-a="toggle" data-id="${s.id}">${s.status === "active" ? "Suspend" : "Activate"}</button>
-    </div>
-  </div>`;
-}
-function addSchool(after) {
-    const pw = (0, utils_js_1.randomPassword)();
-    const nextYear = new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10);
-    const mdl = (0, utils_js_1.openModal)({
-        title: "Add a new school", size: "lg",
-        body: `<form class="form" id="ns" novalidate>
-      <div class="grid-2">
-        <label class="field"><span class="req">School name</span><input name="name" maxlength="120" placeholder="e.g. Sunrise Public School"></label>
-        <label class="field"><span class="req">School code <span class="hint">(they type this at login)</span></span><input name="code" maxlength="12" placeholder="e.g. SUNRISE" style="text-transform:uppercase"></label>
-        <label class="field"><span>Complaint number prefix <span class="hint">(2–8 letters)</span></span><input name="prefix" maxlength="8" placeholder="e.g. SPS" style="text-transform:uppercase"></label>
-        <label class="field"><span>School phone</span><input name="phone" maxlength="20"></label>
-        <label class="field" style="grid-column:1/-1"><span>Address</span><input name="address" maxlength="200"></label>
-        <label class="field"><span>Contact person</span><input name="contact_name" maxlength="80" placeholder="Principal / owner"></label>
-        <label class="field"><span>Contact mobile</span><input name="contact_phone" maxlength="20"></label>
-        <label class="field"><span>Paid until</span><input type="date" name="paid_until" value="${nextYear}"></label>
-        <label class="field"><span>Yearly fee (₹)</span><input type="number" name="yearly_fee" min="0" step="500" placeholder="20000"></label>
-      </div>
-      <h4 style="margin:14px 0 6px">School admin login</h4>
-      <div class="grid-2">
-        <label class="field"><span class="req">Admin name</span><input name="admin_name" maxlength="80" value="Principal"></label>
-        <label class="field"><span class="req">Admin username</span><input name="admin_username" maxlength="30" value="admin" autocapitalize="none"></label>
-        <label class="field" style="grid-column:1/-1"><span class="req">Admin password <span class="hint">(the school should change it after the first login)</span></span>
-          <input name="admin_password" maxlength="72" value="${(0, utils_js_1.esc)(pw)}" autocomplete="off"></label>
-      </div>
-      <p class="muted small">Classes (Pre-Nursery to Class 12) and document types are copied from your first school. The school adds its students, teachers and WhatsApp by itself.</p>
-      <div class="alert alert-error" id="ns-err" hidden></div>
-    </form>`,
-        footer: `<button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" id="ns-save">Create school</button>`,
-    });
-    (0, utils_js_1.$)("[data-close]", mdl.el).onclick = mdl.close;
-    const f = (0, utils_js_1.$)("#ns", mdl.el);
-    f.code.oninput = () => { f.code.value = f.code.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!f.prefix.dataset.touched)
-        f.prefix.value = f.code.value.slice(0, 8); };
-    f.prefix.oninput = () => { f.prefix.dataset.touched = "1"; f.prefix.value = f.prefix.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); };
-    (0, utils_js_1.$)("#ns-save", mdl.el).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
-        const d = Object.fromEntries(new FormData(f).entries());
-        const err = (0, utils_js_1.$)("#ns-err", mdl.el);
-        err.hidden = true;
-        try {
-            if (!d.name.trim() || !d.code.trim())
-                throw new Error("Write the school name and code.");
-            if (d.admin_password.length < 8)
-                throw new Error("The admin password must be at least 8 characters.");
-            const r = await api.devCreateSchool(d);
-            mdl.close();
-            (0, utils_js_1.toast)(`${d.name} created. Code ${r.code}.`, "success");
-            after?.();
-            loginMessage({ name: d.name.toUpperCase(), code: r.code }, { username: d.admin_username, password: d.admin_password });
-        }
-        catch (ex) {
-            err.textContent = ex.message;
-            err.hidden = false;
-        }
-    }, "Creating…");
-}
-function editSchool(s, after) {
-    const mdl = (0, utils_js_1.openModal)({
-        title: `Edit ${s.name}`,
-        body: `<form class="form" id="es" novalidate>
-      <div class="grid-2">
-        <label class="field" style="grid-column:1/-1"><span>School name</span><input name="name" maxlength="120" value="${(0, utils_js_1.esc)(s.name)}"></label>
-        <label class="field"><span>Paid until</span><input type="date" name="paid_until" value="${(0, utils_js_1.esc)(s.paid_until || "")}"></label>
-        <label class="field"><span>Yearly fee (₹)</span><input type="number" name="yearly_fee" min="0" step="500" value="${(0, utils_js_1.esc)(s.yearly_fee ?? "")}"></label>
-        <label class="field"><span>Contact person</span><input name="contact_name" maxlength="80" value="${(0, utils_js_1.esc)(s.contact_name || "")}"></label>
-        <label class="field"><span>Contact mobile</span><input name="contact_phone" maxlength="20" value="${(0, utils_js_1.esc)(s.contact_phone || "")}"></label>
-        <label class="field" style="grid-column:1/-1"><span>Notes <span class="hint">(only you see these)</span></span><textarea name="notes" rows="2" maxlength="1000">${(0, utils_js_1.esc)(s.notes || "")}</textarea></label>
-      </div>
-      <h4 style="margin:12px 0 6px">Features for this school</h4>
-      <div style="display:flex;gap:18px;flex-wrap:wrap">${FEATURES.map(([k, l]) => `<label class="check"><input type="checkbox" name="f_${k}" ${s.features?.[k] === false ? "" : "checked"}> ${l}</label>`).join("")}</div>
-      <p class="muted small">Turning a feature off hides it in that school's apps (WhatsApp and AI are also blocked on the server).</p>
-      <div class="alert alert-error" id="es-err" hidden></div>
-    </form>`,
-        footer: `<button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" id="es-save">Save</button>`,
-    });
-    (0, utils_js_1.$)("[data-close]", mdl.el).onclick = mdl.close;
-    const f = (0, utils_js_1.$)("#es", mdl.el);
-    (0, utils_js_1.$)("#es-save", mdl.el).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
-        const d = Object.fromEntries(new FormData(f).entries());
-        const features = Object.fromEntries(FEATURES.map(([k]) => [k, !!f[`f_${k}`].checked]));
-        try {
-            await api.devUpdateSchool(s.id, {
-                name: d.name, paid_until: d.paid_until || "", yearly_fee: d.yearly_fee || "", contact_name: d.contact_name,
-                contact_phone: d.contact_phone, notes: d.notes, features,
-            });
-            mdl.close();
-            (0, utils_js_1.toast)("Saved.", "success");
-            after?.();
-        }
-        catch (ex) {
-            const err = (0, utils_js_1.$)("#es-err", mdl.el);
-            err.textContent = ex.message;
-            err.hidden = false;
-        }
-    }, "Saving…");
-}
-function loginMessage(s, admin) {
-    const text = `*${s.name}* — Smart School Management System
-by CodeNest Technologies
-
-📱 Teacher / Admin app (Android): ${update_js_1.DOWNLOAD.android}
-💻 Windows app: ${update_js_1.DOWNLOAD.windows}
-🌐 Website: ${WEBSITE}
-🚌 Bus app: ${bus_js_1.BUS_APP_LINK}
-
-🏫 School code: *${s.code}*
-${admin ? `👤 Admin username: *${admin.username}*\n🔑 Password: *${admin.password}*\n(Please change the password after the first login: Settings → My Account)\n` : "👤 Username / password: given by your school admin\n"}
-App kholkar "Change" dabaiye, School code *${s.code}* likhiye, phir username aur password se login kijiye.`;
-    const mdl = (0, utils_js_1.openModal)({
-        title: "Message for the school",
-        body: `<p class="muted small">Copy this and send it to the school on WhatsApp.${admin ? " It contains the admin password — send it only to the principal." : ""}</p>
-      <textarea id="lm" rows="14" style="width:100%;font-size:.85rem">${(0, utils_js_1.esc)(text)}</textarea>`,
-        footer: `<button class="btn btn-ghost" data-close>Close</button><button class="btn btn-primary" id="lm-copy">Copy</button>`,
-    });
-    (0, utils_js_1.$)("[data-close]", mdl.el).onclick = mdl.close;
-    (0, utils_js_1.$)("#lm-copy", mdl.el).onclick = async () => {
-        try {
-            await navigator.clipboard.writeText((0, utils_js_1.$)("#lm", mdl.el).value);
-            (0, utils_js_1.toast)("Copied.", "success");
-        }
-        catch {
-            (0, utils_js_1.$)("#lm", mdl.el).select();
-            document.execCommand("copy");
-            (0, utils_js_1.toast)("Copied.", "success");
-        }
-    };
-}
-/* ------------------------------ errors ------------------------------ */
-async function errors(box) {
-    box.innerHTML = (0, utils_js_1.loadingBlock)("Loading errors…");
-    let list;
-    try {
-        list = await api.devErrors();
-    }
-    catch (e) {
-        box.innerHTML = (0, utils_js_1.errorBlock)(e);
-        return;
-    }
-    box.innerHTML = `<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
-      <p class="muted small" style="flex:1;margin:0">Errors that happened in any school's app (newest first). Old ones are removed after 90 days.</p>
-      <button class="btn btn-sm" id="clr" ${list.length ? "" : "disabled"}>Clear all</button></div>
-    ${list.length ? list.map((x) => `<div class="dev-err">
-      <div><b>${(0, utils_js_1.esc)(x.school || "—")}</b> · ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(x.at))} · ${(0, utils_js_1.esc)(x.user || "")} · <span class="mono">${(0, utils_js_1.esc)(x.page || "")}</span> · build ${(0, utils_js_1.esc)(x.build || "?")}</div>
-      <div>${(0, utils_js_1.esc)(x.message)}</div>
-      ${x.stack ? `<pre>${(0, utils_js_1.esc)(x.stack)}</pre>` : ""}
-      <div class="stat-foot">${(0, utils_js_1.esc)(x.device || "")}</div></div>`).join("") : (0, utils_js_1.emptyState)("No errors", "Everything is running smoothly.", "check")}`;
-    (0, utils_js_1.$)("#clr", box).onclick = async () => {
-        if (!(await (0, utils_js_1.confirmDialog)({ title: "Clear all errors?", message: "The list will be emptied.", confirmText: "Clear", danger: true })))
-            return;
-        await api.devClearErrors().catch((e) => (0, utils_js_1.toast)(e.message, "error"));
-        errors(box);
-    };
-}
-
-};
-
 __defs["js/pages/documents.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -15583,7 +15252,7 @@ async function monitorPage(el, params) {
             box.innerHTML = `<form class="mo-set tr-set" id="tr-f" novalidate><h3>Send every teacher their own work by itself</h3>
           <div class="tr-row">${ck("enabled", D.enabled, "<b>Switched on</b>")}<label class="field"><span>Send to</span><select name="who" ${dis}>${[["first", "First time everyone, later only those with work left"], ["all", "Everyone, every time"], ["left", "Only those with work left"]].map(([v, l]) => `<option value="${v}" ${D.who === v ? "selected" : ""}>${l}</option>`).join("")}</select></label></div>
           <div class="tr-part"><b>Times of the day</b><div class="tr-chips" id="tr-t"></div>
-            <div class="tr-row">${ck("holidays", D.holidays, "Also on holidays")}${ck("sundays", D.sundays, "Also on Sundays")}</div><p class="muted small">On such a day: only marks and monthly progress, only to those with work left, once (at the first time).</p></div>
+            <div class="tr-row">${ck("holidays", D.holidays, "Also on holidays")}${ck("sundays", D.sundays, "Also on Sundays")}</div><p class="muted small">On such a day: only marks and monthly progress, only to those with work left, at every time above.</p></div>
           <div class="tr-part">${ck("complaints", D.complaints, "<b>Complaints and good remarks of today</b>")}<p class="muted small">How many bad and how many good. If there is none, the teacher is asked to write today's.</p></div>
           <div class="tr-part">${ck("marks", D.marks, "<b>Exam marks left.</b> Which exam?")}<div class="tr-chips" data-g="exam">${chip("examA", "", !D.exam_ids, "Automatic (running exam)")}${D.exams.map((e) => chip("exam", e.id, (D.exam_ids || []).includes(e.id), `${e.open ? "" : "🔒 "}${(0, utils_js_1.esc)(e.name)}`, !e.open)).join("")}</div>${D.exams.some((e) => !e.open) ? `<p class="muted small">🔒 = locked, marks cannot be entered now.</p>` : ""}<label class="field tr-by"><span>Finish by</span><input type="date" name="marks_by" value="${(0, utils_js_1.esc)(D.marks_by || "")}" ${dis}>${D.marks_by && D.marks_by < D.date ? `<b class="mo-low small">This day is over</b>` : ""}</label></div>
           <div class="tr-part">${ck("progress", D.progress, "<b>Monthly progress left.</b> Which month?")}<div class="tr-chips" data-g="month">${chip("monthA", "", !D.months, `Automatic (${(0, utils_js_1.esc)(autoM)})`)}${[...D.all_months].reverse().map((m) => chip("month", m, (D.months || []).includes(m), (0, utils_js_1.esc)((0, utils_js_1.monthLabel)(m)))).join("")}</div><label class="field tr-by"><span>Finish by</span><input type="date" name="progress_by" value="${(0, utils_js_1.esc)(D.progress_by || "")}" ${dis}>${D.progress_by && D.progress_by < D.date ? `<b class="mo-low small">This day is over</b>` : ""}</label></div>
