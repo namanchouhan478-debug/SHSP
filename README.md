@@ -20,3 +20,7 @@ Push karte hi "Build SHSP Windows App" bhi chalta hai. **Actions** mein run khol
 - `SHSP-Setup.exe`    : install karke Desktop shortcut milta hai
 
 HTML ek hi jagah badalni hai: `app/src/main/assets/index.html` (phone aur PC dono ke liye).
+
+## SHSP Developer app (`dev/`)
+
+A separate app for the developer login only: schools, money, demo list and app errors. One page in `dev/web/index.html`, packed for Android (`dev/android`) and Windows (`dev/desktop`) by `.github/workflows/build-dev.yml`. Changes in `dev/` do not make a new school app.

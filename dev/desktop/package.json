@@ -1,0 +1,41 @@
+{
+  "name": "shsp-developer",
+  "productName": "SHSP Developer",
+  "version": "1.0.0",
+  "description": "SHSP Developer: schools, money, demo list and errors",
+  "main": "main.js",
+  "author": "SHSP",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.shsp.developer",
+    "productName": "SHSP Developer",
+    "files": [
+      "main.js",
+      "index.html",
+      "icon.png",
+      "vendor/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "artifactName": "SHSP-Developer-Setup.exe",
+      "oneClick": true,
+      "perMachine": false
+    }
+  }
+}
