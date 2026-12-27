@@ -2304,6 +2304,87 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 .tr-sent { margin-top: 18px; } .tr-sent h3 { margin: 0 0 8px; } .tr-sent > div { border: 1px solid var(--grey-200); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; } .tr-sent p { margin: 0 0 4px; white-space: pre-wrap; } .mo-low { overflow-wrap: anywhere; }
 .field.tr-by { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0; } .field.tr-by input { width: auto; min-width: 160px; }
 
+/* ---------- Notebook & Syllabus, School Accounts ---------- */
+.nb-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.nb-tabs button { border: 1px solid var(--grey-300); background: #fff; color: var(--navy-800); font: inherit; font-weight: 700; padding: 9px 16px; border-radius: 10px; cursor: pointer; min-height: 42px; }
+.nb-tabs button.on { background: var(--navy-800); border-color: var(--navy-800); color: #fff; }
+.nb-week { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.nb-week input[type=date] { width: auto; min-height: 38px; }
+.nb-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.nb-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.nb-pick .field { min-width: 0; }
+.nb-ch { border: 1px solid #b9c7e2; background: var(--navy-50); border-radius: 12px; padding: 12px 14px; }
+.nb-chr { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.nb-big { white-space: nowrap; font-size: 1.35rem; color: var(--navy-900); font-variant-numeric: tabular-nums; }
+.nb-step { display: flex; align-items: center; gap: 10px; }
+.nb-step b { min-width: 34px; text-align: center; font-size: 1.7rem; color: var(--navy-900); font-variant-numeric: tabular-nums; }
+.nb-step button { width: 46px; height: 46px; border-radius: 10px; border: 1px solid var(--grey-300); background: #fff; color: var(--navy-800); font-size: 1.5rem; font-weight: 700; cursor: pointer; line-height: 1; }
+.nb-bar { height: 9px; border-radius: 5px; background: #d7deea; overflow: hidden; margin: 10px 0 6px; }
+.nb-bar span { display: block; height: 100%; background: #047857; }
+.nb-sybtn { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.nb-my { border: 1px solid #fed7aa; background: #fff7ed; color: #7c2d12; border-radius: 10px; padding: 10px 12px; }
+.nb-my.ok { border-color: #bbf7d0; background: #f0fdf4; color: #14532d; }
+.nb-mychips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.nb-mychips button { border: 1px solid #e7b98a; background: #fff; color: #7c2d12; border-radius: 99px; padding: 6px 12px; font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; }
+.nb-mychips button.done { border-color: #86c79a; color: #14532d; background: #eef8f1; }
+.att-row.nb-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: stretch; justify-content: stretch; padding: 10px 12px; }
+.att-row.nb-row[hidden] { display: none; }
+.nb-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.nb-line .att-n { display: inline-block; }
+.nb-syok { border: 0; background: none; color: #047857; font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer; white-space: nowrap; padding: 4px 0; }
+.nb-seg button { font-size: .84rem; padding: 9px 11px; min-width: 44px; }
+.nb-seg button.on.g { background: #047857; color: #fff; } .nb-seg button.on.y { background: #b45309; color: #fff; } .nb-seg button.on.r { background: #dc2626; color: #fff; }
+.nb-syline { border-top: 1px dashed #c9d0dc; padding-top: 9px; }
+.nb-cm { display: grid; gap: 4px; font-size: .84rem; font-weight: 600; color: var(--grey-800); }
+.nb-date { grid-template-columns: auto minmax(0, 170px); align-items: center; gap: 10px; }
+.nb-prev { color: #92400e; }
+.nb-scroll { overflow-x: auto; padding: 12px 20px; }
+.nb-foot { padding: 12px 20px 14px; margin: 0; }
+.nb-grid { border-collapse: separate; border-spacing: 5px; table-layout: fixed; width: 100%; min-width: 860px; } .nb-grid thead th:first-child { width: 92px; }
+.nb-grid th { text-align: left; font-size: .8rem; color: var(--grey-600); padding: 2px 6px; white-space: nowrap; }
+.nb-grid tbody th { font-size: .9rem; color: var(--navy-900); position: sticky; left: 0; background: #fff; z-index: 1; }
+.nb-grid td { padding: 0; vertical-align: top; height: 1px; }
+.nb-grid td.na { text-align: center; vertical-align: middle; color: var(--grey-500); font-size: .8rem; } .nb-grid td.na small { display: block; }
+.nb-cell { display: flex; flex-direction: column; gap: 2px; width: 100%; height: 100%; text-align: left; font: inherit; font-size: .84rem; padding: 7px 9px; border-radius: 8px; cursor: pointer; border: 1px solid; line-height: 1.3; }
+.nb-cell.ok { border-color: #86c79a; background: #eef8f1; color: #14532d; } .nb-cell.no { border-color: #e8a3a3; background: #fdf0f0; color: #a61b1b; }
+.nb-cell small { color: var(--grey-600); font-size: .75rem; } .nb-cell small.nb-inc { color: #92400e; font-weight: 700; }
+.nb-cell:hover { box-shadow: var(--shadow-sm); }
+.nb-cb { display: flex; align-items: center; gap: 6px; font-size: .76rem; font-weight: 700; color: var(--navy-800); white-space: nowrap; margin-top: auto; }
+.nb-cb i { flex: 1; min-width: 26px; height: 6px; border-radius: 3px; background: #d7deea; overflow: hidden; } .nb-cb u { display: block; height: 100%; background: var(--navy-600); } .nb-cb u.bad { background: #dc2626; } .nb-cb u.good { background: #047857; }
+.nb-sytd { border-left: 3px solid var(--navy-700); padding-left: 5px !important; }
+.nb-mlist { display: grid; gap: 8px; } .nb-mlist > div { border-bottom: 1px solid var(--grey-100); padding-bottom: 8px; }
+.nb-tt td.c, .nb-tt th.c { text-align: center; } .nb-tt td.now { background: var(--navy-50); } .nb-tt td small { display: block; color: #92400e; }
+.nb-pl { display: inline-block; min-width: 50px; padding: 4px 8px; border-radius: 8px; font-weight: 700; font-size: .88rem; text-align: center; }
+.nb-pl.g { background: #e3f4ea; color: #065f46; } .nb-pl.y { background: #fdf0d5; color: #8a4b05; } .nb-pl.r { background: #fde4e4; color: #b01919; } .nb-pl.n { background: var(--grey-100); color: var(--grey-600); font-weight: 600; }
+.nb-lf { display: inline-block; border: 1px solid #e79a9a; color: #b01919; background: #fff; border-radius: 99px; padding: 3px 9px; font-size: .8rem; font-weight: 600; margin: 2px 0; white-space: nowrap; }
+.nb-tiles { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } .nb-tiles .att-tile { cursor: pointer; font: inherit; } .nb-tiles .att-tile.on { outline: 2px solid var(--navy-800); }
+.nb-hist { border: 0; background: none; padding: 2px 0; font: inherit; font-size: .8rem; color: var(--navy-600); text-decoration: underline; cursor: pointer; }
+.nb-plan h3 { margin: 6px 0 8px; font-size: .98rem; } .nb-pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.nb-pi { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--grey-200); border-radius: 10px; padding: 6px 10px; } .nb-pi input[type=number] { width: 104px; min-height: 38px; } .nb-pw { display: flex; gap: 8px; align-items: center; font-weight: 600; } .nb-pw input { width: 20px; height: 20px; min-height: 0; }
+.ac-v { font-size: 1.5rem; }
+.ac-tab .r { text-align: right; } .ac-in { color: #047857; font-weight: 700; } .ac-out { color: #b01919; font-weight: 700; } .ac-tab .muted { font-weight: 400; }
+.ac-tab .td-actions { white-space: nowrap; text-align: right; } .ac-x td { opacity: .62; } .ac-x .ac-in, .ac-x .ac-out { text-decoration: line-through; }
+.ac-total td { background: var(--navy-50); font-weight: 700; }
+.ac-heads { display: grid; gap: 9px; } .ac-heads > div { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; align-items: center; gap: 12px; } .ac-heads i { height: 13px; border-radius: 6px; background: var(--navy-600); } .ac-heads.good i { background: #047857; } .ac-heads.bad i { background: #dc2626; } .ac-heads b { font-variant-numeric: tabular-nums; } .ac-heads span { overflow-wrap: anywhere; }
+.ac-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.ac-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .ac-chips button { border: 1px solid var(--grey-300); background: #fff; color: var(--text); font: inherit; font-size: .86rem; font-weight: 600; border-radius: 10px; padding: 10px 6px; min-height: 46px; cursor: pointer; } .ac-chips button.on { background: var(--navy-800); border-color: var(--navy-800); color: #fff; }
+.ac-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.ac-amt { font-size: 1.5rem !important; font-weight: 800; } .ac-bill { width: 100%; cursor: pointer; }
+.ac-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--grey-100); } .ac-cut { width: 110px; text-align: right; font-weight: 700; }
+.ac-bh { min-width: 200px; } .ac-bars { min-width: 200px; } .ac-bars i { display: block; height: 8px; border-radius: 4px; margin: 3px 0; min-width: 2px; } .ac-bars i.g { background: #047857; } .ac-bars i.r { background: #dc2626; }
+.ac-mon { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--navy-700); text-decoration: underline; cursor: pointer; }
+.ac-open { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 18px; background: var(--navy-50); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+@media (max-width: 720px) {
+  .nb-pick { grid-template-columns: 1fr 1fr; } .nb-pick .nb-wk { grid-column: 1 / -1; }
+  .nb-tabs button { padding: 8px 12px; font-size: .9rem; }
+  .nb-scroll { padding: 10px 12px; } .nb-tt td.now { background: transparent; }
+  .ac-v { font-size: 1.2rem; } .ac-no { display: none !important; } .ac-heads > div { grid-template-columns: 96px minmax(0, 1fr) auto; }
+  table.table.responsive.ac-tab td.ac-bars { display: block; } table.table.responsive.ac-tab td.ac-bars::before { display: none; }
+  .ac-tab td > div { text-align: right; }
+}
+
+.ac-chips[data-chips="mode"]:has(button:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="vendor/supabase.js"></script>
@@ -2609,7 +2690,7 @@ function render(s, meta, { parent }) {
 __defs["js/api.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.goshwaraMissing = exports.fpMissing = exports.twMissing = exports.mySchoolCode = exports.hasFeature = exports.DEFAULT_SCHOOL = exports.queuedSize = exports.offlineRead = exports.hasOfflineLogin = exports.setOffline = exports.state = exports.DB_MESSAGES = exports.sb = exports.isConfigured = void 0;
+exports.accBill = exports.accDuesList = exports.accReport = exports.accLedger = exports.accSalary = exports.accSalaryPay = exports.accAdvance = exports.accDueCancel = exports.accDuePay = exports.accEntryCancel = exports.accEntrySave = exports.accLock = exports.accSettingsSave = exports.accHome = exports.nbMissing = exports.goshwaraMissing = exports.fpMissing = exports.twMissing = exports.mySchoolCode = exports.hasFeature = exports.DEFAULT_SCHOOL = exports.queuedSize = exports.offlineRead = exports.hasOfflineLogin = exports.setOffline = exports.state = exports.DB_MESSAGES = exports.sb = exports.isConfigured = void 0;
 exports.checkConnection = checkConnection;
 exports.checkOnline = checkOnline;
 exports.sendQueued = sendQueued;
@@ -2856,6 +2937,14 @@ exports.busLists = busLists;
 exports.reportFormats = reportFormats;
 exports.reportFormatSave = reportFormatSave;
 exports.reportFormatDelete = reportFormatDelete;
+exports.nbSheet = nbSheet;
+exports.nbMyWeek = nbMyWeek;
+exports.nbSave = nbSave;
+exports.nbOverview = nbOverview;
+exports.nbPlanSave = nbPlanSave;
+exports.nbExcuse = nbExcuse;
+exports.nbSyllabus = nbSyllabus;
+exports.nbStudent = nbStudent;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
 const store_js_1 = require("./store.js");
@@ -3191,6 +3280,25 @@ const KINDS = {
                     delete remarks[r.student_id]; });
                 return { ...v, marks: [...mk.values()], remarks, abs: (0, store_js_1.applyAbs)(v.abs, a.rows || []) };
             },
+        },
+    },
+    notebook: {
+        send: (a, it) => nbSaveNow({ ...a.p, saved_at: new Date(it?.at || Date.now()).toISOString() }),
+        size: (a) => (a.p.marks?.length || 0) + (a.p.syllabus?.length || 0) || 1,
+        patch: {
+            nbSheet: (v, a, [cls, sub, week]) => {
+                const p = a.p;
+                if (!v || Number(cls) !== Number(p.class_id))
+                    return v;
+                const syl = new Map((v.syllabus || []).map((x) => [x.student_id, x]));
+                (p.syllabus || []).forEach((x) => syl.set(x.student_id, { ...x, entered_by: p.teacher, _pending: true }));
+                v = { ...v, syllabus: [...syl.values()] };
+                if (p.only_syllabus || sub !== p.subject || week !== p.week)
+                    return v;
+                return { ...v, marks: p.marks || [], check: { ...(v.check || {}), teacher_name: p.teacher, chapters: p.chapters === "" ? v.check?.chapters ?? v.prev?.chapters ?? null : Number(p.chapters), updated_at: nowISO(), _pending: true } };
+            },
+            nbMyWeek: (v, a, [t, week]) => (Array.isArray(v) && !a.p.only_syllabus && t === a.p.teacher && week === a.p.week
+                ? v.map((x) => (Number(x.class_id) === Number(a.p.class_id) && x.subject === a.p.subject ? { ...x, done: true, _pending: true } : x)) : v),
         },
     },
     studentUpdate: {
@@ -4628,6 +4736,50 @@ async function reportFormatDelete(id) { return ok(await exports.sb.rpc("report_f
 /** true when the database has no Goshwara functions yet (migration 47 not run) */
 const goshwaraMissing = (e) => /PGRST20[25]|does not exist|schema cache/i.test(String(e?.message || e?.code || ""));
 exports.goshwaraMissing = goshwaraMissing;
+// ---------- weekly notebook check + syllabus ----------
+const nbMissing = (e) => /nb_(sheet|my_week|save|overview|plan|excuse|syllabus|student)|acc_[a-z_]+|PGRST20[25]|does not exist|schema cache/i.test(String(e?.message || e?.code || e));
+exports.nbMissing = nbMissing;
+async function nbSheet(classId, subject, week) {
+    return memo("nbSheet", [Number(classId), subject || "", week], async () => ok(await exports.sb.rpc("nb_sheet", { p_class: Number(classId), p_subject: subject || "", p_week: week })), () => ({ week, marks: [], prev_marks: [], syllabus: [], prev: null, check: null, chapters_total: null }));
+}
+async function nbMyWeek(teacher, week) { return memo("nbMyWeek", [teacher, week], async () => ok(await exports.sb.rpc("nb_my_week", { p_teacher: teacher, p_week: week })), () => []); }
+async function nbSaveNow(p) { return ok(await exports.sb.rpc("nb_save", { p })); }
+async function nbSave(p, label) { return offlineWrite("notebook", { p }, label || `Notebook check · ${p.subject || "Syllabus"}`); }
+async function nbOverview(week) { return memo("nbOverview", [week], async () => ok(await exports.sb.rpc("nb_overview", { p_week: week }))); }
+async function nbPlanSave(rows) { return ok(await exports.sb.rpc("nb_plan_save", { p_rows: rows })); }
+async function nbExcuse(week, teacher, reason) { return ok(await exports.sb.rpc("nb_excuse", { p_week: week, p_teacher: teacher, p_reason: reason || null })); }
+async function nbSyllabus(classId) { return memo("nbSyllabus", [Number(classId)], async () => ok(await exports.sb.rpc("nb_syllabus", { p_class: Number(classId) }))); }
+async function nbStudent(id) { return memo("nbStudent", [id], async () => ok(await exports.sb.rpc("nb_student", { p_student: id }))); }
+// ---------- school accounts (admin only; never kept on the phone) ----------
+const acc = async (fn, args = {}) => ok(await exports.sb.rpc(`acc_${fn}`, args));
+const accHome = (date) => acc("home", { p_date: date });
+exports.accHome = accHome;
+const accSettingsSave = (start, cash, bank) => acc("settings_save", { p_start: start, p_cash: cash, p_bank: bank });
+exports.accSettingsSave = accSettingsSave;
+const accLock = (month, on) => acc("lock", { p_month: month, p_on: !!on });
+exports.accLock = accLock;
+const accEntrySave = (p) => acc("entry_save", { p });
+exports.accEntrySave = accEntrySave;
+const accEntryCancel = (id, reason) => acc("entry_cancel", { p_id: id, p_reason: reason });
+exports.accEntryCancel = accEntryCancel;
+const accDuePay = (id, amount, mode, date, note) => acc("due_pay", { p_due: id, p_amount: amount, p_mode: mode, p_date: date, p_note: note || null });
+exports.accDuePay = accDuePay;
+const accDueCancel = (id, reason) => acc("due_cancel", { p_due: id, p_reason: reason });
+exports.accDueCancel = accDueCancel;
+const accAdvance = (teacher, amount, mode, date, back, note) => acc("advance", { p_teacher: teacher, p_amount: amount, p_mode: mode, p_date: date, p_back: !!back, p_note: note || null });
+exports.accAdvance = accAdvance;
+const accSalaryPay = (teacher, month, expect, cut, mode, date, note) => acc("salary_pay", { p_teacher: teacher, p_month: month, p_expect: expect, p_adv_cut: cut || 0, p_mode: mode, p_date: date, p_note: note || null });
+exports.accSalaryPay = accSalaryPay;
+const accSalary = (month) => acc("salary", { p_month: month });
+exports.accSalary = accSalary;
+const accLedger = (from, to) => acc("ledger", { p_from: from, p_to: to });
+exports.accLedger = accLedger;
+const accReport = (session) => acc("report", { p_session: session });
+exports.accReport = accReport;
+const accDuesList = () => acc("dues_list");
+exports.accDuesList = accDuesList;
+const accBill = (id) => acc("bill", { p_id: id });
+exports.accBill = accBill;
 
 };
 
@@ -4671,11 +4823,13 @@ const promotion_js_1 = require("./pages/promotion.js");
 const rolls_js_1 = require("./pages/rolls.js");
 const halfday_js_1 = require("./pages/halfday.js");
 const marksentry_js_1 = require("./pages/marksentry.js");
+const notebook_js_1 = require("./pages/notebook.js");
+const accounts_js_1 = require("./pages/accounts.js");
 const update_js_1 = require("./update.js");
 const offline_js_1 = require("./offline.js");
 // pages that work without internet (from the copy on the phone)
 const OFFLINE_PAGES = ["marks", "dashboard", "submit", "complaints", "attendance", "monthly", "halfday", "search", "parent-visit", "students",
-    "results", "activity", "documents", "reports", "fees", "rolls", "bus"];
+    "results", "activity", "documents", "reports", "fees", "rolls", "bus", "notebook"];
 const ALL = ["admin", "office_staff", "teacher"];
 const OFFICE = ["admin", "office_staff"];
 const MENU = [
@@ -4687,6 +4841,8 @@ const MENU = [
     { path: "staff-attendance", label: "Teacher Attendance", icon: "clock", roles: ["admin"], feature: "fingerprint", page: staffatt_js_1.default },
     { path: "documents", label: "Pending Documents", icon: "doc", roles: OFFICE, page: documents_js_1.default },
     { path: "attendance", label: "Daily Attendance", icon: "check", roles: ALL, page: attendance_js_1.default },
+    { path: "notebook", label: "Notebook & Syllabus", icon: "book", roles: ALL, feature: "notebook", page: notebook_js_1.default },
+    { path: "accounts", label: "School Accounts", icon: "wallet", roles: ["admin"], feature: "accounts", page: accounts_js_1.default },
     { path: "monthly", label: "Monthly Progress", icon: "calendar", roles: ALL, page: monthly_js_1.default },
     { path: "marks", label: "Marks Entry", icon: "result", roles: ["teacher"], feature: "results", page: marksentry_js_1.default },
     { path: "halfday", label: "Half Day", icon: "clock", roles: OFFICE, feature: "halfday", page: halfday_js_1.default },
@@ -5046,6 +5202,8 @@ const NAV_WORDS = {
     "staff-attendance": "fingerprint machine biometric salary slip punch in out late teacher attendance",
     documents: "pending documents papers",
     attendance: "daily attendance present absent holiday",
+    notebook: "notebook copy check homework chapter syllabus books received teacher tracking",
+    accounts: "hisab kitab accounts income expense kharcha salary paid advance dues udhaar cash bank report bill",
     monthly: "monthly progress observation",
     halfday: "half day leave early",
     search: "student find complaints",
@@ -9362,6 +9520,528 @@ async function recheck() {
     }
     catch { /* still offline */ }
     draw();
+}
+
+};
+
+__defs["js/pages/accounts.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = accountsPage;
+// School Accounts (admin only): today's money · teacher salary paid · dues · report.
+//  Fees come in by themselves from the receipts. How much salary a teacher gets is
+//  worked out in Teacher Attendance → Salary; here it is marked as paid.
+//  Nothing is deleted: a wrong entry is cancelled with a reason.
+const api = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const exporter_js_1 = require("../exporter.js");
+const staffatt_js_1 = require("./staffatt.js");
+const num = (n) => Number(n || 0);
+const rs = (n) => `${num(n) < 0 ? "− " : ""}₹${Math.abs(num(n)).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+const HEADS = ["Salary (other staff)", "Electricity", "Diesel, bus", "Stationery", "Repair", "Rent", "Tea, snacks", "Function", "Other"];
+const IN_HEADS = ["Donation", "Government grant", "Books / dress sale", "Bus", "Owner's money", "Other income"];
+const MODES = [["cash", "Cash"], ["upi", "UPI"], ["bank", "Bank"]];
+const MODE = { cash: "Cash", upi: "UPI", bank: "Bank" };
+const addDays = (ymd, n) => { const d = new Date(ymd + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const ymAdd = (ym, n) => { const [y, m] = ym.split("-").map(Number); const d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+const monthEnd = (ym) => addDays(`${ymAdd(ym, 1)}-01`, -1);
+const err = (e) => (api.nbMissing(e) && !/not found|permission|Only the admin/i.test(e.message || "") ? `<div class="alert alert-warn">School Accounts is not set up in the database yet. The developer needs to run the database update <b>65_school_accounts.sql</b>.</div>` : (0, utils_js_1.errorBlock)(e));
+const tile = (l, v, f, c) => `<div class="stat" style="--stat-color:${c}"><span class="stat-label">${l}</span><span class="stat-value ac-v">${v}</span><span class="stat-foot">${f}</span></div>`;
+const chips = (name, list, on) => `<div class="ac-chips" data-chips="${name}">${list.map((x) => { const [k, l] = Array.isArray(x) ? x : [x, x]; return `<button type="button" data-v="${(0, utils_js_1.esc)(k)}" class="${k === on ? "on" : ""}">${(0, utils_js_1.esc)(l)}</button>`; }).join("")}</div>`;
+function wireChips(root, cb) {
+    (0, utils_js_1.$$)("[data-chips]", root).forEach((g) => (0, utils_js_1.$$)("button", g).forEach((b) => b.onclick = () => { (0, utils_js_1.$$)("button", g).forEach((x) => x.classList.toggle("on", x === b)); cb?.(g.dataset.chips, b.dataset.v); }));
+}
+const chipVal = (root, name) => (0, utils_js_1.$)(`[data-chips="${name}"] .on`, root)?.dataset.v || "";
+const amt = (v) => { const n = Number(String(v).replace(/[,₹\s]/g, "")); return v !== "" && Number.isFinite(n) ? n : NaN; };
+async function accountsPage(el, params) {
+    const tabs = [["today", "Today"], ["salary", "Teacher salary"], ["dues", "Dues"], ["report", "Report"]];
+    let tab = tabs.find(([k]) => k === params[0])?.[0] || "today", day = (0, utils_js_1.todayIST)();
+    el.innerHTML = `<div class="stack"><div class="nb-tabs">${tabs.map(([k, l]) => `<button type="button" data-t="${k}">${(0, utils_js_1.esc)(l)}</button>`).join("")}</div><div id="ac-box">${(0, utils_js_1.loadingBlock)()}</div></div>`;
+    const box = (0, utils_js_1.$)("#ac-box", el);
+    let first;
+    try {
+        first = await api.accHome(day);
+    }
+    catch (e) {
+        box.innerHTML = err(e);
+        return;
+    }
+    const show = () => {
+        (0, utils_js_1.$$)(".nb-tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
+        box.innerHTML = "";
+        const inner = document.createElement("div");
+        box.appendChild(inner);
+        if (tab === "today")
+            todayTab(inner, { day, setDay: (d) => { day = d; show(); } });
+        else if (tab === "salary")
+            salaryTab(inner);
+        else if (tab === "dues")
+            duesTab(inner);
+        else
+            reportTab(inner);
+    };
+    (0, utils_js_1.$$)(".nb-tabs button", el).forEach((b) => b.onclick = () => { if (!first.settings)
+        return; tab = b.dataset.t; history.replaceState(null, "", `#/accounts/${tab}`); show(); });
+    if (!first.settings) {
+        (0, utils_js_1.$)(".nb-tabs", el).hidden = true;
+        startCard(box, null, async () => { first = { settings: true }; (0, utils_js_1.$)(".nb-tabs", el).hidden = false; show(); });
+        return;
+    }
+    show();
+}
+/* ---------- the day the accounts start ---------- */
+function startCard(box, s, done) {
+    box.innerHTML = `<div class="card"><div class="card-head"><h2>${(0, utils_js_1.icon)("wallet", 18)} Start the accounts</h2></div><div class="card-body">${startForm(s)}<button type="button" class="btn btn-primary btn-lg" id="ac-go" style="margin-top:12px">Start</button></div></div>`;
+    (0, utils_js_1.$)("#ac-go", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, () => saveStart(box, done), "Saving…");
+}
+const startForm = (s) => `<p style="margin-top:0">From this day every rupee is counted. Count the cash and look at the bank balance <b>on the morning of that day</b>.</p>
+  <div class="ac-form"><label class="field"><span class="req">Start day</span><input type="date" id="st-d" max="${(0, utils_js_1.todayIST)()}" value="${s?.start_date || (0, utils_js_1.todayIST)()}"></label>
+  <label class="field"><span class="req">Cash in hand (₹)</span><input inputmode="decimal" id="st-c" value="${s ? num(s.open_cash) : ""}" placeholder="0"></label>
+  <label class="field"><span class="req">Bank and UPI balance (₹)</span><input inputmode="decimal" id="st-b" value="${s ? num(s.open_bank) : ""}" placeholder="0"></label></div>
+  <p class="small muted">Fees received from that day come in by themselves. Money before that day is not counted.</p>`;
+async function saveStart(root, done) {
+    const c = amt((0, utils_js_1.$)("#st-c", root).value), b = amt((0, utils_js_1.$)("#st-b", root).value), d = (0, utils_js_1.$)("#st-d", root).value;
+    if (!d || Number.isNaN(c) || Number.isNaN(b)) {
+        (0, utils_js_1.toast)("Write the day, the cash and the bank balance (0 if nothing).", "error");
+        return false;
+    }
+    try {
+        await api.accSettingsSave(d, c, b);
+        (0, utils_js_1.toast)("Saved ✓", "success");
+        done();
+        return true;
+    }
+    catch (e) {
+        (0, utils_js_1.toast)(e.message, "error", 7000);
+        return false;
+    }
+}
+/* =====================================================================
+   TODAY (or any day)
+   ===================================================================== */
+async function todayTab(box, { day, setDay }) {
+    const today = (0, utils_js_1.todayIST)();
+    box.innerHTML = (0, utils_js_1.loadingBlock)();
+    let d;
+    try {
+        d = await api.accHome(day);
+    }
+    catch (e) {
+        box.innerHTML = err(e);
+        return;
+    }
+    const re = () => setDay(day), saved = num(d.m_in) - num(d.m_out), max = Math.max(1, ...d.heads.map((h) => num(h.amount)));
+    const nOut = d.rows.filter((r) => r.kind === "out" && !r.cancelled).length;
+    box.innerHTML = `<div class="stack">
+    <div class="nb-week"><button type="button" class="btn btn-sm" id="d-p" aria-label="Day before" ${day <= d.settings.start_date ? "disabled" : ""}>‹</button><input type="date" id="d-d" value="${day}" min="${d.settings.start_date}" max="${today}"><button type="button" class="btn btn-sm" id="d-n" aria-label="Next day" ${day >= today ? "disabled" : ""}>›</button>
+      <span style="flex:1"></span><button type="button" class="btn btn-sm" id="d-set">${(0, utils_js_1.icon)("settings", 15)} Start day</button></div>
+    <div class="stats">${tile("Came in", rs(d.day_in), day === today ? "today" : (0, utils_js_1.esc)((0, utils_js_1.fmtDay)(day)), "#047857")}${tile("Went out", rs(d.day_out), `${(0, utils_js_1.plural)(nOut, "expense")}${num(d.day_adv) ? ` · advance ${rs(d.day_adv)}` : ""}`, "#dc2626")}
+      ${tile("Cash in hand", rs(d.cash), day === today ? "count and match" : "at the end of this day", "#0f2a5c")}${tile("Bank / UPI", rs(d.bank), day === today ? "match with the bank" : "at the end of this day", "#1d4ed8")}</div>
+    <div class="card"><div class="card-head"><h2>${day === today ? "Today, " : ""}${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(day))}</h2><div class="nb-btns"><button type="button" class="btn btn-sm" id="d-in">+ Income</button><button type="button" class="btn btn-sm btn-primary" id="d-out">+ Expense</button></div></div>
+      ${d.rows.length ? rowsTable(d.rows) : (0, utils_js_1.emptyState)("No money moved on this day", "Fees come here by themselves.", "wallet")}</div>
+    <div class="card"><div class="card-head"><h2>${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(day.slice(0, 7)))}${day === today ? " so far" : ` till ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(day))}`}</h2></div><div class="card-body stack">
+      <div class="stats">${tile("Income", rs(d.m_in), "", "#047857")}${tile("Expense", rs(d.m_out), "", "#dc2626")}${tile(saved < 0 ? "Short" : "Saved", rs(Math.abs(saved)), "", saved < 0 ? "#dc2626" : "#0f2a5c")}</div>
+      ${d.heads.length ? `<div class="ac-heads">${d.heads.map((h) => `<div><span>${(0, utils_js_1.esc)(h.head)}</span><i style="width:${Math.max(1.5, num(h.amount) / max * 100)}%"></i><b>${rs(h.amount)}</b></div>`).join("")}</div>` : ""}</div></div></div>`;
+    (0, utils_js_1.$)("#d-p", box).onclick = () => setDay(addDays(day, -1));
+    (0, utils_js_1.$)("#d-n", box).onclick = () => setDay(addDays(day, 1));
+    (0, utils_js_1.$)("#d-d", box).onchange = (e) => { const v = e.target.value; if (v && v >= d.settings.start_date && v <= today)
+        setDay(v); };
+    (0, utils_js_1.$)("#d-in", box).onclick = () => entryModal("in", day, re);
+    (0, utils_js_1.$)("#d-out", box).onclick = () => entryModal("out", day, re);
+    (0, utils_js_1.$)("#d-set", box).onclick = () => {
+        const m = (0, utils_js_1.openModal)({ title: "Start day and opening balance", body: startForm(d.settings), footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-ok>Save</button>` });
+        (0, utils_js_1.$)("[data-x]", m.el).onclick = m.close;
+        (0, utils_js_1.$)("[data-ok]", m.el).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, () => saveStart(m.el, () => { m.close(); re(); }), "Saving…");
+    };
+    wireRows(box, d.rows, re);
+}
+const KIND = { adv_out: "Advance given", adv_in: "Advance returned" };
+function rowsTable(rows, withDate = false) {
+    return `<div class="table-wrap"><table class="table responsive ac-tab"><thead><tr>${withDate ? "<th>Date</th>" : ""}<th>Details</th><th>For</th><th>Mode</th><th>Entered by</th><th class="r">In</th><th class="r">Out</th><th></th></tr></thead><tbody>${rows.map((r) => {
+        const isIn = r.kind === "in" || r.kind === "adv_in";
+        return `<tr class="${r.cancelled ? "ac-x" : ""}">${withDate ? `<td data-label="Date">${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(r.on_date))}</td>` : ""}<td data-label="Details"><div><b>${(0, utils_js_1.esc)(KIND[r.kind] || r.head)}</b>${r.salary_month ? `<div class="small muted">${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(r.salary_month.slice(0, 7)))}</div>` : ""}${r.cancelled ? `<div class="small bad-text">Cancelled by ${(0, utils_js_1.esc)(r.cancelled_by)}: ${(0, utils_js_1.esc)(r.cancel_reason)}</div>` : ""}</div></td>
+      <td data-label="For"><div>${(0, utils_js_1.esc)(r.party || "")}${r.note ? `<div class="small muted">${(0, utils_js_1.esc)(r.note)}</div>` : ""}${!r.party && !r.note ? "—" : ""}</div></td><td data-label="Mode">${MODE[r.mode]}</td>
+      <td data-label="Entered by"><div>${r.src === "fee" ? `From Fees<div class="small muted">${(0, utils_js_1.esc)(r.by_name || "automatic")}</div>` : `${(0, utils_js_1.esc)(r.by_name)}<div class="small muted">${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(r.at).split(", ").slice(-1)[0])}</div>`}</div></td>
+      <td data-label="In" class="r ac-in ${isIn ? "" : "ac-no"}">${isIn ? rs(r.amount) : ""}</td><td data-label="Out" class="r ac-out ${isIn ? "ac-no" : ""}">${isIn ? "" : `<div>${rs(r.amount)}${num(r.adv_cut) ? `<div class="small muted">+ ${rs(r.adv_cut)} cut from advance</div>` : ""}</div>`}</td>
+      <td class="td-actions">${r.bill ? `<button type="button" class="btn btn-sm btn-ghost" data-bill="${r.id}">${(0, utils_js_1.icon)("image", 14)} Bill</button>` : ""}${r.src === "entry" && !r.cancelled ? `<button type="button" class="btn btn-sm btn-ghost" data-cancel="${r.id}">Cancel</button>` : ""}</td></tr>`;
+    }).join("")}</tbody></table></div>`;
+}
+function wireRows(root, rows, re) {
+    (0, utils_js_1.$$)("[data-bill]", root).forEach((b) => b.onclick = async () => {
+        const m = (0, utils_js_1.openModal)({ title: "Bill", size: "lg", body: (0, utils_js_1.loadingBlock)() });
+        try {
+            const u = await api.accBill(Number(b.dataset.bill));
+            m.body.innerHTML = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u || "") ? `<img src="${u}" alt="Bill" style="max-width:100%;display:block;margin:auto">` : (0, utils_js_1.emptyState)("No photo");
+        }
+        catch (e) {
+            m.body.innerHTML = err(e);
+        }
+    });
+    (0, utils_js_1.$$)("[data-cancel]", root).forEach((b) => b.onclick = () => { const r = rows.find((x) => x.src === "entry" && String(x.id) === b.dataset.cancel); reasonModal("Cancel this entry", `${KIND[r.kind] || r.head} · ${r.party || ""} · ${rs(r.amount)}`, (w) => api.accEntryCancel(r.id, w), re); });
+}
+function reasonModal(title, what, run, done) {
+    const m = (0, utils_js_1.openModal)({ title, size: "sm", body: `<p style="margin-top:0"><b>${(0, utils_js_1.esc)(what)}</b></p><label class="field"><span class="req">Why?</span><input id="rs-w" maxlength="200" placeholder="e.g. written twice"></label><p class="small muted">It stays in the list as cancelled. The money is counted back.</p>`,
+        footer: `<button class="btn" data-x>Back</button><button class="btn btn-danger" data-ok>Cancel entry</button>` });
+    (0, utils_js_1.$)("[data-x]", m.el).onclick = m.close;
+    (0, utils_js_1.$)("[data-ok]", m.el).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+        const w = (0, utils_js_1.$)("#rs-w", m.el).value.trim();
+        if (w.length < 3) {
+            (0, utils_js_1.toast)("Write why it is cancelled.", "error");
+            return;
+        }
+        try {
+            await run(w);
+            m.close();
+            (0, utils_js_1.toast)("Cancelled", "success");
+            done();
+        }
+        catch (x) {
+            (0, utils_js_1.toast)(x.message, "error", 7000);
+        }
+    });
+}
+// a bill photo: made small on the phone before it is saved
+async function smallPhoto(file) {
+    const bmp = await createImageBitmap(file).catch(() => null);
+    if (!bmp)
+        throw new Error("This photo could not be opened.");
+    for (const [w, q] of [[1200, 0.6], [1000, 0.5], [800, 0.45], [640, 0.4]]) {
+        const k = Math.min(1, w / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(bmp.width * k));
+        c.height = Math.max(1, Math.round(bmp.height * k));
+        const g = c.getContext("2d");
+        g.fillStyle = "#fff";
+        g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(bmp, 0, 0, c.width, c.height);
+        const u = c.toDataURL("image/jpeg", q);
+        if (u.length <= 440000)
+            return u;
+    }
+    throw new Error("This photo is too big.");
+}
+function entryModal(kind, day, done) {
+    const out = kind === "out";
+    let bill = "";
+    const m = (0, utils_js_1.openModal)({ title: out ? "Add expense" : "Add income", body: `<div class="stack-sm">
+      <label class="field"><span class="req">Amount</span><input id="e-a" class="ac-amt" inputmode="decimal" autocomplete="off" placeholder="₹ 0"></label>
+      <div class="field"><span class="req">${out ? "What for" : "From what"}</span>${chips("head", out ? HEADS : IN_HEADS, "")}<input id="e-h" maxlength="60" placeholder="Write what it is" hidden></div>
+      ${out ? `<p class="small muted" id="e-sal" hidden>For driver, peon and other staff. A teacher's salary is paid in <b>Teacher salary</b>.</p>` : `<p class="small muted" style="margin:0">Student fees are not written here. They come from Fees.</p>`}
+      <label class="field"><span id="e-pl">${out ? "Paid to" : "Received from"}</span><input id="e-p" maxlength="120" placeholder="${out ? "Shop or person" : "Name"}"></label>
+      <div class="field"><span class="req">${out ? "Paid by" : "Came in"}</span>${chips("mode", [...MODES, ...(out ? [["due", "Not paid yet"]] : [])], "cash")}</div>
+      <label class="field"><span class="req">Date</span><input type="date" id="e-d" value="${day}" max="${(0, utils_js_1.todayIST)()}"></label>
+      <label class="field"><span>Note</span><input id="e-n" maxlength="300" placeholder="Bill number, bus, month …"></label>
+      <div id="e-bw"><label class="btn ac-bill">${(0, utils_js_1.icon)("camera", 16)} <span id="e-bt">Add photo of the bill</span><input type="file" accept="image/*" id="e-b" hidden></label></div></div>`,
+        footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-ok>${out ? "Save expense" : "Save income"}</button>` });
+    const q = (s) => (0, utils_js_1.$)(s, m.el);
+    wireChips(m.el, (n, v) => {
+        if (n === "head") {
+            const o = v === "Other" || v === "Other income";
+            q("#e-h").hidden = !o;
+            if (o)
+                q("#e-h").focus();
+            if (q("#e-sal"))
+                q("#e-sal").hidden = v !== HEADS[0];
+        }
+        if (n === "mode") {
+            q("#e-bw").hidden = v === "due";
+            q("#e-pl").textContent = v === "due" ? "Who has to be paid" : out ? "Paid to" : "Received from";
+            q("#e-pl").classList.toggle("req", v === "due");
+        }
+    });
+    q("#e-b").onchange = async (e) => { const f = e.target.files?.[0]; if (!f)
+        return; q("#e-bt").textContent = "Making it small…"; try {
+        bill = await smallPhoto(f);
+        q("#e-bt").textContent = "Photo added ✓ (tap to change)";
+    }
+    catch (x) {
+        bill = "";
+        q("#e-bt").textContent = "Add photo of the bill";
+        (0, utils_js_1.toast)(x.message, "error");
+    } };
+    q("[data-x]").onclick = m.close;
+    q("[data-ok]").onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+        const a = amt(q("#e-a").value);
+        let h = chipVal(m.el, "head");
+        const mode = chipVal(m.el, "mode");
+        if (!(a > 0)) {
+            (0, utils_js_1.toast)("Write the amount.", "error");
+            q("#e-a").focus();
+            return;
+        }
+        if (!h) {
+            (0, utils_js_1.toast)(out ? "Choose what it is for." : "Choose from what it came.", "error");
+            return;
+        }
+        if (h === "Other" || h === "Other income")
+            h = q("#e-h").value.trim() || h;
+        if (h === HEADS[0])
+            h = "Other staff salary";
+        if (mode === "due" && !q("#e-p").value.trim()) {
+            (0, utils_js_1.toast)("Write who has to be paid.", "error");
+            q("#e-p").focus();
+            return;
+        }
+        try {
+            await api.accEntrySave({ kind, amount: String(a), head: h, party: q("#e-p").value, note: q("#e-n").value, mode, date: q("#e-d").value, bill: mode === "due" ? "" : bill });
+            m.close();
+            (0, utils_js_1.toast)(mode === "due" ? "Saved in Dues ✓" : `Saved ✓ ${rs(a)}`, "success");
+            done();
+        }
+        catch (x) {
+            (0, utils_js_1.toast)(x.message, "error", 7000);
+        }
+    }, "Saving…");
+}
+/* =====================================================================
+   TEACHER SALARY
+   ===================================================================== */
+function salaryTab(box) {
+    const now = (0, utils_js_1.todayIST)().slice(0, 7);
+    let ym = ymAdd(now, -1);
+    const load = async () => {
+        box.innerHTML = `<div class="stack"><div class="nb-week"><button type="button" class="btn btn-sm" id="m-p" aria-label="Month before">‹</button><b>${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(ym))}</b><button type="button" class="btn btn-sm" id="m-n" aria-label="Next month" ${ym >= now ? "disabled" : ""}>›</button><span style="flex:1"></span>
+      <button type="button" class="btn btn-sm" id="m-a">${(0, utils_js_1.icon)("fees", 15)} Salary amounts</button></div><div id="m-out">${(0, utils_js_1.loadingBlock)()}</div></div>`;
+        (0, utils_js_1.$)("#m-p", box).onclick = () => { ym = ymAdd(ym, -1); load(); };
+        (0, utils_js_1.$)("#m-n", box).onclick = () => { ym = ymAdd(ym, 1); load(); };
+        (0, utils_js_1.$)("#m-a", box).onclick = () => (0, staffatt_js_1.amountsModal)(load);
+        const out = (0, utils_js_1.$)("#m-out", box), me = ym;
+        let d, a;
+        try {
+            [d, a] = await Promise.all([api.staffSalaryMonth(`${ym}-01`), api.accSalary(`${ym}-01`)]);
+        }
+        catch (e) {
+            out.innerHTML = err(e);
+            return;
+        }
+        if (me !== ym)
+            return;
+        const over = monthEnd(ym) < (0, utils_js_1.todayIST)(), paid = new Map(a.paid.map((p) => [Number(p.teacher_id), p])), rows = (d.rows || []).map((r) => ({ ...r, net: r.calc ? (0, staffatt_js_1.net)(r) : num(r.salary), pay: paid.get(Number(r.teacher_id)), adv: num(a.advance[r.teacher_id]) }));
+        if (!rows.length) {
+            out.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("No salary is set yet", "Press “Salary amounts” and write each teacher's monthly salary.", "fees")}</div>`;
+            return;
+        }
+        rows.sort((x, y) => (x.pay ? 1 : 0) - (y.pay ? 1 : 0) || x.name.localeCompare(y.name));
+        const tot = rows.reduce((s, r) => s + r.net, 0), pd = rows.filter((r) => r.pay).reduce((s, r) => s + num(r.pay.amount) + num(r.pay.adv_cut), 0), cut = rows.reduce((s, r) => s + num(r.calc?.cut), 0), np = rows.filter((r) => !r.pay);
+        out.innerHTML = `<div class="stack"><div class="stats">${tile("Total salary", rs(tot), (0, utils_js_1.plural)(rows.length, "teacher"), "#0f2a5c")}${tile("Paid", rs(pd), (0, utils_js_1.plural)(rows.length - np.length, "teacher"), "#047857")}${tile("Not paid", rs(np.reduce((s, r) => s + r.net, 0)), (0, utils_js_1.plural)(np.length, "teacher"), "#dc2626")}${tile("Cut for absence", rs(cut), "from the fingerprint machine", "#d97706")}</div>
+      ${over ? "" : `<div class="alert alert-info">This month is not over yet. The salary can be paid after ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(monthEnd(ym)))}. Till then you can give an advance in <b>Dues</b>.</div>`}
+      <div class="card"><div class="card-head"><h2>Teacher salary, ${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(ym))}</h2><div class="nb-btns"><button type="button" class="btn btn-sm" id="m-pr">${(0, utils_js_1.icon)("print", 15)} Print list</button><button type="button" class="btn btn-sm" id="m-sl">${(0, utils_js_1.icon)("print", 15)} All slips</button></div></div>
+      <div class="table-wrap"><table class="table responsive ac-tab"><thead><tr><th>Teacher</th><th class="r">Salary</th><th class="r">Absent days</th><th class="r">Absence cut</th><th class="r">Other</th><th class="r">Advance cut</th><th class="r">To pay</th><th>Status</th><th></th></tr></thead><tbody>${rows.map((r) => {
+            const c = r.calc || {}, oth = num(r.extra) - num(r.other_cut), ab = num(c.absent) + num(c.leave) + num(c.half) / 2;
+            return `<tr><td data-label="Teacher" class="cell-strong">${(0, utils_js_1.esc)(r.name)}</td><td data-label="Salary" class="r">${rs(c.monthly ?? r.salary)}</td><td data-label="Absent days" class="r">${ab}</td><td data-label="Absence cut" class="r ${num(c.cut) ? "" : "ac-no"}">${num(c.cut) ? `− ${rs(c.cut)}` : "0"}</td><td data-label="Other" class="r ${oth ? "" : "ac-no"}">${oth ? `${oth > 0 ? "+ " : ""}${rs(oth)}` : "0"}</td>
+        <td data-label="Advance cut" class="r ${r.pay ? (num(r.pay.adv_cut) ? "" : "ac-no") : r.adv ? "" : "ac-no"}"><div>${r.pay ? (num(r.pay.adv_cut) ? `− ${rs(r.pay.adv_cut)}` : "0") : r.adv ? `<span class="small bad-text">${rs(r.adv)} advance left</span>` : "0"}</div></td><td data-label="To pay" class="r"><b>${rs(r.pay ? r.pay.amount : r.net)}</b></td>
+        <td data-label="Status"><div>${r.pay ? `<span class="sa-chip sa-full">Paid</span><div class="small muted">${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(r.pay.on_date))}, ${MODE[r.pay.mode]}</div>` : `<span class="sa-chip sa-absent">Not paid</span>`}</div></td>
+        <td class="td-actions">${r.pay ? `<button type="button" class="btn btn-sm btn-ghost" data-un="${r.pay.id}">Cancel</button><button type="button" class="btn btn-sm" data-slip="${r.teacher_id}">Slip</button>` : `<button type="button" class="btn btn-sm btn-primary" data-pay="${r.teacher_id}" ${over && r.calc ? "" : "disabled"}>Pay</button>`}</td></tr>`;
+        }).join("")}</tbody></table></div>
+      <p class="small muted nb-foot">The cut is worked out in <a href="#/staff-attendance/salary">Teacher Attendance → Salary</a>. Change it there before paying. SHSP does not send money, it only writes that it was paid.</p></div></div>`;
+        const of = (id) => rows.find((r) => String(r.teacher_id) === String(id));
+        (0, utils_js_1.$$)("[data-pay]", out).forEach((b) => b.onclick = () => payModal(of(b.dataset.pay), ym, load));
+        (0, utils_js_1.$$)("[data-slip]", out).forEach((b) => b.onclick = () => (0, staffatt_js_1.printSlips)([of(b.dataset.slip)], ym));
+        (0, utils_js_1.$$)("[data-un]", out).forEach((b) => b.onclick = () => { const r = rows.find((x) => String(x.pay?.id) === b.dataset.un); reasonModal("Cancel this payment", `${r.name} · ${(0, utils_js_1.monthLabel)(ym)} · ${rs(r.pay.amount)}`, (w) => api.accEntryCancel(r.pay.id, w), load); });
+        (0, utils_js_1.$)("#m-sl", out).onclick = () => (0, staffatt_js_1.printSlips)(rows, ym);
+        (0, utils_js_1.$)("#m-pr", out).onclick = () => (0, exporter_js_1.printReport)({ title: "Teacher Salary", subtitle: (0, utils_js_1.monthLabel)(ym), info: [["Total", rs(tot)], ["Paid", rs(pd)]], signatures: ["Accountant", "Principal"],
+            sections: [{ columns: [{ key: "n", label: "Teacher" }, { key: "s", label: "Salary" }, { key: "a", label: "Absent" }, { key: "c", label: "Cut" }, { key: "o", label: "Other" }, { key: "v", label: "Advance cut" }, { key: "p", label: "To pay" }, { key: "t", label: "Status" }, { key: "g", label: "Sign", w: "20mm" }],
+                    rows: rows.map((r) => ({ n: r.name, s: rs(r.calc?.monthly ?? r.salary), a: num(r.calc?.absent) + num(r.calc?.leave) + num(r.calc?.half) / 2, c: num(r.calc?.cut) ? rs(r.calc.cut) : "", o: num(r.extra) - num(r.other_cut) ? rs(num(r.extra) - num(r.other_cut)) : "", v: num(r.pay?.adv_cut) ? rs(r.pay.adv_cut) : "", p: rs(r.pay ? r.pay.amount : r.net), t: r.pay ? `Paid ${(0, utils_js_1.fmtDay)(r.pay.on_date)}, ${MODE[r.pay.mode]}` : "Not paid" })) }] });
+    };
+    load();
+}
+function payModal(r, ym, done) {
+    const c = r.calc || {}, ab = num(c.absent) + num(c.leave), line = (a, b, cl = "") => `<div class="ac-line"><span>${a}</span><b class="${cl}">${b}</b></div>`;
+    const min = addDays(monthEnd(ym), 1), def = Math.min(r.adv, r.net);
+    const m = (0, utils_js_1.openModal)({ title: "Pay salary", body: `<div class="stack-sm"><div><b style="font-size:1.2rem">${(0, utils_js_1.esc)(r.name)}</b><div class="muted small">${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(ym))}</div></div>
+      <div>${line("Monthly salary", rs(c.monthly))}${line(`Absent ${ab} day${ab === 1 ? "" : "s"}${num(c.cl_free) ? `, ${num(c.cl_free)} is free leave` : ""}${num(c.half) ? ` · ${num(c.half)} half day` : ""}`, num(c.cut) ? `− ${rs(c.cut)}` : "0", num(c.cut) ? "bad-text" : "")}
+        ${num(r.other_cut) ? line(`Other cut${r.cut_note ? `: ${(0, utils_js_1.esc)(r.cut_note)}` : ""}`, `− ${rs(r.other_cut)}`, "bad-text") : ""}${num(r.extra) ? line(`Extra${r.extra_note ? `: ${(0, utils_js_1.esc)(r.extra_note)}` : ""}`, `+ ${rs(r.extra)}`) : ""}
+        ${r.adv ? `<div class="ac-line"><span>Advance cut <small class="muted">(${rs(r.adv)} left)</small></span><input id="p-c" inputmode="decimal" class="ac-cut" value="${def}"></div>` : ""}</div>
+      <div class="nb-ch"><div class="nb-chr"><b>To pay</b><b class="nb-big" id="p-t"></b></div></div>
+      <div class="field"><span class="req">Paid by</span>${chips("mode", MODES, "cash")}</div>
+      <label class="field"><span class="req">Date</span><input type="date" id="p-d" value="${(0, utils_js_1.todayIST)()}" min="${min}" max="${(0, utils_js_1.todayIST)()}"></label>
+      <label class="field"><span>Note</span><input id="p-n" maxlength="300" placeholder="PhonePe, cheque number …"></label>
+      ${r.status === "final" ? "" : `<p class="small muted" style="margin:0">The salary becomes final. The attendance of ${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(ym))} cannot change any more for this teacher.</p>`}</div>`,
+        footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-ok>Mark as paid</button>` });
+    const q = (s) => (0, utils_js_1.$)(s, m.el), cut = () => (q("#p-c") ? (q("#p-c").value.trim() === "" ? 0 : amt(q("#p-c").value)) : 0);
+    const upd = () => { const v = cut(); q("#p-t").textContent = Number.isNaN(v) ? "—" : rs(r.net - v); };
+    if (q("#p-c"))
+        q("#p-c").oninput = upd;
+    upd();
+    wireChips(m.el);
+    q("[data-x]").onclick = m.close;
+    q("[data-ok]").onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+        const v = cut();
+        if (Number.isNaN(v) || v < 0 || v > r.net || v > r.adv) {
+            (0, utils_js_1.toast)(`The advance cut can be 0 to ${rs(def)}.`, "error");
+            return;
+        }
+        try {
+            await api.accSalaryPay(r.teacher_id, `${ym}-01`, r.net, v, chipVal(m.el, "mode"), q("#p-d").value, q("#p-n").value);
+            m.close();
+            (0, utils_js_1.toast)(`Paid ✓ ${r.name}, ${rs(r.net - v)}`, "success");
+            done();
+        }
+        catch (x) {
+            (0, utils_js_1.toast)(x.message, "error", 7000);
+        }
+    }, "Saving…");
+}
+/* =====================================================================
+   DUES: shops to pay, advances to get back
+   ===================================================================== */
+async function duesTab(box) {
+    box.innerHTML = (0, utils_js_1.loadingBlock)();
+    const re = () => duesTab(box);
+    let d;
+    try {
+        d = await api.accDuesList();
+    }
+    catch (e) {
+        box.innerHTML = err(e);
+        return;
+    }
+    const P = d.pay.reduce((a, x) => a + num(x.amount) - num(x.paid), 0), np = d.pay.filter((x) => num(x.amount) > num(x.paid)).length, A = d.advance.reduce((a, x) => a + num(x.left), 0), na = d.advance.filter((x) => num(x.left) > 0).length;
+    box.innerHTML = `<div class="stack"><div class="stats">${tile("School has to pay", rs(P), (0, utils_js_1.plural)(np, "bill"), "#dc2626")}${tile("School has to get", rs(A), `${(0, utils_js_1.plural)(na, "teacher")}, advance`, "#047857")}<div id="fee-left" style="display:contents"></div></div>
+    <div class="card"><div class="card-head"><h2>School has to pay</h2><button type="button" class="btn btn-sm btn-primary" id="u-a">+ Add</button></div>
+      ${d.pay.length ? `<div class="table-wrap"><table class="table responsive ac-tab"><thead><tr><th>Name</th><th>For</th><th>Since</th><th class="r">Total</th><th class="r">Given</th><th class="r">Left</th><th></th></tr></thead><tbody>${d.pay.map((x) => {
+        const l = num(x.amount) - num(x.paid);
+        return `<tr><td data-label="Name" class="cell-strong">${(0, utils_js_1.esc)(x.party)}</td><td data-label="For"><div>${(0, utils_js_1.esc)(x.head)}${x.note ? `<div class="small muted">${(0, utils_js_1.esc)(x.note)}</div>` : ""}</div></td><td data-label="Since">${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(x.on_date))}</td><td data-label="Total" class="r">${rs(x.amount)}</td><td data-label="Given" class="r">${rs(x.paid)}</td><td data-label="Left" class="r"><b class="${l ? "bad-text" : "ok-text"}">${l ? rs(l) : "Paid ✓"}</b></td>
+        <td class="td-actions">${num(x.paid) ? "" : `<button type="button" class="btn btn-sm btn-ghost" data-uc="${x.id}">Cancel</button>`}${l ? `<button type="button" class="btn btn-sm" data-up="${x.id}">Pay</button>` : ""}</td></tr>`;
+    }).join("")}</tbody></table></div>` : (0, utils_js_1.emptyState)("Nothing to pay", "An expense with “Not paid yet” comes here.", "check")}</div>
+    <div class="card"><div class="card-head"><h2>Advance to teachers</h2><button type="button" class="btn btn-sm btn-primary" id="u-v">+ Give advance</button></div>
+      ${d.advance.length ? `<div class="table-wrap"><table class="table responsive ac-tab"><thead><tr><th>Teacher</th><th>Since</th><th class="r">Given</th><th class="r">Returned / cut</th><th class="r">Left</th><th></th></tr></thead><tbody>${d.advance.map((x) => `<tr><td data-label="Teacher" class="cell-strong">${(0, utils_js_1.esc)(x.name)}</td><td data-label="Since">${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(x.since))}</td><td data-label="Given" class="r">${rs(x.given)}</td><td data-label="Returned / cut" class="r">${rs(x.back)}</td><td data-label="Left" class="r"><b class="ok-text">${num(x.left) ? rs(x.left) : "Clear ✓"}</b></td><td class="td-actions">${num(x.left) ? `<button type="button" class="btn btn-sm" data-vb="${x.teacher_id}">Returned</button>` : ""}</td></tr>`).join("")}</tbody></table></div><p class="small muted nb-foot">When the salary is paid, the advance can be cut from it.</p>` : (0, utils_js_1.emptyState)("No advance", "", "check")}</div></div>`;
+    (0, utils_js_1.$)("#u-a", box).onclick = () => { entryModal("out", (0, utils_js_1.todayIST)(), re); const b = [...document.querySelectorAll('.modal [data-chips="mode"] [data-v="due"]')].pop(); b?.click(); };
+    (0, utils_js_1.$)("#u-v", box).onclick = () => advModal(null, re);
+    (0, utils_js_1.$$)("[data-vb]", box).forEach((b) => b.onclick = () => advModal(d.advance.find((x) => String(x.teacher_id) === b.dataset.vb), re));
+    (0, utils_js_1.$$)("[data-uc]", box).forEach((b) => b.onclick = () => { const x = d.pay.find((y) => String(y.id) === b.dataset.uc); reasonModal("Cancel this due", `${x.party} · ${rs(x.amount)}`, (w) => api.accDueCancel(x.id, w), re); });
+    (0, utils_js_1.$$)("[data-up]", box).forEach((b) => b.onclick = () => {
+        const x = d.pay.find((y) => String(y.id) === b.dataset.up), l = num(x.amount) - num(x.paid);
+        moneyModal({ title: `Pay ${x.party}`, info: `${(0, utils_js_1.esc)(x.head)} · ${rs(l)} left`, value: l, min: x.on_date, ok: "Save payment", run: (a, mode, date, note) => api.accDuePay(x.id, a, mode, date, note), done: re });
+    });
+    if (api.hasFeature("fees"))
+        try {
+            const f = await api.feesDues((0, utils_js_1.currentSession)(), null, (0, utils_js_1.todayIST)()), r = f?.rows || f || [];
+            const list = r.filter((x) => num(x.balance_now) > 0);
+            const s = list.reduce((a, x) => a + num(x.balance_now), 0);
+            const n = (0, utils_js_1.$)("#fee-left", box);
+            if (n)
+                n.innerHTML = tile("Fees left", rs(s), `${list.length} children, till today`, "#d97706");
+        }
+        catch { /* the fees page shows it */ }
+}
+function moneyModal({ title, info, value = "", min, ok, run, done, before = "" }) {
+    const m = (0, utils_js_1.openModal)({ title, body: `<div class="stack-sm">${info ? `<p class="muted" style="margin:0">${info}</p>` : ""}${before}<label class="field"><span class="req">Amount</span><input id="q-a" class="ac-amt" inputmode="decimal" value="${value}"></label>
+      <div class="field"><span class="req">By</span>${chips("mode", MODES, "cash")}</div><label class="field"><span class="req">Date</span><input type="date" id="q-d" value="${(0, utils_js_1.todayIST)()}" ${min ? `min="${min}"` : ""} max="${(0, utils_js_1.todayIST)()}"></label><label class="field"><span>Note</span><input id="q-n" maxlength="300"></label></div>`,
+        footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-ok>${(0, utils_js_1.esc)(ok)}</button>` });
+    wireChips(m.el);
+    (0, utils_js_1.$)("[data-x]", m.el).onclick = m.close;
+    (0, utils_js_1.$)("[data-ok]", m.el).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+        const a = amt((0, utils_js_1.$)("#q-a", m.el).value);
+        if (!(a > 0)) {
+            (0, utils_js_1.toast)("Write the amount.", "error");
+            return;
+        }
+        try {
+            await run(a, chipVal(m.el, "mode"), (0, utils_js_1.$)("#q-d", m.el).value, (0, utils_js_1.$)("#q-n", m.el).value, m);
+            m.close();
+            (0, utils_js_1.toast)("Saved ✓", "success");
+            done();
+        }
+        catch (x) {
+            (0, utils_js_1.toast)(x.message, "error", 7000);
+        }
+    }, "Saving…");
+}
+async function advModal(back, done) {
+    if (back) {
+        moneyModal({ title: `Advance returned by ${back.name}`, info: `${rs(back.left)} left`, value: num(back.left), ok: "Save", run: (a, mode, date, note) => api.accAdvance(back.teacher_id, a, mode, date, true, note), done });
+        return;
+    }
+    let list = [];
+    try {
+        list = (await api.fpTeachers()).filter((t) => t.is_active);
+    }
+    catch (e) {
+        (0, utils_js_1.toast)(e.message, "error");
+        return;
+    }
+    moneyModal({ title: "Give advance", ok: "Save advance", before: `<label class="field"><span class="req">Teacher</span><select id="q-t">${(0, utils_js_1.options)(list.map((t) => ({ value: t.id, label: t.name })), "", { blank: "Select teacher" })}</select></label>`,
+        run: (a, mode, date, note, m) => { const t = (0, utils_js_1.$)("#q-t", m.el).value; if (!t)
+            throw new Error("Select the teacher."); return api.accAdvance(Number(t), a, mode, date, false, note); }, done });
+}
+/* =====================================================================
+   REPORT
+   ===================================================================== */
+function reportTab(box) {
+    let ses = (0, utils_js_1.currentSession)();
+    const load = async () => {
+        box.innerHTML = (0, utils_js_1.loadingBlock)();
+        let d;
+        try {
+            d = await api.accReport(ses);
+        }
+        catch (e) {
+            box.innerHTML = err(e);
+            return;
+        }
+        const M = d.months || [], I = M.reduce((a, m) => a + num(m.income), 0), O = M.reduce((a, m) => a + num(m.expense), 0), mx = Math.max(1, ...M.flatMap((m) => [num(m.income), num(m.expense)])), now = (0, utils_js_1.todayIST)().slice(0, 7);
+        const locked = (ym) => d.lock_until && monthEnd(ym) <= d.lock_until, sv = (v) => `<b class="${v < 0 ? "bad-text" : "ok-text"}">${rs(v)}</b>`;
+        box.innerHTML = `<div class="stack"><div class="nb-week"><label class="small muted">Session <select id="r-s" style="width:auto">${(0, utils_js_1.options)((0, utils_js_1.sessionList)(4), ses)}</select></label></div>
+      <div class="stats">${tile("Income", rs(I), "this session", "#047857")}${tile("Expense", rs(O), "this session", "#dc2626")}${tile(I - O < 0 ? "Short" : "Saved", rs(Math.abs(I - O)), "this session", I - O < 0 ? "#dc2626" : "#0f2a5c")}</div>
+      <div class="card"><div class="card-head"><h2>Month wise, ${(0, utils_js_1.esc)(ses)}</h2><div class="nb-btns"><button type="button" class="btn btn-sm" id="r-x" ${M.length ? "" : "disabled"}>${(0, utils_js_1.icon)("excel", 15)} Excel</button><button type="button" class="btn btn-sm btn-primary" id="r-p" ${M.length ? "" : "disabled"}>${(0, utils_js_1.icon)("print", 15)} Print</button></div></div>
+      ${M.length ? `<div class="table-wrap"><table class="table responsive ac-tab"><thead><tr><th>Month</th><th class="ac-bh"><span class="ok-text">Income</span> / <span class="bad-text">Expense</span></th><th class="r">Income</th><th class="r">Expense</th><th class="r">Saved</th><th></th></tr></thead><tbody>${M.map((m) => `<tr><td data-label="Month"><button type="button" class="ac-mon" data-m="${m.month}">${(0, utils_js_1.esc)((0, utils_js_1.monthLabel)(m.month))}</button></td><td class="ac-bars"><i class="g" style="width:${num(m.income) / mx * 100}%"></i><i class="r" style="width:${num(m.expense) / mx * 100}%"></i></td><td data-label="Income" class="r">${rs(m.income)}</td><td data-label="Expense" class="r">${rs(m.expense)}</td><td data-label="Saved" class="r">${sv(num(m.income) - num(m.expense))}</td>
+        <td class="td-actions">${m.month >= now ? `<span class="muted small">Open</span>` : locked(m.month) ? `<button type="button" class="btn btn-sm btn-ghost" data-un="${m.month}">${(0, utils_js_1.icon)("lock", 14)} Locked</button>` : `<button type="button" class="btn btn-sm btn-ghost" data-lk="${m.month}">Lock</button>`}</td></tr>`).join("")}
+        <tr class="ac-total"><td data-label="">Total</td><td class="ac-bars"></td><td data-label="Income" class="r"><b>${rs(I)}</b></td><td data-label="Expense" class="r"><b>${rs(O)}</b></td><td data-label="Saved" class="r">${sv(I - O)}</td><td></td></tr></tbody></table></div>
+        <p class="small muted nb-foot">Tap a month to see every entry. The accounts run from ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(d.start_date))}. After a month is locked, its income, expense and salary cannot be written or cancelled. Fee receipts are handled in Fees.</p>` : (0, utils_js_1.emptyState)("Nothing in this session", "", "wallet")}</div>
+      ${M.length ? `<div class="ac-two">${[["Expense, by type", d.heads, "bad"], ["Income, by type", d.in_heads, "good"]].map(([t, h, c]) => `<div class="card"><div class="card-head"><h2>${t}</h2></div><div class="card-body">${h.length ? `<div class="ac-heads ${c}">${h.map((x) => `<div><span>${(0, utils_js_1.esc)(x.head)}</span><i style="width:${Math.max(1.5, num(x.amount) / num(h[0].amount) * 100)}%"></i><b>${rs(x.amount)}</b></div>`).join("")}</div>` : `<p class="muted" style="margin:0">Nothing yet.</p>`}</div></div>`).join("")}</div>` : ""}</div>`;
+        (0, utils_js_1.$)("#r-s", box).onchange = (e) => { ses = e.target.value; load(); };
+        (0, utils_js_1.$$)("[data-m]", box).forEach((b) => b.onclick = () => ledgerModal(b.dataset.m, load));
+        const lk = async (ym, on) => {
+            const n = (0, utils_js_1.monthLabel)(ym);
+            if (!(await (0, utils_js_1.confirmDialog)({ title: on ? `Lock ${n}` : `Open ${n}`, message: on ? `Lock ${n} and every month before it? No entry of these months can be written or cancelled after this.` : `Open ${n} again? The months after it are opened too.`, confirmText: on ? "Lock" : "Open" })))
+                return;
+            try {
+                await api.accLock(`${ym}-01`, on);
+                (0, utils_js_1.toast)(on ? "Locked ✓" : "Opened", "success");
+                load();
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error", 7000);
+            }
+        };
+        (0, utils_js_1.$$)("[data-lk]", box).forEach((b) => b.onclick = () => lk(b.dataset.lk, true));
+        (0, utils_js_1.$$)("[data-un]", box).forEach((b) => b.onclick = () => lk(b.dataset.un, false));
+        const secs = [{ sheet: "Months", heading: "Month wise", columns: [{ key: "m", label: "Month", xw: 18 }, { key: "f", label: "Fees" }, { key: "o", label: "Other income" }, { key: "i", label: "Income" }, { key: "s", label: "Salary" }, { key: "x", label: "Other expense" }, { key: "e", label: "Expense" }, { key: "v", label: "Saved" }],
+                rows: [...M, { month: "", income: I, expense: O, fees: M.reduce((a, m) => a + num(m.fees), 0), salary: M.reduce((a, m) => a + num(m.salary), 0) }].map((m) => ({ m: m.month ? (0, utils_js_1.monthLabel)(m.month) : "Total", f: num(m.fees), o: num(m.income) - num(m.fees), i: num(m.income), s: num(m.salary), x: num(m.expense) - num(m.salary), e: num(m.expense), v: num(m.income) - num(m.expense) })) },
+            { sheet: "Expense", heading: "Expense, by type", columns: [{ key: "h", label: "Type", xw: 24 }, { key: "a", label: "Amount" }], rows: d.heads.map((h) => ({ h: h.head, a: num(h.amount) })) },
+            { sheet: "Income", heading: "Income, by type", columns: [{ key: "h", label: "Type", xw: 24 }, { key: "a", label: "Amount" }], rows: d.in_heads.map((h) => ({ h: h.head, a: num(h.amount) })) }];
+        const rep = { title: "School Accounts", subtitle: `Session ${ses}`, filename: `Accounts_${ses}`, info: [["Accounts from", (0, utils_js_1.fmtDay)(d.start_date)], ["Saved", rs(I - O)]], signatures: ["Accountant", "Principal"] };
+        const money = (row) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, typeof v === "number" ? rs(v) : v]));
+        if ((0, utils_js_1.$)("#r-p", box))
+            (0, utils_js_1.$)("#r-p", box).onclick = () => (0, exporter_js_1.printReport)({ ...rep, sections: secs.map((s) => ({ ...s, rows: s.rows.map(money) })) });
+        if ((0, utils_js_1.$)("#r-x", box))
+            (0, utils_js_1.$)("#r-x", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+                try {
+                    const l = await api.accLedger(`${M[0].month}-01`, monthEnd(M[M.length - 1].month) < (0, utils_js_1.todayIST)() ? monthEnd(M[M.length - 1].month) : (0, utils_js_1.todayIST)());
+                    await (0, exporter_js_1.exportReportExcel)({ ...rep, sections: [...secs, ledgerSection(l.rows)] });
+                }
+                catch (x) {
+                    (0, utils_js_1.toast)(x.message, "error");
+                }
+            }, "…");
+    };
+    load();
+}
+const ledgerSection = (rows) => ({ sheet: "Every entry", heading: "Every entry", columns: [{ key: "d", label: "Date", xw: 12 }, { key: "t", label: "Type", xw: 20 }, { key: "p", label: "For", xw: 26 }, { key: "n", label: "Note", xw: 26 }, { key: "m", label: "Mode" }, { key: "i", label: "In" }, { key: "o", label: "Out" }, { key: "v", label: "Cut from advance" }, { key: "b", label: "Entered by", xw: 20 }, { key: "c", label: "Cancelled", xw: 24 }],
+    rows: rows.map((r) => { const n = r.kind === "in" || r.kind === "adv_in"; return { d: (0, utils_js_1.fmtDay)(r.on_date), t: (KIND[r.kind] || r.head) + (r.salary_month ? ` ${(0, utils_js_1.monthLabel)(r.salary_month.slice(0, 7))}` : ""), p: r.party || "", n: r.note || "", m: MODE[r.mode], i: n && !r.cancelled ? num(r.amount) : "", o: !n && !r.cancelled ? num(r.amount) : "", v: num(r.adv_cut) && !r.cancelled ? num(r.adv_cut) : "", b: r.by_name || "", c: r.cancelled ? `${rs(r.amount)}: ${r.cancel_reason}` : "" }; }) });
+async function ledgerModal(ym, done) {
+    const m = (0, utils_js_1.openModal)({ title: `Every entry, ${(0, utils_js_1.monthLabel)(ym)}`, size: "lg", body: (0, utils_js_1.loadingBlock)(), footer: `<button class="btn" data-x>Close</button><button class="btn btn-primary" data-p>${(0, utils_js_1.icon)("print", 15)} Print</button>` });
+    (0, utils_js_1.$)("[data-x]", m.el).onclick = m.close;
+    try {
+        const l = await api.accLedger(`${ym}-01`, monthEnd(ym) < (0, utils_js_1.todayIST)() ? monthEnd(ym) : (0, utils_js_1.todayIST)()), mv = (cash) => l.rows.filter((r) => !r.cancelled && (r.mode === "cash") === cash).reduce((a, r) => a + (r.kind === "in" || r.kind === "adv_in" ? 1 : -1) * num(r.amount), 0);
+        const oc = num(l.open_cash), ob = num(l.open_bank);
+        m.body.innerHTML = `<div class="ac-open"><span>Start: cash <b>${rs(oc)}</b>, bank <b>${rs(ob)}</b></span><span>End: cash <b>${rs(oc + mv(true))}</b>, bank <b>${rs(ob + mv(false))}</b></span></div>${l.rows.length ? rowsTable(l.rows, true) : (0, utils_js_1.emptyState)("No entry in this month")}`;
+        wireRows(m.body, l.rows, () => { m.close(); done(); });
+        (0, utils_js_1.$)("[data-p]", m.el).onclick = () => { const s = ledgerSection(l.rows); s.columns = s.columns.filter((c) => c.key !== "b"); (0, exporter_js_1.printReport)({ title: "School Accounts: every entry", subtitle: (0, utils_js_1.monthLabel)(ym), landscape: true, info: [["Start: cash", rs(oc)], ["Start: bank", rs(ob)], ["End: cash", rs(oc + mv(true))], ["End: bank", rs(ob + mv(false))]], signatures: ["Accountant", "Principal"], sections: [{ ...s, rows: s.rows.map((r) => ({ ...r, i: r.i === "" ? "" : rs(r.i), o: r.o === "" ? "" : rs(r.o), v: r.v === "" ? "" : rs(r.v) })) }] }); };
+    }
+    catch (e) {
+        m.body.innerHTML = err(e);
+    }
 }
 
 };
@@ -16365,6 +17045,685 @@ async function monthlyPage(el, params, query) {
 
 };
 
+__defs["js/pages/notebook.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.sylChip = exports.weekLabel = void 0;
+exports.default = notebookPage;
+exports.notebookCard = notebookCard;
+// Notebook & Syllabus — one page.
+//  * Teacher: name + class + subject → chapters finished, then every copy is DONE by
+//    default; only Incomplete / No copy is tapped (with a comment). A child whose
+//    syllabus (books) has come shows a green line; the others get Yes / Some / No.
+//  * Admin / office: class wise week · teachers (who checked, who did not) ·
+//    syllabus list · fill · chapters in each book (admin).
+const api = require("../api.js");
+const api_js_1 = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const exporter_js_1 = require("../exporter.js");
+const LAST = "shs.notebook.last";
+const recall = () => { try {
+    return JSON.parse(localStorage.getItem(LAST) || "{}");
+}
+catch {
+    return {};
+} };
+const remember = (v) => { try {
+    localStorage.setItem(LAST, JSON.stringify({ ...recall(), ...v }));
+}
+catch { /* ignore */ } };
+const addDays = (ymd, n) => { const d = new Date(ymd + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const mondayOf = (ymd) => addDays(ymd, -((new Date(ymd + "T00:00:00Z").getUTCDay() + 6) % 7));
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dm = (ymd) => `${Number(ymd.slice(8, 10))} ${MON[Number(ymd.slice(5, 7)) - 1]}`;
+const weekLabel = (wk) => { const e = addDays(wk, 5); return wk.slice(0, 7) === e.slice(0, 7) ? `${Number(wk.slice(8, 10))} – ${dm(e)}` : `${dm(wk)} – ${dm(e)}`; };
+exports.weekLabel = weekLabel;
+const dayOf = (ts) => { const d = new Date(ts); return d.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric" }).replace(",", ""); };
+const dayFull = (ts) => new Date(ts).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+const className = (id) => api_js_1.state.classes.find((c) => Number(c.id) === Number(id))?.name || "";
+const isAdmin = () => api_js_1.state.profile?.role === "admin";
+const isTeacher = () => api_js_1.state.profile?.role === "teacher";
+const subOrder = (a, b) => { const i = (s) => { const k = utils_js_1.SUBJECTS.indexOf(s); return k < 0 ? 99 : k; }; return i(a) - i(b) || a.localeCompare(b); };
+const SHORT = { "Social Science": "S. Science" };
+const err = (e) => (api.nbMissing(e) && !/not found|permission/i.test(e.message || "") ? `<div class="alert alert-warn">Notebook & Syllabus is not set up in the database yet. The developer needs to run the database update <b>64_notebook_syllabus.sql</b>.</div>` : (0, utils_js_1.errorBlock)(e));
+async function notebookPage(el, params) {
+    if (isTeacher()) {
+        el.innerHTML = `<div id="nb-box"></div>`;
+        return entry((0, utils_js_1.$)("#nb-box", el), {});
+    }
+    const tabs = [["week", "Class wise"], ["teachers", "Teachers"], ["syllabus", "Syllabus list"], ["fill", "Fill / change"], ...(isAdmin() ? [["chapters", "Chapters"]] : [])];
+    let tab = tabs.find(([k]) => k === params[0])?.[0] || "week", arg = params.slice(1);
+    let week = mondayOf((0, utils_js_1.todayIST)());
+    el.innerHTML = `<div class="stack"><div class="nb-tabs">${tabs.map(([k, l]) => `<button type="button" data-t="${k}">${(0, utils_js_1.esc)(l)}</button>`).join("")}</div><div id="nb-box"></div></div>`;
+    const box = (0, utils_js_1.$)("#nb-box", el);
+    const go = (t, a = []) => { tab = t; arg = a; history.replaceState(null, "", `#/notebook/${t}`); show(); };
+    const show = () => {
+        (0, utils_js_1.$$)(".nb-tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
+        box.innerHTML = "";
+        const inner = document.createElement("div");
+        box.appendChild(inner); // a late answer of the old tab writes into a removed box
+        if (tab === "week")
+            weekTab(inner, { week, setWeek: (w) => { week = w; show(); }, go });
+        else if (tab === "teachers")
+            teachersTab(inner, { week, setWeek: (w) => { week = w; show(); } });
+        else if (tab === "syllabus")
+            syllabusTab(inner, { classId: arg[0], go });
+        else if (tab === "fill")
+            entry(inner, { classId: arg[0], subject: arg[1], week: arg[2], syl: arg[3] });
+        else
+            chaptersTab(inner);
+    };
+    (0, utils_js_1.$$)(".nb-tabs button", el).forEach((b) => b.onclick = () => go(b.dataset.t));
+    show();
+}
+/* =====================================================================
+   FILL (teacher, and admin / office under "Fill / change")
+   ===================================================================== */
+async function entry(box, { classId, subject, week, syl }) {
+    const teacherRole = isTeacher(), wk0 = mondayOf((0, utils_js_1.todayIST)()), last = teacherRole ? {} : recall();
+    let teachers = [], assign = [];
+    try {
+        const [t, a, x] = await Promise.all([teacherRole ? api.listTeacherDirectory() : [], api.listAssignments().catch(() => []), api.listExtraAssignments().catch(() => [])]);
+        teachers = t.map((r) => r.name);
+        assign = [...a, ...x];
+    }
+    catch (e) {
+        box.innerHTML = err(e);
+        return;
+    }
+    const subjectsOf = (cid) => { const s = [...new Set(assign.filter((a) => Number(a.class_id) === Number(cid)).map((a) => a.subject))].sort(subOrder); return s.length ? s : [...utils_js_1.SUBJECTS]; };
+    const S = { teacher: "", cls: classId || last.cls || "", sub: subject || last.sub || "", week: week || wk0, showSyl: !!syl };
+    let students = [], sheet = null, marks = new Map(), sylNow = new Map(), sylOld = new Map(), chap = null, dirty = false, seq = 0, reason = "", reasonFor = null;
+    box.innerHTML = `<div class="card"><div class="card-head"><h2>${(0, utils_js_1.icon)("book", 18)} Notebook & Syllabus</h2></div><div class="card-body stack">
+    ${teacherRole ? `<label class="field"><span>Teacher (your name)</span><select id="n-t">${(0, utils_js_1.options)(teachers, "", { blank: "Select your name" })}</select></label><div id="n-my"></div>` : ""}
+    <div class="nb-pick">
+      <label class="field"><span>Class</span><select id="n-c">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), String(S.cls), { blank: "Select class" })}</select></label>
+      <label class="field"><span>Subject</span><select id="n-s"></select></label>
+      <label class="field nb-wk"><span>Week</span>${teacherRole
+        ? `<select id="n-w"><option value="${wk0}">This week (${(0, exports.weekLabel)(wk0)})</option><option value="${addDays(wk0, -7)}">Last week (${(0, exports.weekLabel)(addDays(wk0, -7))})</option></select>`
+        : `<input type="date" id="n-w" value="${S.week}" max="${(0, utils_js_1.todayIST)()}">`}</label>
+    </div>
+    <div id="n-out"></div></div></div>`;
+    const out = (0, utils_js_1.$)("#n-out", box), cs = (0, utils_js_1.$)("#n-c", box), ss = (0, utils_js_1.$)("#n-s", box);
+    const fillSubjects = () => {
+        const list = S.cls ? subjectsOf(S.cls) : [];
+        if (!list.includes(S.sub))
+            S.sub = (S.teacher && assign.find((a) => Number(a.class_id) === Number(S.cls) && a.teacher_name === S.teacher)?.subject) || "";
+        ss.innerHTML = (0, utils_js_1.options)(list, S.sub, { blank: "Select subject" });
+    };
+    const leave = async () => !dirty || (0, utils_js_1.confirmDialog)({ title: "Not saved yet", message: "You changed something on this page and did not save it. Leave it?", confirmText: "Leave without saving" });
+    async function mine() {
+        const m = (0, utils_js_1.$)("#n-my", box);
+        if (!m)
+            return;
+        if (!S.teacher) {
+            m.innerHTML = "";
+            return;
+        }
+        let list = [];
+        try {
+            list = await api.nbMyWeek(S.teacher, S.week);
+        }
+        catch {
+            m.innerHTML = "";
+            return;
+        }
+        if (!list.length) {
+            m.innerHTML = "";
+            return;
+        }
+        const left = list.filter((x) => !x.done).length;
+        m.innerHTML = `<div class="nb-my ${left ? "" : "ok"}"><b>${left ? `${left} of ${list.length} still to check` : "All copies checked ✓"}</b> <span class="small">${(0, utils_js_1.esc)((0, exports.weekLabel)(S.week))}</span>
+      <div class="nb-mychips">${list.map((x, i) => `<button type="button" class="${x.done ? "done" : ""}" data-i="${i}">${x.done ? "✓ " : ""}${(0, utils_js_1.esc)(className(x.class_id))} ${(0, utils_js_1.esc)(SHORT[x.subject] || x.subject)}</button>`).join("")}</div></div>`;
+        (0, utils_js_1.$$)("[data-i]", m).forEach((b) => b.onclick = async () => {
+            if (!(await leave()))
+                return;
+            const x = list[b.dataset.i];
+            S.cls = String(x.class_id);
+            S.sub = x.subject;
+            cs.value = S.cls;
+            fillSubjects();
+            load();
+            out.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+    }
+    async function load() {
+        const my = ++seq;
+        dirty = false;
+        if ((teacherRole && !S.teacher) || !S.cls || (!S.sub && !S.showSyl)) {
+            out.innerHTML = `<div class="att-ask">${(0, utils_js_1.icon)("book", 18)} ${teacherRole && !S.teacher ? "Select your name first." : !S.cls ? "Select the class." : "Select the subject to check the copies."}
+        ${S.cls && (!teacherRole || S.teacher) ? `<div style="margin-top:10px"><button type="button" class="btn btn-sm" id="n-only">Only fill the syllabus of ${(0, utils_js_1.esc)(className(S.cls))}</button></div>` : ""}</div>`;
+            const o = (0, utils_js_1.$)("#n-only", out);
+            if (o)
+                o.onclick = () => { S.showSyl = true; load(); };
+            return;
+        }
+        out.innerHTML = (0, utils_js_1.loadingBlock)();
+        try {
+            const [st, sh] = await Promise.all([api.listStudents({ classId: Number(S.cls), active: true, pageSize: 400 }), api.nbSheet(S.cls, S.sub, S.week)]);
+            if (my !== seq)
+                return;
+            students = (st.rows || st).filter((s) => s.is_active !== false).sort((a, b) => a.full_name.localeCompare(b.full_name));
+            sheet = sh;
+            const ids = new Set(students.map((s) => s.id));
+            marks = new Map((sh.marks || []).filter((m) => ids.has(m.student_id)).map((m) => [m.student_id, { status: m.status, comment: m.comment || "" }]));
+            sylOld = new Map((sh.syllabus || []).filter((y) => ids.has(y.student_id)).map((y) => [y.student_id, y]));
+            sylNow = new Map();
+            chap = sh.check?.chapters ?? sh.prev?.chapters ?? null;
+            reason = sh.check?.chapter_note || "";
+            reasonFor = null;
+            render();
+        }
+        catch (e) {
+            if (my === seq)
+                out.innerHTML = err(e);
+        }
+    }
+    const sylOf = (id) => sylNow.get(id) || sylOld.get(id) || null;
+    const sylCount = () => { const c = { yes: 0, some: 0, no: 0 }; for (const s of students) {
+        const y = sylOf(s.id);
+        if (y)
+            c[y.status]++;
+    } return c; };
+    const counts = () => { let i = 0, n = 0; for (const s of students) {
+        const m = marks.get(s.id)?.status;
+        if (m === "incomplete")
+            i++;
+        else if (m)
+            n++;
+    } return { done: students.length - i - n, i, n }; };
+    const less = () => chap != null && sheet.prev?.chapters != null && chap < sheet.prev.chapters;
+    function chapHTML() {
+        if (!S.sub)
+            return "";
+        const tot = sheet.chapters_total, p = tot && chap != null ? Math.min(100, chap / tot * 100) : 0;
+        return `<div class="nb-ch"><div class="nb-chr"><div><b>Chapters finished</b><div class="small muted">${tot ? `out of ${tot} in ${(0, utils_js_1.esc)(S.sub)}` : `in ${(0, utils_js_1.esc)(S.sub)}`}</div></div>
+      <div class="nb-step"><button type="button" data-c="-1" aria-label="One less">−</button><b>${chap ?? "–"}</b><button type="button" data-c="1" aria-label="One more">+</button></div></div>
+      ${tot ? `<div class="nb-bar"><span style="width:${p}%"></span></div>` : ""}
+      <div class="small muted">${[tot && chap != null ? (tot - chap ? `${(0, utils_js_1.plural)(tot - chap, "chapter")} left.` : "All chapters finished.") : "", sheet.prev?.chapters != null ? `Last time it was ${sheet.prev.chapters}.` : ""].filter(Boolean).join(" ") || "Tap + for every chapter finished till today."}</div>
+      ${less() ? `<label class="field" style="margin-top:8px"><span class="req">Why is it less than last time?</span><input id="n-why" maxlength="200" value="${(0, utils_js_1.esc)(reason)}" placeholder="e.g. counted wrong last week"></label>` : ""}</div>`;
+    }
+    function sylHTML() {
+        const c = sylCount(), t = students.length, blank = t - c.yes - c.some - c.no;
+        return `<div class="nb-ch nb-sy"><div class="nb-chr"><div><b>Syllabus received</b><div class="small muted">${[c.no ? `${c.no} not received` : "", c.some ? `${c.some} some books left` : "", blank ? `${blank} not filled yet` : ""].filter(Boolean).join(" · ") || "Every child has it."}</div></div><b class="nb-big">${c.yes} / ${t}</b></div>
+      ${blank ? `<div class="nb-sybtn">${S.showSyl ? "" : `<button type="button" class="btn btn-sm" data-sy="show">Fill syllabus</button>`}<button type="button" class="btn btn-sm" data-sy="all">All ${blank} received</button></div>` : ""}</div>`;
+    }
+    function rowHTML(s, i) {
+        const m = marks.get(s.id), y = sylOf(s.id), old = sylOld.get(s.id), edit = sylNow.has(s.id) || (y ? y.status !== "yes" : S.showSyl), pm = (sheet.prev_marks || []).find((x) => x.student_id === s.id);
+        const seg = (name, cur, list) => `<div class="att-seg nb-seg" role="group" aria-label="${name} of ${(0, utils_js_1.esc)(s.full_name)}">${list.map(([k, l, c]) => `<button type="button" data-${name}="${k}" class="${cur === k ? `on ${c}` : ""}" aria-pressed="${cur === k}">${l}</button>`).join("")}</div>`;
+        return `<div class="att-row nb-row ${m ? (m.status === "incomplete" ? "att-half" : "att-absent") : ""}" data-sid="${(0, utils_js_1.esc)(s.id)}" data-name="${(0, utils_js_1.esc)((s.full_name + " " + s.admission_no).toLowerCase())}">
+      <div class="nb-line"><div><span class="att-n">${i + 1}</span><b>${(0, utils_js_1.esc)(s.full_name)}</b></div>
+        ${y?.status === "yes" && !edit ? `<button type="button" class="nb-syok" data-syedit title="Entered by ${(0, utils_js_1.esc)(y.entered_by || "")}. Tap to change">Syllabus ✓ ${y.received_on ? (0, utils_js_1.esc)(dm(y.received_on)) : ""}</button>` : ""}</div>
+      ${S.sub ? `<div class="nb-line"><span class="small muted">Copy</span>${seg("copy", m?.status || "done", [["done", "Done", "g"], ["incomplete", "Incomplete", "y"], ["no_copy", "No copy", "r"]])}</div>
+        ${m ? `<label class="nb-cm"><span>Comment</span><input data-cm maxlength="200" value="${(0, utils_js_1.esc)(m.comment)}" placeholder="${m.status === "incomplete" ? "What is left?" : "Why is there no copy?"}"></label>` : ""}
+        ${pm ? `<div class="small nb-prev">Last time: ${pm.status === "incomplete" ? "incomplete" : "no copy"}${pm.comment ? ` — ${(0, utils_js_1.esc)(pm.comment)}` : ""}</div>` : ""}` : ""}
+      ${edit ? `<div class="nb-line nb-syline"><b class="${y?.status === "no" ? "bad-text" : ""}">Syllabus</b>${seg("syl", y?.status, [["yes", "Yes", "g"], ["some", "Some", "y"], ["no", "No", "r"]])}</div>
+        ${y && y.status !== "no" ? `<label class="nb-cm nb-date"><span>Came on</span><input type="date" data-syd value="${(0, utils_js_1.esc)(y.received_on || (0, utils_js_1.todayIST)())}" max="${(0, utils_js_1.todayIST)()}"></label>` : ""}
+        ${y && y.status !== "yes" ? `<label class="nb-cm"><span>${y.status === "some" ? "What is left" : "Comment"}</span><input data-syc maxlength="200" value="${(0, utils_js_1.esc)(y.comment || "")}" placeholder="${y.status === "some" ? "e.g. Maths book left" : "e.g. Father will buy it this week"}"></label>` : ""}
+        ${old && !sylNow.has(s.id) ? `<div class="small muted">Entered by ${(0, utils_js_1.esc)(old.entered_by || "—")}${old.at ? `, ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(old.at))}` : ""}</div>` : ""}` : ""}
+    </div>`;
+    }
+    function sumHTML() { const c = counts(); return `<span class="chip chip-sent">Done <b>${c.done}</b></span> <span class="chip chip-amber">Incomplete <b>${c.i}</b></span> <span class="chip chip-red">No copy <b>${c.n}</b></span>`; }
+    function render() {
+        if (!students.length) {
+            out.innerHTML = (0, utils_js_1.emptyState)("No students in this class.");
+            return;
+        }
+        const ck = sheet.check;
+        out.innerHTML = `<div class="stack-sm"><div id="n-ch">${chapHTML()}</div><div id="n-sy">${sylHTML()}</div>
+      ${S.sub ? `<div class="att-state ${ck ? "done" : "todo"}">${ck ? `${(0, utils_js_1.icon)("check", 16)} Checked by <b>${(0, utils_js_1.esc)(ck.teacher_name || "—")}</b>${ck.updated_at ? ` on ${(0, utils_js_1.esc)(dayFull(ck.updated_at))}` : ""}${ck.late ? " (late)" : ""}. You can change it and save again.`
+            : `Week <b>${(0, utils_js_1.esc)((0, exports.weekLabel)(S.week))}</b>: not checked yet. Everyone is <b>Done</b>. Tap only the ones that are not.`}</div><div class="att-sum" id="n-sum">${sumHTML()}</div>` : ""}
+      <input type="search" id="n-q" placeholder="Find a student" aria-label="Find a student">
+      <div class="att-list" id="n-list">${students.map(rowHTML).join("")}</div>
+      <div class="att-save"><button type="button" class="btn btn-primary btn-lg" id="n-save">${S.sub ? "Save check" : "Save syllabus"}</button><span class="small" id="n-note"></span></div></div>`;
+        wireTop();
+        (0, utils_js_1.$$)(".nb-row", out).forEach(wireRow);
+        (0, utils_js_1.$)("#n-q", out).oninput = (e) => { const q = e.target.value.trim().toLowerCase(); (0, utils_js_1.$$)(".nb-row", out).forEach((r) => { r.hidden = !!q && !r.dataset.name.includes(q); }); };
+        (0, utils_js_1.$)("#n-save", out).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, save, "Saving…");
+    }
+    const mark = () => { dirty = true; const n = (0, utils_js_1.$)("#n-note", out); if (n)
+        n.textContent = "Not saved yet"; };
+    function wireTop() {
+        const c = (0, utils_js_1.$)("#n-ch", out);
+        (0, utils_js_1.$$)("[data-c]", c).forEach((b) => b.onclick = () => {
+            const max = sheet.chapters_total || 200;
+            chap = Math.max(0, Math.min(max, (chap ?? 0) + Number(b.dataset.c)));
+            mark();
+            c.innerHTML = chapHTML();
+            wireTop();
+        });
+        const w = (0, utils_js_1.$)("#n-why", c);
+        if (w)
+            w.oninput = () => { reason = w.value; };
+        (0, utils_js_1.$$)("[data-sy]", out).forEach((b) => b.onclick = () => {
+            if (b.dataset.sy !== "all") {
+                S.showSyl = true;
+                render();
+                if (dirty)
+                    mark();
+                return;
+            }
+            const m = (0, utils_js_1.openModal)({ title: "Syllabus received", size: "sm", body: `<p style="margin-top:0">All children who are not filled yet have their syllabus. Which day did it come?</p><label class="field"><span>Came on</span><input type="date" id="sy-d" value="${(0, utils_js_1.todayIST)()}" max="${(0, utils_js_1.todayIST)()}"></label><p class="small muted">You can change any one child after this. It is saved when you press Save.</p>`,
+                footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-ok>Mark all received</button>` });
+            (0, utils_js_1.$)("[data-x]", m.el).onclick = m.close;
+            (0, utils_js_1.$)("[data-ok]", m.el).onclick = () => {
+                const d = (0, utils_js_1.$)("#sy-d", m.el).value;
+                if (!d || d > (0, utils_js_1.todayIST)()) {
+                    (0, utils_js_1.toast)("Choose a day, not after today.", "error");
+                    return;
+                }
+                for (const s of students)
+                    if (!sylOf(s.id))
+                        sylNow.set(s.id, { status: "yes", received_on: d, comment: "" });
+                m.close();
+                S.showSyl = true;
+                render();
+                mark();
+            };
+        });
+    }
+    function redraw(row) {
+        const i = students.findIndex((s) => s.id === row.dataset.sid);
+        const t = document.createElement("div");
+        t.innerHTML = rowHTML(students[i], i);
+        const n = t.firstElementChild;
+        row.replaceWith(n);
+        wireRow(n);
+        mark();
+        const q = (0, utils_js_1.$)("#n-sum", out);
+        if (q)
+            q.innerHTML = sumHTML();
+        (0, utils_js_1.$)("#n-sy", out).innerHTML = sylHTML();
+        wireTop();
+        return n;
+    }
+    function wireRow(row) {
+        const id = row.dataset.sid;
+        (0, utils_js_1.$$)("[data-copy]", row).forEach((b) => b.onclick = () => {
+            const k = b.dataset.copy;
+            if (k === "done")
+                marks.delete(id);
+            else
+                marks.set(id, { status: k, comment: marks.get(id)?.comment || "" });
+            const n = redraw(row);
+            if (k !== "done")
+                (0, utils_js_1.$)("[data-cm]", n)?.focus({ preventScroll: true });
+        });
+        const cm = (0, utils_js_1.$)("[data-cm]", row);
+        if (cm)
+            cm.oninput = () => { marks.get(id).comment = cm.value; mark(); };
+        const base = () => ({ received_on: "", comment: "", ...(sylOf(id) || {}) });
+        (0, utils_js_1.$$)("[data-syl]", row).forEach((b) => b.onclick = () => {
+            const st = b.dataset.syl, o = base();
+            sylNow.set(id, { status: st, received_on: st === "no" ? "" : (o.received_on || (0, utils_js_1.todayIST)()), comment: st === "yes" ? "" : o.comment || "" });
+            redraw(row);
+        });
+        const d = (0, utils_js_1.$)("[data-syd]", row);
+        if (d)
+            d.onchange = () => { sylNow.set(id, { ...base(), received_on: d.value }); mark(); };
+        const c = (0, utils_js_1.$)("[data-syc]", row);
+        if (c)
+            c.oninput = () => { sylNow.set(id, { ...base(), comment: c.value }); mark(); };
+        const e = (0, utils_js_1.$)("[data-syedit]", row);
+        if (e)
+            e.onclick = () => { sylNow.set(id, base()); redraw(row); };
+    }
+    async function save() {
+        if (S.sub && less() && !reason.trim()) {
+            (0, utils_js_1.toast)("Write why the chapters are less than last time.", "error");
+            (0, utils_js_1.$)("#n-why", out)?.focus();
+            return;
+        }
+        const p = { class_id: Number(S.cls), subject: S.sub, week: S.week, teacher: teacherRole ? S.teacher : "", chapters: chap ?? "", reason: less() ? reason : "", only_syllabus: !S.sub,
+            marks: [...marks].map(([student_id, m]) => ({ student_id, status: m.status, comment: m.comment })),
+            syllabus: [...sylNow].filter(([, y]) => y.status).map(([student_id, y]) => ({ student_id, status: y.status, received_on: y.received_on, comment: y.comment })) };
+        try {
+            const r = await api.nbSave(p, `${S.sub ? `Notebook · ${S.sub}` : "Syllabus"} · ${className(S.cls)}`);
+            const c = counts();
+            (0, utils_js_1.toast)(r.queued ? "No internet — saved on this phone. It uploads by itself when the internet comes back."
+                : S.sub ? `Saved ✓ — ${c.done} done, ${c.i} incomplete, ${c.n} no copy${r.syllabus ? `, syllabus of ${r.syllabus} changed` : ""}${r.late ? " (late)" : ""}` : `Syllabus saved ✓ — ${(0, utils_js_1.plural)(r.syllabus || 0, "child").replace("childs", "children")}`, r.queued ? "info" : "success", 5000);
+            dirty = false;
+            remember({ cls: S.cls, sub: S.sub });
+            await load();
+            mine();
+        }
+        catch (e) {
+            (0, utils_js_1.toast)(e.message, "error", 7000);
+        }
+    }
+    const change = (sel, apply) => { let prev = sel.value; sel.onchange = async () => { const v = sel.value; if (!(await leave())) {
+        sel.value = prev;
+        return;
+    } prev = v; apply(v); }; };
+    const t = (0, utils_js_1.$)("#n-t", box);
+    if (t)
+        change(t, (v) => { S.teacher = v; S.cls = cs.value; fillSubjects(); mine(); load(); });
+    change(cs, (v) => { S.cls = v; S.showSyl = false; fillSubjects(); load(); });
+    change(ss, (v) => { S.sub = v; S.showSyl = false; load(); });
+    change((0, utils_js_1.$)("#n-w", box), (v) => { if (!v)
+        return; S.week = mondayOf(v); if (!teacherRole)
+        (0, utils_js_1.$)("#n-w", box).value = S.week; mine(); load(); });
+    fillSubjects();
+    if (syl) {
+        S.sub = "";
+        ss.value = "";
+    }
+    load();
+}
+/* =====================================================================
+   week bar + numbers used by "Class wise" and "Teachers"
+   ===================================================================== */
+function weekBar(week, setWeek, extra = "") {
+    const wk0 = mondayOf((0, utils_js_1.todayIST)());
+    const h = `<div class="nb-week"><button type="button" class="btn btn-sm" data-w="-7" aria-label="Week before">‹</button><b>${week === wk0 ? "This week" : "Week"} ${(0, utils_js_1.esc)((0, exports.weekLabel)(week))}</b><button type="button" class="btn btn-sm" data-w="7" ${week >= wk0 ? "disabled" : ""} aria-label="Next week">›</button>${extra}</div>`;
+    return { h, wire: (root) => (0, utils_js_1.$$)("[data-w]", root).forEach((b) => b.onclick = () => setWeek(addDays(week, Number(b.dataset.w)))) };
+}
+// how far the teaching year is (1 April → end of February)
+const yearGone = (session, week) => { const y = Number(session.slice(0, 4)), a = Date.UTC(y, 3, 1), b = Date.UTC(y + 1, 1, 28); return Math.max(0, Math.min(1, (new Date(addDays(week, 5) + "T00:00:00Z") - a) / (b - a))); };
+function digest(d) {
+    const exp = d.expected.filter((e) => e.weekly), key = (c, s, w) => `${c}|${s}|${w}`;
+    const chk = new Map(d.checks.map((k) => [key(k.class_id, k.subject, k.week), k])), closed = new Set(d.closed);
+    const ch = new Map(d.chapters.map((c) => [`${c.class_id}|${c.subject}`, c.n])), exc = new Map(d.excused.map((x) => [`${x.week}|${x.teacher}`, x.reason]));
+    const gone = yearGone(d.session, d.week);
+    const behind = d.expected.filter((e) => { const n = ch.get(`${e.class_id}|${e.subject}`); return e.chapters && n != null && n / e.chapters < gone * 0.6; });
+    return { exp, chk, key, closed, ch, exc, behind, started: d.first_week };
+}
+const tile = (l, v, f, c) => `<div class="stat" style="--stat-color:${c}"><span class="stat-label">${l}</span><span class="stat-value">${v}</span><span class="stat-foot">${f}</span></div>`;
+/* =====================================================================
+   CLASS WISE
+   ===================================================================== */
+async function weekTab(box, { week, setWeek, go }) {
+    const wb = weekBar(week, setWeek);
+    box.innerHTML = `<div class="stack">${wb.h}<div id="w-out">${(0, utils_js_1.loadingBlock)()}</div></div>`;
+    wb.wire(box);
+    const out = (0, utils_js_1.$)("#w-out", box);
+    let d;
+    try {
+        d = await api.nbOverview(week);
+    }
+    catch (e) {
+        out.innerHTML = err(e);
+        return;
+    }
+    const g = digest(d), wk = d.week, off = g.closed.has(wk);
+    const done = g.exp.filter((e) => g.chk.has(g.key(e.class_id, e.subject, wk))).length;
+    const inc = d.checks.filter((k) => k.week === wk).reduce((a, k) => a + k.incomplete + k.no_copy, 0);
+    const syT = d.syllabus.reduce((a, x) => a + x.total, 0), syY = d.syllabus.reduce((a, x) => a + x.yes, 0);
+    const extraSubs = d.checks.filter((k) => k.week === wk).map((k) => k.subject);
+    const subs = [...new Set([...g.exp.map((e) => e.subject), ...extraSubs])].sort(subOrder);
+    const behindKey = new Set(g.behind.map((e) => `${e.class_id}|${e.subject}`));
+    const cell = (c, s) => {
+        const e = g.exp.find((x) => Number(x.class_id) === Number(c.id) && x.subject === s) || d.expected.find((x) => Number(x.class_id) === Number(c.id) && x.subject === s), k = g.chk.get(g.key(c.id, s, wk));
+        if (!k && !e?.weekly)
+            return `<td class="na"></td>`;
+        const n = g.ch.get(`${c.id}|${s}`), tot = e?.chapters, bad = behindKey.has(`${c.id}|${s}`);
+        const bar = n != null ? `<span class="nb-cb">${tot ? `<i><u style="width:${Math.min(100, n / tot * 100)}%" class="${bad ? "bad" : ""}"></u></i>` : ""}Ch ${n}${tot ? `/${tot}` : ""}</span>` : "";
+        const who = k?.teacher_name || e?.teacher_name || "";
+        if (!k && off)
+            return `<td class="na"><span>Holiday</span></td>`;
+        if (!k && g.exc.has(`${wk}|${who}`))
+            return `<td class="na"><span>On leave</span><small>${(0, utils_js_1.esc)(who)}</small></td>`;
+        return `<td><button type="button" class="nb-cell ${k ? "ok" : "no"}" data-c="${c.id}" data-s="${(0, utils_js_1.esc)(s)}"><b>${k ? `✓ ${(0, utils_js_1.esc)(dayOf(k.first_at))}${k.late ? " late" : ""}` : "Not checked"}</b><small>${(0, utils_js_1.esc)(who)}</small>
+      ${k && (k.incomplete || k.no_copy) ? `<small class="nb-inc">${[k.incomplete ? `${k.incomplete} incomplete` : "", k.no_copy ? `${k.no_copy} no copy` : ""].filter(Boolean).join(", ")}</small>` : ""}${bar}</button></td>`;
+    };
+    const sy = new Map(d.syllabus.map((x) => [Number(x.class_id), x]));
+    const syCell = (c) => {
+        const x = sy.get(Number(c.id));
+        if (!x)
+            return `<td class="na"></td>`;
+        const left = x.total - x.yes;
+        return `<td class="nb-sytd"><button type="button" class="nb-cell ${left ? "no" : "ok"}" data-syc="${c.id}"><b>${left ? `${left} left` : "✓ All have"}</b><small>${x.yes + x.some + x.no ? (left ? "without it" : "no one left") : "not filled yet"}</small><span class="nb-cb"><i><u style="width:${x.total ? x.yes / x.total * 100 : 0}%" class="${left ? "bad" : "good"}"></u></i>${x.yes}/${x.total}</span></button></td>`;
+    };
+    out.innerHTML = `<div class="stack">
+    <div class="stats">${tile("Copies checked", `${done} / ${g.exp.length}`, off ? "holiday week" : "this week", "#047857")}${tile("Not checked", off ? 0 : g.exp.length - done, week === mondayOf((0, utils_js_1.todayIST)()) ? "till Saturday" : "in this week", "#dc2626")}
+      ${tile("Incomplete / no copy", inc, `${(0, utils_js_1.plural)(d.children, "child").replace("childs", "children")}`, "#d97706")}${tile("Chapters behind", g.behind.length, g.behind.length ? `${(0, utils_js_1.esc)(className(g.behind[0].class_id))} ${(0, utils_js_1.esc)(g.behind[0].subject)}: ${g.ch.get(`${g.behind[0].class_id}|${g.behind[0].subject}`)} of ${g.behind[0].chapters}` : "none", "#7c3aed")}
+      ${tile("Syllabus not received", syT - syY, `of ${syT} children`, "#dc2626")}</div>
+    ${isAdmin() && !d.expected.some((e) => e.chapters) ? `<div class="alert alert-info">Write how many chapters each book has in <b>Chapters</b>, so the school can see who is behind.</div>` : ""}
+    <div class="card"><div class="card-head"><h2>Copies and syllabus, class wise</h2><div class="nb-btns"><button type="button" class="btn btn-sm" id="w-xl">${(0, utils_js_1.icon)("excel", 15)} Excel</button><button type="button" class="btn btn-sm" id="w-pr">${(0, utils_js_1.icon)("print", 15)} Print</button></div></div>
+      ${g.exp.length ? `<div class="nb-scroll"><table class="nb-grid"><thead><tr><th></th>${subs.map((s) => `<th>${(0, utils_js_1.esc)(SHORT[s] || s)}</th>`).join("")}<th>Syllabus</th></tr></thead><tbody>${api_js_1.state.classes.map((c) => `<tr><th>${(0, utils_js_1.esc)(c.name)}</th>${subs.map((s) => cell(c, s)).join("")}${syCell(c)}</tr>`).join("")}</tbody></table></div>
+        <p class="small muted nb-foot">Tap a box to see the children. Red bar = the chapters are far behind the time of the year.</p>` : (0, utils_js_1.emptyState)("No teacher subjects yet", "Write which teacher takes which subject in Teacher Activity → Monthly progress.", "users")}</div></div>`;
+    (0, utils_js_1.$$)("[data-s]", out).forEach((b) => b.onclick = () => cellModal(b.dataset.c, b.dataset.s, wk, d, go));
+    (0, utils_js_1.$$)("[data-syc]", out).forEach((b) => b.onclick = () => go("syllabus", [b.dataset.syc]));
+    const rep = () => ({ title: "Notebook Check", subtitle: `Week ${(0, exports.weekLabel)(wk)}`, filename: `Notebook_${wk}`, landscape: true, info: [["Checked", `${done} of ${g.exp.length}`], ["Syllabus received", `${syY} of ${syT}`]],
+        sections: [{ sheet: "Copies", heading: "Copies", columns: [{ key: "c", label: "Class" }, { key: "s", label: "Subject" }, { key: "t", label: "Teacher", xw: 22 }, { key: "d", label: "Checked on" }, { key: "i", label: "Incomplete" }, { key: "n", label: "No copy" }, { key: "h", label: "Chapters" }],
+                rows: g.exp.slice().sort((a, b) => order(a.class_id) - order(b.class_id) || subOrder(a.subject, b.subject)).map((e) => {
+                    const k = g.chk.get(g.key(e.class_id, e.subject, wk)), n = g.ch.get(`${e.class_id}|${e.subject}`);
+                    return { c: className(e.class_id), s: e.subject, t: k?.teacher_name || e.teacher_name, d: k ? dayFull(k.first_at) + (k.late ? " (late)" : "") : off ? "Holiday" : "NOT CHECKED", i: k ? k.incomplete : "", n: k ? k.no_copy : "", h: n == null ? "" : e.chapters ? `${n} of ${e.chapters}` : n };
+                }) },
+            { sheet: "Syllabus", heading: "Syllabus", columns: [{ key: "c", label: "Class" }, { key: "t", label: "Children" }, { key: "y", label: "Received" }, { key: "m", label: "Some left" }, { key: "l", label: "Not received" }], rows: api_js_1.state.classes.filter((c) => sy.has(Number(c.id))).map((c) => { const x = sy.get(Number(c.id)); return { c: c.name, t: x.total, y: x.yes, m: x.some, l: x.total - x.yes - x.some }; }) }] });
+    (0, utils_js_1.$)("#w-xl", out).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, () => (0, exporter_js_1.exportReportExcel)(rep()).catch((x) => (0, utils_js_1.toast)(x.message, "error")), "…");
+    (0, utils_js_1.$)("#w-pr", out).onclick = () => (0, exporter_js_1.printReport)(rep());
+}
+const order = (id) => api_js_1.state.classes.findIndex((c) => Number(c.id) === Number(id));
+async function cellModal(cid, sub, wk, d, go) {
+    const m = (0, utils_js_1.openModal)({ title: `${className(cid)} · ${sub}`, body: (0, utils_js_1.loadingBlock)(), footer: `<button class="btn" data-x>Close</button><button class="btn btn-primary" data-f>${(0, utils_js_1.icon)("edit", 15)} Fill / change</button>` });
+    (0, utils_js_1.$)("[data-x]", m.el).onclick = m.close;
+    (0, utils_js_1.$)("[data-f]", m.el).onclick = () => { m.close(); go("fill", [cid, sub, wk]); };
+    try {
+        const [sh, st] = await Promise.all([api.nbSheet(cid, sub, wk), api.listStudents({ classId: Number(cid), active: true, pageSize: 400 })]);
+        const nm = new Map((st.rows || st).map((s) => [s.id, s.full_name])), k = sh.check, e = d.expected.find((x) => Number(x.class_id) === Number(cid) && x.subject === sub);
+        m.body.innerHTML = `<p style="margin-top:0"><b>Week ${(0, utils_js_1.esc)((0, exports.weekLabel)(wk))}</b><br>${k ? `Checked by <b>${(0, utils_js_1.esc)(k.teacher_name)}</b>, ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(k.first_at))}${k.late ? ` <span class="chip chip-amber">Late</span>` : ""}` : `<span class="bad-text"><b>Not checked</b></span>${e ? ` · ${(0, utils_js_1.esc)(e.teacher_name)}` : ""}`}</p>
+      ${k?.chapters != null || sh.prev?.chapters != null ? `<p>Chapters finished: <b>${k?.chapters ?? sh.prev.chapters}${sh.chapters_total ? ` of ${sh.chapters_total}` : ""}</b>${k && sh.prev?.chapters != null ? ` (before: ${sh.prev.chapters})` : ""}${k?.chapter_note ? `<br><span class="small bad-text">Less than before: ${(0, utils_js_1.esc)(k.chapter_note)}</span>` : ""}</p>` : ""}
+      ${k ? (sh.marks.length ? `<div class="nb-mlist">${sh.marks.slice().sort((a, b) => (nm.get(a.student_id) || "").localeCompare(nm.get(b.student_id) || "")).map((x) => `<div><b>${(0, utils_js_1.esc)(nm.get(x.student_id) || "Student left")}</b> <span class="chip ${x.status === "incomplete" ? "chip-amber" : "chip-red"}">${x.status === "incomplete" ? "Incomplete" : "No copy"}</span>${x.comment ? `<div class="small">${(0, utils_js_1.esc)(x.comment)}</div>` : ""}</div>`).join("")}</div>` : `<p class="ok-text"><b>Every copy was done.</b></p>`) : ""}`;
+    }
+    catch (e) {
+        m.body.innerHTML = err(e);
+    }
+}
+/* =====================================================================
+   TEACHERS: who checked, who did not
+   ===================================================================== */
+async function teachersTab(box, { week, setWeek }) {
+    const wb = weekBar(week, setWeek);
+    box.innerHTML = `<div class="stack">${wb.h}<div id="t-out">${(0, utils_js_1.loadingBlock)()}</div></div>`;
+    wb.wire(box);
+    const out = (0, utils_js_1.$)("#t-out", box);
+    let d;
+    try {
+        d = await api.nbOverview(week);
+    }
+    catch (e) {
+        out.innerHTML = err(e);
+        return;
+    }
+    const g = digest(d), wks = [21, 14, 7, 0].map((n) => addDays(d.week, -n));
+    const T = [...new Set(g.exp.map((e) => e.teacher_name))].map((name) => {
+        const mine = g.exp.filter((e) => e.teacher_name === name);
+        const per = wks.map((w) => {
+            if (g.closed.has(w))
+                return { off: "Holiday" };
+            if (g.exc.has(`${w}|${name}`))
+                return { off: "Leave", why: g.exc.get(`${w}|${name}`) };
+            if (!g.started || w < g.started)
+                return { off: "—" };
+            const ks = mine.map((e) => g.chk.get(g.key(e.class_id, e.subject, w)));
+            return { n: mine.length, a: ks.filter(Boolean).length, late: ks.filter((k) => k?.late).length, left: mine.filter((e, i) => !ks[i]) };
+        });
+        const last = d.checks.filter((k) => k.teacher_name === name).map((k) => k.first_at).sort().pop();
+        return { name, per, now: per[3], missed: per.slice(0, 3).reduce((a, p) => a + (p.off ? 0 : p.n - p.a), 0), late: per.reduce((a, p) => a + (p.late || 0), 0), last };
+    }).sort((a, b) => (b.now.left?.length || 0) - (a.now.left?.length || 0) || b.missed - a.missed || a.name.localeCompare(b.name));
+    if (!T.length) {
+        out.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("No teacher subjects yet", "Write which teacher takes which subject in Teacher Activity → Monthly progress.", "users")}</div>`;
+        return;
+    }
+    const on = T.filter((t) => !t.now.off), fin = on.filter((t) => !t.now.left.length).length, left = on.reduce((a, t) => a + t.now.left.length, 0), worst = T.slice().sort((a, b) => b.missed - a.missed)[0];
+    const pill = (p) => (p.off ? `<span class="nb-pl n" title="${(0, utils_js_1.esc)(p.why || "")}">${(0, utils_js_1.esc)(p.off)}</span>` : `<span class="nb-pl ${p.a === p.n ? "g" : p.n - p.a === 1 ? "y" : "r"}">${p.a}/${p.n}</span>${p.late ? `<small>${p.late} late</small>` : ""}`);
+    out.innerHTML = `<div class="stack"><div class="stats">${tile("Teachers done", `${fin} / ${on.length}`, "all copies checked", "#047857")}${tile("Work left", on.length - fin, `teacher${on.length - fin === 1 ? "" : "s"}, ${(0, utils_js_1.plural)(left, "check")}`, "#dc2626")}${tile("Missed most", worst.missed, worst.missed ? `${(0, utils_js_1.esc)(worst.name)}, 3 weeks before` : "no one, 3 weeks before", "#d97706")}</div>
+    <div class="card"><div class="card-head"><h2>Which teacher checked, which did not</h2><div class="nb-btns"><button type="button" class="btn btn-sm" id="t-xl">${(0, utils_js_1.icon)("excel", 15)} Excel</button><button type="button" class="btn btn-sm" id="t-pr">${(0, utils_js_1.icon)("print", 15)} Print</button></div></div>
+    <div class="table-wrap"><table class="table responsive nb-tt"><thead><tr><th>Teacher</th>${wks.map((w, i) => `<th class="c">${i === 3 && d.week === mondayOf((0, utils_js_1.todayIST)()) ? "This week" : (0, utils_js_1.esc)((0, exports.weekLabel)(w))}</th>`).join("")}<th>Still to check</th><th class="c">Missed before</th>${isAdmin() ? "<th></th>" : ""}</tr></thead>
+    <tbody>${T.map((t) => `<tr><td data-label="Teacher"><div><b>${(0, utils_js_1.esc)(t.name)}</b><div class="small muted">${t.last ? `last check ${(0, utils_js_1.esc)(dayFull(t.last))}` : "no check in 4 weeks"}</div></div></td>
+      ${t.per.map((p, i) => `<td data-label="${(0, utils_js_1.esc)((0, exports.weekLabel)(wks[i]))}" class="c ${i === 3 ? "now" : ""}"><div>${pill(p)}</div></td>`).join("")}
+      <td data-label="Still to check"><div>${t.now.off ? `<span class="muted">${(0, utils_js_1.esc)(t.now.why || t.now.off)}</span>` : t.now.left.length ? t.now.left.sort((a, b) => order(a.class_id) - order(b.class_id)).map((e) => `<span class="nb-lf">${(0, utils_js_1.esc)(className(e.class_id))} ${(0, utils_js_1.esc)(SHORT[e.subject] || e.subject)}</span>`).join(" ") : `<b class="ok-text">All checked</b>`}</div></td>
+      <td data-label="Missed before" class="c"><b class="${t.missed > 3 ? "bad-text" : ""}">${t.missed}</b></td>
+      ${isAdmin() ? `<td class="td-actions">${t.now.off === "Leave" ? `<button type="button" class="btn btn-sm btn-ghost" data-back="${(0, utils_js_1.esc)(t.name)}">Not on leave</button>` : t.now.left?.length ? `<button type="button" class="btn btn-sm btn-ghost" data-lv="${(0, utils_js_1.esc)(t.name)}">On leave</button>` : ""}</td>` : ""}</tr>`).join("")}</tbody></table></div>
+    <p class="small muted nb-foot">Green = all checked, orange = 1 left, red = 2 or more left. Late = filled after Saturday. This shows what the teacher entered. Look at 2 or 3 copies yourself every week.</p></div></div>`;
+    (0, utils_js_1.$$)("[data-lv]", out).forEach((b) => b.onclick = async () => {
+        if (!(await (0, utils_js_1.confirmDialog)({ title: "On leave this week", message: `${b.dataset.lv} was on leave in the week ${(0, exports.weekLabel)(d.week)}? The copies of this week will not be counted as missed.`, confirmText: "Yes, on leave" })))
+            return;
+        try {
+            await api.nbExcuse(d.week, b.dataset.lv, "On leave");
+            setWeek(week);
+        }
+        catch (e) {
+            (0, utils_js_1.toast)(e.message, "error");
+        }
+    });
+    (0, utils_js_1.$$)("[data-back]", out).forEach((b) => b.onclick = async () => { try {
+        await api.nbExcuse(d.week, b.dataset.back, null);
+        setWeek(week);
+    }
+    catch (e) {
+        (0, utils_js_1.toast)(e.message, "error");
+    } });
+    const txt = (p) => (p.off ? p.off : `${p.a}/${p.n}${p.late ? ` (${p.late} late)` : ""}`);
+    const rep = () => ({ title: "Notebook Check: Teachers", subtitle: `Week ${(0, exports.weekLabel)(d.week)}`, filename: `Notebook_Teachers_${d.week}`, landscape: true, info: [["Teachers done", `${fin} of ${on.length}`], ["Checks left", left]],
+        sections: [{ sheet: "Teachers", columns: [{ key: "t", label: "Teacher", xw: 22 }, ...wks.map((w, i) => ({ key: `w${i}`, label: (0, exports.weekLabel)(w) })), { key: "l", label: "Still to check", xw: 50 }, { key: "m", label: "Missed before" }],
+                rows: T.map((t) => ({ t: t.name, ...Object.fromEntries(t.per.map((p, i) => [`w${i}`, txt(p)])), l: t.now.off ? t.now.off : t.now.left.map((e) => `${className(e.class_id)} ${e.subject}`).join(", ") || "All checked", m: t.missed })) }] });
+    (0, utils_js_1.$)("#t-xl", out).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, () => (0, exporter_js_1.exportReportExcel)(rep()).catch((x) => (0, utils_js_1.toast)(x.message, "error")), "…");
+    (0, utils_js_1.$)("#t-pr", out).onclick = () => (0, exporter_js_1.printReport)(rep());
+}
+/* =====================================================================
+   SYLLABUS LIST
+   ===================================================================== */
+const SY = { yes: ["Received", "sa-full"], some: ["Some books left", "sa-half"], no: ["Not received", "sa-absent"] };
+const sylChip = (st) => `<span class="sa-chip ${SY[st]?.[1] || "sa-none"}">${SY[st]?.[0] || "Not filled"}</span>`;
+exports.sylChip = sylChip;
+async function syllabusTab(box, { classId, go }) {
+    let cid = Number(classId) || null, only = false, D = null, ov = null;
+    box.innerHTML = `<div class="stack"><div id="s-top">${(0, utils_js_1.loadingBlock)()}</div><div id="s-cls"></div></div>`;
+    try {
+        ov = await api.nbOverview(mondayOf((0, utils_js_1.todayIST)()));
+    }
+    catch (e) {
+        (0, utils_js_1.$)("#s-top", box).innerHTML = err(e);
+        return;
+    }
+    const by = new Map(ov.syllabus.map((x) => [Number(x.class_id), x])), list = api_js_1.state.classes.filter((c) => by.has(Number(c.id)));
+    const T = ov.syllabus.reduce((a, x) => ({ t: a.t + x.total, y: a.y + x.yes, s: a.s + x.some, n: a.n + x.no }), { t: 0, y: 0, s: 0, n: 0 });
+    const top = () => {
+        (0, utils_js_1.$)("#s-top", box).innerHTML = `<div class="stack"><div class="stats">${tile("Received", T.y, `of ${T.t} children`, "#047857")}${tile("Some books left", T.s, "children", "#d97706")}${tile("Not received", T.n, "children", "#dc2626")}${tile("Not filled", T.t - T.y - T.s - T.n, "teacher has not written", "#7b8798")}</div>
+      <div class="card"><div class="card-head"><h2>Class wise</h2><span class="muted small">Session ${(0, utils_js_1.esc)(ov.session)}</span></div><div class="card-body"><div class="att-tiles nb-tiles">${list.map((c) => { const x = by.get(Number(c.id)), l = x.total - x.yes; return `<button type="button" class="att-tile ${l ? "todo" : "done"} ${Number(c.id) === cid ? "on" : ""}" data-c="${c.id}"><span class="att-tile-top"><span class="att-tile-n">${(0, utils_js_1.esc)(c.name)}</span><span>${x.yes}/${x.total}</span></span><small>${l ? `${l} left` : "All received"}</small></button>`; }).join("")}</div></div></div></div>`;
+        (0, utils_js_1.$$)("[data-c]", box).forEach((b) => b.onclick = () => { cid = Number(b.dataset.c); top(); cls(); });
+    };
+    const cls = async () => {
+        const out = (0, utils_js_1.$)("#s-cls", box);
+        if (!cid)
+            return;
+        out.innerHTML = `<div class="card">${(0, utils_js_1.loadingBlock)()}</div>`;
+        const me = cid;
+        try {
+            D = await api.nbSyllabus(cid);
+        }
+        catch (e) {
+            out.innerHTML = err(e);
+            return;
+        }
+        if (me !== cid)
+            return;
+        draw();
+        out.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+    const rowsNow = () => D.rows.map((r, i) => ({ ...r, i: i + 1 })).filter((r) => !only || r.status !== "yes");
+    const rep = () => ({ title: only ? "Syllabus not received" : "Syllabus List", subtitle: `${className(cid)} · Session ${D.session}`, filename: `Syllabus_${className(cid)}`, cls: className(cid), info: [["Class", className(cid)], ["Received", `${D.rows.filter((r) => r.status === "yes").length} of ${D.rows.length}`]],
+        sections: [{ sheet: "Syllabus", columns: [{ key: "i", label: "#" }, { key: "n", label: "Student", xw: 24 }, { key: "f", label: "Father", xw: 22 }, { key: "s", label: "Syllabus" }, { key: "d", label: "Came on" }, { key: "c", label: "Comment", xw: 30 }, { key: "e", label: "Entered by", xw: 22 }],
+                rows: rowsNow().map((r) => ({ i: r.i, n: r.name, f: r.father || "", s: SY[r.status]?.[0] || "Not filled", d: r.received_on ? (0, utils_js_1.fmtDay)(r.received_on) : "", c: r.comment || "", e: r.entered_by || "" })) }] });
+    const draw = () => {
+        const out = (0, utils_js_1.$)("#s-cls", box), rows = rowsNow();
+        out.innerHTML = `<div class="card"><div class="card-head"><h2>${(0, utils_js_1.esc)(className(cid))}</h2><div class="nb-btns"><button type="button" class="btn btn-sm ${only ? "btn-primary" : ""}" id="s-only">Only not received</button><button type="button" class="btn btn-sm" id="s-pr">${(0, utils_js_1.icon)("print", 15)} Print list</button><button type="button" class="btn btn-sm" id="s-xl">${(0, utils_js_1.icon)("excel", 15)} Excel</button><button type="button" class="btn btn-sm btn-primary" id="s-fill">${(0, utils_js_1.icon)("edit", 15)} Fill / change</button></div></div>
+      ${rows.length ? `<div class="table-wrap"><table class="table responsive"><thead><tr><th>#</th><th>Student</th><th>Father</th><th>Syllabus</th><th>Came on</th><th>Entered by</th></tr></thead><tbody>${rows.map((r) => `<tr><td data-label="#">${r.i}</td><td data-label="Student" class="cell-strong">${(0, utils_js_1.esc)(r.name)}</td><td data-label="Father">${(0, utils_js_1.esc)(r.father || "—")}</td>
+        <td data-label="Syllabus"><div>${(0, exports.sylChip)(r.status)}${r.comment ? `<div class="small muted">${(0, utils_js_1.esc)(r.comment)}</div>` : ""}</div></td><td data-label="Came on">${r.received_on ? (0, utils_js_1.esc)((0, utils_js_1.fmtDay)(r.received_on)) : `<span class="muted">—</span>`}</td>
+        <td data-label="Entered by"><div>${r.entered_by ? `<b>${(0, utils_js_1.esc)(r.entered_by)}</b><div class="small muted">${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(r.at))}</div>${r.log > 1 ? `<button type="button" class="nb-hist" data-h="${(0, utils_js_1.esc)(r.student_id)}">changed ${r.log - 1} time${r.log === 2 ? "" : "s"}</button>` : ""}` : `<span class="muted">—</span>`}</div></td></tr>`).join("")}</tbody></table></div>` : (0, utils_js_1.emptyState)("Every child has the syllabus", "", "check")}</div>`;
+        (0, utils_js_1.$)("#s-only", out).onclick = () => { only = !only; draw(); };
+        (0, utils_js_1.$)("#s-pr", out).onclick = () => (0, exporter_js_1.printReport)(rep());
+        (0, utils_js_1.$)("#s-xl", out).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, () => (0, exporter_js_1.exportReportExcel)(rep()).catch((x) => (0, utils_js_1.toast)(x.message, "error")), "…");
+        (0, utils_js_1.$)("#s-fill", out).onclick = () => go("fill", [cid, "", mondayOf((0, utils_js_1.todayIST)()), true]);
+        (0, utils_js_1.$$)("[data-h]", out).forEach((b) => b.onclick = async () => {
+            const r = D.rows.find((x) => x.student_id === b.dataset.h), m = (0, utils_js_1.openModal)({ title: `Syllabus: ${r.name}`, body: (0, utils_js_1.loadingBlock)() });
+            try {
+                const x = await api.nbStudent(r.student_id);
+                m.body.innerHTML = sylHistory(x.log);
+            }
+            catch (e) {
+                m.body.innerHTML = err(e);
+            }
+        });
+    };
+    top();
+    cls();
+}
+const sylHistory = (log) => `<div class="nb-mlist">${log.map((l) => `<div>${(0, exports.sylChip)(l.status)} ${l.received_on ? `came on <b>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(l.received_on))}</b>` : ""}${l.comment ? `<div class="small">${(0, utils_js_1.esc)(l.comment)}</div>` : ""}<div class="small muted">${(0, utils_js_1.esc)(l.entered_by)}, ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(l.at))}</div></div>`).join("")}</div>`;
+/* =====================================================================
+   CHAPTERS in every book + which subjects are checked weekly (admin)
+   ===================================================================== */
+async function chaptersTab(box) {
+    box.innerHTML = `<div class="card">${(0, utils_js_1.loadingBlock)()}</div>`;
+    let d;
+    try {
+        d = await api.nbOverview(mondayOf((0, utils_js_1.todayIST)()));
+    }
+    catch (e) {
+        box.innerHTML = err(e);
+        return;
+    }
+    const ex = d.expected.slice().sort((a, b) => order(a.class_id) - order(b.class_id) || subOrder(a.subject, b.subject)), cl = api_js_1.state.classes.filter((c) => ex.some((e) => Number(e.class_id) === Number(c.id)));
+    if (!ex.length) {
+        box.innerHTML = `<div class="card">${(0, utils_js_1.emptyState)("No teacher subjects yet", "Write which teacher takes which subject in Teacher Activity → Monthly progress.", "users")}</div>`;
+        return;
+    }
+    box.innerHTML = `<div class="card"><div class="card-head"><h2>Chapters in each book</h2><span class="muted small">Session ${(0, utils_js_1.esc)(d.session)}</span></div><div class="card-body stack">
+    <p class="muted small" style="margin:0">Write once a year how many chapters each book has. Take the tick off for a subject whose copies are <b>not</b> checked every week.</p>
+    ${cl.map((c) => `<div class="nb-plan"><h3>${(0, utils_js_1.esc)(c.name)}</h3><div class="nb-pgrid">${ex.map((e, i) => (Number(e.class_id) === Number(c.id) ? `<div class="nb-pi" data-i="${i}"><label class="nb-pw"><input type="checkbox" ${e.weekly ? "checked" : ""}> <span>${(0, utils_js_1.esc)(e.subject)}</span></label><input type="number" min="1" max="200" inputmode="numeric" value="${e.chapters ?? ""}" placeholder="Chapters" aria-label="Chapters in ${(0, utils_js_1.esc)(c.name)} ${(0, utils_js_1.esc)(e.subject)}"></div>` : "")).join("")}</div></div>`).join("")}
+    <div class="att-save"><button type="button" class="btn btn-primary btn-lg" id="p-save">Save chapters</button></div></div></div>`;
+    (0, utils_js_1.$)("#p-save", box).onclick = (ev) => (0, utils_js_1.withBusy)(ev.currentTarget, async () => {
+        const rows = [];
+        for (const n of (0, utils_js_1.$$)(".nb-pi", box)) {
+            const e = ex[n.dataset.i], w = (0, utils_js_1.$)("input[type=checkbox]", n).checked, v = (0, utils_js_1.$)("input[type=number]", n).value.trim(), c = v === "" ? null : Number(v);
+            if (c != null && !(Number.isInteger(c) && c >= 1 && c <= 200)) {
+                (0, utils_js_1.toast)(`${className(e.class_id)} ${e.subject}: write 1 to 200 chapters`, "error");
+                (0, utils_js_1.$)("input[type=number]", n).focus();
+                return;
+            }
+            if (c !== (e.chapters ?? null) || w !== e.weekly)
+                rows.push({ class_id: e.class_id, subject: e.subject, chapters: c, weekly: w });
+        }
+        if (!rows.length) {
+            (0, utils_js_1.toast)("Nothing changed", "info");
+            return;
+        }
+        try {
+            await api.nbPlanSave(rows);
+            rows.forEach((r) => Object.assign(ex.find((e) => e.class_id === r.class_id && e.subject === r.subject), r));
+            (0, utils_js_1.toast)(`Saved ✓ (${(0, utils_js_1.plural)(rows.length, "subject")})`, "success");
+        }
+        catch (e) {
+            (0, utils_js_1.toast)(e.message, "error");
+        }
+    }, "Saving…");
+}
+/* =====================================================================
+   one child: card on Search Student and Parent Visit Mode
+   ===================================================================== */
+async function notebookCard(box, student) {
+    let d;
+    try {
+        d = await api.nbStudent(student.id);
+    }
+    catch {
+        box.innerHTML = "";
+        return;
+    } // not set up yet
+    if (!d.syllabus && !d.checks) {
+        box.innerHTML = "";
+        return;
+    }
+    const y = d.syllabus;
+    box.innerHTML = `<section class="card"><div class="card-head"><h2>${(0, utils_js_1.icon)("book", 18)} Notebook & Syllabus <span class="muted small">(${(0, utils_js_1.esc)(d.session)})</span></h2></div><div class="card-body stack-sm">
+    <div>Syllabus: ${(0, exports.sylChip)(y?.status)}${y?.received_on ? ` came on <b>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(y.received_on))}</b>` : ""}${y?.comment ? ` — ${(0, utils_js_1.esc)(y.comment)}` : ""}</div>
+    ${d.checks ? (d.marks.length ? `<div><b>Copy not complete ${(0, utils_js_1.plural)(d.marks.length, "time")}</b> <span class="muted small">in ${(0, utils_js_1.plural)(d.checks, "check")} of the class</span></div><div class="nb-mlist">${d.marks.slice(0, 12).map((m) => `<div><b>${(0, utils_js_1.esc)(m.subject)}</b> <span class="small muted">week ${(0, utils_js_1.esc)((0, exports.weekLabel)(m.week))} · ${(0, utils_js_1.esc)(m.teacher)}</span> <span class="chip ${m.status === "incomplete" ? "chip-amber" : "chip-red"}">${m.status === "incomplete" ? "Incomplete" : "No copy"}</span>${m.comment ? `<div class="small">${(0, utils_js_1.esc)(m.comment)}</div>` : ""}</div>`).join("")}</div>${d.marks.length > 12 ? `<div class="small muted">and ${d.marks.length - 12} more</div>` : ""}` : `<div class="ok-text"><b>Every copy was complete</b> <span class="muted small">in ${(0, utils_js_1.plural)(d.checks, "check")} of the class</span></div>`) : ""}</div></section>`;
+}
+
+};
+
 __defs["js/pages/promotion.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -18088,6 +19447,7 @@ exports.parentVisitPage = parentVisitPage;
 // Search Student (full staff view) and Parent Visit Mode (read-only,
 // parent-safe view). Both show ONE student's complete history, linked by
 // the student's unique database id.
+const notebook_js_1 = require("./notebook.js");
 const api = require("../api.js");
 const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
@@ -18235,6 +19595,7 @@ async function showRecord(box, id, { parent }) {
       <div id="ai-sum"></div>
       <div id="att-card"></div>
       <div id="hd-card"></div>
+      <div id="nb-card"></div>
       <div id="marks-card"></div>
 
       <div class="toolbar">
@@ -18274,6 +19635,8 @@ async function showRecord(box, id, { parent }) {
     attendanceCard((0, utils_js_1.$)("#att-card", box), student);
     if (api.hasFeature("halfday"))
         halfDayCard((0, utils_js_1.$)("#hd-card", box), student, { parent });
+    if (api.hasFeature("notebook"))
+        (0, notebook_js_1.notebookCard)((0, utils_js_1.$)("#nb-card", box), student);
     if (api.hasFeature("results"))
         marksCard((0, utils_js_1.$)("#marks-card", box), student);
     (0, photos_js_1.hydratePhotos)(box);
@@ -19113,9 +20476,11 @@ async function appupdate(box) {
 __defs["js/pages/staffatt.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.machineOnline = exports.statusChip = exports.hm12 = exports.STATUS = void 0;
+exports.net = exports.machineOnline = exports.statusChip = exports.hm12 = exports.STATUS = void 0;
 exports.default = staffAttendancePage;
 exports.openFix = openFix;
+exports.amountsModal = amountsModal;
+exports.printSlips = printSlips;
 exports.inWords = inWords;
 exports.fingerprintSettings = fingerprintSettings;
 // Teacher Attendance (admin only): the fingerprint machine's scans become each
@@ -19513,6 +20878,7 @@ async function excelRegister(data, ym) {
    SALARY
    ===================================================================== */
 const net = (r) => num(r.calc?.monthly) - num(r.calc?.cut) - num(r.other_cut) + num(r.extra);
+exports.net = net;
 function salaryTab(box) {
     const today = (0, utils_js_1.todayIST)();
     let ym = ymOf(today), data = null;
@@ -19555,7 +20921,7 @@ function salaryTab(box) {
         const drafts = rows.filter((r) => r.status !== "final");
         const miss = drafts.reduce((a, r) => a + num(r.calc?.out_missing), 0);
         const monthNotOver = monthEnd(ym) >= today;
-        const totalNet = rows.reduce((a, r) => a + net(r), 0);
+        const totalNet = rows.reduce((a, r) => a + (0, exports.net)(r), 0);
         out.innerHTML = `
       <p class="small muted" style="margin:0">${(0, utils_js_1.esc)(rulesLine)} — <a href="#/settings/fingerprint">change rules</a></p>
       ${monthNotOver ? `<div class="alert alert-info">This month is not over yet — the numbers count the days till today. Make the salary final after the month ends.</div>` : ""}
@@ -19575,7 +20941,7 @@ function salaryTab(box) {
             ${num(c.out_missing) ? `<span class="sa-tag sa-tag-warn" title="Counted as full day">${num(c.out_missing)} OUT missing</span>` : ""}</div></td>
           <td data-label="Cut" class="sa-neg"><div>${num(c.cut) ? `−${rupee(c.cut)}<div class="small muted">${num(c.cut_days)} day${num(c.cut_days) === 1 ? "" : "s"}</div>` : "—"}</div></td>
           <td data-label="Other"><div>${other || `<span class="muted">—</span>`}</div></td>
-          <td data-label="Net pay"><b class="sa-net">${rupee(net(r))}</b></td>
+          <td data-label="Net pay"><b class="sa-net">${rupee((0, exports.net)(r))}</b></td>
           <td data-label="Status"><div>${r.status === "final" ? `<span class="sa-chip sa-full">Final</span><div class="small muted sa-nowrap">${(0, utils_js_1.esc)(r.slip_no || "")}</div>` : `<span class="sa-chip sa-wait">Draft</span>`}</div></td>
           <td data-label="" class="sa-act">
             ${r.status === "final" ? `<button type="button" class="btn btn-sm btn-ghost" data-reopen="${r.teacher_id}">Reopen</button>` : `<button type="button" class="btn btn-sm" data-adj="${r.teacher_id}" title="Other cut / extra">${(0, utils_js_1.icon)("edit", 14)} Edit</button>`}
@@ -19603,7 +20969,7 @@ function salaryTab(box) {
         const fin = (0, utils_js_1.$)("#sa-final", out);
         if (fin)
             fin.onclick = async () => {
-                const msg = `Make the ${(0, utils_js_1.monthLabel)(ym)} salary of ${drafts.length} teacher${drafts.length === 1 ? "" : "s"} final? Total net pay ${rupee(drafts.reduce((a, r) => a + net(r), 0))}.${miss ? ` ${miss} OUT-missing day${miss === 1 ? " is" : "s are"} counted as full day.` : ""}`;
+                const msg = `Make the ${(0, utils_js_1.monthLabel)(ym)} salary of ${drafts.length} teacher${drafts.length === 1 ? "" : "s"} final? Total net pay ${rupee(drafts.reduce((a, r) => a + (0, exports.net)(r), 0))}.${miss ? ` ${miss} OUT-missing day${miss === 1 ? " is" : "s are"} counted as full day.` : ""}`;
                 if (!(await (0, utils_js_1.confirmDialog)({ title: "Make salary final", message: msg, confirmText: "Make final" })))
                     return;
                 try {
@@ -19701,7 +21067,8 @@ function printSlips(rows, ym) {
     const slips = rows.filter(Boolean).map((r) => {
         const c = r.calc || {};
         const p = rowsForPrint(r);
-        const total = net(r);
+        const adv = num(r.pay?.adv_cut);
+        const total = (0, exports.net)(r) - adv; // r.pay: from School Accounts
         return `<div class="sa-slip ${r.status === "final" ? "" : "draft"}">
       ${r.status === "final" ? "" : `<div class="sa-wm">DRAFT</div>`}
       ${schoolHead(`SALARY SLIP — ${(0, utils_js_1.monthLabel)(ym).toUpperCase()}`, r.slip_no || "")}
@@ -19716,10 +21083,11 @@ function printSlips(rows, ym) {
           ${p.cutLate ? `<tr><td>Late (${num(c.late_half)} × ½ day)</td><td>−${rupee(p.cutLate)}</td></tr>` : ""}
           ${num(r.other_cut) ? `<tr><td>Other cut${r.cut_note ? ` — ${(0, utils_js_1.esc)(r.cut_note)}` : ""}</td><td>−${rupee(r.other_cut)}</td></tr>` : ""}
           ${num(r.extra) ? `<tr><td>Extra${r.extra_note ? ` — ${(0, utils_js_1.esc)(r.extra_note)}` : ""}</td><td>+${rupee(r.extra)}</td></tr>` : ""}
+          ${adv ? `<tr><td>Cut for the advance</td><td>−${rupee(adv)}</td></tr>` : ""}
           <tr class="sa-snet"><td>Net pay</td><td>${rupee(total)}</td></tr></tbody></table>
       </div>
       <p class="sa-swords">Rupees ${(0, utils_js_1.esc)(inWords(Math.round(total)))} only</p>
-      <div class="rl-foot"><span>${r.finalized_at ? `Final on ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(String(r.finalized_at).slice(0, 10)))}` : "Not final yet"}</span><span>Teacher</span><span>Principal</span></div>
+      <div class="rl-foot"><span>${r.pay ? `Paid on ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(r.pay.on_date))} (${(0, utils_js_1.esc)({ cash: "cash", upi: "UPI", bank: "bank" }[r.pay.mode] || "")})` : r.finalized_at ? `Final on ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(String(r.finalized_at).slice(0, 10)))}` : "Not final yet"}</span><span>Teacher</span><span>Principal</span></div>
     </div>`;
     });
     if (!slips.length) {
@@ -19740,9 +21108,9 @@ function printSheet(data, ym) {
         const c = r.calc || {};
         return `<tr><td>${i + 1}</td><td><b>${(0, utils_js_1.esc)(r.name)}</b>${r.status === "final" ? "" : " <span class='rl-sec'>(draft)</span>"}</td><td>${rupee(c.monthly)}</td><td>${num(c.full)}</td><td>${num(c.half)}</td>
         <td>${num(c.absent) + num(c.leave)}</td><td>${num(c.late)}</td><td>${num(c.cut) ? rupee(c.cut) : ""}</td><td>${num(r.other_cut) ? rupee(r.other_cut) : ""}</td>
-        <td>${num(r.extra) ? rupee(r.extra) : ""}</td><td><b>${rupee(net(r))}</b></td><td style="width:22mm"></td></tr>`;
+        <td>${num(r.extra) ? rupee(r.extra) : ""}</td><td><b>${rupee((0, exports.net)(r))}</b></td><td style="width:22mm"></td></tr>`;
     }).join("")}
-      <tr><td colspan="10" style="text-align:right"><b>Total</b></td><td><b>${rupee(rows.reduce((a, r) => a + net(r), 0))}</b></td><td></td></tr></tbody></table>
+      <tr><td colspan="10" style="text-align:right"><b>Total</b></td><td><b>${rupee(rows.reduce((a, r) => a + (0, exports.net)(r), 0))}</b></td><td></td></tr></tbody></table>
     <div class="rl-foot"><span>Printed ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(new Date()))}</span><span>Accountant</span><span>Principal</span></div></div>`);
 }
 async function excelSalary(data, ym) {
@@ -19750,7 +21118,7 @@ async function excelSalary(data, ym) {
         const c = r.calc || {};
         return { name: r.name, subject: r.subject || "", salary: num(c.monthly), per_day: num(c.per_day), full: num(c.full), half: num(c.half), absent: num(c.absent),
             leave: num(c.leave), free: num(c.cl_free), late: num(c.late), miss: num(c.out_missing), cut_days: num(c.cut_days), cut: num(c.cut),
-            other: num(r.other_cut), other_note: r.cut_note || "", extra: num(r.extra), extra_note: r.extra_note || "", net: net(r), status: r.status === "final" ? `Final ${r.slip_no || ""}` : "Draft" };
+            other: num(r.other_cut), other_note: r.cut_note || "", extra: num(r.extra), extra_note: r.extra_note || "", net: (0, exports.net)(r), status: r.status === "final" ? `Final ${r.slip_no || ""}` : "Draft" };
     });
     await (0, exporter_js_1.exportReportExcel)({ title: "Salary Sheet", subtitle: (0, utils_js_1.monthLabel)(ym), filename: `Salary_${ym}`, info: [["Month", (0, utils_js_1.monthLabel)(ym)]],
         sections: [{ sheet: "Salary", rows, columns: [
@@ -25280,6 +26648,8 @@ const P = {
     check: '<path d="M5 12l5 5L20 7"/>',
     bus: '<rect x="4" y="3" width="16" height="14" rx="2"/><path d="M4 10h16M8 3v7M16 3v7"/><circle cx="8" cy="20" r="1.5"/><circle cx="16" cy="20" r="1.5"/><path d="M6 17v2M18 17v2"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    book: '<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h12"/><path d="M9 8h6M9 11h4"/>',
+    wallet: '<path d="M4 7h15a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12v3"/><circle cx="16" cy="13.5" r="1.3"/>',
     minus: '<path d="M5 12h14"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
