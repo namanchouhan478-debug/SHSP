@@ -1,5 +1,6 @@
 // ai-summary — one student's AI summary from the last 12 months of daily
-// records (complaints + good work) and monthly progress / attendance.
+// records (complaints + good work) and monthly progress / attendance, and of
+// the exam marks, weekly copy (notebook) checks and the syllabus of this session.
 // Only ADMIN / OFFICE. The student's name, phone and internal notes are NOT
 // sent to the AI — only dates, categories, descriptions and ratings.
 // The answer is kept in ai_summaries and reused until the records change.
@@ -26,8 +27,10 @@ const SCHEMA = {
     trend_note: { type: "STRING" },
     suggestion: { type: "STRING" },
     parent_tip: { type: "STRING" },
+    marks_note: { type: "STRING" },
+    copies_note: { type: "STRING" },
   },
-  required: ["overall", "headline", "strengths", "concerns", "trend", "trend_note", "suggestion", "parent_tip"],
+  required: ["overall", "headline", "strengths", "concerns", "trend", "trend_note", "suggestion", "parent_tip", "marks_note", "copies_note"],
 };
 
 async function sha(text: string) {
@@ -35,6 +38,34 @@ async function sha(text: string) {
   return Array.from(h, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 const cut = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+
+/** one line per exam: total, percent, every subject; then one line per subject over all exams */
+// deno-lint-ignore no-explicit-any
+function examLines(rows: any[]): string[] {
+  const num = (v: unknown) => Math.round(Number(v || 0) * 10) / 10, pct = (a: number, z: number) => (z > 0 ? Math.round((a * 100) / z) : 0);
+  // deno-lint-ignore no-explicit-any
+  const by = new Map<number, any>(), subj = new Map<string, string[]>();
+  for (const r of rows) {
+    const s = r.result_subjects, e = s?.result_exams;
+    if (!e || (!r.absent && r.theory == null && r.practical == null && !r.grade)) continue;   // nothing entered
+    if (!by.has(e.id)) by.set(e.id, { ...e, l: [] });
+    by.get(e.id).l.push({ name: s.subject, sort: s.sort, grade: s.grade_only ? r.grade || "-" : null, absent: r.absent, got: r.absent ? 0 : num(Number(r.theory || 0) + Number(r.practical || 0)), max: num(Number(s.max_theory) + Number(s.max_practical)) });
+  }
+  const out: string[] = [];
+  for (const e of [...by.values()].sort((a, z) => a.sort - z.sort || a.id - z.id)) {
+    e.l.sort((a: { sort: number; name: string }, z: { sort: number; name: string }) => a.sort - z.sort || a.name.localeCompare(z.name));
+    let got = 0, max = 0;
+    const parts: string[] = [];
+    for (const x of e.l) {
+      if (x.grade != null) { parts.push(`${x.name} grade ${x.absent ? "ABSENT" : cut(x.grade, 10)}`); continue; }
+      got += x.got; max += x.max; parts.push(`${x.name} ${x.absent ? "ABSENT" : x.got}/${x.max}`);
+      subj.set(x.name, [...(subj.get(x.name) || []), `${cut(e.name, 40)} ${x.absent ? "ABSENT" : `${pct(x.got, x.max)}%`}`]);
+    }
+    out.push(`- ${cut(e.name, 60)} | total ${num(got)}/${num(max)} = ${pct(got, max)}% | ${parts.join(", ")}`);
+  }
+  if (by.size > 1) for (const [n, l] of subj) out.push(`- subject ${n}: ${l.join(" → ")}`);
+  return out;
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -61,18 +92,26 @@ Deno.serve(async (req) => {
     const lang = body?.lang === "en" ? "en" : "hi";
     if (!/^[0-9a-f-]{36}$/i.test(sid)) return json({ error: "Bad request" }, 400);
 
+    const ist = new Date(Date.now() + 5.5 * 36e5), y0 = ist.getUTCMonth() >= 3 ? ist.getUTCFullYear() : ist.getUTCFullYear() - 1;
+    const session = `${y0}-${String((y0 + 1) % 100).padStart(2, "0")}`;
     const since = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
-    const [c, m, s] = await Promise.all([
+    const [c, m, s, nb, mk] = await Promise.all([
       sb.from("complaints").select("complaint_date, record_type, categories, subjects, status, description, action_taken")
         .eq("student_id", sid).eq("is_archived", false).gte("complaint_date", since).order("complaint_date", { ascending: false }).limit(150),
       sb.from("monthly_progress").select("month, subject, behaviour, studies, observation")
         .eq("student_id", sid).gte("month", since.slice(0, 7) + "-01").order("month", { ascending: false }).limit(150),
       sb.from("monthly_summary").select("month, working_days, present_days, principal_remark")
         .eq("student_id", sid).gte("month", since.slice(0, 7) + "-01").order("month", { ascending: false }).limit(24),
+      sb.rpc("nb_student", { p_student: sid }),   // copies and syllabus; an error here never stops the summary
+      sb.from("result_marks").select("theory, practical, absent, grade, result_subjects!inner(subject, max_theory, max_practical, grade_only, sort, exam_id, result_exams!inner(id, name, session, sort))")
+        .eq("student_id", sid).eq("result_subjects.result_exams.session", session).limit(400),
     ]);
     if (c.error || m.error || s.error) return json({ error: (c.error || m.error || s.error)!.message }, 500);
     const recs = c.data || [], mons = m.data || [], sums = s.data || [];
-    if (!recs.length && !mons.length && !sums.some((x) => x.present_days != null || x.principal_remark)) {
+    // deno-lint-ignore no-explicit-any
+    const N: any = nb.error ? null : nb.data, hist: any[] = N?.history || [], syl = N?.syllabus || null;
+    const exams = examLines(mk.error ? [] : mk.data || []);
+    if (!recs.length && !mons.length && !hist.length && !syl && !exams.length && !sums.some((x) => x.present_days != null || x.principal_remark)) {
       return json({ empty: true });
     }
 
@@ -93,6 +132,22 @@ Deno.serve(async (req) => {
       lines.push(`- ${String(x.month).slice(0, 7)} | ${x.present_days != null ? `present ${x.present_days}${x.working_days ? ` of ${x.working_days} days` : " days"}` : "attendance -"}` +
         `${x.principal_remark ? ` | principal: ${cut(x.principal_remark, 200)}` : ""}`);
     }
+    if (exams.length) lines.push("EXAM MARKS, this session, oldest exam first (absent counts as 0):", ...exams);
+    // only when something is filled, so the kept summaries of the other students stay valid
+    if (hist.length) {
+      lines.push(`WEEKLY COPY (NOTEBOOK) CHECKS, this session (complete / incomplete / no copy brought):`);
+      for (const x of N.subjects || []) {
+        if (!x.checks) continue;
+        lines.push(`- ${x.subject} | not complete in ${x.bad} of ${x.checks} checks | last check: week of ${x.week}, ${x.status === "done" ? "complete" : x.status === "no_copy" ? "no copy" : "incomplete"}${x.chapters != null ? ` | chapters done in class: ${x.chapters}` : ""}`);
+      }
+      for (const x of hist.filter((h) => h.status !== "done").slice(0, 60)) {
+        lines.push(`- week of ${x.week} | ${x.subject} | ${x.status === "no_copy" ? "NO COPY" : "INCOMPLETE"}${x.comment ? ` | ${cut(x.comment, 200)}` : ""}`);
+      }
+    }
+    if (syl) {
+      lines.push(`SYLLABUS (BOOKS) OF THIS SESSION: ${syl.status === "yes" ? "received" : syl.status === "some" ? "only some books received" : "NOT received"}` +
+        `${syl.received_on ? ` on ${syl.received_on}` : ""}${syl.comment ? ` | ${cut(syl.comment, 200)}` : ""}`);
+    }
     const data = lines.join("\n");
     const fp = await sha(lang + "|v1|" + data.replace(/^Today: .*\n/, ""));
 
@@ -109,8 +164,10 @@ Deno.serve(async (req) => {
       `Write in ${language}. Refer to the student as "बच्चा"/"the student" (no name). Be fair and balanced: mention good things first, ` +
       "base everything ONLY on the records (do not invent), give counts and months where useful (e.g. '3 homework complaints in November'). " +
       "Return JSON: overall (good = mostly positive, mixed, concern = needs attention); headline (one sentence); strengths (0–4 short points); " +
-      "concerns (0–4 short points, most important first); trend (improving / steady / worse / unknown, comparing recent months with earlier ones) and trend_note (one sentence); " +
-      "suggestion (one or two practical steps for the school); parent_tip (one kind, practical sentence the school can tell the parents).\n\n" + data;
+      "concerns (0–4 short points, most important first; if copies are often incomplete or the books have not come, say so with the subject and month); trend (improving / steady / worse / unknown, comparing recent months with earlier ones) and trend_note (one sentence); " +
+      "suggestion (one or two practical steps for the school); parent_tip (one kind, practical sentence the school can tell the parents); " +
+      "marks_note (1–3 sentences only about EXAM MARKS: the percent of each exam and whether it goes up or down, the strongest and the weakest subjects with their marks, any absent paper; copy the numbers exactly as given; empty string when there are no exam marks); " +
+      "copies_note (1–2 sentences only about the weekly copy checks and the syllabus books, with subject and month; empty string when there are none).\n\n" + data;
 
     let lastErr = "";
     for (const model of MODELS) {
@@ -119,7 +176,7 @@ Deno.serve(async (req) => {
         headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.2, maxOutputTokens: 1200, responseMimeType: "application/json", responseSchema: SCHEMA },
+          generationConfig: { temperature: 0.2, maxOutputTokens: 1800, responseMimeType: "application/json", responseSchema: SCHEMA },
         }),
       });
       if (r.ok) {
@@ -135,6 +192,7 @@ Deno.serve(async (req) => {
           headline: cut(out.headline, 300), strengths: list(out.strengths), concerns: list(out.concerns),
           trend: ["improving", "steady", "worse", "unknown"].includes(String(out.trend)) ? out.trend : "unknown",
           trend_note: cut(out.trend_note, 300), suggestion: cut(out.suggestion, 500), parent_tip: cut(out.parent_tip, 400),
+          marks_note: exams.length ? cut(out.marks_note, 600) : "", copies_note: hist.length || syl ? cut(out.copies_note, 500) : "",
         };
         const now = new Date().toISOString();
         await admin.from("ai_summaries").upsert({ student_id: sid, lang, fingerprint: fp, summary, records: recs.length + mons.length, created_by: prof.full_name, created_at: now });
