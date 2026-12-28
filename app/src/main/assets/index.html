@@ -2312,7 +2312,7 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 .nb-week input[type=date] { width: auto; min-height: 38px; }
 .nb-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .nb-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.nb-pick .field { min-width: 0; }
+.nb-pick .field { min-width: 0; } .nb-pick.one { grid-template-columns: minmax(0, 1fr); }
 .nb-ch { border: 1px solid #b9c7e2; background: var(--navy-50); border-radius: 12px; padding: 12px 14px; }
 .nb-chr { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .nb-big { white-space: nowrap; font-size: 1.35rem; color: var(--navy-900); font-variant-numeric: tabular-nums; }
@@ -2352,7 +2352,6 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 .nb-cell:hover { box-shadow: var(--shadow-sm); }
 .nb-cb { display: flex; align-items: center; gap: 6px; font-size: .76rem; font-weight: 700; color: var(--navy-800); white-space: nowrap; margin-top: auto; }
 .nb-cb i { flex: 1; min-width: 26px; height: 6px; border-radius: 3px; background: #d7deea; overflow: hidden; } .nb-cb u { display: block; height: 100%; background: var(--navy-600); } .nb-cb u.bad { background: #dc2626; } .nb-cb u.good { background: #047857; }
-.nb-sytd { border-left: 3px solid var(--navy-700); padding-left: 5px !important; }
 .nb-mlist { display: grid; gap: 8px; } .nb-mlist > div { border-bottom: 1px solid var(--grey-100); padding-bottom: 8px; }
 .nb-tt td.c, .nb-tt th.c { text-align: center; } .nb-tt td.now { background: var(--navy-50); } .nb-tt td small { display: block; color: #92400e; }
 .nb-pl { display: inline-block; min-width: 50px; padding: 4px 8px; border-radius: 8px; font-weight: 700; font-size: .88rem; text-align: center; }
@@ -2440,7 +2439,7 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 @media (max-width: 640px) { .an-top > .btn { width: 100%; } .an-row { grid-template-columns: 74px minmax(0, 1fr) auto; } .an-bar .seg { width: 100%; } }
 /* one child: copies and syllabus */
 .nbs-syl { display: flex; gap: 14px; align-items: flex-start; padding: 12px 15px; border-radius: 10px; background: #f3f4f6; } .nbs-syl.s-yes { background: #eefaf1; } .nbs-syl.s-some { background: #fff7e6; } .nbs-syl.s-no { background: #fdeeee; } .nbs-k { flex: 0 0 auto; font-weight: 700; padding-top: 2px; }
-.nbs-n { font-size: 18px; } .nbs-old summary { cursor: pointer; font-weight: 650; color: var(--navy-800); padding: 6px 0; } #nb-meta:empty { display: none; } #nb-meta { display: inline-flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.nbs-n { font-size: 18px; } .nbs-old summary { cursor: pointer; font-weight: 650; color: var(--navy-800); padding: 6px 0; }
 @media (max-width: 640px) { .nbs-syl { flex-direction: column; gap: 5px; } }
 .nbs-m { display: none; }
 @media (max-width: 640px) { .nbs-t thead, .nbs-x { display: none; } .nbs-t, .nbs-t tbody { display: block; } .nbs-t tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 11px 2px; border-bottom: 1px solid var(--grey-200, #e5e7eb); } .nbs-t tr:last-child { border-bottom: 0; }
@@ -2503,6 +2502,15 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
   .of-r input { max-width: none; }
 }
 @media (min-width: 701px) { .of .id-bar select { width: auto; max-width: 190px; } }
+
+/* syllabus date: search results and the top of a child's record */
+.syl-line { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: .82rem; margin-top: 3px; color: var(--grey-600); }
+.syl-line.s-yes { color: #047857; } .syl-line.s-some { color: #92400e; } .syl-line.s-no { color: #b91c1c; }
+.nb-top { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 20px 16px; }
+.nb-top > div { border-radius: 10px; padding: 10px 14px; background: #f3f4f6; display: grid; gap: 2px; align-content: start; }
+.nb-top span { font-size: .8rem; color: var(--grey-600); } .nb-top b { font-size: 1.05rem; } .nb-top small { color: var(--grey-600); }
+.nb-top .s-yes { background: #eefaf1; } .nb-top .s-yes b { color: #047857; } .nb-top .s-some { background: #fff7e6; } .nb-top .s-some b { color: #92400e; } .nb-top .s-no { background: #fef2f2; } .nb-top .s-no b { color: #b91c1c; } .nb-top .s-none b { color: var(--grey-600); }
+@media (max-width: 640px) { .nb-top { grid-template-columns: 1fr; gap: 8px; padding: 0 14px 14px; } }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -3415,6 +3423,7 @@ exports.nbOverview = nbOverview;
 exports.nbPlanSave = nbPlanSave;
 exports.nbExcuse = nbExcuse;
 exports.nbSyllabus = nbSyllabus;
+exports.nbSyllabusOf = nbSyllabusOf;
 exports.nbMessages = nbMessages;
 exports.nbStudent = nbStudent;
 exports.backupInfo = backupInfo;
@@ -5239,6 +5248,11 @@ async function nbOverview(week) { return memo("nbOverview", [week], async () => 
 async function nbPlanSave(rows) { return ok(await exports.sb.rpc("nb_plan_save", { p_rows: rows })); }
 async function nbExcuse(week, teacher, reason) { return ok(await exports.sb.rpc("nb_excuse", { p_week: week, p_teacher: teacher, p_reason: reason || null })); }
 async function nbSyllabus(classId) { return memo("nbSyllabus", [Number(classId)], async () => ok(await exports.sb.rpc("nb_syllabus", { p_class: Number(classId) }))); }
+/** syllabus of these children in this session (office only: the rows come through the table rules). Map id → { status, received_on } */
+async function nbSyllabusOf(ids, session) {
+    const rows = await memo("nbSyllabusOf", [ids.join(","), session], async () => ok(await exports.sb.from("syllabus_status").select("student_id, status, received_on, comment").eq("session", session).in("student_id", ids)), () => []);
+    return new Map(rows.map((r) => [r.student_id, r]));
+}
 async function nbMessages(week) { return ok(await exports.sb.rpc("nb_messages", { p_week: week })); }
 async function nbStudent(id) { return memo("nbStudent", [id], async () => ok(await exports.sb.rpc("nb_student", { p_student: id }))); }
 // ---------- school accounts (admin only; never kept on the phone) ----------
@@ -5324,7 +5338,7 @@ const update_js_1 = require("./update.js");
 const offline_js_1 = require("./offline.js");
 // pages that work without internet (from the copy on the phone)
 const OFFLINE_PAGES = ["marks", "dashboard", "submit", "complaints", "attendance", "monthly", "halfday", "search", "parent-visit", "students",
-    "results", "activity", "documents", "reports", "fees", "rolls", "bus", "notebook"];
+    "results", "activity", "documents", "reports", "fees", "rolls", "bus", "notebook", "syllabus"];
 const ALL = ["admin", "office_staff", "teacher"];
 const OFFICE = ["admin", "office_staff"];
 const MENU = [
@@ -5336,7 +5350,8 @@ const MENU = [
     { path: "staff-attendance", label: "Teacher Attendance", icon: "clock", roles: ["admin"], feature: "fingerprint", page: staffatt_js_1.default },
     { path: "documents", label: "Pending Documents", icon: "doc", roles: OFFICE, page: documents_js_1.default },
     { path: "attendance", label: "Daily Attendance", icon: "check", roles: ALL, page: attendance_js_1.default },
-    { path: "notebook", label: "Notebook & Syllabus", icon: "book", roles: ALL, feature: "notebook", page: notebook_js_1.default },
+    { path: "notebook", label: "Notebook Check", icon: "edit", roles: ALL, feature: "notebook", page: notebook_js_1.default },
+    { path: "syllabus", label: "Syllabus", icon: "book", roles: ALL, feature: "notebook", page: notebook_js_1.syllabusPage },
     { path: "accounts", label: "School Accounts", icon: "wallet", roles: ["admin"], feature: "accounts", page: accounts_js_1.default },
     { path: "monthly", label: "Monthly Progress", icon: "calendar", roles: ALL, page: monthly_js_1.default },
     { path: "marks", label: "Marks Entry", icon: "result", roles: ["teacher"], feature: "results", page: marksentry_js_1.default },
@@ -5697,7 +5712,8 @@ const NAV_WORDS = {
     "staff-attendance": "fingerprint machine biometric salary slip punch in out late teacher attendance",
     documents: "pending documents papers",
     attendance: "daily attendance present absent holiday",
-    notebook: "notebook copy check homework chapter syllabus books received teacher tracking",
+    notebook: "notebook copy check homework chapter teacher tracking",
+    syllabus: "syllabus books book kitab received",
     accounts: "hisab kitab accounts income expense kharcha salary paid advance dues udhaar cash bank report bill",
     monthly: "monthly progress observation",
     halfday: "half day leave early",
@@ -7436,7 +7452,7 @@ function studentResultHTML(s, i) {
     </span>
   </button>`;
 }
-function attachStudentAutocomplete(input, { onPick, classSelect, limit = 10, minChars = 1 } = {}) {
+function attachStudentAutocomplete(input, { onPick, classSelect, limit = 10, minChars = 1, extra } = {}) {
     const wrap = input.closest(".big-search") || input.parentElement;
     wrap.style.position = "relative";
     const pop = document.createElement("div");
@@ -7460,6 +7476,8 @@ function attachStudentAutocomplete(input, { onPick, classSelect, limit = 10, min
             pop.innerHTML = results.length ? results.map(studentResultHTML).join("") : `<div class="result-empty">No student found for “${(0, utils_js_1.esc)(q)}”.</div>`;
             pop.hidden = false;
             (0, utils_js_1.$$)(".result-item", pop).forEach((b) => b.onclick = () => pick(Number(b.dataset.i)));
+            if (results.length)
+                extra?.(pop, results); // e.g. the syllabus line; comes a moment later
         }
         catch (e) {
             pop.innerHTML = `<div class="result-empty">${(0, utils_js_1.esc)(e.message)}</div>`;
@@ -13066,6 +13084,7 @@ const api = require("../api.js");
 const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
 const components_js_1 = require("../components.js");
+const notebook_js_1 = require("./notebook.js");
 const teacherweek_js_1 = require("./teacherweek.js");
 function stat(label, value, color, href, foot = "") {
     const tag = href ? "a" : "div";
@@ -13099,7 +13118,7 @@ async function dashboardPage(el) {
       <div id="recent"></div>
     </div>`;
     (0, components_js_1.attachStudentAutocomplete)((0, utils_js_1.$)("#dash-search", el), {
-        limit: 8,
+        limit: 8, extra: notebook_js_1.addSyllabusLines,
         onPick: (s) => { location.hash = `#/search/${s.id}`; },
     });
     const statsBox = (0, utils_js_1.$)("#stats", el);
@@ -17846,13 +17865,16 @@ __defs["js/pages/notebook.js"] = function (module, exports, require) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.weekOfMonth = exports.sylChip = exports.weekLabel = void 0;
 exports.default = notebookPage;
+exports.syllabusPage = syllabusPage;
+exports.addSyllabusLines = addSyllabusLines;
 exports.notebookCard = notebookCard;
-// Notebook & Syllabus — one page.
-//  * Teacher: name + class + subject → chapters finished, then every copy is DONE by
-//    default; only Incomplete / No copy is tapped (with a comment). A child whose
-//    syllabus (books) has come shows a green line; the others get Yes / Some / No.
-//  * Admin / office: class wise week · teachers (who checked, who did not) ·
-//    syllabus list · fill · which subjects are checked weekly (admin).
+// Two menu options with their own entry: Notebook Check and Syllabus.
+//  * Notebook Check. Teacher: name + class + subject → chapters finished, then every copy
+//    is DONE by default; only Incomplete / No copy is tapped (with a comment).
+//    Admin / office: class wise week · teachers (who checked, who did not) · fill ·
+//    which subjects are checked weekly (admin).
+//  * Syllabus (books). Teacher: name + class → Yes / Some / No for every child, with the
+//    day it came. Admin / office: class wise list · fill.
 //  The teacher types how many chapters are finished; nobody sets a total. Parents get
 //  "done till here in class, your child's copy is incomplete" on WhatsApp.
 const api = require("../api.js");
@@ -17884,41 +17906,63 @@ const isAdmin = () => api_js_1.state.profile?.role === "admin";
 const isTeacher = () => api_js_1.state.profile?.role === "teacher";
 const subOrder = (a, b) => { const i = (s) => { const k = utils_js_1.SUBJECTS.indexOf(s); return k < 0 ? 99 : k; }; return i(a) - i(b) || a.localeCompare(b); };
 const SHORT = { "Social Science": "S. Science" };
-const err = (e) => (api.nbMissing(e) && !/not found|permission/i.test(e.message || "") ? `<div class="alert alert-warn">Notebook & Syllabus is not set up in the database yet. The developer needs to run the database update <b>64_notebook_syllabus.sql</b>.</div>` : (0, utils_js_1.errorBlock)(e));
+const err = (e) => (api.nbMissing(e) && !/not found|permission/i.test(e.message || "") ? `<div class="alert alert-warn">This page is not set up in the database yet. The developer needs to run the database update <b>64_notebook_syllabus.sql</b>.</div>` : (0, utils_js_1.errorBlock)(e));
 async function notebookPage(el, params) {
     if (isTeacher()) {
         el.innerHTML = `<div id="nb-box"></div>`;
         return entry((0, utils_js_1.$)("#nb-box", el), {});
     }
-    const tabs = [["week", "Class wise"], ["teachers", "Teachers"], ["syllabus", "Syllabus list"], ["fill", "Fill / change"], ...(isAdmin() ? [["subjects", "Subjects"]] : [])];
-    let tab = tabs.find(([k]) => k === params[0])?.[0] || "week", arg = params.slice(1);
+    if (params[0] === "syllabus") {
+        location.replace("#/syllabus");
+        return;
+    } // the old address of the list
+    const tabs = [["week", "Class wise"], ["teachers", "Teachers"], ["fill", "Fill / change"], ...(isAdmin() ? [["subjects", "Subjects"]] : [])];
     let week = mondayOf((0, utils_js_1.todayIST)());
+    tabPage(el, "notebook", tabs, params, (tab, inner, arg, go, show) => {
+        const setWeek = (w) => { week = w; show(); };
+        if (tab === "week")
+            weekTab(inner, { week, setWeek, go });
+        else if (tab === "teachers")
+            teachersTab(inner, { week, setWeek });
+        else if (tab === "fill")
+            entry(inner, { classId: arg[0], subject: arg[1], week: arg[2] });
+        else
+            subjectsTab(inner);
+    });
+}
+/** Syllabus: its own menu option, for the teacher and for the admin / office */
+async function syllabusPage(el, params) {
+    if (isTeacher()) {
+        el.innerHTML = `<div id="nb-box"></div>`;
+        return entry((0, utils_js_1.$)("#nb-box", el), { syl: true });
+    }
+    tabPage(el, "syllabus", [["list", "Class wise list"], ["fill", "Fill / change"]], params, (tab, inner, arg, go) => {
+        if (tab === "list")
+            syllabusTab(inner, { classId: arg[0], go });
+        else
+            entry(inner, { classId: arg[0], syl: true });
+    });
+}
+function tabPage(el, path, tabs, params, draw) {
+    let tab = tabs.find(([k]) => k === params[0])?.[0] || tabs[0][0], arg = params.slice(1);
     el.innerHTML = `<div class="stack"><div class="nb-tabs">${tabs.map(([k, l]) => `<button type="button" data-t="${k}">${(0, utils_js_1.esc)(l)}</button>`).join("")}</div><div id="nb-box"></div></div>`;
     const box = (0, utils_js_1.$)("#nb-box", el);
-    const go = (t, a = []) => { tab = t; arg = a; history.replaceState(null, "", `#/notebook/${t}`); show(); };
+    const go = (t, a = []) => { tab = t; arg = a; history.replaceState(null, "", `#/${path}/${t}`); show(); };
     const show = () => {
         (0, utils_js_1.$$)(".nb-tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
         box.innerHTML = "";
         const inner = document.createElement("div");
         box.appendChild(inner); // a late answer of the old tab writes into a removed box
-        if (tab === "week")
-            weekTab(inner, { week, setWeek: (w) => { week = w; show(); }, go });
-        else if (tab === "teachers")
-            teachersTab(inner, { week, setWeek: (w) => { week = w; show(); } });
-        else if (tab === "syllabus")
-            syllabusTab(inner, { classId: arg[0], go });
-        else if (tab === "fill")
-            entry(inner, { classId: arg[0], subject: arg[1], week: arg[2], syl: arg[3] });
-        else
-            subjectsTab(inner);
+        draw(tab, inner, arg, go, show);
     };
     (0, utils_js_1.$$)(".nb-tabs button", el).forEach((b) => b.onclick = () => go(b.dataset.t));
     show();
 }
 /* =====================================================================
    FILL (teacher, and admin / office under "Fill / change")
+   syl = the Syllabus option: no subject, no week, no copies. Without it: only the copies.
    ===================================================================== */
-async function entry(box, { classId, subject, week, syl }) {
+async function entry(box, { classId, subject, week, syl = false }) {
     const teacherRole = isTeacher(), wk0 = mondayOf((0, utils_js_1.todayIST)()), last = teacherRole ? {} : recall();
     let teachers = [], assign = [];
     try {
@@ -17931,20 +17975,22 @@ async function entry(box, { classId, subject, week, syl }) {
         return;
     }
     const subjectsOf = (cid) => { const s = [...new Set(assign.filter((a) => Number(a.class_id) === Number(cid)).map((a) => a.subject))].sort(subOrder); return s.length ? s : [...utils_js_1.SUBJECTS]; };
-    const S = { teacher: "", cls: classId || last.cls || "", sub: subject || last.sub || "", week: week || wk0, showSyl: !!syl };
+    const S = { teacher: "", cls: classId || last.cls || "", sub: syl ? "" : subject || last.sub || "", week: week || wk0 };
     let students = [], sheet = null, marks = new Map(), sylNow = new Map(), sylOld = new Map(), chap = null, dirty = false, seq = 0, reason = "", reasonFor = null;
-    box.innerHTML = `<div class="card"><div class="card-head"><h2>${(0, utils_js_1.icon)("book", 18)} Notebook & Syllabus</h2></div><div class="card-body stack">
-    ${teacherRole ? `<label class="field"><span>Teacher (your name)</span><select id="n-t">${(0, utils_js_1.options)(teachers, "", { blank: "Select your name" })}</select></label><div id="n-my"></div>` : ""}
-    <div class="nb-pick">
+    box.innerHTML = `<div class="card"><div class="card-head"><h2>${syl ? `${(0, utils_js_1.icon)("book", 18)} Syllabus (books) received` : `${(0, utils_js_1.icon)("edit", 18)} Notebook check`}</h2></div><div class="card-body stack">
+    ${teacherRole ? `<label class="field"><span>Teacher (your name)</span><select id="n-t">${(0, utils_js_1.options)(teachers, "", { blank: "Select your name" })}</select></label>${syl ? "" : `<div id="n-my"></div>`}` : ""}
+    <div class="nb-pick${syl ? " one" : ""}">
       <label class="field"><span>Class</span><select id="n-c">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), String(S.cls), { blank: "Select class" })}</select></label>
-      <label class="field"><span>Subject</span><select id="n-s"></select></label>
+      ${syl ? "" : `<label class="field"><span>Subject</span><select id="n-s"></select></label>
       <label class="field nb-wk"><span>Week</span>${teacherRole
         ? `<select id="n-w"><option value="${wk0}">This week (${(0, exports.weekLabel)(wk0)})</option><option value="${addDays(wk0, -7)}">Last week (${(0, exports.weekLabel)(addDays(wk0, -7))})</option></select>`
-        : `<input type="date" id="n-w" value="${S.week}" max="${(0, utils_js_1.todayIST)()}">`}</label>
+        : `<input type="date" id="n-w" value="${S.week}" max="${(0, utils_js_1.todayIST)()}">`}</label>`}
     </div>
     <div id="n-out"></div></div></div>`;
     const out = (0, utils_js_1.$)("#n-out", box), cs = (0, utils_js_1.$)("#n-c", box), ss = (0, utils_js_1.$)("#n-s", box);
     const fillSubjects = () => {
+        if (syl)
+            return;
         const list = S.cls ? subjectsOf(S.cls) : [];
         if (!list.includes(S.sub))
             S.sub = (S.teacher && assign.find((a) => Number(a.class_id) === Number(S.cls) && a.teacher_name === S.teacher)?.subject) || "";
@@ -17953,7 +17999,7 @@ async function entry(box, { classId, subject, week, syl }) {
     const leave = async () => !dirty || (0, utils_js_1.confirmDialog)({ title: "Not saved yet", message: "You changed something on this page and did not save it. Leave it?", confirmText: "Leave without saving" });
     async function mine() {
         const m = (0, utils_js_1.$)("#n-my", box);
-        if (!m)
+        if (!m || syl)
             return;
         if (!S.teacher) {
             m.innerHTML = "";
@@ -17989,12 +18035,8 @@ async function entry(box, { classId, subject, week, syl }) {
     async function load() {
         const my = ++seq;
         dirty = false;
-        if ((teacherRole && !S.teacher) || !S.cls || (!S.sub && !S.showSyl)) {
-            out.innerHTML = `<div class="att-ask">${(0, utils_js_1.icon)("book", 18)} ${teacherRole && !S.teacher ? "Select your name first." : !S.cls ? "Select the class." : "Select the subject to check the copies."}
-        ${S.cls && (!teacherRole || S.teacher) ? `<div style="margin-top:10px"><button type="button" class="btn btn-sm" id="n-only">Only fill the syllabus of ${(0, utils_js_1.esc)(className(S.cls))}</button></div>` : ""}</div>`;
-            const o = (0, utils_js_1.$)("#n-only", out);
-            if (o)
-                o.onclick = () => { S.showSyl = true; load(); };
+        if ((teacherRole && !S.teacher) || !S.cls || (!S.sub && !syl)) {
+            out.innerHTML = `<div class="att-ask">${(0, utils_js_1.icon)(syl ? "book" : "edit", 18)} ${teacherRole && !S.teacher ? "Select your name first." : !S.cls ? "Select the class." : "Select the subject to check the copies."}</div>`;
             return;
         }
         out.innerHTML = (0, utils_js_1.loadingBlock)();
@@ -18045,19 +18087,19 @@ async function entry(box, { classId, subject, week, syl }) {
     }
     function sylHTML() {
         const c = sylCount(), t = students.length, blank = t - c.yes - c.some - c.no;
-        return `<div class="nb-ch nb-sy"><div class="nb-chr"><div><b>Syllabus received</b><div class="small muted">${[c.no ? `${c.no} not received` : "", c.some ? `${c.some} some books left` : "", blank ? `${blank} not filled yet` : ""].filter(Boolean).join(" · ") || "Every child has it."}</div></div><b class="nb-big">${c.yes} / ${t}</b></div>
-      ${blank ? `<div class="nb-sybtn">${S.showSyl ? "" : `<button type="button" class="btn btn-sm" data-sy="show">Fill syllabus</button>`}<button type="button" class="btn btn-sm" data-sy="all">All ${blank} received</button></div>` : ""}</div>`;
+        return `<div class="nb-ch"><div class="nb-chr"><div><b>Syllabus received</b><div class="small muted">${[c.no ? `${c.no} not received` : "", c.some ? `${c.some} some books left` : "", blank ? `${blank} not filled yet` : ""].filter(Boolean).join(" · ") || "Every child has it."}</div></div><b class="nb-big">${c.yes} / ${t}</b></div>
+      ${blank ? `<div class="nb-sybtn"><button type="button" class="btn btn-sm" data-sy="all">All ${blank} received</button></div>` : ""}</div>`;
     }
     function rowHTML(s, i) {
-        const m = marks.get(s.id), y = sylOf(s.id), old = sylOld.get(s.id), edit = sylNow.has(s.id) || (y ? y.status !== "yes" : S.showSyl), pm = (sheet.prev_marks || []).find((x) => x.student_id === s.id);
+        const m = marks.get(s.id), y = sylOf(s.id), old = sylOld.get(s.id), edit = syl && (sylNow.has(s.id) || y?.status !== "yes"), pm = (sheet.prev_marks || []).find((x) => x.student_id === s.id);
         const seg = (name, cur, list) => `<div class="att-seg nb-seg" role="group" aria-label="${name} of ${(0, utils_js_1.esc)(s.full_name)}">${list.map(([k, l, c]) => `<button type="button" data-${name}="${k}" class="${cur === k ? `on ${c}` : ""}" aria-pressed="${cur === k}">${l}</button>`).join("")}</div>`;
-        return `<div class="att-row nb-row ${m ? (m.status === "incomplete" ? "att-half" : "att-absent") : ""}" data-sid="${(0, utils_js_1.esc)(s.id)}" data-name="${(0, utils_js_1.esc)((s.full_name + " " + s.admission_no).toLowerCase())}">
+        return `<div class="att-row nb-row ${syl ? (y?.status === "some" ? "att-half" : y?.status === "no" ? "att-absent" : "") : m ? (m.status === "incomplete" ? "att-half" : "att-absent") : ""}" data-sid="${(0, utils_js_1.esc)(s.id)}" data-name="${(0, utils_js_1.esc)((s.full_name + " " + s.admission_no).toLowerCase())}">
       <div class="nb-line"><div><span class="att-n">${i + 1}</span><b>${(0, utils_js_1.esc)(s.full_name)}</b></div>
-        ${y?.status === "yes" && !edit ? `<button type="button" class="nb-syok" data-syedit title="Entered by ${(0, utils_js_1.esc)(y.entered_by || "")}. Tap to change">Syllabus ✓ ${y.received_on ? (0, utils_js_1.esc)(dm(y.received_on)) : ""}</button>` : ""}</div>
+        ${syl && y?.status === "yes" && !edit ? `<button type="button" class="nb-syok" data-syedit title="Entered by ${(0, utils_js_1.esc)(y.entered_by || "")}. Tap to change">Syllabus ✓ ${y.received_on ? (0, utils_js_1.esc)(dm(y.received_on)) : ""}</button>` : ""}</div>
       ${S.sub ? `<div class="nb-line"><span class="small muted">Copy</span>${seg("copy", m?.status || "done", [["done", "Done", "g"], ["incomplete", "Incomplete", "y"], ["no_copy", "No copy", "r"]])}</div>
         ${m ? `<label class="nb-cm"><span>Comment</span><input data-cm maxlength="200" value="${(0, utils_js_1.esc)(m.comment)}" placeholder="${m.status === "incomplete" ? "What is left?" : "Why is there no copy?"}"></label>` : ""}
         ${pm ? `<div class="small nb-prev">Last time: ${pm.status === "incomplete" ? "incomplete" : "no copy"}${pm.comment ? ` — ${(0, utils_js_1.esc)(pm.comment)}` : ""}</div>` : ""}` : ""}
-      ${edit ? `<div class="nb-line nb-syline"><b class="${y?.status === "no" ? "bad-text" : ""}">Syllabus</b>${seg("syl", y?.status, [["yes", "Yes", "g"], ["some", "Some", "y"], ["no", "No", "r"]])}</div>
+      ${edit ? `<div class="nb-line"><span class="small muted">Syllabus</span>${seg("syl", y?.status, [["yes", "Yes", "g"], ["some", "Some", "y"], ["no", "No", "r"]])}</div>
         ${y && y.status !== "no" ? `<label class="nb-cm nb-date"><span>Came on</span><input type="date" data-syd value="${(0, utils_js_1.esc)(y.received_on || (0, utils_js_1.todayIST)())}" max="${(0, utils_js_1.todayIST)()}"></label>` : ""}
         ${y && y.status !== "yes" ? `<label class="nb-cm"><span>${y.status === "some" ? "What is left" : "Comment"}</span><input data-syc maxlength="200" value="${(0, utils_js_1.esc)(y.comment || "")}" placeholder="${y.status === "some" ? "e.g. Maths book left" : "e.g. Father will buy it this week"}"></label>` : ""}
         ${old && !sylNow.has(s.id) ? `<div class="small muted">Entered by ${(0, utils_js_1.esc)(old.entered_by || "—")}${old.at ? `, ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(old.at))}` : ""}</div>` : ""}` : ""}
@@ -18070,12 +18112,12 @@ async function entry(box, { classId, subject, week, syl }) {
             return;
         }
         const ck = sheet.check;
-        out.innerHTML = `<div class="stack-sm"><div id="n-ch">${chapHTML()}</div><div id="n-sy">${sylHTML()}</div>
+        out.innerHTML = `<div class="stack-sm">${syl ? `<div id="n-sy">${sylHTML()}</div>` : `<div id="n-ch">${chapHTML()}</div>`}
       ${S.sub ? `<div class="att-state ${ck ? "done" : "todo"}">${ck ? `${(0, utils_js_1.icon)("check", 16)} Checked by <b>${(0, utils_js_1.esc)(ck.teacher_name || "—")}</b>${ck.updated_at ? ` on ${(0, utils_js_1.esc)(dayFull(ck.updated_at))}` : ""}${ck.late ? " (late)" : ""}. You can change it and save again.`
             : `Week <b>${(0, utils_js_1.esc)((0, exports.weekLabel)(S.week))}</b>: not checked yet. Everyone is <b>Done</b>. Tap only the ones that are not.`}</div><div class="att-sum" id="n-sum">${sumHTML()}</div>` : ""}
       <input type="search" id="n-q" placeholder="Find a student" aria-label="Find a student">
       <div class="att-list" id="n-list">${students.map(rowHTML).join("")}</div>
-      <div class="att-save"><button type="button" class="btn btn-primary btn-lg" id="n-save">${S.sub ? "Save check" : "Save syllabus"}</button><span class="small" id="n-note"></span></div></div>`;
+      <div class="att-save"><button type="button" class="btn btn-primary btn-lg" id="n-save">${syl ? "Save syllabus" : "Save check"}</button><span class="small" id="n-note"></span></div></div>`;
         wireTop();
         (0, utils_js_1.$$)(".nb-row", out).forEach(wireRow);
         (0, utils_js_1.$)("#n-q", out).oninput = (e) => { const q = e.target.value.trim().toLowerCase(); (0, utils_js_1.$$)(".nb-row", out).forEach((r) => { r.hidden = !!q && !r.dataset.name.includes(q); }); };
@@ -18086,8 +18128,7 @@ async function entry(box, { classId, subject, week, syl }) {
     const wireWhy = (c) => { const w = (0, utils_js_1.$)("#n-why", c); if (w)
         w.oninput = () => { reason = w.value; }; };
     function wireTop() {
-        const c = (0, utils_js_1.$)("#n-ch", out);
-        const ci = (0, utils_js_1.$)("#n-chap", c);
+        const c = (0, utils_js_1.$)("#n-ch", out), ci = c && (0, utils_js_1.$)("#n-chap", c);
         if (ci)
             ci.oninput = () => {
                 const max = 200, t = ci.value.replace(/\D/g, "");
@@ -18102,15 +18143,9 @@ async function entry(box, { classId, subject, week, syl }) {
                 (0, utils_js_1.$)("#n-chx", c).innerHTML = chapInfo();
                 wireWhy(c);
             };
-        wireWhy(c);
+        if (c)
+            wireWhy(c);
         (0, utils_js_1.$$)("[data-sy]", out).forEach((b) => b.onclick = () => {
-            if (b.dataset.sy !== "all") {
-                S.showSyl = true;
-                render();
-                if (dirty)
-                    mark();
-                return;
-            }
             const m = (0, utils_js_1.openModal)({ title: "Syllabus received", size: "sm", body: `<p style="margin-top:0">All children who are not filled yet have their syllabus. Which day did it come?</p><label class="field"><span>Came on</span><input type="date" id="sy-d" value="${(0, utils_js_1.todayIST)()}" max="${(0, utils_js_1.todayIST)()}"></label><p class="small muted">You can change any one child after this. It is saved when you press Save.</p>`,
                 footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-ok>Mark all received</button>` });
             (0, utils_js_1.$)("[data-x]", m.el).onclick = m.close;
@@ -18124,7 +18159,6 @@ async function entry(box, { classId, subject, week, syl }) {
                     if (!sylOf(s.id))
                         sylNow.set(s.id, { status: "yes", received_on: d, comment: "" });
                 m.close();
-                S.showSyl = true;
                 render();
                 mark();
             };
@@ -18141,7 +18175,9 @@ async function entry(box, { classId, subject, week, syl }) {
         const q = (0, utils_js_1.$)("#n-sum", out);
         if (q)
             q.innerHTML = sumHTML();
-        (0, utils_js_1.$)("#n-sy", out).innerHTML = sylHTML();
+        const y = (0, utils_js_1.$)("#n-sy", out);
+        if (y)
+            y.innerHTML = sylHTML();
         wireTop();
         return n;
     }
@@ -18187,16 +18223,16 @@ async function entry(box, { classId, subject, week, syl }) {
             (0, utils_js_1.$)("#n-why", out)?.focus();
             return;
         }
-        const p = { class_id: Number(S.cls), subject: S.sub, week: S.week, teacher: teacherRole ? S.teacher : "", chapters: chap ?? "", reason: less() ? reason : "", only_syllabus: !S.sub,
+        const p = { class_id: Number(S.cls), subject: S.sub, week: S.week, teacher: teacherRole ? S.teacher : "", chapters: chap ?? "", reason: less() ? reason : "", only_syllabus: syl,
             marks: [...marks].map(([student_id, m]) => ({ student_id, status: m.status, comment: m.comment })),
             syllabus: [...sylNow].filter(([, y]) => y.status).map(([student_id, y]) => ({ student_id, status: y.status, received_on: y.received_on, comment: y.comment })) };
         try {
             const r = await api.nbSave(p, `${S.sub ? `Notebook · ${S.sub}` : "Syllabus"} · ${className(S.cls)}`);
             const c = counts();
             (0, utils_js_1.toast)(r.queued ? "No internet — saved on this phone. It uploads by itself when the internet comes back."
-                : S.sub ? `Saved ✓ — ${c.done} done, ${c.i} incomplete, ${c.n} no copy${r.syllabus ? `, syllabus of ${r.syllabus} changed` : ""}${r.late ? " (late)" : ""}` : `Syllabus saved ✓ — ${(0, utils_js_1.plural)(r.syllabus || 0, "child").replace("childs", "children")}`, r.queued ? "info" : "success", 5000);
+                : S.sub ? `Saved ✓ — ${c.done} done, ${c.i} incomplete, ${c.n} no copy${r.late ? " (late)" : ""}` : `Syllabus saved ✓ — ${(0, utils_js_1.plural)(r.syllabus || 0, "child").replace("childs", "children")}`, r.queued ? "info" : "success", 5000);
             dirty = false;
-            remember({ cls: S.cls, sub: S.sub });
+            remember(syl ? { cls: S.cls } : { cls: S.cls, sub: S.sub });
             await load();
             mine();
         }
@@ -18211,16 +18247,14 @@ async function entry(box, { classId, subject, week, syl }) {
     const t = (0, utils_js_1.$)("#n-t", box);
     if (t)
         change(t, (v) => { S.teacher = v; S.cls = cs.value; fillSubjects(); mine(); load(); });
-    change(cs, (v) => { S.cls = v; S.showSyl = false; fillSubjects(); load(); });
-    change(ss, (v) => { S.sub = v; S.showSyl = false; load(); });
-    change((0, utils_js_1.$)("#n-w", box), (v) => { if (!v)
-        return; S.week = mondayOf(v); if (!teacherRole)
-        (0, utils_js_1.$)("#n-w", box).value = S.week; mine(); load(); });
+    change(cs, (v) => { S.cls = v; fillSubjects(); load(); });
+    if (ss)
+        change(ss, (v) => { S.sub = v; load(); });
+    if (!syl)
+        change((0, utils_js_1.$)("#n-w", box), (v) => { if (!v)
+            return; S.week = mondayOf(v); if (!teacherRole)
+            (0, utils_js_1.$)("#n-w", box).value = S.week; mine(); load(); });
     fillSubjects();
-    if (syl) {
-        S.sub = "";
-        ss.value = "";
-    }
     load();
 }
 /* =====================================================================
@@ -18257,7 +18291,6 @@ async function weekTab(box, { week, setWeek, go }) {
     const g = digest(d), wk = d.week, off = g.closed.has(wk);
     const done = g.exp.filter((e) => g.chk.has(g.key(e.class_id, e.subject, wk))).length;
     const inc = d.checks.filter((k) => k.week === wk).reduce((a, k) => a + k.incomplete + k.no_copy, 0);
-    const syT = d.syllabus.reduce((a, x) => a + x.total, 0), syY = d.syllabus.reduce((a, x) => a + x.yes, 0);
     const extraSubs = d.checks.filter((k) => k.week === wk).map((k) => k.subject);
     const subs = [...new Set([...g.exp.map((e) => e.subject), ...extraSubs])].sort(subOrder);
     const cell = (c, s) => {
@@ -18274,23 +18307,13 @@ async function weekTab(box, { week, setWeek, go }) {
         return `<td><button type="button" class="nb-cell ${k ? "ok" : "no"}" data-c="${c.id}" data-s="${(0, utils_js_1.esc)(s)}"><b>${k ? `✓ ${(0, utils_js_1.esc)(dayOf(k.first_at))}${k.late ? " late" : ""}` : "Not checked"}</b><small>${(0, utils_js_1.esc)(who)}</small>
       ${k && (k.incomplete || k.no_copy) ? `<small class="nb-inc">${[k.incomplete ? `${k.incomplete} incomplete` : "", k.no_copy ? `${k.no_copy} no copy` : ""].filter(Boolean).join(", ")}</small>` : ""}${bar}</button></td>`;
     };
-    const sy = new Map(d.syllabus.map((x) => [Number(x.class_id), x]));
-    const syCell = (c) => {
-        const x = sy.get(Number(c.id));
-        if (!x)
-            return `<td class="na"></td>`;
-        const left = x.total - x.yes;
-        return `<td class="nb-sytd"><button type="button" class="nb-cell ${left ? "no" : "ok"}" data-syc="${c.id}"><b>${left ? `${left} left` : "✓ All have"}</b><small>${x.yes + x.some + x.no ? (left ? "without it" : "no one left") : "not filled yet"}</small><span class="nb-cb"><i><u style="width:${x.total ? x.yes / x.total * 100 : 0}%" class="${left ? "bad" : "good"}"></u></i>${x.yes}/${x.total}</span></button></td>`;
-    };
     out.innerHTML = `<div class="stack">
     <div class="stats">${tile("Copies checked", `${done} / ${g.exp.length}`, off ? "holiday week" : "this week", "#047857")}${tile("Not checked", off ? 0 : g.exp.length - done, week === mondayOf((0, utils_js_1.todayIST)()) ? "till Saturday" : "in this week", "#dc2626")}
-      ${tile("Incomplete / no copy", inc, `${(0, utils_js_1.plural)(d.children, "child").replace("childs", "children")}`, "#d97706")}
-      ${tile("Syllabus not received", syT - syY, `of ${syT} children`, "#dc2626")}</div>
-    <div class="card"><div class="card-head"><h2>Copies and syllabus, class wise</h2><div class="nb-btns">${inc ? `<button type="button" class="btn btn-sm btn-wa" id="w-wa">${(0, utils_js_1.icon)("whatsapp", 15)} WhatsApp to parents (${d.children})</button>` : ""}<button type="button" class="btn btn-sm" id="w-xl">${(0, utils_js_1.icon)("excel", 15)} Excel</button><button type="button" class="btn btn-sm" id="w-pr">${(0, utils_js_1.icon)("print", 15)} Print</button></div></div>
-      ${g.exp.length ? `<div class="nb-scroll"><table class="nb-grid"><thead><tr><th></th>${subs.map((s) => `<th>${(0, utils_js_1.esc)(SHORT[s] || s)}</th>`).join("")}<th>Syllabus</th></tr></thead><tbody>${api_js_1.state.classes.map((c) => `<tr><th>${(0, utils_js_1.esc)(c.name)}</th>${subs.map((s) => cell(c, s)).join("")}${syCell(c)}</tr>`).join("")}</tbody></table></div>
+      ${tile("Incomplete / no copy", inc, `${(0, utils_js_1.plural)(d.children, "child").replace("childs", "children")}`, "#d97706")}</div>
+    <div class="card"><div class="card-head"><h2>Copies, class wise</h2><div class="nb-btns">${inc ? `<button type="button" class="btn btn-sm btn-wa" id="w-wa">${(0, utils_js_1.icon)("whatsapp", 15)} WhatsApp to parents (${d.children})</button>` : ""}<button type="button" class="btn btn-sm" id="w-xl">${(0, utils_js_1.icon)("excel", 15)} Excel</button><button type="button" class="btn btn-sm" id="w-pr">${(0, utils_js_1.icon)("print", 15)} Print</button></div></div>
+      ${g.exp.length ? `<div class="nb-scroll"><table class="nb-grid"><thead><tr><th></th>${subs.map((s) => `<th>${(0, utils_js_1.esc)(SHORT[s] || s)}</th>`).join("")}</tr></thead><tbody>${api_js_1.state.classes.map((c) => `<tr><th>${(0, utils_js_1.esc)(c.name)}</th>${subs.map((s) => cell(c, s)).join("")}</tr>`).join("")}</tbody></table></div>
         <p class="small muted nb-foot">Tap a box to see the children.</p>` : (0, utils_js_1.emptyState)("No teacher subjects yet", "Write which teacher takes which subject in Teacher Activity → Monthly progress.", "users")}</div></div>`;
     (0, utils_js_1.$$)("[data-s]", out).forEach((b) => b.onclick = () => cellModal(b.dataset.c, b.dataset.s, wk, d, go));
-    (0, utils_js_1.$$)("[data-syc]", out).forEach((b) => b.onclick = () => go("syllabus", [b.dataset.syc]));
     const rep = () => ({ title: "Notebook Check", subtitle: `Week ${(0, exports.weekLabel)(wk)}`, filename: `Notebook_${wk}`, landscape: true, info: [["Checked", `${done} of ${g.exp.length}`], ["Syllabus received", `${syY} of ${syT}`]],
         sections: [{ sheet: "Copies", heading: "Copies", columns: [{ key: "c", label: "Class" }, { key: "s", label: "Subject" }, { key: "t", label: "Teacher", xw: 22 }, { key: "d", label: "Checked on" }, { key: "i", label: "Incomplete" }, { key: "n", label: "No copy" }, { key: "h", label: "Chapters" }],
                 rows: g.exp.slice().sort((a, b) => order(a.class_id) - order(b.class_id) || subOrder(a.subject, b.subject)).map((e) => {
@@ -18481,7 +18504,7 @@ async function syllabusTab(box, { classId, go }) {
         (0, utils_js_1.$)("#s-only", out).onclick = () => { only = !only; draw(); };
         (0, utils_js_1.$)("#s-pr", out).onclick = () => (0, exporter_js_1.printReport)(rep());
         (0, utils_js_1.$)("#s-xl", out).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, () => (0, exporter_js_1.exportReportExcel)(rep()).catch((x) => (0, utils_js_1.toast)(x.message, "error")), "…");
-        (0, utils_js_1.$)("#s-fill", out).onclick = () => go("fill", [cid, "", mondayOf((0, utils_js_1.todayIST)()), true]);
+        (0, utils_js_1.$)("#s-fill", out).onclick = () => go("fill", [cid]);
         (0, utils_js_1.$$)("[data-h]", out).forEach((b) => b.onclick = async () => {
             const r = D.rows.find((x) => x.student_id === b.dataset.h), m = (0, utils_js_1.openModal)({ title: `Syllabus: ${r.name}`, body: (0, utils_js_1.loadingBlock)() });
             try {
@@ -18567,7 +18590,25 @@ function historyHTML(H) {
       ${good.length ? `<div class="nbh-g"><span class="ok-text">✓ Complete:</span> ${good.map((x) => x.subject).sort(subOrder).map(utils_js_1.esc).join(", ")}</div>` : ""}</div></div>`;
     }).join("")}</details>`).join("");
 }
-/** meta: the line under the child's name, for a short summary */
+/** in a list of search results: when the syllabus came */
+async function addSyllabusLines(root, rows) {
+    if (!api.hasFeature("notebook") || !rows.length)
+        return;
+    let m;
+    try {
+        m = await api.nbSyllabusOf(rows.map((r) => r.id), (0, utils_js_1.currentSession)());
+    }
+    catch {
+        return;
+    } // an extra: never stops the search
+    (0, utils_js_1.$$)(".result-item", root).forEach((b) => {
+        const s = rows[Number(b.dataset.i)], y = s && m.get(s.id);
+        if (!s || s.is_active === false || b.querySelector(".syl-line"))
+            return;
+        b.querySelector(".result-main")?.insertAdjacentHTML("beforeend", `<div class="syl-line s-${(0, utils_js_1.esc)(y?.status || "none")}">${(0, utils_js_1.icon)("book", 13)} Syllabus: <b>${y ? `${SY[y.status][0]}${y.received_on ? ` on ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(y.received_on))}` : ""}` : "Not filled yet"}</b></div>`);
+    });
+}
+/** meta: the strip under the child's name, for a short summary */
 async function notebookCard(box, student, { parent = false, meta } = {}) {
     let d;
     try {
@@ -18579,7 +18620,9 @@ async function notebookCard(box, student, { parent = false, meta } = {}) {
     } // not set up yet, or no rights
     const y = d.syllabus, L = (d.subjects || []).slice().sort((a, b) => subOrder(a.subject, b.subject)), now = L.filter((x) => x.status && x.status !== "done"), seen = L.filter((x) => x.status);
     if (meta)
-        meta.innerHTML = `${y ? `<span>Syllabus: ${(0, exports.sylChip)(y.status)}${y.received_on ? ` <b>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(y.received_on))}</b>` : ""}</span> ` : ""}${seen.length ? (now.length ? `<span class="chip chip-amber">Copy incomplete: ${now.map((x) => (0, utils_js_1.esc)(x.subject)).join(", ")}</span>` : `<span class="chip chip-green">All copies complete</span>`) : ""}`;
+        meta.innerHTML = `<div class="nb-top">
+    <div class="s-${(0, utils_js_1.esc)(y?.status || "none")}"><span>Syllabus (books)</span><b>${y ? `${SY[y.status][0]}${y.received_on ? ` on ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(y.received_on))}` : ""}` : "Not filled yet"}</b>${y?.comment ? `<small>${(0, utils_js_1.esc)(y.comment)}</small>` : ""}</div>
+    <div class="s-${seen.length ? (now.length ? "some" : "yes") : "none"}"><span>Copy at the last check</span><b>${seen.length ? (now.length ? `Not complete: ${now.map((x) => (0, utils_js_1.esc)(x.subject)).join(", ")}` : "All complete") : "Not checked yet"}</b></div></div>`;
     box.innerHTML = `<section class="card"><div class="card-head"><h2>${(0, utils_js_1.icon)("book", 18)} Notebook &amp; Syllabus <span class="muted small">(${(0, utils_js_1.esc)(d.session)})</span></h2>${parent ? "" : `<a class="btn btn-sm" href="#/notebook/week">Open</a>`}</div><div class="card-body stack-sm">
     <div class="nbs-syl ${y ? `s-${(0, utils_js_1.esc)(y.status)}` : ""}"><span class="nbs-k">Syllabus (books)</span><div>${y ? `${(0, exports.sylChip)(y.status)}${y.received_on ? ` <b>came on ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(y.received_on))}</b>` : ""}${y.comment ? `<div class="small">${(0, utils_js_1.esc)(y.comment)}</div>` : ""}${y.entered_by ? `<div class="small muted">Written by ${(0, utils_js_1.esc)(y.entered_by)}</div>` : ""}` : `<span class="muted">Not filled by the teacher yet</span>`}</div></div>
     ${L.length ? `<div class="table-wrap"><table class="table nbs-t"><thead><tr><th>Subject</th><th>Chapters done in class</th><th>This child's copy</th><th>Not complete so far</th><th>Last check</th></tr></thead><tbody>
@@ -20606,6 +20649,7 @@ async function studentRecords(el, params, query, { parent }) {
             (0, utils_js_1.$$)(".result-item", resultsBox).forEach((b) => b.onclick = () => { location.hash = `${base}/${rows[Number(b.dataset.i)].id}`; });
             if (["admin", "office_staff"].includes(api_js_1.state.profile?.role) && rows.length) {
                 (0, family_js_1.addSiblingLines)(resultsBox, rows);
+                (0, notebook_js_1.addSyllabusLines)(resultsBox, rows);
                 addAttendance(rows, my);
             }
         }
@@ -20686,10 +20730,10 @@ async function showRecord(box, id, { parent }) {
               ${student.is_active ? "" : `<span class="chip chip-warn">Inactive / left school</span>`}
               <span id="rte-meta"></span>
               <span id="att-meta"></span>
-              <span id="nb-meta"></span>
             </div>
           </div>
         </div>
+        <div id="nb-meta"></div>
         <div id="flag"></div>
         <div class="profile-stats" id="pstats"></div>
       </section>

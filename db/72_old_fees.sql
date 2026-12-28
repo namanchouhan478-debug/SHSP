@@ -87,7 +87,8 @@ begin
         'receipts', (q.f->>'paid')::numeric - (q.f->>'old_paid')::numeric, 'paid', q.f->'old_paid', 'prev_due', q.f->'old_due',
         'note', o.note, 'by', o.updated_by, 'at', o.updated_at) order by q.sort_order, q.section nulls first, q.full_name)
       from (select s.id, s.full_name, s.admission_no, s.father_name, s.section, c.id as class_id, c.name as class_name, c.sort_order, public._fee_calc(s.id, v_s, v_today) as f
-              from public.students s join public.classes c on c.id = s.class_id where s.school_id = me and s.is_active) q
+              from public.students s join public.classes c on c.id = s.class_id where s.school_id = me and s.is_active
+             offset 0) q   -- offset 0: the fees of each child are worked out once, not once for every column
       left join public.fee_opening o on o.student_id = q.id and o.session = v_s), '[]'::jsonb));
 end $$;
 
