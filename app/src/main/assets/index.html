@@ -2451,6 +2451,33 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 @media (max-width: 640px) { .nbh-w { grid-template-columns: 96px minmax(0, 1fr); gap: 10px; padding: 10px 11px; } }
 .ais-sec { margin: 10px 0; padding: 11px 14px; border-radius: 10px; background: #f3f6fb; } .ais-sec p { margin: 4px 0 0; line-height: 1.6; }
 
+/* ---------- backup ---------- */
+.bk { display: grid; gap: 16px; }
+.bk h3 { margin: 4px 0 -6px; }
+.bk-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 16px 18px; border-radius: var(--radius); border: 1px solid; }
+.bk-top.ok { background: var(--resolved-bg); border-color: #a7f3d0; }
+.bk-top.late { background: var(--pending-bg); border-color: #fde68a; }
+.bk-ic { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #fff; flex: none; }
+.bk-top.ok .bk-ic { color: var(--resolved); } .bk-top.late .bk-ic { color: #b45309; }
+.bk-tx { flex: 1 1 200px; min-width: 0; display: grid; gap: 2px; }
+.bk-tx b { font-size: 1.1rem; color: var(--navy-900); } .bk-tx span { font-size: .86rem; color: var(--grey-600); }
+.bk-bar { display: grid; gap: 6px; font-size: .86rem; color: var(--grey-600); }
+.bk-bar[hidden] { display: none; }
+.bk-line { height: 10px; border-radius: 9px; background: var(--grey-200); overflow: hidden; }
+.bk-line i { display: block; height: 100%; width: 0; background: var(--navy-800); transition: width .2s; }
+.bk-files { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.bk-f { display: grid; grid-template-columns: 46px 1fr; gap: 8px 12px; align-items: start; border: 1px solid var(--grey-200); border-radius: var(--radius); padding: 14px; }
+.bk-f > div { display: grid; gap: 3px; min-width: 0; } .bk-f small { color: var(--grey-600); overflow-wrap: anywhere; }
+.bk-f .btn { grid-column: 2; justify-self: start; }
+.bk-fi { width: 46px; height: 46px; border-radius: 10px; display: grid; place-items: center; }
+.bk-fi.xl { background: #dcfce7; color: #15803d; } .bk-fi.zp { background: var(--navy-50); color: var(--navy-800); }
+.bk-ok { margin: 12px 0 0; display: flex; gap: 7px; align-items: flex-start; color: var(--resolved); font-weight: 600; }
+.bk-ok svg { flex: none; margin-top: 3px; }
+.bk-n { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.bk-n div { border: 1px solid var(--grey-200); border-radius: var(--radius-sm); padding: 10px 12px; display: grid; }
+.bk-n b { font-size: 1.25rem; color: var(--navy-900); font-variant-numeric: tabular-nums; } .bk-n span { font-size: .8rem; color: var(--grey-600); }
+@media (max-width: 640px) { .bk-top .btn { width: 100%; } .bk-files { grid-template-columns: minmax(0, 1fr); } .bk-n { grid-template-columns: 1fr 1fr; } }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="vendor/supabase.js"></script>
@@ -3361,6 +3388,9 @@ exports.nbExcuse = nbExcuse;
 exports.nbSyllabus = nbSyllabus;
 exports.nbMessages = nbMessages;
 exports.nbStudent = nbStudent;
+exports.backupInfo = backupInfo;
+exports.backupTable = backupTable;
+exports.backupDone = backupDone;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
 const store_js_1 = require("./store.js");
@@ -5209,6 +5239,10 @@ const accDuesList = () => acc("dues_list");
 exports.accDuesList = accDuesList;
 const accBill = (id) => acc("bill", { p_id: id });
 exports.accBill = accBill;
+// ---------- backup (admin) ----------
+async function backupInfo() { return ok(await exports.sb.rpc("backup_info")); }
+async function backupTable(table, from, n) { return ok(await exports.sb.rpc("backup_table", { p_table: table, p_from: from, p_n: n })); }
+async function backupDone(rows, tables) { return ok(await exports.sb.rpc("backup_done", { p_rows: rows, p_tables: tables })); }
 
 };
 
@@ -11841,6 +11875,213 @@ async function renderLongAbsent(lBox) {
     catch (e) {
         lBox.innerHTML = (0, utils_js_1.errorBlock)(e.message);
     }
+}
+
+};
+
+__defs["js/pages/backup.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.backupTab = backupTab;
+// Settings → Backup (admin): one Excel file to read and one full file to bring everything back.
+const api = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const exporter_js_1 = require("../exporter.js");
+const nf = (n) => Number(n || 0).toLocaleString("en-IN");
+const PAGE = 1000;
+const SHOW = [["students", "Children"], ["fee_payments", "Fee receipts"], ["result_marks", "Marks"], ["complaints", "Complaints"],
+    ["attendance_days", "Attendance sheets"], ["student_documents", "Documents"], ["teacher_directory", "Teachers"]];
+/** every list of the school, and a check that nothing was missed */
+async function readAll(info, onStep) {
+    const data = {};
+    let done = 0;
+    const total = info.tables.reduce((a, t) => a + t.n, 0) || 1;
+    for (const { t } of info.tables) {
+        const rows = [];
+        let n = 0;
+        do {
+            const r = await api.backupTable(t, rows.length, PAGE);
+            n = r.n;
+            rows.push(...r.rows);
+            onStep(Math.min(99, Math.round(((done + rows.length) / total) * 100)), t);
+            if (!r.rows.length)
+                break;
+        } while (rows.length < n);
+        if (rows.length !== n)
+            throw new Error("Someone was saving at the same moment. Please take the backup once more.");
+        data[t] = rows;
+        done += rows.length;
+    }
+    return data;
+}
+const by = (rows, k) => new Map((rows || []).map((r) => [r[k], r]));
+const day = (d) => (d ? (0, utils_js_1.fmtDay)(d) : "");
+const admSort = (a, b) => String(a.admission_no).localeCompare(String(b.admission_no), "en", { numeric: true });
+/** the sheets of the Excel file: [name, columns [label, width, kind], rows] */
+function sheets(d, dues) {
+    const cls = by(d.classes, "id"), stu = by(d.students, "id"), ids = by(d.student_ids, "student_id"), ses = (0, utils_js_1.currentSession)();
+    const rolls = new Map((d.student_rolls || []).filter((r) => r.session === ses).map((r) => [r.student_id, r.roll_no]));
+    const route = by(d.bus_routes, "id"), bus = new Map((d.bus_students || []).map((b) => [b.student_id, route.get(b.route_id)?.name || ""]));
+    const cl = (id) => cls.get(id)?.name || "";
+    const order = (s) => cls.get(s?.class_id)?.sort_order ?? 99;
+    const all = [...(d.students || [])].sort((a, b) => (b.is_active - a.is_active) || order(a) - order(b) || admSort(a, b));
+    const out = [];
+    out.push(["Students", [["Admission no.", 13], ["Roll no.", 9], ["Name", 24], ["Class", 13], ["Section", 8], ["Medium", 9], ["Father", 22], ["Mother", 22], ["Mobile", 13],
+            ["Village / address", 22], ["Date of birth", 13], ["Gender", 8], ["Category", 10], ["Admission date", 14], ["PEN", 14], ["APAAR", 15], ["Samagra ID", 12], ["Bus route", 16], ["Status", 9]],
+        all.map((s) => {
+            const i = ids.get(s.id) || {};
+            return [s.admission_no, rolls.get(s.id) || "", s.full_name, cl(s.class_id), s.section || "", s.medium || "", s.father_name || "", s.mother_name || "",
+                s.parent_phone || "", s.address || "", day(s.date_of_birth), s.gender || "", i.category || "", day(i.admission_date), i.pen || "", i.apaar_id || "", i.sssm_id || "", bus.get(s.id) || "", s.is_active ? "Studying" : "Left"];
+        })]);
+    const pays = [...(d.fee_payments || [])].sort((a, b) => String(a.paid_on).localeCompare(b.paid_on) || a.id - b.id);
+    const good = pays.filter((p) => !p.cancelled);
+    out.push(["Fees received", [["Receipt no.", 15], ["Date", 13], ["Admission no.", 13], ["Name", 24], ["Class", 13], ["Session", 10], ["Amount", 11, "rs"], ["Fine", 8, "rs"], ["Mode", 10], ["Reference", 16], ["Received by", 18], ["Cancelled", 10], ["Reason", 26]],
+        [...pays.map((p) => { const s = stu.get(p.student_id) || {}; return [p.receipt_no, day(p.paid_on), s.admission_no || "", s.full_name || "", cl(s.class_id), p.session, Number(p.amount), Number(p.fine || 0), p.mode || "", p.reference || "", p.received_by || "", p.cancelled ? "Yes" : "", p.cancel_reason || ""]; }),
+            [], ["TOTAL (without cancelled)", "", "", "", "", "", good.reduce((a, p) => a + Number(p.amount), 0), good.reduce((a, p) => a + Number(p.fine || 0), 0)]]]);
+    if (dues) {
+        const r = [...dues.rows].sort((a, b) => order(stu.get(a.student_id)) - order(stu.get(b.student_id)) || admSort(a, b));
+        const sum = (k) => r.reduce((a, x) => a + Number(x[k] || 0), 0);
+        out.push(["Fees pending", [["Admission no.", 13], ["Name", 24], ["Class", 13], ["Father", 22], ["Mobile", 13], ["Fee of the year", 14, "rs"], ["Concession", 11, "rs"], ["Paid", 11, "rs"], ["Due now", 11, "rs"], ["Left for the year", 15, "rs"], ["Last payment", 13]],
+            [...r.map((x) => [x.admission_no, x.full_name, x.class_name, x.father_name || "", x.parent_phone || "", Number(x.year_total), Number(x.concession), Number(x.paid), Number(x.balance_now), Number(x.balance_year), day(x.last_payment)]),
+                [], ["TOTAL", "", "", "", "", sum("year_total"), sum("concession"), sum("paid"), sum("balance_now"), sum("balance_year")]]]);
+    }
+    // one sheet for each exam: a line for each child, a column for each subject
+    const subj = by(d.result_subjects, "id"), exams = [...(d.result_exams || [])].sort((a, b) => String(a.session).localeCompare(b.session) || a.sort - b.sort);
+    for (const e of exams) {
+        const subs = [...new Set((d.result_subjects || []).filter((s) => s.exam_id === e.id).sort((a, b) => a.sort - b.sort).map((s) => s.subject))], m = new Map();
+        for (const k of d.result_marks || []) {
+            const s = subj.get(k.subject_id);
+            if (s?.exam_id !== e.id)
+                continue;
+            const v = k.absent ? "AB" : k.grade || (k.theory == null && k.practical == null ? "" : Number(k.theory || 0) + Number(k.practical || 0));
+            if (v === "")
+                continue;
+            const key = `${k.student_id}|${s.class_id}`;
+            if (!m.has(key))
+                m.set(key, { s: stu.get(k.student_id) || {}, c: s.class_id, v: {} });
+            m.get(key).v[s.subject] = v;
+        }
+        if (!m.size)
+            continue;
+        const used = subs.filter((x) => [...m.values()].some((r) => r.v[x] !== undefined));
+        out.push([`Marks ${e.name}${exams.some((x) => x !== e && x.name === e.name) ? ` ${e.session}` : ""}`, [["Admission no.", 13], ["Name", 24], ["Class", 13], ...used.map((x) => [x, Math.max(9, x.length + 2)])],
+            [...m.values()].sort((a, b) => (cls.get(a.c)?.sort_order ?? 99) - (cls.get(b.c)?.sort_order ?? 99) || admSort(a.s, b.s)).map((r) => [r.s.admission_no || "", r.s.full_name || "", cl(r.c), ...used.map((x) => r.v[x] ?? "")])]);
+    }
+    // attendance: absent days of each month, and out of how many
+    const months = [...new Set((d.attendance_days || []).map((a) => a.date.slice(0, 7)))].sort(), open = {}, off = {};
+    for (const a of d.attendance_days || []) {
+        const k = `${a.class_id}|${a.date.slice(0, 7)}`;
+        open[k] = (open[k] || 0) + 1;
+    }
+    for (const a of d.attendance_marks || []) {
+        const k = `${a.student_id}|${a.date.slice(0, 7)}`, w = a.status === "half" ? 0.5 : 1;
+        off[k] = (off[k] || 0) + w;
+    }
+    if (months.length) {
+        const mn = (x) => new Date(`${x}-15T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+        out.push(["Attendance", [["Admission no.", 13], ["Name", 24], ["Class", 13], ...months.flatMap((x) => [[`${mn(x)} – days`, 15], [`${mn(x)} – absent`, 17]])],
+            all.filter((s) => s.is_active).map((s) => [s.admission_no, s.full_name, cl(s.class_id), ...months.flatMap((x) => [open[`${s.class_id}|${x}`] || "", open[`${s.class_id}|${x}`] ? off[`${s.id}|${x}`] || 0 : ""])])]);
+    }
+    out.push(["Complaints", [["Complaint no.", 16], ["Date", 13], ["Admission no.", 13], ["Name", 24], ["Class", 13], ["Category", 20], ["What happened", 50], ["Teacher", 20], ["Status", 12], ["Action taken", 40]],
+        [...(d.complaints || [])].sort((a, b) => String(a.complaint_date).localeCompare(b.complaint_date)).map((c) => [c.complaint_no, day(c.complaint_date), c.admission_no || "", c.student_name || "", c.class_name || "", (c.categories?.length ? c.categories.join(", ") : c.category) || "", c.description || "", c.teacher_name || c.reporter_name || "", c.status || "", c.action_taken || ""])]);
+    const ph = by(d.teacher_contacts, "teacher_dir_id");
+    out.push(["Teachers", [["Name", 24], ["Subject", 20], ["Class teacher of", 16], ["Mobile", 13], ["Status", 9]],
+        [...(d.teacher_directory || [])].sort((a, b) => a.name.localeCompare(b.name)).map((t) => [t.name, t.subject || "", cl(t.home_class_id), ph.get(t.id)?.phone || "", t.is_active ? "Working" : "Left"])]);
+    return out;
+}
+async function excel(d, dues) {
+    const X = await (0, exporter_js_1.ensureXLSX)(), wb = X.utils.book_new(), list = sheets(d, dues);
+    const count = (r) => (r.findIndex((x) => !x.length) + 1 || r.length + 1) - 1;
+    const first = X.utils.aoa_to_sheet([[(0, exporter_js_1.school)().name], ["BACKUP"], [(0, exporter_js_1.generatedLine)()], [], ["Sheet", "Lines"], ...list.map(([n, , r]) => [n, count(r)]), [],
+        ["Aadhaar and bank numbers are not in this Excel file. They are in the full backup file."], ["This file has children's details. Do not send it on WhatsApp."]]);
+    first["!cols"] = [{ wch: 26 }, { wch: 10 }];
+    X.utils.book_append_sheet(wb, first, "Read first");
+    for (const [name, cols, rows] of list) {
+        const ws = X.utils.aoa_to_sheet([cols.map((c) => c[0]), ...rows]);
+        ws["!cols"] = cols.map((c) => ({ wch: c[1] }));
+        ws["!autofilter"] = { ref: X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: count(rows), c: cols.length - 1 } }) };
+        cols.forEach((c, i) => { if (c[2] === "rs")
+            for (let r = 1; r <= rows.length; r++) {
+                const x = ws[X.utils.encode_cell({ r, c: i })];
+                if (x && x.t === "n")
+                    x.z = "#,##0";
+            } });
+        X.utils.book_append_sheet(wb, ws, name.replace(/[\\/?*[\]:]/g, " ").slice(0, 31));
+    }
+    return new Blob([X.write(wb, { bookType: "xlsx", type: "array", compression: true })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+async function fullFile(d, at) {
+    const text = JSON.stringify({ kind: "SHSP full backup", version: 1, school: (0, exporter_js_1.school)().name, taken_at: at, counts: Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.length])), tables: d });
+    if (typeof CompressionStream === "undefined")
+        return { blob: new Blob([text], { type: "application/json" }), ext: "json" };
+    const z = await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+    return { blob: new Blob([z], { type: "application/gzip" }), ext: "json.gz" };
+}
+const size = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+const ago = (at) => Math.floor((Date.parse(`${(0, utils_js_1.todayIST)()}T00:00:00Z`) - Date.parse(`${new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(at))}T00:00:00Z`)) / 86400000);
+async function backupTab(box) {
+    box.innerHTML = (0, utils_js_1.loadingBlock)();
+    let info;
+    try {
+        info = await api.backupInfo();
+    }
+    catch (e) {
+        box.innerHTML = (0, utils_js_1.errorBlock)(e.message);
+        return;
+    }
+    const n = (t) => info.tables.find((x) => x.t === t)?.n || 0, days = info.last ? ago(info.last.at) : null, late = days == null || days > 7;
+    box.innerHTML = `<div class="bk">
+    <div class="bk-top ${late ? "late" : "ok"}">
+      <div class="bk-ic">${(0, utils_js_1.icon)(late ? "alert" : "check", 26)}</div>
+      <div class="bk-tx"><b>${days == null ? "No backup taken yet" : days === 0 ? "Backup taken today" : `Last backup: ${days} day${days > 1 ? "s" : ""} ago`}</b>
+        <span>${info.last ? `${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(info.last.at))} · ${(0, utils_js_1.esc)(info.last.by || "")}` : "Take one now, then once every week."}</span></div>
+      <button type="button" class="btn btn-primary" id="bk-go">${(0, utils_js_1.icon)("download", 17)} Take backup now</button>
+    </div>
+    <div class="bk-bar" id="bk-bar" hidden><div class="bk-line"><i></i></div><span></span></div>
+    <div id="bk-res"></div>
+    <h3>What is in it</h3>
+    <div class="bk-n">${SHOW.map(([t, l]) => `<div><b>${nf(n(t))}</b><span>${l}</span></div>`).join("")}<div><b>${nf(info.tables.reduce((a, t) => a + t.n, 0))}</b><span>Lines in all</span></div></div>
+    <div class="alert alert-warn"><b>Keep it safe.</b> The files have children's details. Keep them on the school PC and a pen drive, not on WhatsApp. Photos and login passwords are not in the backup.</div>
+  </div>`;
+    const go = (0, utils_js_1.$)("#bk-go", box), bar = (0, utils_js_1.$)("#bk-bar", box), res = (0, utils_js_1.$)("#bk-res", box);
+    go.onclick = () => (0, utils_js_1.withBusy)(go, async () => {
+        res.innerHTML = "";
+        bar.hidden = false;
+        const step = (p, t) => { (0, utils_js_1.$)("i", bar).style.width = `${p}%`; (0, utils_js_1.$)("span", bar).textContent = t; };
+        try {
+            step(2, "Starting…");
+            const now = await api.backupInfo();
+            const d = await readAll(now, (p) => step(p, `Copying… ${p}%`));
+            let dues = null;
+            if (api.hasFeature("fees"))
+                dues = await api.feesDues((0, utils_js_1.currentSession)(), null, null, true);
+            step(99, "Making the files…");
+            const rows = Object.values(d).reduce((a, r) => a + r.length, 0), day1 = (0, utils_js_1.todayIST)(), nm = (0, utils_js_1.safeFile)((0, exporter_js_1.school)().name).slice(0, 40);
+            const x = { blob: await excel(d, dues), name: `Backup_${nm}_${day1}.xlsx` }, f = await fullFile(d, now.at);
+            f.name = `Full_Backup_${nm}_${day1}.${f.ext}`;
+            (0, exporter_js_1.saveBlob)(x.blob, x.name);
+            await new Promise((r) => setTimeout(r, 900));
+            (0, exporter_js_1.saveBlob)(f.blob, f.name);
+            const done = await api.backupDone(rows, Object.keys(d).length);
+            bar.hidden = true;
+            const top = (0, utils_js_1.$)(".bk-top", box);
+            top.className = "bk-top ok";
+            (0, utils_js_1.$)(".bk-ic", top).innerHTML = (0, utils_js_1.icon)("check", 26);
+            (0, utils_js_1.$)(".bk-tx b", top).textContent = "Backup taken today";
+            (0, utils_js_1.$)(".bk-tx span", top).textContent = `${(0, utils_js_1.fmtDateTime)(done.at)} · ${done.by || ""}`;
+            res.innerHTML = `<div class="bk-files">
+        <div class="bk-f"><span class="bk-fi xl">${(0, utils_js_1.icon)("excel", 24)}</span><div><b>Excel file</b><small>${(0, utils_js_1.esc)(x.name)} · ${size(x.blob.size)}</small><small>Open it any time to see children, fees, marks, attendance and complaints.</small></div><button type="button" class="btn btn-sm" data-f="x">${(0, utils_js_1.icon)("download", 14)} Save again</button></div>
+        <div class="bk-f"><span class="bk-fi zp">${(0, utils_js_1.icon)("archive", 24)}</span><div><b>Full backup file</b><small>${(0, utils_js_1.esc)(f.name)} · ${size(f.blob.size)}</small><small>Do not open or change it. It is used to bring everything back.</small></div><button type="button" class="btn btn-sm" data-f="f">${(0, utils_js_1.icon)("download", 14)} Save again</button></div>
+      </div><p class="bk-ok">${(0, utils_js_1.icon)("check", 16)} Checked: all ${nf(rows)} lines are in the file. Now copy both files to the pen drive.</p>`;
+            res.querySelector("[data-f=x]").onclick = () => (0, exporter_js_1.saveBlob)(x.blob, x.name);
+            res.querySelector("[data-f=f]").onclick = () => (0, exporter_js_1.saveBlob)(f.blob, f.name);
+            (0, utils_js_1.toast)("Backup ready ✓ — 2 files saved in Downloads", "success");
+        }
+        catch (e) {
+            bar.hidden = true;
+            res.innerHTML = (0, utils_js_1.errorBlock)(e.message);
+        }
+    }, "Taking backup…");
 }
 
 };
@@ -20624,6 +20865,7 @@ const exporter_js_1 = require("../exporter.js");
 const whatsapp_js_1 = require("../whatsapp.js");
 const update_js_1 = require("../update.js");
 const staffatt_js_1 = require("./staffatt.js");
+const backup_js_1 = require("./backup.js");
 async function settingsPage(el, params) {
     const admin = api_js_1.state.profile.role === "admin";
     const tabs = [
@@ -20631,6 +20873,7 @@ async function settingsPage(el, params) {
         { id: "school", label: "School Profile & Logo" },
         ...(["admin", "office_staff"].includes(api_js_1.state.profile.role) ? [{ id: "whatsapp", label: "WhatsApp API" }] : []),
         ...(admin && api.hasFeature("fingerprint") ? [{ id: "fingerprint", label: "Fingerprint Machine" }] : []),
+        ...(admin ? [{ id: "backup", label: "Backup" }] : []),
         ...(admin ? [{ id: "appupdate", label: "App Update" }] : []),
         ...(admin ? [{ id: "audit", label: "Audit Log" }] : []),
     ];
@@ -20639,7 +20882,7 @@ async function settingsPage(el, params) {
     <div class="tabs">${tabs.map((t) => `<button type="button" data-t="${t.id}" class="${t.id === tab ? "on" : ""}">${(0, utils_js_1.esc)(t.label)}</button>`).join("")}</div>
     <div id="tab"></div></div></div>`;
     const box = (0, utils_js_1.$)("#tab", el);
-    const show = () => ({ account, school, audit, whatsapp, appupdate, fingerprint: staffatt_js_1.fingerprintSettings }[tab])(box, admin);
+    const show = () => ({ account, school, audit, whatsapp, appupdate, fingerprint: staffatt_js_1.fingerprintSettings, backup: backup_js_1.backupTab }[tab])(box, admin);
     (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.onclick = () => {
         tab = b.dataset.t;
         (0, utils_js_1.$$)(".tabs button", el).forEach((x) => x.classList.toggle("on", x === b));
@@ -20773,7 +21016,7 @@ function school(box, admin) {
         }
     });
 }
-const AUDIT_ACTIONS = ["LOGIN", "LOGOUT", "AUTO_LOGOUT", "COMPLAINT_SUBMITTED", "COMPLAINT_UPDATED", "REMARK_ADDED", "COMPLAINT_ARCHIVED",
+const AUDIT_ACTIONS = ["LOGIN", "BACKUP_TAKEN", "LOGOUT", "AUTO_LOGOUT", "COMPLAINT_SUBMITTED", "COMPLAINT_UPDATED", "REMARK_ADDED", "COMPLAINT_ARCHIVED",
     "COMPLAINT_RESTORED", "VIEW_STUDENT_HISTORY", "PARENT_VISIT_VIEW", "VIEW_INTERNAL_NOTES", "PRINT_STUDENT_REPORT", "PDF_STUDENT_REPORT",
     "EXCEL_STUDENT_REPORT", "REPORT_PRINT", "REPORT_PDF", "REPORT_EXCEL", "EXPORT_EXCEL", "STUDENT_CREATED", "STUDENT_UPDATED",
     "STUDENTS_IMPORTED", "USER_CREATED", "USER_UPDATED", "USER_ACTIVATED", "USER_DEACTIVATED", "PASSWORD_RESET", "PASSWORD_CHANGED", "SETTINGS_UPDATED"];
