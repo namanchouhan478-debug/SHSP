@@ -2438,6 +2438,17 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 .an-gaps { display: flex; flex-wrap: wrap; gap: 8px; } .an-gaps span { padding: 6px 12px; border-radius: 8px; background: #f3f4f6; font-weight: 650; }
 .an-st { display: grid; gap: 8px; } .an-st label { display: flex; gap: 11px; align-items: center; padding: 12px 14px; border: 1px solid var(--grey-300); border-radius: 10px; cursor: pointer; } .an-st label:has(input:checked) { border-color: var(--navy-800); background: #f1f6fd; } .an-st input { width: 20px; height: 20px; } .an-st small { display: block; color: #6b7280; } .an-pre { padding: 11px 14px; border-radius: 10px; background: #e7f6ec; } .an-pre b { font-size: 19px; margin-left: 4px; }
 @media (max-width: 640px) { .an-top > .btn { width: 100%; } .an-row { grid-template-columns: 74px minmax(0, 1fr) auto; } .an-bar .seg { width: 100%; } }
+/* one child: copies and syllabus */
+.nbs-syl { display: flex; gap: 14px; align-items: flex-start; padding: 12px 15px; border-radius: 10px; background: #f3f4f6; } .nbs-syl.s-yes { background: #eefaf1; } .nbs-syl.s-some { background: #fff7e6; } .nbs-syl.s-no { background: #fdeeee; } .nbs-k { flex: 0 0 auto; font-weight: 700; padding-top: 2px; }
+.nbs-n { font-size: 18px; } .nbs-old summary { cursor: pointer; font-weight: 650; color: var(--navy-800); padding: 6px 0; } #nb-meta:empty { display: none; } #nb-meta { display: inline-flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+@media (max-width: 640px) { .nbs-syl { flex-direction: column; gap: 5px; } }
+.nbs-m { display: none; }
+@media (max-width: 640px) { .nbs-t thead, .nbs-x { display: none; } .nbs-t, .nbs-t tbody { display: block; } .nbs-t tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 11px 2px; border-bottom: 1px solid var(--grey-200, #e5e7eb); } .nbs-t tr:last-child { border-bottom: 0; }
+  .nbs-t td { display: block; padding: 0; border: 0; } .nbs-t td:nth-child(1) { font-size: 16.5px; } .nbs-t td:nth-child(3) { grid-column: 2; grid-row: 1 / span 2; text-align: right; max-width: 175px; } .nbs-t td:nth-child(2) { grid-column: 1; } .nbs-t td:nth-child(4) { grid-column: 1; font-size: 14px; } .nbs-t td:nth-child(5) { grid-column: 2; grid-row: 3; text-align: right; }
+  .nbs-m { display: inline; color: #6b7280; font-size: 14px; } .nbs-n { font-size: 16px; } }
+.nbh { margin-top: 6px; } .nbh h3 { margin: 6px 0 10px; font-size: 16px; } .nbh-m { border: 1px solid var(--grey-300); border-radius: 10px; margin-bottom: 8px; overflow: hidden; } .nbh-m summary { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 11px 14px; cursor: pointer; background: #f3f6fb; } .nbh-m summary b { font-size: 15.5px; } .nbh-m summary span { font-size: 13.5px; font-weight: 650; } .nbh-m summary::before { content: "▸"; color: var(--navy-800); } .nbh-m[open] summary::before { content: "▾"; } .nbh-m summary b { flex: 1; }
+.nbh-w { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; padding: 11px 14px; border-top: 1px solid var(--grey-200, #e5e7eb); } .nbh-k b { display: block; } .nbh-k span { font-size: 13px; color: #6b7280; } .nbh-s { display: flex; flex-direction: column; gap: 6px; } .nbh-g { font-size: 14px; }
+@media (max-width: 640px) { .nbh-w { grid-template-columns: 96px minmax(0, 1fr); gap: 10px; padding: 10px 11px; } }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -17552,7 +17563,7 @@ async function monthlyPage(el, params, query) {
 __defs["js/pages/notebook.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.sylChip = exports.weekLabel = void 0;
+exports.weekOfMonth = exports.sylChip = exports.weekLabel = void 0;
 exports.default = notebookPage;
 exports.notebookCard = notebookCard;
 // Notebook & Syllabus — one page.
@@ -18246,7 +18257,37 @@ async function subjectsTab(box) {
 /* =====================================================================
    one child: card on Search Student and Parent Visit Mode
    ===================================================================== */
-async function notebookCard(box, student) {
+const COPY = { done: ["chip-green", "✓ Complete"], incomplete: ["chip-amber", "Incomplete"], no_copy: ["chip-red", "No copy"] };
+const copyChip = (st) => (COPY[st] ? `<span class="chip ${COPY[st][0]}">${COPY[st][1]}</span>` : `<span class="muted small">Not checked yet</span>`);
+const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** a week belongs to the month that has most of its school days: 30 Nov – 5 Dec is week 1 of December */
+const weekOfMonth = (wk) => { const t = addDays(wk, 3); return { key: t.slice(0, 7), month: `${MONTH[Number(t.slice(5, 7)) - 1]} ${t.slice(0, 4)}`, n: Math.ceil(Number(t.slice(8, 10)) / 7) }; };
+exports.weekOfMonth = weekOfMonth;
+/** every check of the session: month → week → subjects */
+function historyHTML(H) {
+    const months = new Map();
+    for (const h of H) {
+        const w = (0, exports.weekOfMonth)(h.week);
+        if (!months.has(w.key))
+            months.set(w.key, { ...w, weeks: new Map(), bad: 0, all: 0 });
+        const M = months.get(w.key);
+        if (!M.weeks.has(h.week))
+            M.weeks.set(h.week, { n: w.n, l: [] });
+        M.weeks.get(h.week).l.push(h);
+        M.all++;
+        if (h.status !== "done")
+            M.bad++;
+    }
+    return [...months.values()].map((M, i) => `<details class="nbh-m" ${i ? "" : "open"}><summary><b>${M.month}</b> <span class="${M.bad ? "bad-text" : "ok-text"}">${M.bad ? `${M.bad} of ${M.all} not complete` : `all ${M.all} complete`}</span></summary>
+    ${[...M.weeks].map(([wk, w]) => {
+        const bad = w.l.filter((x) => x.status !== "done"), good = w.l.filter((x) => x.status === "done");
+        return `<div class="nbh-w"><div class="nbh-k"><b>Week ${w.n}</b><span>${(0, utils_js_1.esc)((0, exports.weekLabel)(wk))}</span></div><div class="nbh-s">
+      ${bad.sort((a, b) => subOrder(a.subject, b.subject)).map((x) => `<div class="nbh-b"><span class="chip ${COPY[x.status][0]}">${(0, utils_js_1.esc)(x.subject)}: ${COPY[x.status][1]}</span>${x.comment ? ` <span class="small">${(0, utils_js_1.esc)(x.comment)}</span>` : ""}</div>`).join("")}
+      ${good.length ? `<div class="nbh-g"><span class="ok-text">✓ Complete:</span> ${good.map((x) => x.subject).sort(subOrder).map(utils_js_1.esc).join(", ")}</div>` : ""}</div></div>`;
+    }).join("")}</details>`).join("");
+}
+/** meta: the line under the child's name, for a short summary */
+async function notebookCard(box, student, { parent = false, meta } = {}) {
     let d;
     try {
         d = await api.nbStudent(student.id);
@@ -18254,15 +18295,19 @@ async function notebookCard(box, student) {
     catch {
         box.innerHTML = "";
         return;
-    } // not set up yet
-    if (!d.syllabus && !d.checks) {
-        box.innerHTML = "";
-        return;
-    }
-    const y = d.syllabus;
-    box.innerHTML = `<section class="card"><div class="card-head"><h2>${(0, utils_js_1.icon)("book", 18)} Notebook & Syllabus <span class="muted small">(${(0, utils_js_1.esc)(d.session)})</span></h2></div><div class="card-body stack-sm">
-    <div>Syllabus: ${(0, exports.sylChip)(y?.status)}${y?.received_on ? ` came on <b>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(y.received_on))}</b>` : ""}${y?.comment ? ` — ${(0, utils_js_1.esc)(y.comment)}` : ""}</div>
-    ${d.checks ? (d.marks.length ? `<div><b>Copy not complete ${(0, utils_js_1.plural)(d.marks.length, "time")}</b> <span class="muted small">in ${(0, utils_js_1.plural)(d.checks, "check")} of the class</span></div><div class="nb-mlist">${d.marks.slice(0, 12).map((m) => `<div><b>${(0, utils_js_1.esc)(m.subject)}</b> <span class="small muted">week ${(0, utils_js_1.esc)((0, exports.weekLabel)(m.week))} · ${(0, utils_js_1.esc)(m.teacher)}</span> <span class="chip ${m.status === "incomplete" ? "chip-amber" : "chip-red"}">${m.status === "incomplete" ? "Incomplete" : "No copy"}</span>${m.comment ? `<div class="small">${(0, utils_js_1.esc)(m.comment)}</div>` : ""}</div>`).join("")}</div>${d.marks.length > 12 ? `<div class="small muted">and ${d.marks.length - 12} more</div>` : ""}` : `<div class="ok-text"><b>Every copy was complete</b> <span class="muted small">in ${(0, utils_js_1.plural)(d.checks, "check")} of the class</span></div>`) : ""}</div></section>`;
+    } // not set up yet, or no rights
+    const y = d.syllabus, L = (d.subjects || []).slice().sort((a, b) => subOrder(a.subject, b.subject)), now = L.filter((x) => x.status && x.status !== "done"), seen = L.filter((x) => x.status);
+    if (meta)
+        meta.innerHTML = `${y ? `<span>Syllabus: ${(0, exports.sylChip)(y.status)}${y.received_on ? ` <b>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(y.received_on))}</b>` : ""}</span> ` : ""}${seen.length ? (now.length ? `<span class="chip chip-amber">Copy incomplete: ${now.map((x) => (0, utils_js_1.esc)(x.subject)).join(", ")}</span>` : `<span class="chip chip-green">All copies complete</span>`) : ""}`;
+    box.innerHTML = `<section class="card"><div class="card-head"><h2>${(0, utils_js_1.icon)("book", 18)} Notebook &amp; Syllabus <span class="muted small">(${(0, utils_js_1.esc)(d.session)})</span></h2>${parent ? "" : `<a class="btn btn-sm" href="#/notebook/week">Open</a>`}</div><div class="card-body stack-sm">
+    <div class="nbs-syl ${y ? `s-${(0, utils_js_1.esc)(y.status)}` : ""}"><span class="nbs-k">Syllabus (books)</span><div>${y ? `${(0, exports.sylChip)(y.status)}${y.received_on ? ` <b>came on ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(y.received_on))}</b>` : ""}${y.comment ? `<div class="small">${(0, utils_js_1.esc)(y.comment)}</div>` : ""}${y.entered_by ? `<div class="small muted">Written by ${(0, utils_js_1.esc)(y.entered_by)}</div>` : ""}` : `<span class="muted">Not filled by the teacher yet</span>`}</div></div>
+    ${L.length ? `<div class="table-wrap"><table class="table nbs-t"><thead><tr><th>Subject</th><th>Chapters done in class</th><th>This child's copy</th><th>Not complete so far</th><th>Last check</th></tr></thead><tbody>
+      ${L.map((x) => `<tr><td data-label="Subject" class="cell-strong">${(0, utils_js_1.esc)(x.subject)}</td><td data-label="Chapters done">${x.chapters != null ? `<b class="nbs-n">${x.chapters}</b><span class="nbs-m"> chapter${x.chapters === 1 ? "" : "s"} done in class</span>` : `<span class="muted nbs-x">—</span>`}</td>
+        <td data-label="This child's copy"><div>${copyChip(x.status)}${x.comment ? `<div class="small">${(0, utils_js_1.esc)(x.comment)}</div>` : ""}</div></td>
+        <td data-label="Not complete so far">${x.checks ? `<span class="nbs-m">Not complete: </span>` : ""}${x.checks ? (x.bad ? `<b class="bad-text">${x.bad}</b> of ${(0, utils_js_1.plural)(x.checks, "check")}` : `<span class="ok-text">Never</span> <span class="muted small">(${(0, utils_js_1.plural)(x.checks, "check")})</span>`) : `<span class="muted nbs-x">—</span>`}</td>
+        <td data-label="Last check"><div class="small">${x.week ? `${(0, exports.weekOfMonth)(x.week).month.split(" ")[0]}, week ${(0, exports.weekOfMonth)(x.week).n}<div>${(0, utils_js_1.esc)((0, exports.weekLabel)(x.week))}</div>` : ""}${x.teacher ? `<div class="muted">${(0, utils_js_1.esc)(x.teacher)}</div>` : ""}</div></td></tr>`).join("")}</tbody></table></div>`
+        : `<p class="muted" style="margin:0">No subject of this class is checked every week yet.</p>`}
+    ${d.history?.length ? `<div class="nbh"><h3>Copy check, month and week wise</h3>${historyHTML(d.history)}</div>` : ""}</div></section>`;
 }
 
 };
@@ -20127,6 +20172,7 @@ async function showRecord(box, id, { parent }) {
               ${student.is_active ? "" : `<span class="chip chip-warn">Inactive / left school</span>`}
               <span id="rte-meta"></span>
               <span id="att-meta"></span>
+              <span id="nb-meta"></span>
             </div>
           </div>
         </div>
@@ -20179,7 +20225,7 @@ async function showRecord(box, id, { parent }) {
     if (api.hasFeature("halfday"))
         halfDayCard((0, utils_js_1.$)("#hd-card", box), student, { parent });
     if (api.hasFeature("notebook"))
-        (0, notebook_js_1.notebookCard)((0, utils_js_1.$)("#nb-card", box), student);
+        (0, notebook_js_1.notebookCard)((0, utils_js_1.$)("#nb-card", box), student, { parent, meta: (0, utils_js_1.$)("#nb-meta", box) });
     if (api.hasFeature("results"))
         marksCard((0, utils_js_1.$)("#marks-card", box), student);
     (0, photos_js_1.hydratePhotos)(box);
