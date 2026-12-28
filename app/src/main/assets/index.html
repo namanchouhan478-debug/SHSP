@@ -2385,6 +2385,59 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 }
 
 .ac-chips[data-chips="mode"]:has(button:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* ---- full admission form ---- */
+.adm-form .card { scroll-margin-top: 118px; }
+.adm-h i { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 9px; border-radius: 50%; background: var(--navy-800); color: #fff; font: 700 13px/1 inherit; font-style: normal; font-size: 13px; vertical-align: 2px; }
+.adm-jump { position: sticky; top: 64px; z-index: 6; display: flex; gap: 6px; overflow-x: auto; padding: 8px; background: #fff; border: 1px solid var(--grey-300); border-radius: 12px; scrollbar-width: none; }
+.adm-jump button { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: #f1f5fb; color: var(--navy-800); font: inherit; font-weight: 650; font-size: 14px; white-space: nowrap; cursor: pointer; }
+.adm-jump button:hover { background: #e2eaf6; } .adm-jump i { font-style: normal; opacity: .55; }
+.adm-note { margin: 10px 0 0; }
+.adm-more { margin-top: 14px; border-top: 1px dashed var(--grey-300); padding-top: 6px; } .adm-more summary { cursor: pointer; font-weight: 700; color: var(--navy-800); padding: 8px 0; } .adm-more summary span { font-weight: 500; color: #6b7280; } .adm-more[open] summary { margin-bottom: 6px; }
+.adm-ask { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--grey-200, #e5e7eb); } .adm-ask b { min-width: 116px; }
+.adm-yn button { min-width: 66px; min-height: 40px; } .adm-yn button:disabled { opacity: .6; cursor: default; }
+.adm-sub { margin-top: 12px; padding: 14px; border-radius: 12px; background: #f1f6fd; }
+.adm-auto { display: block; margin-top: 5px; font-size: 13px; font-weight: 650; color: #0f766e; }
+.adm-sibs { display: flex; flex-wrap: wrap; gap: 8px; } .adm-sibs:not(:empty) { margin-top: 12px; }
+.adm-sib { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 7px 8px 7px 13px; border-radius: 22px; background: #e7f6ec; color: #14532d; font-size: 14px; } .adm-sib button { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: #fff; color: #991b1b; cursor: pointer; }
+.adm-filled { background: #f0fdf4 !important; border-color: #86c99b !important; }
+.adm-dtop { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.adm-docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 8px; }
+.adm-doc { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 9px 9px 13px; border: 1px solid var(--grey-300); border-radius: 10px; } .adm-doc b { font-size: 14.5px; font-weight: 650; display: block; } .adm-doc small { color: #6b7280; }
+.adm-doc[data-st="received"] { background: #f0fdf4; border-color: #86c99b; } .adm-doc[data-st="pending"] { background: #fff7ed; border-color: #f2b877; }
+.adm-dseg { display: inline-flex; gap: 6px; flex: 0 0 auto; } .adm-dseg button { min-height: 40px; padding: 0 11px; border: 1px solid var(--grey-300); border-radius: 8px; background: #fff; font: inherit; font-size: 13.5px; font-weight: 650; color: #4b5563; cursor: pointer; }
+.adm-dseg button.on[data-s="received"] { background: #127a3c; border-color: #127a3c; color: #fff; } .adm-dseg button.on[data-s="pending"] { background: #b45309; border-color: #b45309; color: #fff; }
+.adm-save { position: sticky; bottom: 0; z-index: 6; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 12px 16px; background: #fff; border: 1px solid var(--grey-300); border-radius: 12px; box-shadow: 0 -4px 16px rgba(15, 30, 60, .08); } .adm-save .small { flex: 1; }
+.adm-done { margin: 0; padding-left: 20px; line-height: 1.8; }
+@media (max-width: 640px) { .adm-form .card { scroll-margin-top: 112px; } .adm-jump { top: 56px; border-radius: 0; margin: 0 -12px; border-width: 0 0 1px; } .adm-doc { flex-direction: column; align-items: stretch; } .adm-dseg button { flex: 1; } .adm-save .small { display: none; } .adm-save .btn-primary { flex: 1; } }
+/* the printed form: everything on one A4 page */
+.af-one { height: 296mm; min-height: 0; overflow: hidden; padding: 7mm 11mm 6mm; }
+.af-one .af-head { display: flex; justify-content: space-between; gap: 6mm; } .af-one .af-head > div:first-child { flex: 1; text-align: center; padding-left: 10mm; }
+.af-one .lt-school { font-size: 18pt; line-height: 1.15; } .af-one .lt-addr { font-size: 8.6pt; line-height: 1.35; }
+.af-one .af-title { font-size: 13.5pt; margin: 1.6mm 0 1.4mm; } .af-one .af-title span { font-size: 11pt; } .af-one .af-row3 { justify-content: center; gap: 1mm 6mm; font-size: 9.6pt; }
+.af-one .af-photo { width: 27mm; height: 32mm; }
+.af-one .af-sec { margin-top: 2.2mm; } .af-one .af-sec-h { padding: .7mm 2.5mm; font-size: 9.4pt; line-height: 1.4; }
+.af-grid { display: grid; grid-template-columns: repeat(4, 1fr); border: .6pt solid #9ca3af; border-width: 0 0 .6pt .6pt; }
+.af-grid > div { height: 9.1mm; box-sizing: border-box; padding: .7mm 1.8mm; border: .6pt solid #9ca3af; border-width: .6pt .6pt 0 0; overflow: hidden; }
+.af-grid small { display: block; font-size: 6.9pt; line-height: 1.25; color: #4b5563; white-space: nowrap; } .af-grid b { display: block; font-size: 10pt; line-height: 1.35; white-space: nowrap; } .af-grid b.xs { font-size: 6pt; line-height: 1.1; white-space: normal; } .af-grid b.xxs { font-size: 5pt; line-height: 1.05; white-space: normal; } .af-grid b.sm { font-size: 7.4pt; line-height: 1.15; white-space: normal; }
+.af-one .af-tbl th { width: 40mm; font-size: 8.6pt; padding: .6mm 2mm; } .af-one .af-tbl td { height: 6.2mm; font-size: 9.2pt; padding: .6mm 2mm; font-weight: 500; } .af-ch td > span { margin-right: 5mm; }
+.af-ch u { display: inline-block; min-width: 27mm; border-bottom: .7pt solid #6b7280; text-decoration: none; height: 3.4mm; }
+.af-tick { display: inline-flex; align-items: center; gap: 1.4mm; } .af-tick i { display: inline-grid; place-items: center; flex: 0 0 auto; width: 3.4mm; height: 3.4mm; border: .8pt solid #333; font: 700 8pt/1 sans-serif; }
+.af-docs { display: grid; grid-template-columns: repeat(4, auto); gap: 1.4mm 3mm; padding: 1.8mm 2mm; border: .6pt solid #9ca3af; border-top: 0; font-size: 8.3pt; }
+.af-one .af-decl { margin-top: 2mm; font-size: 8.4pt; line-height: 1.4; } .af-one .af-signs { padding-top: 10mm; font-size: 8.8pt; } .af-one .af-signs div { padding-top: .8mm; line-height: 1.3; }
+@media (min-width: 700px) { .adm-two { grid-column: span 2; } }
+.adm-oldnote { display: flex; gap: 12px; align-items: flex-start; padding: 13px 16px; border: 1px solid #f2c879; border-radius: 12px; background: #fff8e8; color: #713f12; } .adm-oldnote svg { flex: 0 0 auto; margin-top: 1px; } .adm-oldnote b { display: block; font-size: 15.5px; } .adm-oldnote span { font-size: 14px; line-height: 1.5; }
+.adm-old .adm-h i { background: #92400e; }
+.fn-list { border: 1px solid var(--grey-300); border-radius: 12px; overflow: hidden; } .fn-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--grey-200, #e5e7eb); } .fn-row:last-child { border-bottom: 0; } .fn-row.new { background: #f0fdf4; } .fn-row b { display: block; } .fn-row > div:first-child > span { display: block; } .fn-warn { color: #b45309; font-weight: 650; }
+.fn-r { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; } .fn-r .seg { flex-wrap: nowrap; } .fn-r .seg button { min-width: 52px; min-height: 40px; }
+@media (max-width: 640px) { .fn-r { flex-direction: column-reverse; align-items: flex-end; gap: 4px; } }
+/* admission numbers */
+.adm-no { display: flex; gap: 8px; } .adm-no input { flex: 1; min-width: 0; font-weight: 750; } .adm-no input[readonly] { background: #eef4fc; } .adm-no button { flex: 0 0 auto; border: 1px solid var(--grey-300); border-radius: 8px; background: #fff; padding: 0 11px; font: inherit; font-size: 13.5px; font-weight: 650; color: var(--navy-800); cursor: pointer; }
+.adm-autotag { margin-left: 5px; padding: 2px 8px; border-radius: 10px; background: #dcfce7; color: #166534; font-size: 11.5px; font-weight: 700; } .adm-last { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.4; color: #4b5563; }
+.an-top { display: flex; gap: 12px; flex-wrap: wrap; align-items: stretch; } .an-top > .btn { align-self: center; } .an-big { flex: 1 1 210px; padding: 13px 16px; border-radius: 12px; background: #e7f6ec; } .an-big.last { background: #eef4fc; } .an-big span { font-size: 13px; font-weight: 650; color: #374151; } .an-big b { display: block; font-size: 30px; line-height: 1.2; } .an-big small { font-size: 13px; color: #374151; }
+.an-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 14px; border-bottom: 1px solid var(--grey-200, #e5e7eb); } .an-row:last-child { border-bottom: 0; } .an-row div > span { display: block; } .an-no { font-size: 17px; color: var(--navy-800); overflow-wrap: anywhere; }
+.an-gaps { display: flex; flex-wrap: wrap; gap: 8px; } .an-gaps span { padding: 6px 12px; border-radius: 8px; background: #f3f4f6; font-weight: 650; }
+.an-st { display: grid; gap: 8px; } .an-st label { display: flex; gap: 11px; align-items: center; padding: 12px 14px; border: 1px solid var(--grey-300); border-radius: 10px; cursor: pointer; } .an-st label:has(input:checked) { border-color: var(--navy-800); background: #f1f6fd; } .an-st input { width: 20px; height: 20px; } .an-st small { display: block; color: #6b7280; } .an-pre { padding: 11px 14px; border-radius: 10px; background: #e7f6ec; } .an-pre b { font-size: 19px; margin-left: 4px; }
+@media (max-width: 640px) { .an-top > .btn { width: 100%; } .an-row { grid-template-columns: 74px minmax(0, 1fr) auto; } .an-bar .seg { width: 100%; } }
 
 </style>
   <!-- Supabase client (database + login) -->
@@ -2513,81 +2566,420 @@ function __load(id) {
   return module.exports;
 }
 
+__defs["js/admform.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.RTE_DOCS = exports.CATEGORIES = void 0;
+exports.routeForPlace = routeForPlace;
+exports.admissionForm = admissionForm;
+exports.ageOn = ageOn;
+// The full admission form (admin / office): new admission, and the same form again for a child already in the app.
+// Bus, RTE, documents and brothers / sisters are saved from here into their own pages.
+const api = require("./api.js");
+const api_js_1 = require("./api.js");
+const utils_js_1 = require("./utils.js");
+const ids_js_1 = require("./ids.js");
+const components_js_1 = require("./components.js");
+exports.CATEGORIES = ["ST", "SC", "OBC", "General"];
+exports.RTE_DOCS = ["SC/ST certificate", "BPL ration card", "Orphan / Covid-19", "Disability certificate"];
+const AADHAAR = { aadhaar: "Student", father_aadhaar: "Father", mother_aadhaar: "Mother" };
+const IDS = ["apaar_id", "pen", "sssm_id", "family_id", "aadhaar", "father_aadhaar", "mother_aadhaar", "birth_cert_no", "caste_cert_no"];
+const BASE = ["full_name", "father_name", "mother_name", "date_of_birth", "gender", "class_id", "section", "medium", "admission_no", "admission_date", "parent_phone", "address", "category", "prev_school"];
+const RELIGION = ["Hindu", "Muslim", "Jain", "Sikh", "Christian", "Buddhist", "Other"];
+const BLOOD = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
+const EDU = ["Not studied", "Up to 5th", "Up to 8th", "10th", "12th", "Graduate", "Post graduate"];
+// kept from a brother or sister: the same for every child of one family
+const FAMILY = ["father_name", "mother_name", "parent_phone", "address", "category", "father_aadhaar", "mother_aadhaar", "family_id"];
+const FAMILY_MORE = ["religion", "caste", "nationality", "mother_tongue", "father_job", "father_edu", "mother_job", "mother_edu", "income", "mother_phone", "whatsapp_phone", "emergency_phone",
+    "guardian_name", "guardian_relation", "tehsil", "district", "pincode", "bpl_no", "income_cert_no"];
+const norm = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
+/** the usual route of a village: most children of the village, else a route with the village's name */
+function routeForPlace(place, setup) {
+    const p = norm(place);
+    if (!p)
+        return null;
+    const hit = (setup.route_by_place || []).find((x) => x.place === p);
+    if (hit && setup.routes.some((r) => r.id === hit.route_id))
+        return { id: hit.route_id, why: `${hit.n} of ${hit.total} bus children from ${place.trim()} go on this route` };
+    const r = p.length > 2 && setup.routes.find((x) => norm(x.name).split(/[^\p{L}\p{M}\p{N}]+/u).includes(p));
+    return r ? { id: r.id, why: `the route has the name of ${place.trim()}` } : null;
+}
+/** box: where to show. id: a child already in the app (null = a child to add). old: the child already studies here (not a new admission).
+    keep: values kept from the child before ({ class_id, section, medium }). onSaved(row) */
+async function admissionForm(box, { id = null, old = false, keep = null, onSaved, onCancel } = {}) {
+    box.innerHTML = (0, utils_js_1.loadingBlock)();
+    let setup, R = {};
+    try {
+        [setup, R] = await Promise.all([api.admissionFormSetup(), id ? api.admissionGet(id) : Promise.resolve({})]);
+    }
+    catch (e) {
+        box.innerHTML = (0, utils_js_1.errorBlock)(e);
+        return;
+    }
+    if (keep)
+        R = { ...keep };
+    const M = R.more || {}, cls = api_js_1.state.classes || [], isAdmin = api_js_1.state.profile?.role === "admin", lockBusRte = !!id && !isAdmin;
+    const busOn = api.hasFeature("bus"), v = (k) => (0, utils_js_1.esc)(R[k] ?? ""), m = (k) => (0, utils_js_1.esc)(M[k] ?? "");
+    const f1 = (k, label, { req, more, type = "text", hint = "", ph = "", max = 100, mode = "", list = "", wide = false, val } = {}) => `<label class="field ${wide ? "adm-wide" : ""}"><span class="${req ? "req" : ""}">${label}${hint ? ` <span class="hint">${hint}</span>` : ""}</span>
+    <input name="${more ? "m_" : ""}${k}" type="${type}" ${type === "date" ? `max="${(0, utils_js_1.todayIST)()}"` : `maxlength="${max}"`} ${mode ? `inputmode="${mode}"` : ""} ${list ? `list="${list}"` : ""} placeholder="${(0, utils_js_1.esc)(ph)}" value="${val ?? (more ? m(k) : v(k))}" ${req ? "required" : ""} autocomplete="off"></label>`;
+    const s1 = (k, label, list, { req, more, blank = "—", cur } = {}) => {
+        const c = String(cur ?? (more ? M[k] : R[k]) ?? "");
+        const l = c && !list.some((x) => String(x.value ?? x) === c) ? [...list, c] : list;
+        return `<label class="field"><span class="${req ? "req" : ""}">${label}</span><select name="${more ? "m_" : ""}${k}" ${req ? "required" : ""}>${(0, utils_js_1.options)(l.map((x) => (typeof x === "object" ? x : { value: x, label: x })), c, { blank })}</select></label>`;
+    };
+    const seg = (name, on, dis) => `<span class="seg adm-yn" data-seg="${name}"><button type="button" data-v="1" class="${on ? "on" : ""}" ${dis ? "disabled" : ""}>Yes</button><button type="button" data-v="0" class="${on ? "" : "on"}" ${dis ? "disabled" : ""}>No</button></span>`;
+    const extra = (html, keys) => `<details class="adm-more" ${keys.some((k) => M[k] || R[k]) ? "open" : ""}><summary>More details <span>(optional)</span></summary><div class="adm-grid">${html}</div></details>`;
+    const card = (n, hi, en, html) => `<section class="card" id="ad-${n}"><div class="card-body"><h3 class="adm-h"><i>${n}</i>${hi} <span>/ ${en}</span></h3>${html}</div></section>`;
+    const aad = (k) => ({ ph: "12 digits", max: 18, mode: "numeric", val: (0, utils_js_1.esc)((0, ids_js_1.fmtAadhaar)(R[k] || "")) });
+    const doc = new Map((R.docs || []).map((d) => [d.name, d.status]));
+    const docNames = [...new Set([...(setup.documents || []).map((d) => d.name), ...doc.keys()])], docHi = new Map((setup.documents || []).map((d) => [d.name, d.name_hi]));
+    // a new admission: the number is given when it is saved; here only the expected one is shown
+    const num = setup.numbers, auto = !id && !old && !!num;
+    let byApp = auto;
+    const lastLine = num ? `<small class="adm-last">${num.last ? `Last: <b>${(0, utils_js_1.esc)(num.last.admission_no)}</b> · ${(0, utils_js_1.esc)(num.last.full_name)}, ${(0, utils_js_1.esc)(num.last.is_active ? num.last.class_name : "left")}${num.last.admission_date ? ` · ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(num.last.admission_date))}` : ""}${num.last.no < num.last_no ? ` · number ${(0, utils_js_1.esc)(num.last_no)} is also used up` : ""}` : num.last_no ? `Last number given: ${(0, utils_js_1.esc)(num.last_no)}` : "This is the first number"}</small>` : "";
+    const years = (0, utils_js_1.sessionList)(12).map((x) => ({ value: x, label: x })), rq = old ? 0 : 1;
+    box.innerHTML = `<form id="af" class="stack adm-form ${old ? "adm-old" : ""}" autocomplete="off" novalidate>
+    ${old ? `<div class="adm-oldnote">${(0, utils_js_1.icon)("users", 22)}<div><b>Old student: already studying in this school</b><span>Not counted as a new admission. Write the admission number from your old register. Only the parts with * are needed now; the rest can be filled later.</span></div></div>` : ""}
+    <datalist id="ad-pl">${(setup.places || []).map((p) => `<option value="${(0, utils_js_1.esc)(p)}">`).join("")}</datalist>
+    <nav class="adm-jump">${[["1", "Siblings"], ["2", "Student"], ["3", "Parents"], ["4", busOn ? "Address & bus" : "Address"], ["5", "Old school"], ["6", "IDs & RTE"], ["7", "Documents"]].map(([n, t]) => `<button type="button" data-j="${n}"><i>${n}</i>${t}</button>`).join("")}</nav>
+    ${card(1, "भाई-बहन", "Brother or sister in this school", `
+      <div class="big-search"><span class="search-ico">${(0, utils_js_1.icon)("search", 20)}</span><input id="ad-sq" type="search" placeholder="Search: name, admission no. or father's name" autocomplete="off"></div>
+      <div id="ad-sib" class="adm-sibs"></div><p class="small muted adm-note">If there is one, choose first: parents' names, mobile, Aadhaar, village and bus route fill by themselves. If not, go to part 2.</p>`)}
+    ${card(2, "बच्चे की जानकारी", "Student", `<div class="adm-grid">
+      ${f1("full_name", "Student name", { req: 1 })}${f1("name_hi", "Name in Hindi", { more: 1, ph: "हिंदी में नाम" })}
+      <label class="field"><span class="${rq ? "req" : ""}">Date of birth</span><input type="date" name="date_of_birth" max="${(0, utils_js_1.todayIST)()}" value="${v("date_of_birth")}" ${rq ? "required" : ""}><small class="adm-age" id="aage"></small></label>
+      ${s1("gender", "Gender", ["Male", "Female", "Other"], { req: rq })}
+      ${s1("class_id", id || old ? "Class now" : "Admission class", cls.map((c) => ({ value: c.id, label: c.name })), { req: 1, blank: "— choose —" })}
+      <label class="field"><span>Section</span><select name="section"></select></label>
+      ${s1("medium", "Medium", ["Hindi", "English"], { req: 1, blank: "— choose —" })}
+      ${id || old ? s1("admission_class_id", "Class at admission", cls.map((c) => ({ value: c.id, label: c.name }))) : ""}
+      ${auto ? `<label class="field"><span>Admission no. <span class="adm-autotag">Automatic</span></span><span class="adm-no"><input name="admission_no" value="${(0, utils_js_1.esc)(num.next)}" maxlength="30" readonly tabindex="-1">${isAdmin ? `<button type="button" id="ad-noch">Change</button>` : ""}</span>${lastLine}</label>`
+        : f1("admission_no", "Admission no.", { req: 1, max: 30, hint: old ? "(old register)" : "", val: (0, utils_js_1.esc)(R.admission_no || (old ? "" : setup.next_no)) }).replace("</label>", `${old && num ? lastLine : ""}</label>`)}
+      ${f1("admission_date", "Admission date", { type: "date", hint: old ? "(if known)" : "", val: (0, utils_js_1.esc)(R.admission_date || (id || old ? "" : (0, utils_js_1.todayIST)())) })}
+      ${s1("category", "Category", exports.CATEGORIES)}${f1("caste", "Caste", { more: 1, max: 60 })}</div>
+      ${extra(`${s1("religion", "Religion", RELIGION, { more: 1 })}${f1("nationality", "Nationality", { more: 1, val: (0, utils_js_1.esc)(M.nationality || (id ? "" : "Indian")) })}${f1("mother_tongue", "Mother tongue", { more: 1, val: (0, utils_js_1.esc)(M.mother_tongue || (id ? "" : "Hindi")) })}
+        ${f1("birth_place", "Place of birth", { more: 1 })}${s1("blood_group", "Blood group", BLOOD, { more: 1 })}${f1("disability", "Disability", { more: 1, max: 40, hint: "(only if any)" })}
+        ${f1("health_note", "Illness or allergy the school should know", { more: 1, max: 100, wide: 1 })}`, ["religion", "birth_place", "blood_group", "disability", "health_note"])}`)}
+    ${card(3, "माता-पिता", "Parents", `<div class="adm-grid">
+      ${f1("father_name", "Father's name", { req: 1 })}${f1("father_aadhaar", "Father's Aadhaar", aad("father_aadhaar"))}
+      ${f1("mother_name", "Mother's name")}${f1("mother_aadhaar", "Mother's Aadhaar", aad("mother_aadhaar"))}
+      ${f1("parent_phone", "Mobile", { req: 1, max: 20, mode: "tel", hint: "(messages go here)" })}${f1("mother_phone", "Mother's mobile", { more: 1, max: 20, mode: "tel" })}</div>
+      ${extra(`${f1("father_job", "Father's work", { more: 1, ph: "Kheti, dukaan, naukri…" })}${s1("father_edu", "Father's education", EDU, { more: 1 })}${f1("mother_job", "Mother's work", { more: 1 })}${s1("mother_edu", "Mother's education", EDU, { more: 1 })}
+        ${f1("income", "Family income in a year (₹)", { more: 1, max: 9, mode: "numeric" })}${f1("whatsapp_phone", "WhatsApp number", { more: 1, max: 20, mode: "tel", hint: "(if different)" })}${f1("emergency_phone", "Emergency number", { more: 1, max: 20, mode: "tel" })}
+        ${f1("guardian_name", "Guardian's name", { more: 1, hint: "(if not the parents)" })}${f1("guardian_relation", "Relation of guardian", { more: 1, ph: "Dada, chacha, mama…" })}`, ["father_job", "father_edu", "mother_job", "mother_edu", "income", "whatsapp_phone", "emergency_phone", "guardian_name", "guardian_relation"])}`)}
+    ${card(4, busOn ? "पता और बस" : "पता", busOn ? "Address and school bus" : "Address", `<div class="adm-grid">
+      ${f1("address", "Village / address", { max: 200, list: "ad-pl" })}${f1("tehsil", "Tehsil", { more: 1 })}${f1("district", "District", { more: 1 })}${f1("pincode", "Pincode", { more: 1, max: 6, mode: "numeric" })}</div>
+      ${busOn ? `<div class="adm-ask"><b>School bus?</b>${seg("bus", !!R.bus, lockBusRte)}${lockBusRte ? `<span class="small muted">Only the admin can change this.</span>` : ""}</div>
+      <div id="ad-bus" class="adm-sub" ${R.bus ? "" : "hidden"}><div class="adm-grid">
+        <label class="field adm-two"><span class="req">Bus route</span><select id="ad-route" ${lockBusRte ? "disabled" : ""}>${(0, utils_js_1.options)([...(R.bus && !setup.routes.some((r) => r.id === R.bus.route_id) ? [{ id: R.bus.route_id, name: R.bus.route, bus_no: R.bus.bus_no, kids: "" }] : []), ...setup.routes].map((r) => ({ value: r.id, label: `${r.name}${r.bus_no ? ` · ${r.bus_no}` : ""}${r.kids !== "" ? ` (${r.kids} children)` : ""}` })), String(R.bus?.route_id || ""), { blank: "Choose route" })}</select><small class="adm-auto" id="ad-why"></small></label>
+        <label class="field"><span>Bus stop <span class="hint">(optional)</span></span><input id="ad-stop" maxlength="60" value="${(0, utils_js_1.esc)(R.bus?.stop || "")}" ${lockBusRte ? "disabled" : ""}></label></div></div>` : ""}`)}
+    ${card(5, "पिछला स्कूल", "Previous school", `<div class="adm-grid">
+      ${f1("prev_school", "Previous school name", { max: 150, wide: 1 })}${f1("prev_class", "Last class passed", { more: 1, max: 40 })}${f1("prev_result", "Marks or %", { more: 1, max: 40 })}
+      ${f1("prev_tc_no", "TC number", { more: 1, max: 40 })}${f1("prev_tc_date", "TC date", { more: 1, type: "date" })}${f1("prev_dise", "DISE code of that school", { more: 1, max: 20, mode: "numeric" })}</div>
+      <p class="small muted adm-note">First time in a school? Leave this part empty.</p>`)}
+    ${card(6, "ID नंबर और RTE", "ID numbers and RTE", `<div class="adm-grid">
+      ${f1("aadhaar", "Student's Aadhaar", aad("aadhaar"))}${f1("sssm_id", "SSSM (Samagra) ID", { ph: "9 digits", max: 18, mode: "numeric" })}${f1("family_id", "Samagra family ID", { ph: "8 digits", max: 18, mode: "numeric" })}
+      ${f1("apaar_id", "APAAR ID", { ph: "12 digits", max: 18, mode: "numeric" })}${f1("pen", "PEN number", { ph: "11 digits", max: 18, mode: "numeric" })}</div>
+      <div class="adm-ask"><b>RTE admission?</b>${R.rte ? `<span class="chip chip-green">Yes, from ${(0, utils_js_1.esc)(R.rte.start_session)}</span><span class="small muted">Change it on the RTE page.</span>` : `${seg("rte", false, lockBusRte)}${lockBusRte ? `<span class="small muted">Only the admin can change this.</span>` : ""}`}</div>
+      ${R.rte ? "" : `<div id="ad-rte" class="adm-sub" hidden><div class="adm-grid">${old ? `<label class="field"><span class="req">Year of RTE admission</span><select id="ad-ryr">${(0, utils_js_1.options)(years, "", { blank: "Choose" })}</select></label><label class="field"><span class="req">Class of RTE admission</span><select id="ad-rcl">${(0, utils_js_1.options)(cls.map((c) => ({ value: c.id, label: c.name })), "", { blank: "Choose" })}</select></label>` : ""}<label class="field"><span>RTE application no.</span><input id="ad-rapp" maxlength="40"></label>
+        <label class="field"><span>Document for RTE</span><select id="ad-rdoc">${(0, utils_js_1.options)(exports.RTE_DOCS.map((x) => ({ value: x, label: x })), "", { blank: "—" })}</select></label>
+        <label class="field"><span>Document number</span><input id="ad-rno" maxlength="60"></label></div></div>`}
+      ${extra(`${f1("birth_cert_no", "Birth certificate no.", { max: 40 })}${f1("caste_cert_no", "Caste certificate no.", { max: 40 })}${f1("income_cert_no", "Income certificate no.", { more: 1, max: 40 })}${f1("domicile_no", "Domicile (mool niwasi) no.", { more: 1, max: 40 })}
+        ${f1("bpl_no", "BPL ration card no.", { more: 1, max: 40 })}${f1("bank_holder", "Bank account: name", { more: 1, hint: "(for scholarship)" })}${f1("bank_account", "Bank account no.", { more: 1, max: 20, mode: "numeric" })}${f1("bank_ifsc", "IFSC code", { more: 1, max: 11 })}`, ["birth_cert_no", "caste_cert_no", "income_cert_no", "domicile_no", "bpl_no", "bank_account"])}`)}
+    ${card(7, "दस्तावेज़", "Documents", `<div class="adm-dtop"><span id="ad-dc" class="small"></span><button type="button" class="btn btn-sm" id="ad-all">${(0, utils_js_1.icon)("check", 14)} All submitted</button></div>
+      <div class="adm-docs">${docNames.map((n) => `<div class="adm-doc" data-d="${(0, utils_js_1.esc)(n)}"><div><b>${(0, utils_js_1.esc)(n)}</b>${docHi.get(n) ? `<small>${(0, utils_js_1.esc)(docHi.get(n))}</small>` : ""}</div>
+        <span class="adm-dseg"><button type="button" data-s="received">✓ Submitted</button><button type="button" data-s="pending">Pending</button></span></div>`).join("")}</div>
+      <p class="small muted adm-note">Not needed for this child? Leave it unmarked. “Pending” ones show on the Pending documents page, for the school only. Nothing is sent to parents.</p>`)}
+    <div class="adm-save"><span class="small muted">* must be filled. Teachers do not see this form.</span>${onCancel ? `<button type="button" class="btn" id="acancel">Cancel</button>` : ""}<button type="submit" class="btn btn-primary" id="asave">${(0, utils_js_1.icon)("check", 16)} ${id ? "Save changes" : old ? "Save old student" : "Save admission"}</button></div>
+  </form>`;
+    const f = (0, utils_js_1.$)("#af", box), el = f.elements;
+    if (id)
+        el.admission_no.readOnly = true;
+    const noch = (0, utils_js_1.$)("#ad-noch", f);
+    if (noch)
+        noch.onclick = (e) => { e.preventDefault(); byApp = !byApp; const n = el.admission_no; n.readOnly = byApp; n.tabIndex = byApp ? -1 : 0; if (byApp)
+            n.value = num.next;
+        else {
+            n.focus();
+            n.select();
+        } noch.textContent = byApp ? "Change" : "Automatic"; (0, utils_js_1.$)(".adm-autotag", f).textContent = byApp ? "Automatic" : "By hand"; };
+    (0, utils_js_1.$$)("[data-j]", f).forEach((b) => b.onclick = () => (0, utils_js_1.$)(`#ad-${b.dataset.j}`, f).scrollIntoView({ behavior: "smooth", block: "start" }));
+    /* class → sections, age */
+    const sections = (cur) => { const c = cls.find((x) => String(x.id) === el.class_id.value), l = c?.sections || []; el.section.innerHTML = (0, utils_js_1.options)((cur && !l.includes(cur) ? [...l, cur] : l).map((s) => ({ value: s, label: s })), cur || (l.length === 1 ? l[0] : ""), { blank: "—" }); };
+    sections(R.section || "");
+    el.class_id.onchange = () => sections("");
+    const showAge = () => {
+        const o = (0, utils_js_1.$)("#aage", f), a = ageOn(el.date_of_birth.value, (0, utils_js_1.todayIST)());
+        const bad = a && (a.bad || a.y < 2 || a.y > 20);
+        o.className = "adm-age" + (bad ? " warn" : "");
+        o.textContent = !a ? "" : a.bad ? "Janm tithi aaj ke baad ki hai — check karo" : `Umar (age): ${a.y} saal ${a.m} mahine${bad ? " — saal check karo" : ""}`;
+    };
+    el.date_of_birth.addEventListener("input", showAge);
+    showAge();
+    /* yes / no */
+    const yn = { bus: !!R.bus, rte: false };
+    (0, utils_js_1.$$)("[data-seg]", f).forEach((s) => (0, utils_js_1.$$)("button", s).forEach((b) => b.onclick = () => {
+        const k = s.dataset.seg;
+        yn[k] = b.dataset.v === "1";
+        (0, utils_js_1.$$)("button", s).forEach((x) => x.classList.toggle("on", x === b));
+        (0, utils_js_1.$)(`#ad-${k}`, f).hidden = !yn[k];
+        if (k === "bus")
+            autoRoute();
+    }));
+    /* bus route from the village (or from the brother / sister), until someone chooses it by hand */
+    let byHand = !!R.bus, sibRoute = null;
+    const route = (0, utils_js_1.$)("#ad-route", f), why = (0, utils_js_1.$)("#ad-why", f);
+    function autoRoute() {
+        if (!route || byHand || !yn.bus)
+            return;
+        const r = sibRoute || routeForPlace(el.address.value, setup);
+        route.value = r ? String(r.id) : "";
+        why.textContent = r ? `Chosen by itself: ${r.why}.` : el.address.value.trim() ? "No child from this village is on a bus yet. Choose the route." : "Write the village and the route is chosen by itself.";
+    }
+    if (route) {
+        route.onchange = () => { byHand = !!route.value; why.textContent = ""; if (!byHand)
+            autoRoute(); };
+        el.address.addEventListener("input", () => { sibRoute = null; autoRoute(); });
+    }
+    /* brothers and sisters */
+    const sibs = [], had = R.siblings || [];
+    const drawSibs = () => {
+        (0, utils_js_1.$)("#ad-sib", f).innerHTML = had.concat(sibs).map((s) => `<span class="adm-sib"><b>${(0, utils_js_1.esc)(s.full_name)}</b> ${(0, utils_js_1.esc)(s.class_name || s.classes?.name || "")}${s.section ? ` – ${(0, utils_js_1.esc)(s.section)}` : ""} · Adm ${(0, utils_js_1.esc)(s.admission_no)}${sibs.includes(s) ? `<button type="button" data-x="${s.id}" aria-label="Remove ${(0, utils_js_1.esc)(s.full_name)}">${(0, utils_js_1.icon)("x", 14)}</button>` : ""}</span>`).join("");
+        (0, utils_js_1.$$)("[data-x]", f).forEach((b) => b.onclick = () => { sibs.splice(sibs.findIndex((s) => s.id === b.dataset.x), 1); drawSibs(); });
+    };
+    drawSibs();
+    const sq = (0, utils_js_1.$)("#ad-sq", f);
+    (0, components_js_1.attachStudentAutocomplete)(sq, { onPick: async (s) => {
+            sq.value = "";
+            if (s.id === id || had.concat(sibs).some((x) => x.id === s.id)) {
+                (0, utils_js_1.toast)("Already chosen", "error");
+                return;
+            }
+            sibs.push(s);
+            drawSibs();
+            try {
+                const b = await api.admissionGet(s.id);
+                let n = 0;
+                const put = (name, val) => { const e = el[name]; if (e && val && (!e.value || e.value === e.defaultValue && ["m_nationality", "m_mother_tongue"].includes(name))) {
+                    e.value = val;
+                    if (e.value) {
+                        n++;
+                        e.classList.add("adm-filled");
+                        const d = e.closest("details");
+                        if (d)
+                            d.open = true;
+                    }
+                } };
+                FAMILY.forEach((k) => put(k, AADHAAR[k] ? (0, ids_js_1.fmtAadhaar)(b[k] || "") : b[k]));
+                FAMILY_MORE.forEach((k) => put(`m_${k}`, b.more?.[k]));
+                if (b.bus && setup.routes.some((r) => r.id === b.bus.route_id))
+                    sibRoute = { id: b.bus.route_id, why: `${s.full_name} goes on this route` };
+                autoRoute();
+                (0, utils_js_1.toast)(n ? `Filled ${n} things from ${s.full_name}. Please check them.` : `${s.full_name} added.`, "success");
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+        } });
+    sq.addEventListener("keydown", (e) => { if (e.key === "Enter")
+        e.preventDefault(); });
+    /* documents */
+    const drawDocs = () => {
+        let a = 0, p = 0;
+        (0, utils_js_1.$$)(".adm-doc", f).forEach((r) => { const s = doc.get(r.dataset.d) || ""; r.dataset.st = s; if (s === "received")
+            a++; if (s === "pending")
+            p++; (0, utils_js_1.$$)("button", r).forEach((b) => { b.classList.toggle("on", b.dataset.s === s); b.setAttribute("aria-pressed", b.dataset.s === s); }); });
+        (0, utils_js_1.$)("#ad-dc", f).innerHTML = `<b class="ok-text">${a} submitted</b> · <b class="${p ? "bad-text" : ""}">${p} pending</b> · ${docNames.length - a - p} not marked`;
+    };
+    const saved = new Set((R.docs || []).map((d) => d.name));
+    (0, utils_js_1.$$)(".adm-doc", f).forEach((r) => (0, utils_js_1.$$)("button", r).forEach((b) => b.onclick = () => { const k = r.dataset.d; if (doc.get(k) === b.dataset.s && !saved.has(k))
+        doc.delete(k);
+    else
+        doc.set(k, b.dataset.s); drawDocs(); }));
+    (0, utils_js_1.$)("#ad-all", f).onclick = () => { docNames.forEach((n) => doc.set(n, "received")); drawDocs(); };
+    drawDocs();
+    if (onCancel)
+        (0, utils_js_1.$)("#acancel", f).onclick = onCancel;
+    const stop = (e, msg) => { (0, utils_js_1.toast)(msg, "error"); const d = e?.closest?.("details"); if (d)
+        d.open = true; e?.scrollIntoView?.({ block: "center" }); e?.focus?.({ preventScroll: true }); return null; };
+    async function read() {
+        const p = { more: {} };
+        for (const k of BASE)
+            p[k] = el[k].value.trim();
+        if (id || old)
+            p.admission_class_id = el.admission_class_id.value;
+        if (old)
+            p.old = true;
+        if (byApp)
+            p.auto_no = true;
+        p.admission_no = p.admission_no.toUpperCase();
+        for (const e of (0, utils_js_1.$$)("[required]", f))
+            if (!e.value.trim())
+                return stop(e, `Fill: ${e.closest("label").querySelector("span").firstChild.textContent.trim()}`);
+        for (const e of (0, utils_js_1.$$)("input", f))
+            if (!e.checkValidity())
+                return stop(e, `${e.closest("label")?.querySelector("span")?.firstChild?.textContent.trim() || "This"}: ${e.validationMessage}`);
+        for (const k of IDS)
+            p[k] = k.endsWith("_no") ? el[k].value.trim() : el[k].value.replace(/[\s-]/g, "");
+        for (const k of Object.keys(AADHAAR))
+            if (p[k] && !(0, ids_js_1.aadhaarOk)(p[k]))
+                return stop(el[k], `${AADHAAR[k]} Aadhaar number is not right. Please check the 12 digits.`);
+        const same = [["aadhaar", "father_aadhaar"], ["aadhaar", "mother_aadhaar"], ["father_aadhaar", "mother_aadhaar"]].find(([a, b]) => p[a] && p[a] === p[b]);
+        if (same)
+            return stop(el[same[1]], `${AADHAAR[same[0]]} and ${AADHAAR[same[1]].toLowerCase()} have the same Aadhaar number.`);
+        for (const [k, [, label]] of Object.entries(ids_js_1.USUAL_LEN))
+            if (p[k] && !/^[0-9]+$/.test(p[k]))
+                return stop(el[k], `${label} should be only digits`);
+        for (const e of (0, utils_js_1.$$)("[name^=m_]", f))
+            p.more[e.name.slice(2)] = e.value.trim();
+        for (const [k, e] of [["parent_phone", el.parent_phone], ["mother_phone", el.m_mother_phone], ["whatsapp_phone", el.m_whatsapp_phone], ["emergency_phone", el.m_emergency_phone]]) {
+            const d = e.value.replace(/\D/g, "").replace(/^(0|91)(?=\d{10}$)/, "");
+            if (e.value.trim() && !/^[6-9]\d{9}$/.test(d))
+                return stop(e, "Mobile number should be 10 digits");
+        }
+        if (p.more.pincode && !/^[1-9]\d{5}$/.test(p.more.pincode))
+            return stop(el.m_pincode, "Pincode should be 6 digits");
+        p.more.bank_ifsc = p.more.bank_ifsc.toUpperCase();
+        if (p.more.bank_ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(p.more.bank_ifsc))
+            return stop(el.m_bank_ifsc, "Check the IFSC code");
+        if (busOn && !lockBusRte) {
+            if (yn.bus && !route.value)
+                return stop(route, "Choose the bus route");
+            p.bus = { want: yn.bus, route_id: yn.bus ? Number(route.value) : null, stop: (0, utils_js_1.$)("#ad-stop", f).value.trim() };
+        }
+        if (old && yn.rte)
+            for (const [q, t] of [["#ad-ryr", "Choose the year of RTE admission"], ["#ad-rcl", "Choose the class of RTE admission"]])
+                if (!(0, utils_js_1.$)(q, f).value)
+                    return stop((0, utils_js_1.$)(q, f), t);
+        if (!R.rte && yn.rte)
+            p.rte = { want: true, ...(old ? { start_session: (0, utils_js_1.$)("#ad-ryr", f).value, start_class_id: (0, utils_js_1.$)("#ad-rcl", f).value } : {}), app_no: (0, utils_js_1.$)("#ad-rapp", f).value.trim(), doc_type: (0, utils_js_1.$)("#ad-rdoc", f).value, doc_no: (0, utils_js_1.$)("#ad-rno", f).value.trim() };
+        p.docs = [...doc].map(([name, status]) => ({ name, status }));
+        p.siblings = sibs.map((s) => s.id);
+        // the admission date tells which one it is
+        if (!id && p.admission_date) {
+            const now = p.admission_date >= `${(0, utils_js_1.currentSession)().slice(0, 4)}-04-01`;
+            if (old && now && !(await (0, utils_js_1.confirmDialog)({ title: "New admission?", message: `This admission date is in the present session (${(0, utils_js_1.currentSession)()}). Then the child is a new admission, not an old student. Save as an old student anyway?`, confirmText: "Save as old student" })))
+                return null;
+            if (!old && !now && !(await (0, utils_js_1.confirmDialog)({ title: "Old student?", message: `This admission date is before the session ${(0, utils_js_1.currentSession)()}. A child who already studies here is added from “Old student”. Save as a new admission anyway?`, confirmText: "Save as new admission" })))
+                return null;
+        }
+        // a typing mistake here would make all later numbers jump
+        const typed = num && !byApp && !id && p.admission_no.startsWith(num.series) ? Number((p.admission_no.slice(num.series.length).match(/^(\d{1,9})[A-Z]{0,3}$/) || [])[1]) : 0;
+        if (typed > num?.last_no + 1 && !(await (0, utils_js_1.confirmDialog)({ title: "Is the number right?", message: `The last number is ${num.last_no}. You wrote ${p.admission_no}. After this the next new admission gets ${typed + 1}. Is it right?`, confirmText: "Yes, it is right" })))
+            return null;
+        const odd = Object.entries(ids_js_1.USUAL_LEN).filter(([k, [len]]) => p[k] && p[k].length !== len).map(([k, [len, label]]) => `${label}: ${p[k].length} digits (usually ${len})`);
+        if (odd.length && !(await (0, utils_js_1.confirmDialog)({ title: "Please check", message: `${odd.join(" · ")}. Save anyway?`, confirmText: "Save anyway" })))
+            return null;
+        return p;
+    }
+    f.onsubmit = async (e) => {
+        e.preventDefault();
+        const p = await read();
+        if (!p)
+            return;
+        await (0, utils_js_1.withBusy)((0, utils_js_1.$)("#asave", f), async () => {
+            try {
+                const r = await api.admissionSave(id, p);
+                if (!id)
+                    api.logAudit(old ? "STUDENT_CREATED" : "STUDENT_ADMITTED", "student", r.admission_no).catch(() => { });
+                onSaved(r);
+            }
+            catch (err) {
+                (0, utils_js_1.toast)(err.message, "error");
+            }
+        });
+    };
+}
+/** completed years and months from date of birth to a date (both "YYYY-MM-DD") */
+function ageOn(dob, on) {
+    if (!dob || !/^\d{4}-\d{2}-\d{2}/.test(dob) || Number(dob.slice(0, 4)) < 1900)
+        return null;
+    const [y1, m1, d1] = dob.slice(0, 10).split("-").map(Number), [y2, m2, d2] = on.slice(0, 10).split("-").map(Number);
+    let months = (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0);
+    if (months < 0)
+        return { bad: true };
+    return { y: Math.floor(months / 12), m: months % 12 };
+}
+
+};
+
 __defs["js/admprint.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.admissionFormHTML = admissionFormHTML;
 exports.printAdmissionForm = printAdmissionForm;
 // New-admission form on A4: filled (after saving) or blank (for parents to fill by hand).
+const api = require("./api.js");
 const api_js_1 = require("./api.js");
 const utils_js_1 = require("./utils.js");
 const ids_js_1 = require("./ids.js");
 const printpreview_js_1 = require("./printpreview.js");
-// [label, value, wide?] — wide fields take the whole row, the others go two in a row
-const SECTIONS = (r) => [
-    ["बच्चे की जानकारी", "Student details", [
-            ["Student Name", r.full_name, 1], ["Father Name", r.father_name, 1], ["Mother Name", r.mother_name, 1],
-            ["Date of Birth", r.date_of_birth && (0, utils_js_1.fmtDay)(r.date_of_birth)], ["Gender", r.gender],
-            ["Admission Class", r.class_name ? `${r.class_name}${r.section ? ` – ${r.section}` : ""}` : ""], ["Medium", r.medium]
+// [label, value, width 1–4]: four boxes in a row
+const cls2 = (n, s) => (n ? `${n}${s ? ` – ${s}` : ""}` : "");
+const both = (...l) => l.filter(Boolean).join(" / ");
+const SECTIONS = (r, m) => [
+    ["बच्चे की जानकारी", "Student", [
+            ["Student Name", r.full_name, 2], ["नाम (हिंदी में)", m.name_hi, 2],
+            ["Date of Birth", r.date_of_birth && (0, utils_js_1.fmtDay)(r.date_of_birth)], ["Place of Birth", m.birth_place], ["Gender", r.gender], ["Admission Class / Medium", both(r.admission_class || cls2(r.class_name, r.section), r.medium)],
+            ["Category (ST / SC / OBC / Gen)", r.category], ["Caste", m.caste], ["Religion", m.religion], ["Nationality", m.nationality],
+            ["Mother Tongue", m.mother_tongue], ["Blood Group", m.blood_group], ["Disability / Illness / Allergy", both(m.disability, m.health_note), 2]
         ]],
-    ["ID एवं डॉक्यूमेंट जानकारी", "IDs and documents", [
-            ["APAAR ID", r.apaar_id], ["PEN Number", r.pen], ["SSSM ID", r.sssm_id], ["Family ID", r.family_id],
-            ["Student Aadhaar No.", (0, ids_js_1.fmtAadhaar)(r.aadhaar || "")], ["Father Aadhaar No.", (0, ids_js_1.fmtAadhaar)(r.father_aadhaar || "")],
-            ["Mother Aadhaar No.", (0, ids_js_1.fmtAadhaar)(r.mother_aadhaar || "")], ["Birth Certificate No.", r.birth_cert_no],
-            ["Caste Certificate No.", r.caste_cert_no], ["Category", r.category]
+    ["माता-पिता एवं पता", "Parents and address", [
+            ["Father's Name", r.father_name, 2], ["Father's Aadhaar", (0, ids_js_1.fmtAadhaar)(r.father_aadhaar || "")], ["Father's Work / Education", both(m.father_job, m.father_edu)],
+            ["Mother's Name", r.mother_name, 2], ["Mother's Aadhaar", (0, ids_js_1.fmtAadhaar)(r.mother_aadhaar || "")], ["Mother's Work / Education", both(m.mother_job, m.mother_edu)],
+            ["Mobile Number", r.parent_phone], ["Mother's Mobile", m.mother_phone], ["WhatsApp / Emergency", both(m.whatsapp_phone, m.emergency_phone)], ["Yearly Income (₹)", m.income && Number(m.income).toLocaleString("en-IN")],
+            ["Village / Address", r.address, 2], ["Tehsil", m.tehsil], ["District / Pincode", both(m.district, m.pincode)],
+            ["Guardian's Name (if not the parents)", m.guardian_name, 2], ["Relation", m.guardian_relation, 2]
         ]],
-    ["पिछले स्कूल की जानकारी", "Previous school", [["Previous School Name", r.prev_school, 1]]],
-    ["संपर्क", "Contact", [["Mobile Number", r.parent_phone], ["", ""], ["Address", r.address, 1]]],
+    ["पिछला स्कूल", "Previous school", [["Previous School Name", r.prev_school, 2], ["Last Class Passed", m.prev_class], ["Marks / %", m.prev_result],
+            ["TC Number", m.prev_tc_no], ["TC Date", m.prev_tc_date && (0, utils_js_1.fmtDay)(m.prev_tc_date)], ["School DISE Code", m.prev_dise, 2]]],
+    ["ID एवं प्रमाण पत्र नंबर", "ID and certificate numbers", [
+            ["Student's Aadhaar", (0, ids_js_1.fmtAadhaar)(r.aadhaar || "")], ["SSSM (Samagra) ID", r.sssm_id], ["Samagra Family ID", r.family_id], ["APAAR ID", r.apaar_id],
+            ["PEN Number", r.pen], ["Birth Certificate No.", r.birth_cert_no], ["Caste Certificate No.", r.caste_cert_no], ["Income Certificate No.", m.income_cert_no],
+            ["Domicile No.", m.domicile_no], ["BPL Card No.", m.bpl_no], ["Bank Account No.", m.bank_account], ["IFSC Code", m.bank_ifsc]
+        ]],
 ];
-function rowsHTML(rows, val) {
-    const out = [];
-    let pair = [];
-    const cell = ([k, v]) => (k ? `<th>${(0, utils_js_1.esc)(k)}</th><td>${val(v)}</td>` : `<th></th><td></td>`);
-    const flush = () => { if (pair.length)
-        out.push(`<tr>${cell(pair[0])}${pair[1] ? cell(pair[1]) : "<th></th><td></td>"}</tr>`); pair = []; };
-    for (const f of rows) {
-        if (f[2]) {
-            flush();
-            out.push(`<tr><th>${(0, utils_js_1.esc)(f[0])}</th><td colspan="3">${val(f[1])}</td></tr>`);
-        }
-        else {
-            pair.push(f);
-            if (pair.length === 2)
-                flush();
-        }
-    }
-    flush();
-    return out.join("");
+const tick = (label, on) => `<span class="af-tick"><i>${on ? "✓" : ""}</i>${label}</span>`;
+/** RTE, bus, brothers and sisters, documents: boxes to tick */
+function choicesHTML(r, blank, docNames) {
+    const sib = r.siblings || [], doc = new Map((r.docs || []).map((d) => [d.name, d.status])), line = (t) => (t ? `<b>${(0, utils_js_1.esc)(t)}</b>` : `<u></u>`);
+    const names = blank ? docNames : [...new Set([...docNames, ...doc.keys()])];
+    return `<div class="af-sec"><div class="af-sec-h">RTE, बस एवं भाई-बहन <span>/ RTE, bus, brothers and sisters</span></div><table class="af-tbl af-ch">
+      <tr><th>RTE Admission</th><td>${tick("Yes", !blank && r.rte)}${tick("No", !blank && !r.rte)} ${blank || r.rte?.app_no ? `<span>Application no.: ${line(!blank && r.rte?.app_no)}</span>` : ""}</td></tr>
+      <tr><th>School Bus</th><td>${tick("Yes", !blank && r.bus)}${tick("No", !blank && !r.bus)} ${blank || r.bus ? `<span>Route: ${line(!blank && r.bus?.route)}</span>` : ""}${blank || r.bus?.stop ? `<span>Stop: ${line(!blank && r.bus?.stop)}</span>` : ""}</td></tr>
+      <tr><th>Brother / Sister here</th><td>${sib.length && !blank ? sib.map((x) => `<b>${(0, utils_js_1.esc)(x.full_name)}</b> (${(0, utils_js_1.esc)(cls2(x.class_name, x.section))})`).join(", ") : blank ? `<span>Name: <u></u></span><span>Class: <u></u></span>` : "No"}</td></tr></table></div>
+    <div class="af-sec"><div class="af-sec-h">जमा दस्तावेज़ <span>/ Documents submitted</span></div><div class="af-docs">${names.map((n) => `<div>${tick((0, utils_js_1.esc)(n), !blank && doc.get(n) === "received")}</div>`).join("")}</div></div>`;
 }
-/** r = student row with ID fields (filled form) or {} (blank form); photo = image url */
-function admissionFormHTML(r = {}, { blank = false, photo = "", session = "" } = {}) {
-    const s = api_js_1.state.settings || {};
+/** r = everything of one child (admission_get) or {} (blank form); photo = image url; docNames = list of documents */
+function admissionFormHTML(r = {}, { blank = false, photo = "", session = "", docNames = [] } = {}) {
+    const s = api_js_1.state.settings || {}, m = r.more || {};
     const contact = [s.phone && `Phone: ${s.phone}`, s.email && `Email: ${s.email}`].filter(Boolean).join(" · ");
-    const val = (v) => (blank || !v ? `<span class="af-blank"></span>` : (0, utils_js_1.esc)(v));
-    return `<div class="af-page">
-    <div class="lt-head">
+    return `<div class="af-page af-one">
+    <div class="af-head"><div>
       <div class="lt-school">${(0, utils_js_1.esc)(s.school_name || "SARASWATI HIGH SCHOOL PIRJHALAR")}</div>
       ${s.address ? `<div class="lt-addr">${(0, utils_js_1.esc)(s.address)}</div>` : ""}${contact ? `<div class="lt-addr">${(0, utils_js_1.esc)(contact)}</div>` : ""}
-    </div>
-    <div class="af-top">
-      <div class="af-meta">
-        <div class="af-title">प्रवेश फॉर्म <span>/ ADMISSION FORM</span></div>
-        <div class="af-row3"><span>Session: <b>${blank ? "__________" : (0, utils_js_1.esc)(session || "")}</b></span>
-          <span>Admission No.: <b>${blank ? "__________" : (0, utils_js_1.esc)(r.admission_no || "")}</b></span>
-          <span>Admission Date: <b>${blank ? "__________" : (0, utils_js_1.esc)(r.admission_date ? (0, utils_js_1.fmtDay)(r.admission_date) : "")}</b></span></div>
-      </div>
+      <div class="af-title">प्रवेश फॉर्म <span>/ ADMISSION FORM</span></div>
+      <div class="af-row3"><span>Session: <b>${blank ? "__________" : (0, utils_js_1.esc)(session || "")}</b></span>
+        <span>Admission No.: <b>${blank ? "__________" : (0, utils_js_1.esc)(r.admission_no || "")}</b></span>
+        <span>Date: <b>${blank ? "______________" : (0, utils_js_1.esc)(r.admission_date ? (0, utils_js_1.fmtDay)(r.admission_date) : "")}</b></span></div></div>
       <div class="af-photo">${photo ? `<img src="${(0, utils_js_1.esc)(photo)}" alt="">` : "<span>Photo<br>पासपोर्ट साइज़ फोटो</span>"}</div>
     </div>
-    ${SECTIONS(r).map(([hi, en, rows]) => `<div class="af-sec"><div class="af-sec-h">${(0, utils_js_1.esc)(hi)} <span>/ ${(0, utils_js_1.esc)(en)}</span></div>
-      <table class="af-tbl">${rowsHTML(rows, val)}</table></div>`).join("")}
+    ${SECTIONS(r, m).map(([hi, en, rows]) => `<div class="af-sec"><div class="af-sec-h">${(0, utils_js_1.esc)(hi)} <span>/ ${(0, utils_js_1.esc)(en)}</span></div>
+      <div class="af-grid">${rows.map(([k, x, w = 1]) => { const t = blank || !x ? "" : String(x); return `<div style="grid-column:span ${w}"><small>${(0, utils_js_1.esc)(k)}</small><b class="${t.length > 95 * w ? "xxs" : t.length > 52 * w ? "xs" : t.length > 21 * w ? "sm" : ""}">${(0, utils_js_1.esc)(t)}</b></div>`; }).join("")}</div></div>`).join("")}
+    ${choicesHTML(r, blank, docNames)}
     <div class="af-decl">घोषणा: मैं प्रमाणित करता/करती हूँ कि ऊपर दी गई सभी जानकारी सही है तथा मैं विद्यालय के सभी नियमों का पालन करवाऊँगा/करवाऊँगी।
       <br><i>I certify that the above details are correct and I will follow the rules of the school.</i></div>
     <div class="af-signs"><div>अभिभावक के हस्ताक्षर<br><span>Parent / Guardian</span></div><div>कक्षा शिक्षक<br><span>Class Teacher</span></div><div>प्राचार्य<br><span>Principal</span></div></div>
   </div>`;
 }
-function printAdmissionForm(r, opts) {
+async function printAdmissionForm(r, opts = {}) {
+    let docNames = [];
+    try {
+        docNames = (await api.listDocTypes()).filter((d) => d.is_active).map((d) => d.name);
+    }
+    catch { /* the form prints without the list */ }
     const root = document.getElementById("print-root");
-    root.innerHTML = `<div class="lt-print">${admissionFormHTML(r, opts)}</div>`;
+    root.innerHTML = `<div class="lt-print">${admissionFormHTML(r, { ...opts, docNames })}</div>`;
     const imgs = Array.from(root.querySelectorAll("img"));
     const go = () => {
         const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
@@ -2797,6 +3189,8 @@ exports.monthlyCt = monthlyCt;
 exports.setMonthlyCt = setMonthlyCt;
 exports.setClassTeacher = setClassTeacher;
 exports.feesSetup = feesSetup;
+exports.feesNewList = feesNewList;
+exports.feesNewSave = feesNewSave;
 exports.feesSaveHead = feesSaveHead;
 exports.feesSaveInstallment = feesSaveInstallment;
 exports.feesSaveStructure = feesSaveStructure;
@@ -2862,6 +3256,12 @@ exports.staffPrivateGet = staffPrivateGet;
 exports.staffPrivateSave = staffPrivateSave;
 exports.staffPrivateAll = staffPrivateAll;
 exports.admissionSetup = admissionSetup;
+exports.admissionFormSetup = admissionFormSetup;
+exports.admissionNoInfo = admissionNoInfo;
+exports.admissionNoList = admissionNoList;
+exports.admissionNoSave = admissionNoSave;
+exports.admissionGet = admissionGet;
+exports.admissionSave = admissionSave;
 exports.admissionCreate = admissionCreate;
 exports.admissionRegister = admissionRegister;
 exports.studentIdsGet = studentIdsGet;
@@ -4406,6 +4806,9 @@ async function setClassTeacher(classId, name) {
 }
 // ---------- fees (admin / office) ----------
 async function feesSetup(session) { return memo("feesSetup", [...arguments], async () => { return ok(await exports.sb.rpc("fees_setup", { p_session: session || null })); }); }
+/** new or old children of a session: the admission fee is only for new ones */
+async function feesNewList(session) { return ok(await exports.sb.rpc("fees_new_list", { p_session: session || null })); }
+async function feesNewSave(session, rows) { return ok(await exports.sb.rpc("fees_new_save", { p_session: session || null, p_rows: rows })); }
 async function feesSaveHead(id, name, kind, active = true) {
     return ok(await exports.sb.rpc("fees_save_head", { p_id: id || null, p_name: name, p_kind: kind, p_active: active }));
 }
@@ -4554,6 +4957,15 @@ async function staffPrivateSave(p) { return ok(await exports.sb.rpc("staff_priva
 async function staffPrivateAll() { return ok(await exports.sb.rpc("staff_private_all")); }
 // ---------- new admission + student ID numbers (admin / office) ----------
 async function admissionSetup() { return ok(await exports.sb.rpc("admission_setup")); }
+async function admissionFormSetup() { return ok(await exports.sb.rpc("admission_form_setup")); }
+/** admission numbers: next one, whose the last one is; list of all; how they are made */
+async function admissionNoInfo() { return ok(await exports.sb.rpc("admission_no_info")); }
+async function admissionNoList() { return ok(await exports.sb.rpc("admission_no_list")); }
+async function admissionNoSave(style, prefix, width, next) { return ok(await exports.sb.rpc("admission_no_save", { p_style: style, p_prefix: prefix, p_width: width, p_next: next })); }
+/** everything of one child: details, IDs, bus, RTE, documents, brothers and sisters */
+async function admissionGet(id) { return ok(await exports.sb.rpc("admission_get", { p_student: id })); }
+/** id null = new admission */
+async function admissionSave(id, p) { return ok(await exports.sb.rpc("admission_save", { p_student: id, p })); }
 async function admissionCreate(p) { return ok(await exports.sb.rpc("admission_create", { p })); }
 async function admissionRegister(session) { return ok(await exports.sb.rpc("admission_register", { p_session: session || null })); }
 async function studentIdsGet(id) { return ok(await exports.sb.rpc("student_ids_get", { p_student: id })); }
@@ -10495,21 +10907,20 @@ async function activityPage(el, params, query) {
 __defs["js/pages/admissions.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.CATEGORIES = void 0;
-exports.ageOn = ageOn;
 exports.default = admissionsPage;
 // New admission (admin / office only — teachers never see this page)
-//  * New admission: the form (student details, IDs and documents, previous
-//    school, contact) → makes the student and keeps the ID numbers; then
-//    print the filled admission form, add the photo
+//  * New admission: the full form (admform.js) → makes the student with bus,
+//    RTE, documents and siblings; then print the filled form, add the photo
+//  * Old student: the same form for children who already study here (not a new admission)
 //  * Register: admissions of the session
-//  * Student IDs: fill APAAR / PEN / SSSM / Aadhaar … for students already in the app, Excel
+//  * Student IDs: ID numbers or the full form of students already in the app, Excel
 //  * Blank form: print an empty admission form for parents to fill by hand
 const api = require("../api.js");
 const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
 const ids_js_1 = require("../ids.js");
 const admprint_js_1 = require("../admprint.js");
+const admform_js_1 = require("../admform.js");
 const exporter_js_1 = require("../exporter.js");
 const photos_js_1 = require("../photos.js");
 const ID_FIELDS = [
@@ -10518,12 +10929,11 @@ const ID_FIELDS = [
     ["father_aadhaar", "Father Aadhaar Number", "12 digits"], ["mother_aadhaar", "Mother Aadhaar Number", "12 digits"],
     ["birth_cert_no", "Birth Certificate Number", ""], ["caste_cert_no", "Caste Certificate Number", ""],
 ];
-exports.CATEGORIES = ["ST", "SC", "OBC", "General"];
 const AADHAAR = { aadhaar: "Student", father_aadhaar: "Father", mother_aadhaar: "Mother" };
 function idsHTML(r = {}) {
     return `<div class="adm-grid">${ID_FIELDS.map(([k, label, hint]) => `<label class="field"><span>${label}</span>
       <input name="${k}" value="${(0, utils_js_1.esc)(AADHAAR[k] ? (0, ids_js_1.fmtAadhaar)(r[k] || "") : r[k] || "")}" ${k.endsWith("_no") ? 'maxlength="40"' : 'inputmode="numeric" maxlength="18"'} placeholder="${(0, utils_js_1.esc)(hint)}" autocomplete="off"></label>`).join("")}
-    <label class="field"><span>Category</span><select name="category"><option value="">—</option>${exports.CATEGORIES.map((c) => `<option ${r.category === c ? "selected" : ""}>${c}</option>`).join("")}</select></label></div>`;
+    <label class="field"><span>Category</span><select name="category"><option value="">—</option>${admform_js_1.CATEGORIES.map((c) => `<option ${r.category === c ? "selected" : ""}>${c}</option>`).join("")}</select></label></div>`;
 }
 /** checks the ID numbers; returns the cleaned values or null (after telling the user) */
 async function readIds(form) {
@@ -10551,18 +10961,8 @@ async function readIds(form) {
         return null;
     return o;
 }
-/** completed years and months from date of birth to a date (both "YYYY-MM-DD") */
-function ageOn(dob, on) {
-    if (!dob || !/^\d{4}-\d{2}-\d{2}/.test(dob) || Number(dob.slice(0, 4)) < 1900)
-        return null;
-    const [y1, m1, d1] = dob.slice(0, 10).split("-").map(Number), [y2, m2, d2] = on.slice(0, 10).split("-").map(Number);
-    let months = (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0);
-    if (months < 0)
-        return { bad: true };
-    return { y: Math.floor(months / 12), m: months % 12 };
-}
 async function admissionsPage(el, params) {
-    let tab = ["new", "register", "ids"].includes(params[0]) ? params[0] : "new";
+    let tab = ["new", "old", "register", "ids", "numbers"].includes(params[0]) ? params[0] : "new";
     let session = (0, utils_js_1.currentSession)();
     el.innerHTML = `
     <div class="stack">
@@ -10570,7 +10970,7 @@ async function admissionsPage(el, params) {
         <h2 style="margin:0;flex:1;display:flex;gap:8px;align-items:center">${(0, utils_js_1.icon)("plus", 20)} New Admission</h2>
         <button type="button" class="btn btn-sm" id="ablank">${(0, utils_js_1.icon)("print", 14)} Print blank form</button>
       </div>
-      <div class="tabs adm-tabs" style="padding:0 16px 12px"><button type="button" data-t="new">New admission</button><button type="button" data-t="register">Register</button><button type="button" data-t="ids">Student IDs</button></div></div>
+      <div class="tabs adm-tabs" style="padding:0 16px 12px"><button type="button" data-t="new">New admission</button><button type="button" data-t="old">Old student</button><button type="button" data-t="register">Register</button><button type="button" data-t="ids">Student IDs</button><button type="button" data-t="numbers">Numbers</button></div></div>
       <div id="atab">${(0, utils_js_1.loadingBlock)()}</div>
     </div>`;
     const box = (0, utils_js_1.$)("#atab", el);
@@ -10582,92 +10982,55 @@ async function admissionsPage(el, params) {
             return registerTab();
         if (tab === "ids")
             return idsTab();
-        return newTab();
+        if (tab === "numbers")
+            return numbersTab();
+        return tab === "old" ? oldTab() : newTab();
     }
     /* ========================= NEW ADMISSION ========================= */
-    async function newTab() {
-        box.innerHTML = (0, utils_js_1.loadingBlock)();
-        let setup;
-        try {
-            setup = await api.admissionSetup();
-        }
-        catch (e) {
-            box.innerHTML = (0, utils_js_1.errorBlock)(e);
-            return;
-        }
-        const cls = api_js_1.state.classes || [];
-        box.innerHTML = `<form id="af" class="stack" autocomplete="off">
-      <div class="card"><div class="card-body">
-        <h3 class="adm-h">बच्चे की जानकारी <span>/ Student details</span></h3>
-        <div class="adm-grid">
-          <label class="field"><span>Student Name *</span><input name="full_name" required maxlength="100"></label>
-          <label class="field"><span>Father Name</span><input name="father_name" maxlength="100"></label>
-          <label class="field"><span>Mother Name</span><input name="mother_name" maxlength="100"></label>
-          <label class="field"><span>Date of Birth</span><input type="date" name="date_of_birth" max="${(0, utils_js_1.todayIST)()}"><small class="adm-age" id="aage"></small></label>
-          <label class="field"><span>Gender</span><select name="gender"><option value="">—</option><option>Male</option><option>Female</option><option>Other</option></select></label>
-          <label class="field"><span>Admission Class *</span><select name="class_id" required><option value="">— choose —</option>${cls.map((c) => `<option value="${c.id}">${(0, utils_js_1.esc)(c.name)}</option>`).join("")}</select></label>
-          <label class="field"><span>Section</span><select name="section"><option value="">—</option></select></label>
-          <label class="field"><span>Medium</span><select name="medium"><option>English</option><option>Hindi</option></select></label>
-        </div></div></div>
-      <div class="card"><div class="card-body">
-        <h3 class="adm-h">ID एवं डॉक्यूमेंट जानकारी <span>/ IDs and documents</span></h3>
-        ${idsHTML()}
-        <p class="small muted" style="margin:8px 0 0">Only admin and office can see these numbers; teachers cannot. Aadhaar numbers are checked for typing mistakes.</p>
-      </div></div>
-      <div class="card"><div class="card-body">
-        <h3 class="adm-h">पिछले स्कूल की जानकारी <span>/ Previous school</span></h3>
-        <div class="adm-grid"><label class="field adm-wide"><span>Previous School Name</span><input name="prev_school" maxlength="150"></label></div>
-      </div></div>
-      <div class="card"><div class="card-body">
-        <h3 class="adm-h">प्रवेश एवं संपर्क <span>/ Admission and contact</span></h3>
-        <div class="adm-grid">
-          <label class="field"><span>Admission No. *</span><input name="admission_no" required maxlength="30" value="${(0, utils_js_1.esc)(setup.next_no)}"></label>
-          <label class="field"><span>Admission Date</span><input type="date" name="admission_date" value="${(0, utils_js_1.todayIST)()}"></label>
-          <label class="field"><span>Mobile Number (parent)</span><input name="parent_phone" inputmode="tel" maxlength="20"></label>
-          <label class="field adm-wide"><span>Address</span><input name="address" maxlength="200"></label>
-        </div>
-        <div class="adm-foot"><button type="submit" class="btn btn-primary" id="asave">${(0, utils_js_1.icon)("check", 16)} Save admission</button></div>
-      </div></div>
-    </form>`;
-        const f = (0, utils_js_1.$)("#af", box);
-        const showAge = () => {
-            const el = (0, utils_js_1.$)("#aage", box), a = ageOn(f.elements.date_of_birth.value, (0, utils_js_1.todayIST)());
-            el.className = "adm-age" + (a && (a.bad || a.y < 2 || a.y > 20) ? " warn" : "");
-            el.textContent = !a ? "" : a.bad ? "Janm tithi aaj ke baad ki hai — check karo" : `Umar (age): ${a.y} saal ${a.m} mahine${a.y < 2 || a.y > 20 ? " — saal check karo" : ""}`;
-        };
-        f.elements.date_of_birth.addEventListener("input", showAge);
-        f.elements.date_of_birth.addEventListener("change", showAge);
-        f.elements.class_id.onchange = () => {
-            const c = cls.find((x) => String(x.id) === f.elements.class_id.value);
-            f.elements.section.innerHTML = `<option value="">—</option>${(c?.sections || []).map((s) => `<option>${(0, utils_js_1.esc)(s)}</option>`).join("")}`;
-            if (c?.sections?.length === 1)
-                f.elements.section.value = c.sections[0];
-        };
-        f.onsubmit = async (e) => {
-            e.preventDefault();
-            if (!f.reportValidity())
+    const newTab = () => (0, admform_js_1.admissionForm)(box, { onSaved: done });
+    /** children who already study in the school (a school that starts with the app) */
+    let added = 0;
+    const oldTab = (keep) => (0, admform_js_1.admissionForm)(box, { old: true, keep, onSaved: (r) => { added++; oldDone(r); } });
+    function oldDone(r) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px;align-items:flex-start">
+      <div class="alert alert-success" style="width:100%">${(0, utils_js_1.icon)("check", 16)} <b>${(0, utils_js_1.esc)(r.full_name)}</b> added as an old student. Admission No. <b>${(0, utils_js_1.esc)(r.admission_no)}</b>, ${(0, utils_js_1.esc)(r.class_name)}${r.section ? ` – ${(0, utils_js_1.esc)(r.section)}` : ""}. Not counted in new admissions.</div>
+      <ul class="adm-done">${doneLines(r).map((x) => `<li>${x}</li>`).join("")}</ul>
+      <div class="id-tools"><button type="button" class="btn btn-primary" id="onext">${(0, utils_js_1.icon)("plus", 16)} Next old student (${(0, utils_js_1.esc)(r.class_name)})</button>
+        <label class="btn">${(0, utils_js_1.icon)("camera", 16)} Add photo<input type="file" accept="image/*" capture="environment" hidden id="ophoto"></label></div>
+      <div id="oph" class="small muted">${added} old student${added === 1 ? "" : "s"} added now. The class and medium stay the same for the next one.</div></div></div>`;
+        (0, utils_js_1.$)("#onext", box).onclick = () => oldTab({ class_id: r.class_id, section: r.section, medium: r.medium });
+        (0, utils_js_1.$)("#ophoto", box).onchange = async (e) => {
+            const file = e.target.files?.[0];
+            if (!file)
                 return;
-            const ids = await readIds(f);
-            if (!ids)
-                return;
-            const v = Object.fromEntries(new FormData(f));
-            const p = { ...v, ...ids, admission_no: v.admission_no.trim().toUpperCase() };
-            await (0, utils_js_1.withBusy)((0, utils_js_1.$)("#asave", box), async () => {
-                try {
-                    const r = await api.admissionCreate(p);
-                    api.logAudit("STUDENT_ADMITTED", "student", r.admission_no).catch(() => { });
-                    done(r);
-                }
-                catch (err) {
-                    (0, utils_js_1.toast)(err.message, "error");
-                }
-            });
+            try {
+                (0, utils_js_1.$)("#oph", box).textContent = "Uploading photo…";
+                await api.uploadStudentPhoto({ id: r.id, admission_no: r.admission_no }, file);
+                (0, utils_js_1.$)("#oph", box).textContent = "Photo saved.";
+            }
+            catch (err) {
+                (0, utils_js_1.$)("#oph", box).textContent = "";
+                (0, utils_js_1.toast)(err.message, "error");
+            }
         };
     }
+    /** the full form of a child already in the app */
+    function fullForm(id, after) {
+        window.scrollTo({ top: 0 });
+        return (0, admform_js_1.admissionForm)(box, { id, onCancel: after, onSaved: (r) => { (0, utils_js_1.toast)(`${r.full_name}: saved`, "success"); after(); } });
+    }
+    const doneLines = (r) => {
+        const d = r.docs || [], pend = d.filter((x) => x.status === "pending");
+        return [r.bus && `Bus: <b>${(0, utils_js_1.esc)(r.bus.route)}</b>${r.bus.stop ? `, stop ${(0, utils_js_1.esc)(r.bus.stop)}` : ""}. Added to the route.`, r.rte && `RTE: <b>Yes</b>, from ${(0, utils_js_1.esc)(r.rte.start_session)}. Added to the RTE list.`,
+            r.siblings?.length && `Family: ${r.siblings.map((s) => `<b>${(0, utils_js_1.esc)(s.full_name)}</b> (${(0, utils_js_1.esc)(s.class_name)})`).join(", ")}`,
+            d.length && `Documents: <b>${d.length - pend.length}</b> submitted, <b>${pend.length}</b> pending${pend.length ? ` (${pend.map((x) => (0, utils_js_1.esc)(x.name)).join(", ")})` : ""}`].filter(Boolean);
+    };
     function done(r) {
         window.scrollTo({ top: 0, behavior: "smooth" });
         box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px;align-items:flex-start">
       <div class="alert alert-success" style="width:100%">${(0, utils_js_1.icon)("check", 16)} <b>${(0, utils_js_1.esc)(r.full_name)}</b> admitted — Admission No. <b>${(0, utils_js_1.esc)(r.admission_no)}</b>, ${(0, utils_js_1.esc)(r.class_name)}${r.section ? ` – ${(0, utils_js_1.esc)(r.section)}` : ""}.</div>
+      <ul class="adm-done">${doneLines(r).map((x) => `<li>${x}</li>`).join("")}</ul>
       <div class="id-tools">
         <button type="button" class="btn btn-primary" id="dprint">${(0, utils_js_1.icon)("print", 16)} Print admission form</button>
         <label class="btn">${(0, utils_js_1.icon)("camera", 16)} Add photo<input type="file" accept="image/*" capture="environment" hidden id="dphoto"></label>
@@ -10712,15 +11075,15 @@ async function admissionsPage(el, params) {
       ${adm.length ? `<div class="id-rows">${adm.map((r) => `<div class="adm-row" data-id="${r.id}">${(0, photos_js_1.avatar)(r, "stu-ava id-ava")}
           <div class="id-who"><b>${(0, utils_js_1.esc)(r.full_name)}</b><span class="small muted">Adm ${(0, utils_js_1.esc)(r.admission_no)} · ${(0, utils_js_1.esc)(r.class_name)}${r.section ? ` – ${(0, utils_js_1.esc)(r.section)}` : ""} · ${(0, utils_js_1.esc)(r.admission_date ? (0, utils_js_1.fmtDay)(r.admission_date) : "")}</span>
             <span class="small">${chips(r)}</span></div>
-          <div class="lt-btns"><button type="button" class="btn btn-sm" data-pr="${r.id}">${(0, utils_js_1.icon)("print", 14)} Form</button><button type="button" class="btn btn-sm" data-ed="${r.id}">${(0, utils_js_1.icon)("edit", 14)} IDs</button></div></div>`).join("")}</div>`
+          <div class="lt-btns"><button type="button" class="btn btn-sm" data-pr="${r.id}">${(0, utils_js_1.icon)("print", 14)} Print</button><button type="button" class="btn btn-sm" data-full="${r.id}">${(0, utils_js_1.icon)("edit", 14)} Edit form</button></div></div>`).join("")}</div>`
             : (0, utils_js_1.emptyState)("No admission yet in this session", "Use the “New admission” tab.", "students")}
     </div></div>`;
         (0, photos_js_1.hydratePhotos)(box);
         (0, utils_js_1.$)("#asess", box).onchange = (e) => { session = e.target.value; registerTab(); };
-        (0, utils_js_1.$$)("[data-ed]", box).forEach((b) => b.onclick = () => editIds(b.dataset.ed, registerTab));
+        (0, utils_js_1.$$)("[data-full]", box).forEach((b) => b.onclick = () => fullForm(b.dataset.full, registerTab));
         (0, utils_js_1.$$)("[data-pr]", box).forEach((b) => b.onclick = () => (0, utils_js_1.withBusy)(b, async () => {
             try {
-                const r = await api.studentIdsGet(b.dataset.pr);
+                const r = await api.admissionGet(b.dataset.pr);
                 let photo = "";
                 if (r.photo_path) {
                     try {
@@ -10738,6 +11101,78 @@ async function admissionsPage(el, params) {
     const chips = (r) => [["APAAR", r.apaar_id], ["PEN", r.pen], ["SSSM", r.sssm_id], ["Family", r.family_id]]
         .map(([l, v]) => `<span class="chip ${v ? "chip-green" : ""}">${l} ${v ? "✓" : "—"}</span>`).join(" ")
         + ` <span class="chip ${r.aadhaar_last4 ? "chip-green" : ""}">Aadhaar ${r.aadhaar_last4 ? `••${(0, utils_js_1.esc)(r.aadhaar_last4)}` : "—"}</span>`;
+    /* ========================= ADMISSION NUMBERS ========================= */
+    async function numbersTab() {
+        box.innerHTML = (0, utils_js_1.loadingBlock)();
+        let D;
+        try {
+            D = await api.admissionNoList();
+        }
+        catch (e) {
+            box.innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        const admin = api_js_1.state.profile?.role === "admin", used = new Set(D.list.map((s) => s.no).filter((n) => n != null)), first = Math.min(...used), gaps = [];
+        if (used.size)
+            for (let n = first, a = null; n <= D.last_no + 1; n++) {
+                const miss = n <= D.last_no && !used.has(n);
+                if (miss && a == null)
+                    a = n;
+                if (!miss && a != null) {
+                    gaps.push([a, n - 1]);
+                    a = null;
+                }
+            }
+        const nGap = gaps.reduce((t, [a, b]) => t + b - a + 1, 0);
+        let q = "", view = "all";
+        box.innerHTML = `<div class="stack"><div class="card"><div class="card-body stack" style="gap:14px">
+      <div class="an-top"><div class="an-big"><span>Next number</span><b>${(0, utils_js_1.esc)(D.next)}</b><small>given by itself to the next new admission</small></div>
+        <div class="an-big last"><span>Last number</span><b>${(0, utils_js_1.esc)(D.last?.admission_no || D.last_no || "—")}</b><small>${D.last ? `${(0, utils_js_1.esc)(D.last.full_name)}, ${(0, utils_js_1.esc)(D.last.is_active ? D.last.class_name : "left the school")}${D.last.admission_date ? ` · ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(D.last.admission_date))}` : ""}` : "no number yet"}${D.last && D.last.no < D.last_no ? `. Numbers up to ${D.last_no} are used up.` : ""}</small></div>
+        ${admin ? `<button type="button" class="btn" id="an-set">${(0, utils_js_1.icon)("edit", 15)} Change how numbers are made</button>` : ""}</div>
+      <div class="id-bar an-bar"><input id="an-q" type="search" placeholder="Number or name" style="flex:1;min-width:170px"><span class="seg" id="an-v"><button type="button" data-v="all" class="on">All (${D.list.length})</button><button type="button" data-v="left">Left (${D.list.filter((s) => !s.is_active).length})</button><button type="button" data-v="gap">Not in the app (${nGap})</button></span></div>
+      <div id="an-l"></div></div></div></div>`;
+        const draw = () => {
+            const l = D.list.filter((s) => (view !== "left" || !s.is_active) && (!q || `${s.admission_no} ${s.full_name}`.toLowerCase().includes(q)));
+            (0, utils_js_1.$)("#an-l", box).innerHTML = view === "gap" ? (gaps.length ? `<p class="small muted" style="margin:0 0 10px">No child in the app has these numbers. They may be children who left before the app. A new child never gets them.</p><div class="an-gaps">${[...gaps].reverse().map(([a, b]) => `<span>${a === b ? a : `${a} – ${b}`}</span>`).join("")}</div>` : (0, utils_js_1.emptyState)("No number is missing", "", "check"))
+                : l.length ? `<div class="fn-list">${l.slice(0, 300).map((s) => `<div class="an-row"><b class="an-no">${(0, utils_js_1.esc)(s.admission_no)}</b><div><b>${(0, utils_js_1.esc)(s.full_name)}</b><span class="small muted">${(0, utils_js_1.esc)(s.class_name)}${s.section ? ` – ${(0, utils_js_1.esc)(s.section)}` : ""}${s.father_name ? ` · ${(0, utils_js_1.esc)(s.father_name)}` : ""}${s.admission_date ? ` · ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(s.admission_date))}` : ""}</span></div>${s.is_active ? "" : `<span class="chip">Left</span>`}</div>`).join("")}</div>${l.length > 300 ? `<p class="small muted">First 300 shown. Search to find others.</p>` : ""}` : (0, utils_js_1.emptyState)("Nobody found", "", "students");
+        };
+        draw();
+        (0, utils_js_1.$)("#an-q", box).oninput = (e) => { q = e.target.value.trim().toLowerCase(); if (view === "gap") {
+            view = "all";
+            (0, utils_js_1.$$)("#an-v button", box).forEach((x) => x.classList.toggle("on", x.dataset.v === "all"));
+        } draw(); };
+        (0, utils_js_1.$$)("#an-v button", box).forEach((b) => b.onclick = () => { view = b.dataset.v; (0, utils_js_1.$$)("#an-v button", box).forEach((x) => x.classList.toggle("on", x === b)); draw(); });
+        if (admin)
+            (0, utils_js_1.$)("#an-set", box).onclick = () => {
+                const y = (0, utils_js_1.currentSession)().slice(0, 4);
+                const m = (0, utils_js_1.openModal)({ title: "How admission numbers are made", body: `<form id="anf" class="stack" style="gap:14px">
+          <div class="an-st"><label><input type="radio" name="style" value="plain" ${D.style === "plain" ? "checked" : ""}><span><b>One series</b><small>676, 677, 678 … never starts again</small></span></label>
+            <label><input type="radio" name="style" value="session" ${D.style === "session" ? "checked" : ""}><span><b>New series every session</b><small>${y}/001, ${y}/002 … starts again in April</small></span></label></div>
+          <div class="adm-grid"><label class="field"><span>Letters before the number <span class="hint">(optional)</span></span><input name="prefix" maxlength="12" value="${(0, utils_js_1.esc)(D.prefix)}" placeholder="e.g. SV-"></label>
+            <label class="field"><span class="req">Next number</span><input name="next" inputmode="numeric" maxlength="8" value="${D.last_no + 1}"></label></div>
+          <div class="an-pre">The next child gets <b id="an-p"></b></div><p class="small muted" style="margin:0">Numbers of children already in the app are not changed.</p><p class="ai-warn" id="an-e" hidden></p></form>`,
+                    footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-ok>Save</button>` });
+                const f = (0, utils_js_1.$)("#anf", m.el), e = f.elements, wid = () => (e.style.value === "session" ? 3 : 0);
+                const pre = () => { (0, utils_js_1.$)("#an-p", f).textContent = `${e.prefix.value.trim().toUpperCase()}${e.style.value === "session" ? `${y}/` : ""}${e.next.value.replace(/\D/g, "").padStart(wid(), "0") || "?"}`; };
+                f.oninput = pre;
+                (0, utils_js_1.$$)("[name=style]", f).forEach((r) => r.onchange = () => { e.next.value = r.value === D.style ? D.last_no + 1 : r.value === "session" ? 1 : ""; pre(); });
+                pre();
+                f.onsubmit = (ev) => ev.preventDefault();
+                (0, utils_js_1.$)("[data-x]", m.el).onclick = m.close;
+                const ok = (0, utils_js_1.$)("[data-ok]", m.el);
+                ok.onclick = () => (0, utils_js_1.withBusy)(ok, async () => { try {
+                    await api.admissionNoSave(e.style.value, e.prefix.value, wid(), Number(e.next.value.replace(/\D/g, "")) || null);
+                    m.close();
+                    (0, utils_js_1.toast)("Saved", "success");
+                    numbersTab();
+                }
+                catch (er) {
+                    const w = (0, utils_js_1.$)("#an-e", f);
+                    w.textContent = er.message;
+                    w.hidden = false;
+                } });
+            };
+    }
     /* ========================= IDS OF ALL STUDENTS ========================= */
     let idsClass = 0;
     async function idsTab() {
@@ -10764,20 +11199,24 @@ async function admissionsPage(el, params) {
       <div class="id-rows">${rows.map((r) => `<div class="adm-row">${(0, photos_js_1.avatar)(r, "stu-ava id-ava")}
         <div class="id-who" data-ed="${r.id}"><b>${(0, utils_js_1.esc)(r.full_name)}</b><span class="small muted">Adm ${(0, utils_js_1.esc)(r.admission_no)}${r.section ? ` · ${(0, utils_js_1.esc)(r.section)}` : ""}${r.father_name ? ` · ${(0, utils_js_1.esc)(r.father_name)}` : ""}</span>
           <span class="small">${chips({ ...r, aadhaar_last4: r.aadhaar ? String(r.aadhaar).slice(-4) : "" })}</span></div>
-        <div class="lt-btns"><button type="button" class="btn btn-sm" data-ed="${r.id}">${(0, utils_js_1.icon)("edit", 14)} IDs</button></div></div>`).join("")}</div>`;
+        <div class="lt-btns"><button type="button" class="btn btn-sm" data-ed="${r.id}">${(0, utils_js_1.icon)("edit", 14)} IDs</button><button type="button" class="btn btn-sm" data-full="${r.id}">${(0, utils_js_1.icon)("doc", 14)} Full form</button></div></div>`).join("")}</div>`;
         (0, photos_js_1.hydratePhotos)(box);
         (0, utils_js_1.$$)("[data-ed]", box).forEach((b) => b.onclick = () => editIds(b.dataset.ed, idsTab));
+        (0, utils_js_1.$$)("[data-full]", box).forEach((b) => b.onclick = () => fullForm(b.dataset.full, idsTab));
         (0, utils_js_1.$)("#ixl", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
             try {
                 const cols = [["full_name", "Name", 22], ["admission_no", "Adm No", 9], ["cls", "Class", 10], ["father_name", "Father", 20], ["mother_name", "Mother", 18],
                     ["dob", "Date of birth", 12], ["gender", "Gender", 8], ["apaar_id", "APAAR ID", 15], ["pen", "PEN", 14], ["sssm_id", "SSSM ID", 12], ["family_id", "Family ID", 11],
                     ["aadhaar", "Student Aadhaar", 16], ["father_aadhaar", "Father Aadhaar", 16], ["mother_aadhaar", "Mother Aadhaar", 16],
-                    ["birth_cert_no", "Birth cert. no.", 16], ["caste_cert_no", "Caste cert. no.", 16], ["category", "Category", 9], ["prev_school", "Previous school", 24], ["parent_phone", "Mobile", 13]];
+                    ["birth_cert_no", "Birth cert. no.", 16], ["caste_cert_no", "Caste cert. no.", 16], ["category", "Category", 9], ["prev_school", "Previous school", 24], ["parent_phone", "Mobile", 13],
+                    ["address", "Village / address", 20], ["name_hi", "Name in Hindi", 20], ["religion", "Religion", 10], ["caste", "Caste", 14], ["admission_class", "Class at admission", 12], ["blood_group", "Blood group", 8],
+                    ["disability", "Disability", 14], ["father_job", "Father's work", 16], ["mother_job", "Mother's work", 16], ["income", "Yearly income", 12], ["mother_phone", "Mother's mobile", 13],
+                    ["tehsil", "Tehsil", 14], ["district", "District", 14], ["pincode", "Pincode", 9], ["bpl_no", "BPL card no.", 14]];
                 const cname = (api_js_1.state.classes.find((c) => c.id === idsClass) || {}).name || "";
                 await (0, exporter_js_1.exportReportExcel)({ title: `Student IDs — ${cname}`, filename: `Student IDs ${cname}`,
                     subtitle: "Contains Aadhaar numbers. Keep this file safe; do not share it.",
                     sections: [{ heading: cname, columns: cols.map(([key, label, xw]) => ({ key, label, xw })),
-                            rows: rows.map((r) => ({ ...r, cls: `${r.class_name}${r.section ? ` ${r.section}` : ""}`, dob: r.date_of_birth ? (0, utils_js_1.fmtDay)(r.date_of_birth) : "",
+                            rows: rows.map((r) => ({ ...(r.more || {}), ...r, cls: `${r.class_name}${r.section ? ` ${r.section}` : ""}`, dob: r.date_of_birth ? (0, utils_js_1.fmtDay)(r.date_of_birth) : "",
                                 aadhaar: (0, ids_js_1.fmtAadhaar)(r.aadhaar || ""), father_aadhaar: (0, ids_js_1.fmtAadhaar)(r.father_aadhaar || ""), mother_aadhaar: (0, ids_js_1.fmtAadhaar)(r.mother_aadhaar || "") })) }] });
             }
             catch (ex) {
@@ -12460,14 +12899,16 @@ exports.default = documentsPage;
 //  * Search a student → tick the documents NOT yet submitted → Save.
 //    Unticking a document marks it "received".
 //  * List of every student with pending documents (filter by class / document),
-//    WhatsApp reminder to one parent or to many selected parents at once.
-//    Reminders can be sent again later; the last reminder date is shown.
+//    PDF. For the school only: nothing goes to parents from here (Dec 2026).
+//    TO_PARENTS = true brings the WhatsApp reminders back.
 const api = require("../api.js");
 const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
 const components_js_1 = require("../components.js");
 const whatsapp_js_1 = require("../whatsapp.js");
 const exporter_js_1 = require("../exporter.js");
+/** WhatsApp reminders to parents from this page: off, the list is for the school only */
+const TO_PARENTS = false;
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const ymd = (ts) => (ts ? new Date(ts).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) : "");
 async function documentsPage(el, params, query) {
@@ -12482,7 +12923,7 @@ async function documentsPage(el, params, query) {
           ${isAdmin ? `<button type="button" class="btn btn-sm" id="types">${(0, utils_js_1.icon)("list", 15)} Document list</button>` : ""}</div>
         <div class="card-body stack">
           <p class="muted small" style="margin:0">Search a student, tick the documents that are <b>not submitted yet</b> and press Save.
-            When a document comes in, open the student again and untick it.</p>
+            When a document comes in, open the student again and untick it.${TO_PARENTS ? "" : " This list is only for the school; nothing is sent to parents."}</p>
           <div class="search-row">
             <div class="big-search"><span class="search-ico">${(0, utils_js_1.icon)("search", 22)}</span>
               <input id="sq" type="search" autocomplete="off" placeholder="Student name or admission no." aria-label="Search student"></div>
@@ -12570,19 +13011,20 @@ async function documentsPage(el, params, query) {
             return;
         }
         list.innerHTML = `<div class="table-wrap"><table class="table responsive doc-table">
-      <thead><tr><th class="sel-col"><input type="checkbox" id="dall" aria-label="Select all shown"></th><th>Student</th><th>Class</th><th>Pending documents</th><th>Since</th><th>Last reminder</th><th></th></tr></thead>
+      <thead><tr>${TO_PARENTS ? `<th class="sel-col"><input type="checkbox" id="dall" aria-label="Select all shown"></th>` : ""}<th>Student</th><th>Class</th><th>Pending documents</th><th>Since</th>${TO_PARENTS ? "<th>Last reminder</th>" : ""}<th></th></tr></thead>
       <tbody>${rows.map((g) => `<tr data-sid="${(0, utils_js_1.esc)(g.student.id)}">
-        <td class="sel-col" data-label="Select"><input type="checkbox" data-dsel="${(0, utils_js_1.esc)(g.student.id)}" ${sel.has(g.student.id) ? "checked" : ""} aria-label="Select ${(0, utils_js_1.esc)(g.student.full_name)}"></td>
+        ${TO_PARENTS ? `<td class="sel-col" data-label="Select"><input type="checkbox" data-dsel="${(0, utils_js_1.esc)(g.student.id)}" ${sel.has(g.student.id) ? "checked" : ""} aria-label="Select ${(0, utils_js_1.esc)(g.student.full_name)}"></td>` : ""}
         <td data-label="Student"><div><b>${(0, utils_js_1.esc)(g.student.full_name)}</b><div class="muted small">Adm. ${(0, utils_js_1.esc)(g.student.admission_no)}${g.student.father_name ? ` · ${(0, utils_js_1.esc)(g.student.father_name)}` : ""}</div></div></td>
         <td data-label="Class">${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(g.student.classes?.name, g.student.section))}</td>
         <td data-label="Pending"><div class="doc-chips">${g.docs.map((d) => `<span class="chip chip-doc">${(0, utils_js_1.esc)(d.doc_name)}</span>`).join(" ")}
           ${g.docs.find((d) => d.note) ? `<div class="muted small">📝 ${(0, utils_js_1.esc)(g.docs.find((d) => d.note).note)}</div>` : ""}</div></td>
         <td data-label="Since">${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(ymd(g.since)))}</td>
-        <td data-label="Last reminder">${g.last ? `<span class="chip chip-sent" title="${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(g.last))}">${(0, utils_js_1.icon)("check", 12)} ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(ymd(g.last)))}${g.times > 1 ? ` · ${g.times}×` : ""}</span>` : `<span class="muted small">Not sent</span>`}</td>
+        ${TO_PARENTS ? `<td data-label="Last reminder">${g.last ? `<span class="chip chip-sent" title="${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(g.last))}">${(0, utils_js_1.icon)("check", 12)} ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(ymd(g.last)))}${g.times > 1 ? ` · ${g.times}×` : ""}</span>` : `<span class="muted small">Not sent</span>`}</td>` : ""}
         <td data-label="" class="doc-act"><div><button type="button" class="btn btn-sm" data-edit="${(0, utils_js_1.esc)(g.student.id)}">Edit</button>
-          ${(0, whatsapp_js_1.waButton)(`data-wa="${(0, utils_js_1.esc)(g.student.id)}"`)}</div></td></tr>`).join("")}</tbody></table></div>`;
+          ${TO_PARENTS ? (0, whatsapp_js_1.waButton)(`data-wa="${(0, utils_js_1.esc)(g.student.id)}"`) : ""}</div></td></tr>`).join("")}</tbody></table></div>`;
         (0, utils_js_1.$$)("[data-dsel]", list).forEach((cb) => cb.onchange = () => { cb.checked ? sel.add(cb.dataset.dsel) : sel.delete(cb.dataset.dsel); selBar(); });
-        (0, utils_js_1.$)("#dall", list).onchange = (e) => { (0, utils_js_1.$$)("[data-dsel]", list).forEach((b) => { b.checked = e.target.checked; e.target.checked ? sel.add(b.dataset.dsel) : sel.delete(b.dataset.dsel); }); selBar(); };
+        if (TO_PARENTS)
+            (0, utils_js_1.$)("#dall", list).onchange = (e) => { (0, utils_js_1.$$)("[data-dsel]", list).forEach((b) => { b.checked = e.target.checked; e.target.checked ? sel.add(b.dataset.dsel) : sel.delete(b.dataset.dsel); }); selBar(); };
         (0, utils_js_1.$$)("[data-edit]", list).forEach((b) => b.onclick = () => { const g = groups.find((x) => x.student.id === b.dataset.edit); if (g)
             openEditor(g.student); });
         (0, utils_js_1.$$)("[data-wa]", list).forEach((b) => b.onclick = () => {
@@ -12666,11 +13108,11 @@ async function documentsPage(el, params, query) {
       <div class="doc-grid">${names.map((n) => `<label class="doc-opt ${pend.has(n) ? "on" : ""}"><input type="checkbox" value="${(0, utils_js_1.esc)(n)}" ${pend.has(n) ? "checked" : ""}>
         <span>${(0, utils_js_1.esc)(n)}${recv.has(n) ? `<span class="muted small"> · received ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(ymd(recv.get(n).received_at)))}</span>` : ""}</span></label>`).join("")}</div>
       <div class="doc-other"><input id="ed-other" maxlength="80" placeholder="Other document (type the name)"><button type="button" class="btn btn-sm" id="ed-add">+ Add</button></div>
-      <label class="field" style="margin-top:8px"><span>Note for parents (optional)</span>
-        <input id="ed-note" maxlength="300" value="${(0, utils_js_1.esc)(note)}" placeholder="e.g. Please submit by 15 December"></label>
+      <label class="field" style="margin-top:8px"><span>${TO_PARENTS ? "Note for parents" : "Note"} (optional)</span>
+        <input id="ed-note" maxlength="300" value="${(0, utils_js_1.esc)(note)}" placeholder="${TO_PARENTS ? "e.g. Please submit by 15 December" : "e.g. Father will bring it by 15 January"}"></label>
       <div class="btn-row" style="margin-top:10px">
         <button type="button" class="btn btn-primary" id="ed-save">Save</button>
-        <button type="button" class="btn btn-wa" id="ed-wa">${(0, utils_js_1.icon)("whatsapp", 16)} Save &amp; WhatsApp</button>
+        ${TO_PARENTS ? `<button type="button" class="btn btn-wa" id="ed-wa">${(0, utils_js_1.icon)("whatsapp", 16)} Save &amp; WhatsApp</button>` : ""}
         <span class="muted small" id="ed-count"></span></div></div>`;
         const count = () => {
             const n = (0, utils_js_1.$$)(".doc-grid input:checked", editor).length;
@@ -12718,31 +13160,32 @@ async function documentsPage(el, params, query) {
                 (0, utils_js_1.toast)(er.message, "error");
             }
         }, "Saving…");
-        (0, utils_js_1.$)("#ed-wa", editor).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
-            try {
-                const pending = await save();
-                if (!pending.length) {
-                    (0, utils_js_1.toast)("Nothing pending, so no message is needed.", "error");
-                    return;
+        if (TO_PARENTS)
+            (0, utils_js_1.$)("#ed-wa", editor).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+                try {
+                    const pending = await save();
+                    if (!pending.length) {
+                        (0, utils_js_1.toast)("Nothing pending, so no message is needed.", "error");
+                        return;
+                    }
+                    const docs = await api.studentDocs(picked.id);
+                    const st = picked;
+                    editor.innerHTML = "";
+                    (0, utils_js_1.$)("#sq", el).value = "";
+                    (0, whatsapp_js_1.sendDocumentsWhatsApp)(st, docs.filter((d) => d.status === "pending"), hi, () => loadList());
                 }
-                const docs = await api.studentDocs(picked.id);
-                const st = picked;
-                editor.innerHTML = "";
-                (0, utils_js_1.$)("#sq", el).value = "";
-                (0, whatsapp_js_1.sendDocumentsWhatsApp)(st, docs.filter((d) => d.status === "pending"), hi, () => loadList());
-            }
-            catch (er) {
-                (0, utils_js_1.toast)(er.message, "error");
-            }
-        }, "Saving…");
+                catch (er) {
+                    (0, utils_js_1.toast)(er.message, "error");
+                }
+            }, "Saving…");
     }
     /* ---------- admin: the document list ---------- */
     (0, utils_js_1.$)("#types", el)?.addEventListener("click", () => {
         const m = (0, utils_js_1.openModal)({ title: "Document list", size: "lg", body: (0, utils_js_1.loadingBlock)() });
         const draw = () => {
             m.body.innerHTML = `<div class="stack">
-        <p class="muted small" style="margin:0">The Hindi name is used in the WhatsApp message. Hidden documents are not shown for new entries.</p>
-        <div class="table-wrap"><table class="table"><thead><tr><th>Document</th><th>Hindi name (WhatsApp)</th><th>Shown</th></tr></thead><tbody>
+        <p class="muted small" style="margin:0">${TO_PARENTS ? "The Hindi name is used in the WhatsApp message. " : ""}Hidden documents are not shown for new entries.</p>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Document</th><th>Hindi name</th><th>Shown</th></tr></thead><tbody>
         ${types.map((t) => `<tr><td data-label="Document">${(0, utils_js_1.esc)(t.name)}</td>
           <td data-label="Hindi"><input data-hi="${t.id}" value="${(0, utils_js_1.esc)(t.name_hi || "")}" maxlength="80" placeholder="${(0, utils_js_1.esc)(t.name)}"></td>
           <td data-label="Shown"><input type="checkbox" data-act="${t.id}" ${t.is_active ? "checked" : ""}></td></tr>`).join("")}
@@ -12824,12 +13267,12 @@ const rs = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFracti
 const num = (v) => { const n = Number(String(v ?? "").replace(/[^0-9.]/g, "")); return Number.isFinite(n) ? n : 0; };
 const MODE = { cash: "Cash", upi: "UPI", cheque: "Cheque" };
 const KIND = { call: "📞 Call", whatsapp: "💬 WhatsApp", visit: "🏫 Parent came", note: "📝 Note", promise: "🤝 Promise" };
-const HEAD_KINDS = [["tuition", "Tuition"], ["admission", "Admission / Annual"], ["exam", "Exam"], ["bus", "Bus (only bus students)"], ["other", "Other"]];
+const HEAD_KINDS = [["tuition", "Tuition"], ["admission", "Admission (only new children, one time)"], ["exam", "Exam"], ["bus", "Bus (only bus students)"], ["other", "Other"]];
 const addDays = (d, n) => { const x = new Date(d + "T00:00:00"); x.setDate(x.getDate() + n); return x.toLocaleDateString("en-CA"); };
 const monthStart = () => (0, utils_js_1.todayIST)().slice(0, 8) + "01";
 async function feesPage(el, params, query) {
     const isAdmin = api_js_1.state.profile.role === "admin";
-    let tab = ["collect", "dues", "collection", "setup"].includes(params[0]) ? params[0] : "collect";
+    let tab = ["collect", "dues", "collection", "new", "setup"].includes(params[0]) ? params[0] : "collect";
     let session = (0, utils_js_1.currentSession)();
     const go = (t, extra = "") => { tab = t; history.replaceState(null, "", `#/fees/${t}${extra}`); show(); };
     el.innerHTML = `
@@ -12844,6 +13287,7 @@ async function feesPage(el, params, query) {
         <button type="button" data-t="collect">Collect fees</button>
         <button type="button" data-t="dues">Dues & follow-up</button>
         <button type="button" data-t="collection">Collection</button>
+        <button type="button" data-t="new">New / old students</button>
         <button type="button" data-t="setup">Setup</button>
       </div></div>
       <div id="ftab"></div>
@@ -12863,6 +13307,8 @@ async function feesPage(el, params, query) {
             return duesTab(box);
         if (tab === "collection")
             return collectionTab(box);
+        if (tab === "new")
+            return newTab(box);
         if (tab === "setup")
             return setupTab(box);
         return collectTab(box, query.student || params[1]);
@@ -12923,6 +13369,7 @@ async function feesPage(el, params, query) {
             ${s.parent_phone ? ` · 📞 ${(0, utils_js_1.esc)(s.parent_phone)}` : ""}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
             <span id="f-rte"></span>
+            ${d.is_new === true ? `<span class="chip chip-green">New this session: admission fee added</span>` : d.is_new === false ? `<span class="chip">Old student: no admission fee</span>` : ""}
             ${d.on_bus ? `<span class="chip">${(0, utils_js_1.icon)("bus", 12)} Bus student</span>` : ""}
             ${cRow ? `<span class="chip chip-green">Concession${Number(cRow.percent) ? ` ${Number(cRow.percent)}%` : ""}${Number(cRow.flat_amount) ? ` + ${rs(cRow.flat_amount)}` : ""}${cRow.reason ? ` · ${(0, utils_js_1.esc)(cRow.reason)}` : ""}</span>` : ""}
           </div>
@@ -13434,6 +13881,60 @@ async function feesPage(el, params, query) {
         load();
     }
     /* ============================== SETUP ============================== */
+    /* =========================== NEW / OLD =========================== */
+    async function newTab(box) {
+        box.innerHTML = (0, utils_js_1.loadingBlock)();
+        let D;
+        try {
+            D = await api.feesNewList(session);
+        }
+        catch (e) {
+            box.innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        const L = D.students, fee = (s) => Number(D.fees[s.class_id] || 0), change = new Map(), isNew = (s) => (change.has(s.id) ? change.get(s.id) : s.is_new);
+        let cls = "", show2 = "all", q = "";
+        box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px">
+      <div><h3 style="margin:0 0 4px">Who is new in ${(0, utils_js_1.esc)(D.session)}?</h3><p class="small muted" style="margin:0">The admission fee is added only to the children marked <b>New</b>, one time. Everyone else is old: no admission fee. Next session they become old by themselves.</p></div>
+      <div class="stats fee-stats" id="n-st"></div>
+      <div class="id-bar"><select id="n-c" aria-label="Class"><option value="">All classes</option>${api_js_1.state.classes.map((c) => `<option value="${c.id}">${(0, utils_js_1.esc)(c.name)}</option>`).join("")}</select>
+        <span class="seg" id="n-s"><button type="button" data-v="all" class="on">All</button><button type="button" data-v="new">New</button><button type="button" data-v="nodate">Date not known</button></span>
+        <input id="n-q" type="search" placeholder="Name or admission no." style="flex:1;min-width:150px"></div>
+      <div id="n-l" class="fn-list"></div></div></div>
+      ${isAdmin ? `<div class="adm-save" id="n-sv" hidden><span class="small" id="n-ct"></span><button type="button" class="btn" id="n-x">Undo</button><button type="button" class="btn btn-primary" id="n-ok">${(0, utils_js_1.icon)("check", 16)} Save</button></div>` : ""}`;
+        const draw = () => {
+            const nw = L.filter(isNew), sum = nw.reduce((a, s) => a + fee(s), 0), all = L.reduce((a, s) => a + fee(s), 0);
+            (0, utils_js_1.$)("#n-st", box).innerHTML = `<div class="stat"><div class="stat-label">New students</div><div class="stat-value">${nw.length}</div></div><div class="stat"><div class="stat-label">Old students</div><div class="stat-value">${L.length - nw.length}</div></div>
+        <div class="stat"><div class="stat-label">Admission fees in all</div><div class="stat-value">${rs(sum)}</div><div class="stat-foot">it was ${rs(all)} when everyone paid</div></div>`;
+            const l = L.filter((s) => (!cls || String(s.class_id) === cls) && (show2 === "all" || (show2 === "new" ? isNew(s) : !s.by)) && (!q || `${s.full_name} ${s.admission_no}`.toLowerCase().includes(q)));
+            (0, utils_js_1.$)("#n-l", box).innerHTML = l.slice(0, 400).map((s) => `<div class="fn-row ${isNew(s) ? "new" : ""}"><div><b>${(0, utils_js_1.esc)(s.full_name)}</b><span class="small muted">Adm ${(0, utils_js_1.esc)(s.admission_no)} · ${(0, utils_js_1.esc)((0, utils_js_1.classLabel)((api_js_1.state.classes.find((c) => c.id === s.class_id) || {}).name, s.section))}${s.father_name ? ` · ${(0, utils_js_1.esc)(s.father_name)}` : ""}</span>
+          <span class="small ${s.by ? "muted" : "fn-warn"}">${s.admission_date ? `Admission: ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(s.admission_date))}` : s.by ? "Marked by the school" : "Admission date not known: taken as old"}</span></div>
+        <div class="fn-r"><span class="small">${isNew(s) ? `+ ${rs(fee(s))}` : "No fee"}</span><span class="seg" data-n="${s.id}"><button type="button" data-v="1" class="${isNew(s) ? "on" : ""}" ${isAdmin ? "" : "disabled"}>New</button><button type="button" data-v="0" class="${isNew(s) ? "" : "on"}" ${isAdmin ? "" : "disabled"}>Old</button></span></div></div>`).join("") || (0, utils_js_1.emptyState)("No student here", "", "students");
+            (0, utils_js_1.$$)("[data-n] button", box).forEach((b) => b.onclick = () => { const i = b.parentElement.dataset.n, s = L.find((x) => x.id === i), v = b.dataset.v === "1"; if (v === s.is_new)
+                change.delete(i);
+            else
+                change.set(i, v); draw(); });
+            if (isAdmin) {
+                (0, utils_js_1.$)("#n-sv", box).hidden = !change.size;
+                (0, utils_js_1.$)("#n-ct", box).innerHTML = `<b>${change.size}</b> changed, not saved yet`;
+            }
+        };
+        draw();
+        (0, utils_js_1.$)("#n-c", box).onchange = (e) => { cls = e.target.value; draw(); };
+        (0, utils_js_1.$$)("#n-s button", box).forEach((b) => b.onclick = () => { show2 = b.dataset.v; (0, utils_js_1.$$)("#n-s button", box).forEach((x) => x.classList.toggle("on", x === b)); draw(); });
+        (0, utils_js_1.$)("#n-q", box).oninput = (e) => { q = e.target.value.trim().toLowerCase(); draw(); };
+        if (isAdmin) {
+            (0, utils_js_1.$)("#n-x", box).onclick = () => { change.clear(); draw(); };
+            (0, utils_js_1.$)("#n-ok", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => { try {
+                await api.feesNewSave(session, [...change].map(([id, is_new]) => ({ id, is_new })));
+                (0, utils_js_1.toast)("Saved. The fees are worked out again.", "success");
+                newTab(box);
+            }
+            catch (er) {
+                (0, utils_js_1.toast)(er.message, "error");
+            } });
+        }
+    }
     async function setupTab(box) {
         box.innerHTML = (0, utils_js_1.loadingBlock)("Loading fee setup…");
         let S;
@@ -13456,7 +13957,7 @@ async function feesPage(el, params, query) {
       <div class="card"><div class="card-head"><h3>Class-wise fees (${(0, utils_js_1.esc)(S.session)})</h3></div><div class="card-body stack">
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <label class="small muted">Class</label><select id="scls">${api_js_1.state.classes.map((c) => `<option value="${c.id}">${(0, utils_js_1.esc)(c.name)}</option>`).join("")}</select>
-          <span class="muted small">Bus fees are added only for students on a bus route.</span>
+          <span class="muted small">Bus fees are added only for students on a bus route, and admission fees only for new students.</span>
         </div>
         <div id="sgrid"></div>
         ${ro ? "" : `<div class="field"><span>Also use the same fees for:</span>
@@ -19251,7 +19752,7 @@ exports.default = rollsPage;
 // Number = class prefix + 2 digits (N01, L01, U01, 101, 501, 1001). Given numbers stay; only admin renumbers.
 const api = require("../api.js");
 const utils_js_1 = require("../utils.js");
-const admissions_js_1 = require("./admissions.js");
+const admform_js_1 = require("../admform.js");
 const rollprint_js_1 = require("../rollprint.js");
 const ORDER_TEXT = "ST girls → ST boys → SC girls → SC boys → OBC girls → OBC boys → General girls → General boys (A→Z by name in each group)";
 const g = (x) => (/^f/i.test(x || "") ? "Girl" : /^m/i.test(x || "") ? "Boy" : x || "—");
@@ -19364,7 +19865,7 @@ async function rollsPage(el, params) {
           <td class="rl-roll">${s.roll_no ? `<b>${(0, utils_js_1.esc)(s.roll_no)}</b>` : preview ? `<span class="muted" title="Preview">${(0, utils_js_1.esc)(s.new_roll)}</span>` : `<span class="chip chip-amber">new</span>`}</td>
           <td><b>${(0, utils_js_1.esc)(s.full_name)}</b><br><span class="small muted">Adm ${(0, utils_js_1.esc)(s.admission_no || "—")}${s.father_name ? ` · ${(0, utils_js_1.esc)(s.father_name)}` : ""}${C.multi_section && s.section ? ` · Sec ${(0, utils_js_1.esc)(s.section)}` : ""}</span></td>
           <td>${(0, utils_js_1.esc)(g(s.gender))}</td>
-          <td><select class="rl-cat" data-cat="${s.student_id}"><option value="">—</option>${admissions_js_1.CATEGORIES.map((c) => `<option ${s.category === c ? "selected" : ""}>${c}</option>`).join("")}</select></td>
+          <td><select class="rl-cat" data-cat="${s.student_id}"><option value="">—</option>${admform_js_1.CATEGORIES.map((c) => `<option ${s.category === c ? "selected" : ""}>${c}</option>`).join("")}</select></td>
           ${C.is_admin ? `<td>${s.roll_no ? `<button type="button" class="btn btn-sm btn-ghost" data-ed="${s.student_id}" title="Change roll number">${(0, utils_js_1.icon)("edit", 14)}</button>` : ""}</td>` : ""}</tr>`).join("")}</tbody></table></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" class="btn" id="rcat" disabled>${(0, utils_js_1.icon)("check", 16)} Save categories</button>
@@ -22235,6 +22736,10 @@ async function tcPage(el, params, query) {
         tb.innerHTML = (0, utils_js_1.loadingBlock)();
         try {
             picked = await api.scertPrefill(id);
+            try {
+                picked.adm = await api.studentIdsGet(id);
+            }
+            catch { /* the form can be filled by hand */ }
         }
         catch (e) {
             tb.innerHTML = (0, utils_js_1.errorBlock)(e);
@@ -22262,7 +22767,7 @@ async function tcPage(el, params, query) {
         const base = { name: s.full_name, father: s.father_name || "", mother: s.mother_name || "", gender: s.gender || "", dob: s.date_of_birth || "",
             admission_no: s.admission_no, admission_date: ids.admission_date || "", roll_no: picked.roll || "" };
         if (kind === "tc") {
-            return { ...base, nationality: "Indian", category: ids.category || "", admission_class: "", last_class: lastClass, last_session: r?.session || (0, utils_js_1.currentSession)(),
+            return { ...base, nationality: picked.adm?.more?.nationality || "Indian", category: ids.category || "", admission_class: picked.adm?.admission_class || "", last_class: lastClass, last_session: r?.session || (0, utils_js_1.currentSession)(),
                 result: r ? (["pass", "fail", "supp"].includes(r.result) ? r.result : r.result === "grades" ? "pass" : "appearing") : "appearing",
                 result_note: r && r.percent != null ? `${r.percent}%` : "", promoted_to: r && ["pass", "grades"].includes(r.result) ? nextClassName(r.class_name) || "—" : "",
                 fees_upto: "", work_days: "", present_days: "", conduct: "good", leaving_date: (0, utils_js_1.todayIST)(), applied_on: (0, utils_js_1.todayIST)(),
