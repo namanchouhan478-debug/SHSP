@@ -146,7 +146,7 @@ async function graph(path: string, init: RequestInit = {}) {
   return d;
 }
 
-const KINDS = ["complaint", "monthly", "summary", "documents", "absence", "fees", "fee_receipt", "result", "exam_tt", "certificate", "half_day"];
+const KINDS = ["complaint", "monthly", "summary", "documents", "absence", "fees", "fee_receipt", "result", "exam_tt", "certificate", "half_day", "exam_absent", "notebook"];
 
 /** The record must exist and not be sent yet (documents can be reminded again). */
 // deno-lint-ignore no-explicit-any
@@ -162,7 +162,7 @@ async function checkRecord(sb: any, kind: string, markId: string):
     if (!s) return { error: "Student not found", status: 404 };
     return { studentId: s.id, prevStatus: null, studentName: s.full_name };
   }
-  if (kind === "result" || kind === "exam_tt") {
+  if (kind === "result" || kind === "exam_tt" || kind === "exam_absent") {
     const m = /^(\d+):([0-9a-fA-F-]{36})$/.exec(markId);
     if (!m) return { error: "Record not found", status: 404 };
     const { data: e } = await sb.from("result_exams").select("id").eq("id", Number(m[1])).maybeSingle();
@@ -170,6 +170,15 @@ async function checkRecord(sb: any, kind: string, markId: string):
     const { data: s } = await sb.from("students").select("id, full_name").eq("id", m[2]).maybeSingle();
     if (!s) return { error: "Student not found", status: 404 };
     return { studentId: s.id, prevStatus: null, studentName: s.full_name };
+  }
+  if (kind === "notebook") {   // "week:student"; nb_messages runs as the signed-in admin / office user
+    const m = /^(\d{4}-\d{2}-\d{2}):([0-9a-fA-F-]{36})$/.exec(markId);
+    if (!m) return { error: "Record not found", status: 404 };
+    const { data: l } = await sb.rpc("nb_messages", { p_week: m[1] });
+    // deno-lint-ignore no-explicit-any
+    const r = (Array.isArray(l) ? l : []).find((x: any) => x.student_id === m[2]);
+    if (!r) return { error: "The copy of this child is complete now.", status: 409 };
+    return { studentId: r.student_id, prevStatus: null, studentName: r.full_name };
   }
   if (kind === "half_day") {
     if (!/^\d+$/.test(markId)) return { error: "Half day record not found", status: 404 };
