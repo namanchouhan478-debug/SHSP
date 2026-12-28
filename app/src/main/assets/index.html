@@ -2478,6 +2478,32 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 .bk-n b { font-size: 1.25rem; color: var(--navy-900); font-variant-numeric: tabular-nums; } .bk-n span { font-size: .8rem; color: var(--grey-600); }
 @media (max-width: 640px) { .bk-top .btn { width: 100%; } .bk-files { grid-template-columns: minmax(0, 1fr); } .bk-n { grid-template-columns: 1fr 1fr; } }
 
+/* ---------- old fees ---------- */
+.of-l { border: 1px solid var(--grey-300); border-radius: 12px; overflow: hidden; }
+.of-h, .of-r { display: grid; grid-template-columns: minmax(0, 1.7fr) 1fr 1fr 1fr 1fr; gap: 6px 14px; align-items: center; padding: 9px 14px; }
+.of-h { background: var(--navy-50); font-size: .8rem; font-weight: 700; color: var(--navy-800); }
+.of-r { border-top: 1px solid var(--grey-200); font-variant-numeric: tabular-nums; }
+.of-r.ch { background: #fffbeb; }
+.of-n { display: grid; min-width: 0; } .of-r small { display: block; font-size: .76rem; }
+.of-r input { width: 100%; max-width: 150px; min-height: 40px; text-align: right; font-weight: 600; }
+.of-ok { color: var(--resolved); }
+.of-w { grid-column: 1 / -1; color: #b45309; font-weight: 600; } .of-w[hidden] { display: none; }
+.of-x, .of-end, .of-lock { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.of-end, .of-lock { justify-content: space-between; padding: 12px 14px; border: 1px solid var(--grey-200); border-radius: 12px; }
+.of-end > div, .of-lock > div { display: grid; flex: 1; min-width: 180px; }
+.of-lock { background: var(--resolved-bg); border-color: #a7f3d0; color: var(--resolved); }
+.of-note { display: flex; gap: 8px; padding: 12px 18px; background: var(--navy-50); font-size: .9rem; } .of-note svg { flex: none; margin-top: 2px; }
+@media (max-width: 700px) {
+  .of-h { display: none; }
+  .of-r { grid-template-columns: 1fr 1fr; padding: 12px; }
+  .of-l .of-r:first-child { border-top: 0; }
+  .of-n { grid-column: 1 / -1; }
+  .of-r > [data-l]::before { content: attr(data-l); display: block; font-size: .74rem; color: var(--grey-600); }
+  .of-r > [data-l="Fee of this session"], .of-r > [data-l="Left now"] { order: 1; } .of-r > [data-l="Paid before the app"], .of-r > [data-l="Last session's balance"] { order: 2; } .of-w { order: 3; }
+  .of-r input { max-width: none; }
+}
+@media (min-width: 701px) { .of .id-bar select { width: auto; max-width: 190px; } }
+
 </style>
   <!-- Supabase client (database + login) -->
   <script src="vendor/supabase.js"></script>
@@ -3231,6 +3257,9 @@ exports.setMonthlyCt = setMonthlyCt;
 exports.setClassTeacher = setClassTeacher;
 exports.feesSetup = feesSetup;
 exports.feesNewList = feesNewList;
+exports.feesOpeningList = feesOpeningList;
+exports.feesOpeningSave = feesOpeningSave;
+exports.feesOpeningLock = feesOpeningLock;
 exports.feesNewSave = feesNewSave;
 exports.feesSaveHead = feesSaveHead;
 exports.feesSaveInstallment = feesSaveInstallment;
@@ -4852,6 +4881,9 @@ async function setClassTeacher(classId, name) {
 async function feesSetup(session) { return memo("feesSetup", [...arguments], async () => { return ok(await exports.sb.rpc("fees_setup", { p_session: session || null })); }); }
 /** new or old children of a session: the admission fee is only for new ones */
 async function feesNewList(session) { return ok(await exports.sb.rpc("fees_new_list", { p_session: session || null })); }
+async function feesOpeningList(session) { return ok(await exports.sb.rpc("fees_opening_list", { p_session: session || null })); }
+async function feesOpeningSave(session, rows) { return ok(await exports.sb.rpc("fees_opening_save", { p_session: session || null, p_rows: rows })); }
+async function feesOpeningLock(session, lock) { return ok(await exports.sb.rpc("fees_opening_lock", { p_session: session || null, p_lock: lock })); }
 async function feesNewSave(session, rows) { return ok(await exports.sb.rpc("fees_new_save", { p_session: session || null, p_rows: rows })); }
 async function feesSaveHead(id, name, kind, active = true) {
     return ok(await exports.sb.rpc("fees_save_head", { p_id: id || null, p_name: name, p_kind: kind, p_active: active }));
@@ -13518,6 +13550,7 @@ const photos_js_1 = require("../photos.js");
 const whatsapp_js_1 = require("../whatsapp.js");
 const exporter_js_1 = require("../exporter.js");
 const feeprint_js_1 = require("../feeprint.js");
+const oldfees_js_1 = require("./oldfees.js");
 const rs = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 const num = (v) => { const n = Number(String(v ?? "").replace(/[^0-9.]/g, "")); return Number.isFinite(n) ? n : 0; };
 const MODE = { cash: "Cash", upi: "UPI", cheque: "Cheque" };
@@ -13527,7 +13560,7 @@ const addDays = (d, n) => { const x = new Date(d + "T00:00:00"); x.setDate(x.get
 const monthStart = () => (0, utils_js_1.todayIST)().slice(0, 8) + "01";
 async function feesPage(el, params, query) {
     const isAdmin = api_js_1.state.profile.role === "admin";
-    let tab = ["collect", "dues", "collection", "new", "setup"].includes(params[0]) ? params[0] : "collect";
+    let tab = ["collect", "dues", "collection", "new", "old", "setup"].includes(params[0]) ? params[0] : "collect";
     let session = (0, utils_js_1.currentSession)();
     const go = (t, extra = "") => { tab = t; history.replaceState(null, "", `#/fees/${t}${extra}`); show(); };
     el.innerHTML = `
@@ -13543,6 +13576,7 @@ async function feesPage(el, params, query) {
         <button type="button" data-t="dues">Dues & follow-up</button>
         <button type="button" data-t="collection">Collection</button>
         <button type="button" data-t="new">New / old students</button>
+        <button type="button" data-t="old">Old fees</button>
         <button type="button" data-t="setup">Setup</button>
       </div></div>
       <div id="ftab"></div>
@@ -13564,6 +13598,8 @@ async function feesPage(el, params, query) {
             return collectionTab(box);
         if (tab === "new")
             return newTab(box);
+        if (tab === "old")
+            return (0, oldfees_js_1.oldFeesTab)(box, session, isAdmin);
         if (tab === "setup")
             return setupTab(box);
         return collectTab(box, query.student || params[1]);
@@ -13639,8 +13675,8 @@ async function feesPage(el, params, query) {
       <div id="f-family"></div>
       ${noFees ? `<div class="alert alert-info">No fees are set for ${(0, utils_js_1.esc)(s.class_name)} in ${(0, utils_js_1.esc)(d.session)}. ${isAdmin ? `Open <a href="#/fees/setup">Setup</a> and enter the class-wise fees first.` : "Ask the admin to set the fee structure."}</div>` : ""}
       <div class="stats fee-stats">
-        <div class="stat"><div class="stat-label">Year total</div><div class="stat-value">${rs(d.year_total)}</div>${Number(d.concession) ? `<div class="stat-foot">after ${rs(d.concession)} concession</div>` : ""}</div>
-        <div class="stat"><div class="stat-label">Paid</div><div class="stat-value">${rs(d.paid)}</div></div>
+        <div class="stat"><div class="stat-label">Year total</div><div class="stat-value">${rs(d.year_total)}</div>${Number(d.old_due) ? `<div class="stat-foot">with ${rs(d.old_due)} of last session</div>` : ""}${Number(d.concession) ? `<div class="stat-foot">after ${rs(d.concession)} concession</div>` : ""}</div>
+        <div class="stat"><div class="stat-label">Paid</div><div class="stat-value">${rs(d.paid)}</div>${Number(d.old_paid) ? `<div class="stat-foot">${rs(d.old_paid)} before the app</div>` : ""}</div>
         <div class="stat ${Number(d.balance_now) > 0 ? "stat-bad" : ""}"><div class="stat-label">Due till today</div><div class="stat-value">${rs(d.balance_now)}</div></div>
         <div class="stat"><div class="stat-label">Balance (full year)</div><div class="stat-value">${rs(d.balance_year)}</div>${Number(d.advance) ? `<div class="stat-foot">Advance ${rs(d.advance)}</div>` : ""}</div>
         ${Number(d.fine) ? `<div class="stat stat-bad"><div class="stat-label">Late fine (as per rule)</div><div class="stat-value">${rs(d.fine)}</div></div>` : ""}
@@ -13692,6 +13728,7 @@ async function feesPage(el, params, query) {
       </div>
 
       <div class="card"><div class="card-head"><h3>Receipts (${(0, utils_js_1.esc)(d.session)})</h3></div>
+        ${Number(d.old_paid) ? `<div class="of-note">${(0, utils_js_1.icon)("clock", 16)} <span><b>${rs(d.old_paid)}</b> was paid before the school started with this app. It has no receipt here.${d.opening?.note ? ` Note: ${(0, utils_js_1.esc)(d.opening.note)}` : ""}</span></div>` : ""}
         ${d.payments.length ? `<div class="table-wrap"><table class="table responsive">
           <thead><tr><th>Receipt</th><th>Date</th><th>Amount</th><th>Fine</th><th>Mode</th><th>By</th><th></th></tr></thead>
           <tbody>${d.payments.map((p) => `<tr class="${p.cancelled ? "is-cancelled" : ""}">
@@ -18556,6 +18593,239 @@ async function notebookCard(box, student, { parent = false, meta } = {}) {
 
 };
 
+__defs["js/pages/oldfees.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.oldFeesTab = oldFeesTab;
+// Fees → Old fees: what was paid before the school started with the app, and the balance of the last session.
+const api = require("../api.js");
+const api_js_1 = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const exporter_js_1 = require("../exporter.js");
+const rs = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const MAX = 1000000;
+/** "5,000" → 5000; "" → 0; anything else → null */
+const amount = (v) => { const t = String(v ?? "").replace(/[₹,\s]/g, ""); if (t === "")
+    return 0; const n = Number(t); return /^\d+(\.\d{1,2})?$/.test(t) && n <= MAX ? n : null; };
+const HEAD = ["Admission no.", "Name", "Class", "Father", "Fee of this session", "Paid before the app", "Last session's balance", "Note"];
+async function oldFeesTab(box, session, isAdmin) {
+    box.innerHTML = (0, utils_js_1.loadingBlock)();
+    let D;
+    try {
+        D = await api.feesOpeningList(session);
+    }
+    catch (e) {
+        box.innerHTML = (0, utils_js_1.errorBlock)(e);
+        return;
+    }
+    const L = D.students, locked = !!D.lock?.locked, ch = new Map();
+    const val = (s) => ch.get(s.id) || { paid: Number(s.paid), prev_due: Number(s.prev_due), note: s.note || "" };
+    const left = (s) => { const v = val(s); return Number(s.fee) + (v.prev_due || 0) - (v.paid || 0) - Number(s.receipts); };
+    const first = L.find((s) => Number(s.fee) > 0)?.class_id ?? L[0]?.class_id;
+    let cls = String(first ?? ""), only = "all", q = "";
+    const noFee = [...new Set(L.filter((s) => Number(s.fee) <= 0 && !Number(s.concession)).map((s) => s.class_name))];
+    box.innerHTML = `<div class="card"><div class="card-body stack of" style="gap:14px">
+    <div><h3 style="margin:0 0 4px">Old fees of ${(0, utils_js_1.esc)(D.session)}</h3>
+      <p class="small muted" style="margin:0">Write what each child had already paid <b>before the school started with this app</b>, and the balance of the last session. No receipt is made and it is not counted in today's collection.</p></div>
+    ${locked ? `<div class="of-lock">${(0, utils_js_1.icon)("lock", 20)}<div><b>Locked</b><span class="small">Matched with the register by ${(0, utils_js_1.esc)(D.lock.by || "")}, ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(D.lock.at))}. Nobody can change it now.</span></div>${isAdmin ? `<button type="button" class="btn btn-sm" id="of-un">Unlock</button>` : ""}</div>` : ""}
+    ${noFee.length && !locked ? `<div class="alert alert-warn">No fees are set for ${(0, utils_js_1.esc)(noFee.join(", "))}. ${isAdmin ? `Set them first in <a href="#/fees/setup">Setup</a>.` : "Ask the admin to set them first."}</div>` : ""}
+    <div class="stats fee-stats" id="of-st"></div>
+    <div class="id-bar"><select id="of-c" aria-label="Class"><option value="">All classes</option>${api_js_1.state.classes.map((c) => `<option value="${c.id}" ${String(c.id) === cls ? "selected" : ""}>${(0, utils_js_1.esc)(c.name)}</option>`).join("")}</select>
+      <span class="seg" id="of-s"><button type="button" data-v="all" class="on">All</button><button type="button" data-v="no">Not filled</button><button type="button" data-v="yes">Filled</button></span>
+      <input id="of-q" type="search" placeholder="Name or admission no." style="flex:1;min-width:150px"></div>
+    ${locked ? "" : `<div class="of-x"><button type="button" class="btn btn-sm" id="of-dl">${(0, utils_js_1.icon)("download", 14)} 1. Get the Excel list</button><label class="btn btn-sm">${(0, utils_js_1.icon)("upload", 14)} 2. Upload the filled Excel<input type="file" id="of-up" accept=".xlsx,.xls,.csv" hidden></label><span class="small muted">or type here, class by class</span></div>`}
+    <div class="of-l"><div class="of-h"><span>Child</span><span>Fee of this session</span><span>Paid before the app</span><span>Last session's balance</span><span>Left now</span></div><div id="of-l"></div></div>
+    ${isAdmin && !locked ? `<div class="of-end"><div><b>Everything filled?</b><span class="small muted">Match the totals with your register, then lock.</span></div><button type="button" class="btn" id="of-lk">${(0, utils_js_1.icon)("lock", 15)} Lock old fees</button></div>` : ""}
+    </div></div>
+    ${locked ? "" : `<div class="adm-save" id="of-sv" hidden><span class="small" id="of-ct"></span><button type="button" class="btn" id="of-x">Undo</button><button type="button" class="btn btn-primary" id="of-ok">${(0, utils_js_1.icon)("check", 16)} Save</button></div>`}`;
+    const bad = (s) => { const v = val(s); return v.paid == null || v.prev_due == null; };
+    const filled = (s) => { const v = val(s); return v.paid !== 0 || v.prev_due !== 0; };
+    const inView = () => L.filter((s) => (!cls || String(s.class_id) === cls) && (only === "all" || (only === "yes") === filled(s)) && (!q || `${s.full_name} ${s.admission_no}`.toLowerCase().includes(q)));
+    function totals() {
+        const l = L.filter((s) => !cls || String(s.class_id) === cls), sum = (f) => l.reduce((a, s) => a + (f(s) || 0), 0), n = l.filter(filled).length;
+        const card = (k, v, f = "", c = "") => `<div class="stat ${c}"><div class="stat-label">${k}</div><div class="stat-value">${v}</div>${f ? `<div class="stat-foot">${f}</div>` : ""}</div>`;
+        (0, utils_js_1.$)("#of-st", box).innerHTML = card("Children filled", `${n} / ${l.length}`, cls ? (0, utils_js_1.esc)(l[0]?.class_name || "") : "all classes") + card("Paid before the app", rs(sum((s) => val(s).paid))) + card("Last session's balance", rs(sum((s) => val(s).prev_due))) + card("Left now, in all", rs(sum((s) => Math.max(left(s), 0))), "", "stat-bad");
+        if (!locked) {
+            (0, utils_js_1.$)("#of-sv", box).hidden = !ch.size;
+            (0, utils_js_1.$)("#of-ct", box).innerHTML = `<b>${ch.size}</b> ${ch.size === 1 ? "child" : "children"} changed, not saved yet`;
+        }
+    }
+    const warn = (s) => (bad(s) ? "Write only a number" : left(s) < 0 ? `${rs(-left(s))} more than the fees. Please check` : "");
+    const leftHTML = (s) => (bad(s) ? "—" : `<b class="${left(s) > 0 ? "bad-text" : "of-ok"}">${left(s) < 0 ? `+${rs(-left(s))}` : rs(left(s))}</b>`);
+    function row(s) {
+        const v = val(s), inp = (k, l) => (locked ? `<b>${rs(v[k])}</b>` : `<input inputmode="decimal" autocomplete="off" data-k="${k}" aria-label="${l} of ${(0, utils_js_1.esc)(s.full_name)}" value="${v[k] == null ? (0, utils_js_1.esc)(v[`${k}_t`]) : v[k] || ""}" placeholder="0">`);
+        return `<div class="of-r ${ch.has(s.id) ? "ch" : ""}" data-id="${s.id}"><div class="of-n"><b>${(0, utils_js_1.esc)(s.full_name)}</b><span class="small muted">Adm ${(0, utils_js_1.esc)(s.admission_no)} · ${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(s.class_name, s.section))}${s.father_name ? ` · ${(0, utils_js_1.esc)(s.father_name)}` : ""}</span></div>
+      <div data-l="Fee of this session"><span>${rs(s.fee)}${Number(s.concession) ? `<small class="muted">after ${rs(s.concession)} off</small>` : ""}${Number(s.receipts) ? `<small class="muted">${rs(s.receipts)} paid in app</small>` : ""}</span></div>
+      <div data-l="Paid before the app">${inp("paid", "Paid before the app")}</div><div data-l="Last session's balance">${inp("prev_due", "Last session's balance")}</div>
+      <div data-l="Left now" class="of-left">${leftHTML(s)}</div><div class="of-w small" ${warn(s) ? "" : "hidden"}>${(0, utils_js_1.esc)(warn(s))}</div></div>`;
+    }
+    function draw() {
+        const l = inView();
+        (0, utils_js_1.$)("#of-l", box).innerHTML = l.length ? l.map(row).join("") : `<p class="muted small" style="padding:14px;margin:0">No child here.</p>`;
+        totals();
+        if (locked)
+            return;
+        (0, utils_js_1.$$)(".of-r input", box).forEach((i) => {
+            const r = i.closest(".of-r"), s = L.find((x) => x.id === r.dataset.id);
+            i.oninput = () => {
+                const k = i.dataset.k, v = { ...val(s), [k]: amount(i.value), [`${k}_t`]: i.value };
+                if (v.paid === Number(s.paid) && v.prev_due === Number(s.prev_due) && v.note === (s.note || ""))
+                    ch.delete(s.id);
+                else
+                    ch.set(s.id, v);
+                r.classList.toggle("ch", ch.has(s.id));
+                (0, utils_js_1.$)(".of-left", r).innerHTML = leftHTML(s);
+                const w = (0, utils_js_1.$)(".of-w", r);
+                w.textContent = warn(s);
+                w.hidden = !warn(s);
+                totals();
+            };
+            i.onkeydown = (e) => { if (e.key !== "Enter" && e.key !== "ArrowDown")
+                return; e.preventDefault(); const all = (0, utils_js_1.$$)(`.of-r input[data-k=${i.dataset.k}]`, box); all[all.indexOf(i) + 1]?.focus(); };
+            i.onfocus = () => i.select();
+        });
+    }
+    draw();
+    (0, utils_js_1.$)("#of-c", box).onchange = (e) => { cls = e.target.value; draw(); };
+    (0, utils_js_1.$$)("#of-s button", box).forEach((b) => b.onclick = () => { only = b.dataset.v; (0, utils_js_1.$$)("#of-s button", box).forEach((x) => x.classList.toggle("on", x === b)); draw(); });
+    (0, utils_js_1.$)("#of-q", box).oninput = (e) => { q = e.target.value.trim().toLowerCase(); draw(); };
+    const again = () => oldFeesTab(box, session, isAdmin);
+    if (locked) {
+        if (isAdmin)
+            (0, utils_js_1.$)("#of-un", box).onclick = async () => {
+                if (!(await (0, utils_js_1.confirmDialog)({ title: "Unlock old fees?", message: "The office can then change these amounts again. Lock it after the correction.", confirmText: "Unlock" })))
+                    return;
+                try {
+                    await api.feesOpeningLock(session, false);
+                    again();
+                }
+                catch (e) {
+                    (0, utils_js_1.toast)(e.message, "error");
+                }
+            };
+        return;
+    }
+    (0, utils_js_1.$)("#of-x", box).onclick = () => { ch.clear(); draw(); };
+    (0, utils_js_1.$)("#of-ok", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+        const b = L.find((s) => ch.has(s.id) && bad(s));
+        if (b) {
+            (0, utils_js_1.toast)(`${b.full_name}: write only a number.`, "error");
+            return;
+        }
+        try {
+            const n = await api.feesOpeningSave(session, [...ch].map(([id, v]) => ({ id, paid: v.paid, prev_due: v.prev_due, note: v.note })));
+            (0, utils_js_1.toast)(`Saved for ${n} ${n === 1 ? "child" : "children"} ✓`, "success");
+            const c = cls;
+            await again();
+            const sel = (0, utils_js_1.$)("#of-c", box);
+            if (sel) {
+                sel.value = c;
+                sel.onchange({ target: sel });
+            }
+        }
+        catch (er) {
+            (0, utils_js_1.toast)(er.message, "error");
+        }
+    }, "Saving…");
+    if (isAdmin)
+        (0, utils_js_1.$)("#of-lk", box).onclick = async () => {
+            if (ch.size) {
+                (0, utils_js_1.toast)("Save first, then lock.", "error");
+                return;
+            }
+            const p = L.reduce((a, s) => a + Number(s.paid), 0), d = L.reduce((a, s) => a + Number(s.prev_due), 0), n = L.filter(filled).length;
+            if (!(await (0, utils_js_1.confirmDialog)({ title: "Do the totals match your register?", message: `${n} of ${L.length} children filled. Paid before the app: ${rs(p)}. Last session's balance: ${rs(d)}. After locking, only the admin can unlock it.`, confirmText: "Yes, lock" })))
+                return;
+            try {
+                await api.feesOpeningLock(session, true);
+                (0, utils_js_1.toast)("Old fees locked ✓", "success");
+                again();
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+        };
+    // Excel: the list of all children goes out, the filled list comes back; nothing is saved until "Save"
+    (0, utils_js_1.$)("#of-dl", box).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+        try {
+            const X = await (0, exporter_js_1.ensureXLSX)(), ws = X.utils.aoa_to_sheet([HEAD, ...L.map((s) => { const v = val(s); return [s.admission_no, s.full_name, s.class_name, s.father_name || "", Number(s.fee), v.paid || "", v.prev_due || "", v.note]; })]);
+            ws["!cols"] = [13, 24, 13, 22, 18, 14, 22, 26].map((wch) => ({ wch }));
+            const wb = X.utils.book_new();
+            X.utils.book_append_sheet(wb, ws, "Old fees");
+            (0, exporter_js_1.saveBlob)(new Blob([X.write(wb, { bookType: "xlsx", type: "array" })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `Old_Fees_${(0, utils_js_1.safeFile)((0, exporter_js_1.school)().name).slice(0, 40)}_${D.session}.xlsx`);
+            (0, utils_js_1.toast)("Fill the columns “Paid before the app” and “Last session's balance”, then upload it.", "success");
+        }
+        catch (er) {
+            (0, utils_js_1.toast)(er.message, "error");
+        }
+    }, "Making…");
+    (0, utils_js_1.$)("#of-up", box).onchange = async (e) => {
+        const f = e.target.files[0];
+        e.target.value = "";
+        if (!f)
+            return;
+        try {
+            const X = await (0, exporter_js_1.ensureXLSX)(), wb = X.read(await f.arrayBuffer()), rows = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "", raw: true });
+            const norm = (t) => String(t).toLowerCase().replace(/[^a-z]/g, ""), hi = rows.findIndex((r) => r.some((c) => norm(c).startsWith("admissionno"))), h = (rows[hi] || []).map(norm);
+            const col = (...n) => h.findIndex((x) => n.some((k) => x.startsWith(k))), cA = col("admissionno"), cP = col("paid"), cB = col("lastsession", "lastyear", "previous"), cN = col("note"), cM = col("name");
+            if (hi < 0 || (cP < 0 && cB < 0))
+                throw new Error("This is not the right file. Use the Excel list from button 1.");
+            const byNo = new Map(L.map((s) => [String(s.admission_no).trim().toUpperCase(), s])), good = new Map(), prob = [], more = [];
+            for (let i = hi + 1; i < rows.length; i++) {
+                const r = rows[i], no = String(r[cA] ?? "").trim().toUpperCase();
+                if (!no) {
+                    if (amount(r[cP]) || amount(r[cB]))
+                        prob.push([i + 1, r[cM] || "—", "no admission number"]);
+                    continue;
+                }
+                const p = cP < 0 ? 0 : amount(r[cP]), b = cB < 0 ? 0 : amount(r[cB]), s = byNo.get(no), name = r[cM] || s?.full_name || no;
+                if (!s) {
+                    if (p !== 0 || b !== 0)
+                        prob.push([i + 1, name, `admission no. ${no} is not in the app`]);
+                    continue;
+                }
+                if (p == null || b == null) {
+                    prob.push([i + 1, name, "the amount is not a number"]);
+                    continue;
+                }
+                if (good.has(s.id)) {
+                    prob.push([i + 1, name, `admission no. ${no} is there two times`]);
+                    continue;
+                }
+                good.set(s.id, { paid: p, prev_due: b, note: cN < 0 ? s.note || "" : String(r[cN] ?? "").trim().slice(0, 200) });
+                if (Number(s.fee) + b - p - Number(s.receipts) < 0)
+                    more.push(s.full_name);
+            }
+            if (!good.size)
+                throw new Error("No child of this school was found in the file.");
+            const vals = [...good.values()], sum = (k) => vals.reduce((a, v) => a + v[k], 0);
+            const m = (0, utils_js_1.openModal)({ title: "Check before filling", body: `<div class="stack-sm"><div class="kv"><div class="k">Children found</div><div class="v"><b>${good.size}</b> of ${L.length}</div><div class="k">Paid before the app</div><div class="v"><b>${rs(sum("paid"))}</b></div><div class="k">Last session's balance</div><div class="v"><b>${rs(sum("prev_due"))}</b></div></div>
+        ${prob.length ? `<div class="alert alert-error"><b>${prob.length} line${prob.length > 1 ? "s" : ""} will be left out:</b>${prob.slice(0, 12).map(([n, a, t]) => `<div class="small">Line ${n} · ${(0, utils_js_1.esc)(a)}: ${(0, utils_js_1.esc)(t)}</div>`).join("")}${prob.length > 12 ? `<div class="small">and ${prob.length - 12} more</div>` : ""}</div>` : ""}
+        ${more.length ? `<div class="alert alert-warn"><b>Paid more than the fees:</b> ${(0, utils_js_1.esc)(more.slice(0, 8).join(", "))}${more.length > 8 ? ` and ${more.length - 8} more` : ""}. Check them once.</div>` : ""}
+        <p class="small muted" style="margin:0">Nothing is saved yet. See the list, then press Save.</p></div>`, footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-ok>Fill the list</button>` });
+            (0, utils_js_1.$)("[data-x]", m.el).onclick = m.close;
+            (0, utils_js_1.$)("[data-ok]", m.el).onclick = () => {
+                for (const [id, v] of good) {
+                    const s = L.find((x) => x.id === id);
+                    if (v.paid === Number(s.paid) && v.prev_due === Number(s.prev_due) && v.note === (s.note || ""))
+                        ch.delete(id);
+                    else
+                        ch.set(id, v);
+                }
+                m.close();
+                cls = "";
+                (0, utils_js_1.$)("#of-c", box).value = "";
+                draw();
+            };
+        }
+        catch (er) {
+            (0, utils_js_1.toast)(er.message, "error");
+        }
+    };
+}
+
+};
+
 __defs["js/pages/promotion.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -21016,7 +21286,7 @@ function school(box, admin) {
         }
     });
 }
-const AUDIT_ACTIONS = ["LOGIN", "BACKUP_TAKEN", "LOGOUT", "AUTO_LOGOUT", "COMPLAINT_SUBMITTED", "COMPLAINT_UPDATED", "REMARK_ADDED", "COMPLAINT_ARCHIVED",
+const AUDIT_ACTIONS = ["LOGIN", "BACKUP_TAKEN", "OLD_FEES_SAVED", "OLD_FEES_LOCKED", "OLD_FEES_UNLOCKED", "LOGOUT", "AUTO_LOGOUT", "COMPLAINT_SUBMITTED", "COMPLAINT_UPDATED", "REMARK_ADDED", "COMPLAINT_ARCHIVED",
     "COMPLAINT_RESTORED", "VIEW_STUDENT_HISTORY", "PARENT_VISIT_VIEW", "VIEW_INTERNAL_NOTES", "PRINT_STUDENT_REPORT", "PDF_STUDENT_REPORT",
     "EXCEL_STUDENT_REPORT", "REPORT_PRINT", "REPORT_PDF", "REPORT_EXCEL", "EXPORT_EXCEL", "STUDENT_CREATED", "STUDENT_UPDATED",
     "STUDENTS_IMPORTED", "USER_CREATED", "USER_UPDATED", "USER_ACTIVATED", "USER_DEACTIVATED", "PASSWORD_RESET", "PASSWORD_CHANGED", "SETTINGS_UPDATED"];
