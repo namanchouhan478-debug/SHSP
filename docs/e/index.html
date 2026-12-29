@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>Admission Enquiry</title><meta property="og:title" content="Admission Enquiry"><meta property="og:description" content="प्रवेश के लिए यह छोटा फॉर्म भरिए"><link rel="icon" href="../p/logo.png">
+<style>
+:root{--n:#0f2a5c;--g:#f0b429;--ln:#cfd6e0;--mu:#5b6677;--bad:#b91c1c}
+*{box-sizing:border-box;margin:0}body{font:16px/1.5 "Segoe UI",system-ui,Roboto,"Noto Sans Devanagari","Noto Sans",sans-serif;background:#eef1f5;color:#1b2433;min-height:100vh}
+header{background:var(--n);color:#fff;text-align:center;padding:20px 16px 62px}.lg{width:64px;height:64px;border-radius:50%;background:#fff url(../p/logo.png) center/cover;margin:0 auto 8px}h1{font-size:19px;line-height:1.3}header p{color:var(--g);font-weight:700}
+main{max-width:520px;margin:-46px auto 0;padding:0 12px 30px}.c{background:#fff;border-radius:16px;padding:20px 16px;box-shadow:0 4px 16px rgba(15,42,92,.1)}
+.f{margin-bottom:21px;border:0;padding:0;min-width:0}.f>b,.f>legend{display:block;font-weight:700;margin-bottom:7px;color:#0a1f45;padding:0}.f i{color:var(--bad);font-style:normal}.f small{font-weight:500;color:var(--mu);font-size:14px}
+input[type=text],input[type=tel]{width:100%;min-height:50px;font:inherit;font-size:17px;padding:10px 13px;border:1.5px solid var(--ln);border-radius:10px;background:#fff;color:inherit}input:focus{outline:3px solid rgba(31,74,153,.28);border-color:#1f4a99}
+.ch{display:flex;flex-wrap:wrap;gap:8px}.ch label{position:relative;cursor:pointer}.ch input{position:absolute;opacity:0;inset:0}.ch span{display:block;min-width:58px;text-align:center;border:1.5px solid var(--ln);border-radius:10px;padding:10px 14px;font-weight:600}.ch input:checked+span{background:var(--n);border-color:var(--n);color:#fff}.ch input:focus-visible+span{outline:3px solid rgba(31,74,153,.4)}
+.btn{display:block;width:100%;min-height:54px;border:1.5px solid var(--n);border-radius:12px;background:var(--n);color:#fff;font:inherit;font-weight:700;font-size:17px;cursor:pointer;text-align:center;padding:13px;text-decoration:none}.btn.l{background:#fff;color:var(--n);margin-top:10px}.btn:disabled{opacity:.6}
+.er{color:var(--bad);font-weight:600;font-size:15px;margin-top:6px}.er:empty{display:none}.bad input[type=text],.bad input[type=tel],.bad .ch span{border-color:var(--bad)}
+.m{text-align:center;padding:32px 18px}.ok{width:66px;height:66px;border-radius:50%;background:#d1fae5;color:#047857;display:grid;place-items:center;margin:0 auto 14px}.m h2{margin-bottom:8px;color:#0a1f45}.m p{margin-bottom:18px}.hp{position:absolute;left:-9999px}.nt{font-size:13.5px;color:var(--mu);text-align:center;margin-top:12px}
+</style></head><body>
+<header><div class="lg" id="lg"></div><h1 id="sc">Admission Enquiry</h1><p id="ss">&nbsp;</p></header><main><div class="c m" id="a"><p style="margin:0">खुल रहा है…</p></div></main>
+<script>
+"use strict";
+const U="https://ujnzzusksdaecruoazvc.supabase.co/rest/v1/rpc/",K="sb_publishable_bXqJkc16byCmiTCZyZbNfw_kuKOUXg7",$=i=>document.getElementById(i),A=$("a");
+const CODE=((location.hash.slice(1).match(/^[A-Za-z0-9_-]{2,20}$/)||["SHS"])[0]).toUpperCase();if(CODE!=="SHS")$("lg").hidden=true;
+const E=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const call=async(f,b)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);try{const r=await fetch(U+f,{method:"POST",signal:c.signal,headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify(b)});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}};
+const msg=(h,p,x="")=>{A.className="c m";A.innerHTML=`<h2>${h}</h2><p>${p}</p>${x}`};
+const nm=c=>{const m=c.match(/^Class (\d+)$/);if(!m)return c;const n=+m[1];return n+(n===1?"st":n===2?"nd":n===3?"rd":"th")};
+let F=null;const tel=()=>F&&F.phone?`<a class="btn l" href="tel:${E(F.phone.replace(/[^0-9+]/g,""))}">स्कूल को फ़ोन करें</a>`:"";
+const chips=(n,L)=>`<div class="ch">${L.map(([v,l])=>`<label><input type="radio" name="${n}" value="${E(v)}"><span>${E(l)}</span></label>`).join("")}</div>`;
+function draw(keep={}){A.className="c";A.innerHTML=`<form id="f" novalidate autocomplete="on">
+<div class="f" id="f-student"><b><label for="student">Student Name <small>/ बच्चे का नाम</small></label></b><input id="student" type="text" maxlength="80" autocomplete="off"></div>
+<div class="f" id="f-father"><b><label for="father">Father Name <small>/ पिता का नाम</small> <i>*</i></label></b><input id="father" type="text" maxlength="80" autocomplete="off" value="${E(keep.father)}"><div class="er"></div></div>
+<div class="f" id="f-phone"><b><label for="phone">Mobile Number <small>/ मोबाइल नंबर</small> <i>*</i></label></b><input id="phone" type="tel" inputmode="numeric" maxlength="16" value="${E(keep.phone)}"><div class="er"></div></div>
+<fieldset class="f" id="f-village"><legend>Village <small>/ गाँव</small> <i>*</i></legend>${chips("village",[...F.villages.map(v=>[v,v]),["_o","Other"]])}<input id="vo" type="text" maxlength="60" placeholder="गाँव का नाम लिखें" hidden style="margin-top:9px" aria-label="Village name"><div class="er"></div></fieldset>
+<fieldset class="f" id="f-class"><legend>Admission Class <small>/ किस कक्षा में</small> <i>*</i></legend>${chips("class",F.classes.map(c=>[c.id,nm(c.name)]))}<div class="er"></div></fieldset>
+<fieldset class="f" id="f-new"><legend>New Admission <small>/ नया प्रवेश</small> <i>*</i></legend>${chips("new",[["yes","Yes / हाँ"],["no","No / नहीं"]])}<div class="er"></div></fieldset>
+<div class="f" id="f-prev"><b><label for="prev">Previous School Name <small>/ पुराना स्कूल</small></label></b><input id="prev" type="text" maxlength="120" autocomplete="off" placeholder="हो तो लिखें"></div>
+<label class="hp" aria-hidden="true">Website<input id="web" type="text" tabindex="-1" autocomplete="off"></label>
+<button class="btn" id="b">Submit</button><div class="er" id="ge" style="text-align:center"></div><p class="nt">यह जानकारी केवल स्कूल को जाती है, प्रवेश की बात करने के लिए।</p></form>`;
+ const f=$("f"),val=n=>f.querySelector(`[name="${n}"]:checked`)?.value||"";
+ if(keep.village){const r=[...f.querySelectorAll('[name=village]')].find(x=>x.value===keep.village)||f.querySelector('[value=_o]');r.checked=true;if(r.value==="_o"){$("vo").hidden=false;$("vo").value=keep.village}}
+ if(!F.villages.length){f.querySelector('[value=_o]').checked=true;$("vo").hidden=false}
+ f.onchange=e=>{if(e.target.name==="village"){$("vo").hidden=e.target.value!=="_o";if(e.target.value==="_o")$("vo").focus()}const x=e.target.closest(".f");if(x&&x.classList.contains("bad")){x.classList.remove("bad");x.querySelector(".er").textContent=""}};
+ const T={father:"पिता का नाम लिखें",phone:"10 अंकों का सही मोबाइल नंबर लिखें",village:"गाँव चुनें या लिखें",class:"कक्षा चुनें",new:"हाँ या नहीं चुनें"};
+ const bad=k=>{const x=$("f-"+k);x.classList.add("bad");x.querySelector(".er").textContent=T[k]};
+ f.onsubmit=async e=>{e.preventDefault();$("ge").textContent="";f.querySelectorAll(".bad").forEach(x=>{x.classList.remove("bad");x.querySelector(".er").textContent=""});
+  const p={student:$("student").value.trim(),father:$("father").value.trim(),phone:$("phone").value.replace(/[०-९]/g,c=>"०१२३४५६७८९".indexOf(c)).replace(/\D/g,"").replace(/^(0|91)(?=\d{10}$)/,""),village:val("village")==="_o"?$("vo").value.trim():val("village"),class:val("class"),new:val("new"),prev:$("prev").value.trim(),web:$("web").value};
+  const b=[];if(p.father.length<2)b.push("father");if(!/^[6-9]\d{9}$/.test(p.phone))b.push("phone");if(p.village.length<2)b.push("village");if(!p.class)b.push("class");if(!p.new)b.push("new");
+  if(b.length){b.forEach(bad);$("f-"+b[0]).scrollIntoView({block:"center",behavior:"smooth"});return}
+  const B=$("b");B.disabled=true;B.textContent="भेज रहे हैं…";let r;try{r=await call("enquiry_submit",{p_code:CODE,p})}catch{r={why:"net"}}
+  if(r.ok){scrollTo(0,0);A.className="c m";A.innerHTML=`<div class="ok"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div><h2>Thank you!</h2><p>आपकी जानकारी स्कूल को मिल गई है।<br>स्कूल से जल्दी ही फ़ोन आएगा।</p><button class="btn l" id="m" style="margin:0">Fill for another child / दूसरे बच्चे के लिए भरें</button>${tel()}`;$("m").onclick=()=>draw({father:p.father,phone:p.phone,village:p.village});return}
+  B.disabled=false;B.textContent="Submit";if(T[r.why])bad(r.why);else if(r.why==="closed")closed();else $("ge").textContent=r.why==="many"?"इस नंबर या जगह से बहुत फॉर्म आ चुके हैं। कृपया स्कूल को फ़ोन करें।":"इंटरनेट नहीं चल रहा। फिर से दबाइए।"}}
+const closed=()=>msg("अभी फॉर्म बंद है","प्रवेश की जानकारी के लिए स्कूल से बात करें।",tel());
+(async function go(){try{F=await call("enquiry_form",{p_code:CODE})}catch{msg("इंटरनेट नहीं चल रहा","इंटरनेट देखकर फिर से खोलें।",'<button class="btn" id="r">फिर से खोलें</button>');$("r").onclick=()=>location.reload();return}
+ if(!F.ok)return msg("यह लिंक सही नहीं है","स्कूल से सही लिंक लें।");$("sc").textContent=F.name_hi||F.school;$("ss").textContent="Admission Enquiry "+F.session;document.title="Admission Enquiry · "+F.school;F.open?draw():closed()})();
+</script></body></html>

@@ -2512,6 +2512,27 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 .nb-top .s-yes { background: #eefaf1; } .nb-top .s-yes b { color: #047857; } .nb-top .s-some { background: #fff7e6; } .nb-top .s-some b { color: #92400e; } .nb-top .s-no { background: #fef2f2; } .nb-top .s-no b { color: #b91c1c; } .nb-top .s-none b { color: var(--grey-600); }
 @media (max-width: 640px) { .nb-top { grid-template-columns: 1fr; gap: 8px; padding: 0 14px 14px; } }
 
+/* ---------- Admission Enquiry (admin) ---------- */
+.eq-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); } button.eq-tile { font: inherit; text-align: left; cursor: pointer; } .eq-tile .stat-label { font-size: .8rem; } .eq-tile.on { border-color: var(--navy-600); box-shadow: 0 0 0 2px var(--navy-100); }
+.eq-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .eq-bar input[type=search] { width: 240px; } .eq-bar select { width: auto; } .eq-sp { flex: 1; }
+.eq-wa { color: #0b7a4b; border-color: #9fd8bf; } .eq-wa:hover { background: #ecfdf5; border-color: #9fd8bf; }
+.eq-head, .eq-row { display: grid; grid-template-columns: minmax(130px, 1.2fr) 128px 86px 112px minmax(150px, 1.6fr) auto; gap: 14px; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--grey-100); } .eq-row:last-child { border-bottom: 0; } .eq-row:hover { background: var(--navy-50); }
+.eq-head { background: var(--grey-50); font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--grey-600); border-radius: 12px 12px 0 0; } .eq-head span:last-child, .eq-act { min-width: 292px; }
+.eq-row small { display: block; color: var(--grey-600); font-size: .84rem; font-weight: 400; } .eq-who { border: 0; background: none; font: inherit; text-align: left; cursor: pointer; padding: 0; color: inherit; min-width: 0; overflow-wrap: anywhere; } .eq-who b { color: var(--navy-900); } .eq-who:hover b { text-decoration: underline; } .eq-ph { font-variant-numeric: tabular-nums; }
+.eq-talk { font-size: .86rem; overflow-wrap: anywhere; } .eq-talk b { display: block; color: var(--navy-700); font-size: .8rem; } .eq-talk span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .eq-talk em { color: var(--grey-500); font-style: normal; } .eq-act { display: flex; gap: 7px; }
+.eq-info + .alert { margin-bottom: 12px; } .eq-info { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; } .eq-info b, .eq-info span { display: block; } .eq-info span { font-size: .88rem; color: var(--grey-600); } .eq-num { display: inline-flex; gap: 8px; align-items: center; font-size: 1.2rem; font-weight: 800; background: var(--navy-50); border: 1px solid var(--navy-100); border-radius: 10px; padding: 8px 14px; font-variant-numeric: tabular-nums; }
+.eq-h { margin: 20px 0 10px; } .eq-t { border-left: 3px solid var(--navy-600); background: var(--navy-50); border-radius: 0 9px 9px 0; padding: 9px 13px; margin-bottom: 8px; } .eq-t b { color: var(--navy-700); font-size: .86rem; } .eq-t i { float: right; font-style: normal; font-size: .8rem; color: var(--grey-600); } .eq-t p { margin: 3px 0 0; overflow-wrap: anywhere; } .eq-t.k-whatsapp { border-color: #0b7a4b; background: #f0fdf6; } .eq-t.k-not_coming { border-color: var(--grey-500); background: var(--grey-100); } .eq-t.k-admitted { border-color: var(--resolved); background: #ecfdf5; }
+.eq-foot { margin-top: 14px; } .eq-foot .btn-success { margin-left: auto; } .eq-pick { display: grid; gap: 8px; margin: 7px 0 14px; } .eq-pick button { border: 1.5px solid var(--grey-300); border-radius: 10px; background: #fff; font: inherit; font-weight: 600; text-align: left; padding: 10px 13px; min-height: 44px; cursor: pointer; } .eq-pick .on { border-color: #0b7a4b; background: #ecfdf5; color: #065f46; } textarea.eq-msg { background: #f3fcec; line-height: 1.6; }
+.eq-qr { text-align: center; display: grid; gap: 6px; justify-items: center; } .eq-qr b { font-size: 1.1rem; } .eq-qr span { color: var(--grey-600); font-size: .9rem; } .eq-qr svg { width: 230px; height: 230px; } .eq-qr input { font-size: .84rem; text-align: center; }
+.eq-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; } .eq-tb th:not(:first-child), .eq-tb td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; } .eq-tb td { padding: 8px 14px; } .eq-tb td:nth-child(2) { font-weight: 800; } .eq-tb td:nth-child(5) { color: var(--resolved); font-weight: 700; } .eq-tb .tot td { font-weight: 800; background: var(--navy-50); border-top: 2px solid var(--grey-200); }
+.eq-br { display: grid; grid-template-columns: 120px 1fr 62px; gap: 12px; align-items: center; font-size: .9rem; margin: 10px 0; } .eq-br > span { overflow-wrap: anywhere; } .eq-br div { position: relative; height: 14px; } .eq-br i, .eq-br em { position: absolute; left: 0; top: 0; height: 14px; border-radius: 0 4px 4px 0; background: #b9c9e6; } .eq-br em { background: #047857; } .eq-br b { text-align: right; } .eq-br small { color: #047857; font-size: inherit; }
+.eq-lg { display: flex; gap: 14px; font-size: .84rem; color: var(--grey-600); } .eq-lg i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: #b9c9e6; } .eq-lg .a { background: #047857; }
+.eq-sw { width: 50px; height: 28px; border-radius: 99px; border: 0; background: var(--grey-300); position: relative; cursor: pointer; flex: none; } .eq-sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: left .15s; } .eq-sw.on { background: var(--resolved); } .eq-sw.on::after { left: 25px; }
+.eq-vl { display: flex; flex-wrap: wrap; gap: 8px; } .eq-vl span { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--grey-300); border-radius: 9px; padding: 3px 3px 3px 12px; font-weight: 600; font-size: .9rem; } .eq-vl button { border: 0; background: none; cursor: pointer; color: var(--grey-600); padding: 7px 8px; display: grid; } .eq-add { display: flex; gap: 8px; margin-top: 12px; }
+@page eqA4 { size: A4; margin: 12mm; } .eq-post { page: eqA4; text-align: center; font-family: "Noto Sans Devanagari", "Segoe UI", sans-serif; color: #0a1f45; } .eq-post img { width: 30mm; height: 30mm; object-fit: contain; } .eq-post h1 { font-size: 30pt; margin: 4mm 0 2mm; } .eq-post h2 { font-size: 26pt; color: #b45309; margin: 0 0 6mm; } .eq-post p { font-size: 16pt; line-height: 1.6; margin: 4mm 0; } .eq-post svg { width: 105mm; height: 105mm; } .eq-post div { font-size: 20pt; font-weight: 800; }
+@media (max-width: 1240px) { .eq-head { display: none; } .eq-row { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 14px 16px; } .eq-who { grid-row: 1; } .eq-st { grid-column: 2; grid-row: 1; justify-self: end; } .eq-ph { grid-row: 2; } .eq-ph small, .eq-cl small { display: inline; margin-left: 8px; } .eq-cl { grid-column: 2; grid-row: 2; text-align: right; } .eq-talk, .eq-act { grid-column: 1 / -1; } .eq-act { min-width: 0; } .eq-talk:has(em) { display: none; } }
+@media (max-width: 860px) { .eq-two { grid-template-columns: minmax(0, 1fr); } .eq-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .eq-stats .stat { padding: 9px 10px 9px 13px; gap: 2px; } .eq-stats .stat-label { font-size: .7rem; letter-spacing: 0; } .eq-stats .stat-value { font-size: 1.35rem; } .eq-stats .stat-foot { display: none; } .eq-bar { gap: 8px; } .eq-bar input[type=search] { width: 100%; } .eq-bar select, .eq-bar .btn { flex: 1 1 40%; } .eq-sp { display: none; } .eq-act .btn { flex: 1; padding: 6px 4px; min-height: 40px; } .eq-tabs button { padding: 10px; } .eq-br { grid-template-columns: 96px 1fr 54px; gap: 8px; } .eq-tb th, .eq-tb td { padding: 8px 7px; } .eq-tb th { font-size: .68rem; letter-spacing: 0; white-space: normal; } }
 </style>
   <!-- Supabase client (database + login) -->
   <script src="vendor/supabase.js"></script>
@@ -3335,6 +3356,14 @@ exports.staffPrivateSave = staffPrivateSave;
 exports.staffPrivateAll = staffPrivateAll;
 exports.admissionSetup = admissionSetup;
 exports.admissionFormSetup = admissionFormSetup;
+exports.enqHome = enqHome;
+exports.enqNewCount = enqNewCount;
+exports.enqOne = enqOne;
+exports.enqSave = enqSave;
+exports.enqTalk = enqTalk;
+exports.enqAdmitted = enqAdmitted;
+exports.enqRemove = enqRemove;
+exports.enqSettingsSave = enqSettingsSave;
 exports.admissionNoInfo = admissionNoInfo;
 exports.admissionNoList = admissionNoList;
 exports.admissionNoSave = admissionNoSave;
@@ -5285,6 +5314,15 @@ const accDuesList = () => acc("dues_list");
 exports.accDuesList = accDuesList;
 const accBill = (id) => acc("bill", { p_id: id });
 exports.accBill = accBill;
+// ---------- admission enquiry (admin only) ----------
+async function enqHome(session) { return ok(await exports.sb.rpc("enq_home", { p_session: session || null })); }
+async function enqNewCount() { return ok(await exports.sb.rpc("enq_new_count")); }
+async function enqOne(id) { return ok(await exports.sb.rpc("enq_one", { p_id: id })); }
+async function enqSave(id, p) { return ok(await exports.sb.rpc("enq_save", { p_id: id, p })); }
+async function enqTalk(id, kind, note) { return ok(await exports.sb.rpc("enq_talk", { p_id: id, p_kind: kind, p_note: note || null })); }
+async function enqAdmitted(id, student) { return ok(await exports.sb.rpc("enq_admitted", { p_id: id, p_student: student })); }
+async function enqRemove(id) { return ok(await exports.sb.rpc("enq_remove", { p_id: id })); }
+async function enqSettingsSave(p) { return ok(await exports.sb.rpc("enq_settings_save", { p })); }
 // ---------- backup (admin) ----------
 async function backupInfo() { return ok(await exports.sb.rpc("backup_info")); }
 async function backupTable(table, from, n) { return ok(await exports.sb.rpc("backup_table", { p_table: table, p_from: from, p_n: n })); }
@@ -5327,6 +5365,7 @@ const back_js_1 = require("./back.js");
 const idcards_js_1 = require("./pages/idcards.js");
 const letters_js_1 = require("./pages/letters.js");
 const admissions_js_1 = require("./pages/admissions.js");
+const enquiry_js_1 = require("./pages/enquiry.js");
 const tc_js_1 = require("./pages/tc.js");
 const promotion_js_1 = require("./pages/promotion.js");
 const rolls_js_1 = require("./pages/rolls.js");
@@ -5365,6 +5404,7 @@ const MENU = [
     { path: "fees", label: "Fees", icon: "fees", roles: OFFICE, feature: "fees", page: fees_js_1.default },
     { path: "results", label: "Results", icon: "result", roles: OFFICE, feature: "results", page: results_js_1.default },
     { path: "certificates", label: "Certificates", icon: "award", roles: OFFICE, feature: "certificates", page: certificates_js_1.default },
+    { path: "enquiry", label: "Admission Enquiry", icon: "phone", roles: ["admin"], feature: "admissions", page: enquiry_js_1.default },
     { path: "admission", label: "New Admission", icon: "plus", roles: OFFICE, feature: "admissions", page: admissions_js_1.default },
     { path: "tc", label: "TC & Certificates", icon: "doc", roles: OFFICE, feature: "tc", page: tc_js_1.default },
     { path: "rolls", label: "Roll Numbers", icon: "users", roles: OFFICE, feature: "rolls", page: rolls_js_1.default },
@@ -5725,6 +5765,7 @@ const NAV_WORDS = {
     fees: "fee fees payment receipt due",
     results: "result marks exam report card subjects",
     certificates: "certificate",
+    enquiry: "admission enquiry call parents whatsapp form qr",
     admission: "new admission form",
     tc: "tc transfer certificate",
     rolls: "roll number",
@@ -5745,6 +5786,8 @@ function buildNav() {
         clearNavSearch();
         closeSidebar();
     } };
+    if (r === "admin" && !api_js_1.state.offline)
+        (0, enquiry_js_1.enquiryBadge)();
     // search box on top of the menu (admin has many options)
     let box = (0, utils_js_1.$)("#nav-search");
     if (r === "admin") {
@@ -11085,7 +11128,35 @@ async function admissionsPage(el, params) {
         return tab === "old" ? oldTab() : newTab();
     }
     /* ========================= NEW ADMISSION ========================= */
-    const newTab = () => (0, admform_js_1.admissionForm)(box, { onSaved: done });
+    let enq = Number((String(params[1] || "").match(/^enq-(\d+)$/) || [])[1]) || 0;
+    const newTab = async () => {
+        if (!enq)
+            return (0, admform_js_1.admissionForm)(box, { onSaved: done });
+        // filled from an admission enquiry
+        const id = enq;
+        enq = 0;
+        let q;
+        try {
+            q = await api.enqOne(id);
+            if (q.student_id)
+                throw new Error("This admission is already done.");
+        }
+        catch (e) {
+            (0, utils_js_1.toast)(e.message, "error");
+            return newTab();
+        }
+        await (0, admform_js_1.admissionForm)(box, { keep: { full_name: q.student || "", father_name: q.father, parent_phone: q.phone, address: q.village, class_id: q.class_id, prev_school: q.prev || "" },
+            onSaved: async (r) => { done(r); try {
+                await api.enqAdmitted(id, r.id);
+                (0, utils_js_1.toast)("The enquiry is marked Admitted", "success");
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(`Admission is saved. The enquiry could not be marked: ${e.message}`, "error");
+            } } });
+        const f = (0, utils_js_1.$)("#af", box);
+        if (f)
+            f.insertAdjacentHTML("afterbegin", `<div class="alert alert-info">Filled from the enquiry of <b>${(0, utils_js_1.esc)(q.father)}</b>. Check the names and fill the rest.${q.family.length ? ` Already here from the same mobile: <b>${q.family.map((x) => (0, utils_js_1.esc)(`${x.name} (${x.class})`)).join(", ")}</b>. Choose them in part 1.` : ""}</div>`);
+    };
     /** children who already study in the school (a school that starts with the app) */
     let added = 0;
     const oldTab = (keep) => (0, admform_js_1.admissionForm)(box, { old: true, keep, onSaved: (r) => { added++; oldDone(r); } });
@@ -13545,6 +13616,359 @@ async function documentsPage(el, params, query) {
         return;
     }
     await loadList();
+}
+
+};
+
+__defs["js/pages/enquiry.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = enquiryPage;
+exports.enquiryBadge = enquiryBadge;
+// Admission Enquiry (admin only): list · what was said on each call · WhatsApp · report · form settings.
+//  Parents fill the form from a link or QR (docs/e). The date and time of a talk are put by the database.
+//  WhatsApp opens with the message ready; the admin presses Send. Nothing is sent by itself.
+const api = require("../api.js");
+const api_js_1 = require("../api.js");
+const u = require("../utils.js");
+const exporter_js_1 = require("../exporter.js");
+const printpreview_js_1 = require("../printpreview.js");
+const qr_js_1 = require("../qr.js");
+const { esc, icon, $, $$ } = u;
+const FORM_PAGE = qr_js_1.PARENT_PAGE.replace(/p\/#$/, "e/#");
+const ST = { new: ["New", "pending"], called: ["Called", "review"], admitted: ["Admitted", "resolved"], not_coming: ["Not coming", "archived"] };
+const KIND = { form: "Form", called: "Call", no_answer: "No answer", not_coming: "Not coming", whatsapp: "WhatsApp", admitted: "Admitted" };
+const MSG = [["thanks", "Thank you for the enquiry"], ["visit", "Reminder: please visit the school"], ["papers", "Documents needed for admission"]];
+const DEF = {
+    thanks: "नमस्ते {father} जी,\n\n{school} में {student} के {class} में प्रवेश की जानकारी देने के लिए धन्यवाद।\n\nस्कूल देखने और फीस की जानकारी के लिए आप स्कूल के समय में कभी भी आ सकते हैं।\n\n{school}\nफ़ोन: {phone}",
+    visit: "नमस्ते {father} जी,\n\nआपने {student} के {class} में प्रवेश के लिए जानकारी ली थी। हम आपका इंतज़ार कर रहे हैं।\n\nआप किस दिन स्कूल आ सकते हैं, कृपया बता दीजिए।\n\n{school}\nफ़ोन: {phone}",
+    papers: "नमस्ते {father} जी,\n\n{student} के प्रवेश के लिए ये कागज़ साथ लाइए:\n\n• बच्चे का आधार कार्ड\n• जन्म प्रमाण पत्र\n• समग्र आईडी\n• माता-पिता का आधार कार्ड\n• पासपोर्ट साइज़ फोटो\n• पिछली कक्षा की अंकसूची और TC (अगर पहले कहीं पढ़ा हो)\n\nकोई कागज़ न हो तो भी स्कूल आकर बात कर लीजिए।\n\n{school}\nफ़ोन: {phone}",
+    share: "{school}\nप्रवेश शुरू {session}\n\nअपने बच्चे के प्रवेश के लिए यह छोटा फॉर्म भरिए, स्कूल से आपको फ़ोन आएगा:\n{link}\n\nफ़ोन: {phone}",
+};
+const PRE = { Nursery: "नर्सरी", LKG: "एलकेजी", UKG: "यूकेजी", "Pre-Nursery": "प्री-नर्सरी" };
+const clsHi = (c) => PRE[c] || `कक्षा ${String(c || "").replace(/^Class\s+/i, "")}`;
+const ph = (p) => `${p.slice(0, 5)} ${p.slice(5)}`;
+const err = (e) => (api.goshwaraMissing(e) ? `<div class="alert alert-warn">Admission Enquiry is not set up in the database yet. The developer needs to run the database update <b>75_admission_enquiry.sql</b>.</div>` : u.errorBlock(e));
+const onPhone = () => !!window.AndroidBridge || /Android|iPhone/i.test(navigator.userAgent);
+/** number of new enquiries in the menu */
+async function enquiryBadge(n) {
+    const a = document.querySelector('#nav a[data-path="enquiry"]');
+    if (!a)
+        return;
+    try {
+        const c = n ?? await api.enqNewCount();
+        let b = a.querySelector(".nav-badge");
+        if (!b) {
+            b = document.createElement("span");
+            b.className = "nav-badge";
+            a.append(b);
+        }
+        b.textContent = c;
+        b.hidden = !c;
+    }
+    catch { /* no internet, or the database is not updated */ }
+}
+async function enquiryPage(el, params) {
+    const tabs = [["list", "Enquiries"], ["report", "Report"], ["form", "Form settings"]];
+    let tab = tabs.find(([k]) => k === params[0])?.[0] || "list", D = null, ses = "", F = { st: "", q: "", cls: "", vil: "" }, month = "";
+    el.innerHTML = `<div class="stack"><div class="tabs eq-tabs" style="margin:0">${tabs.map(([k, l]) => `<button type="button" data-t="${k}">${l}</button>`).join("")}</div><div id="eq">${u.loadingBlock()}</div></div>`;
+    const box = $("#eq", el), S = () => D.settings || { is_open: false, villages: [], msgs: {} };
+    const schoolName = () => S().name_hi || api_js_1.state.settings?.school_name || "", phone = () => S().phone || api_js_1.state.settings?.phone || "";
+    const link = () => FORM_PAGE + D.code;
+    const fill = (k, r) => {
+        let t = S().msgs?.[k] || DEF[k];
+        if (!phone())
+            t = t.split("\n").filter((x) => !x.includes("{phone}")).join("\n").trim();
+        const v = { school: schoolName(), phone: phone(), session: D.now, link: link(), father: r?.father || "", student: r?.student || "आपके बच्चे", class: r ? clsHi(r.class) : "" };
+        return t.replace(/\{(school|phone|session|link|father|student|class)\}/g, (_, x) => v[x]);
+    };
+    async function load() {
+        D = await api.enqHome(ses || null);
+        ses = D.session;
+        if (D.session === D.now)
+            enquiryBadge(D.rows.filter((r) => r.status === "new").length);
+    }
+    const show = () => {
+        $$(".eq-tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
+        ({ list: listTab, report: reportTab, form: formTab })[tab]();
+    };
+    const again = async () => { try {
+        await load();
+        show();
+    }
+    catch (e) {
+        box.innerHTML = err(e);
+    } };
+    $$(".eq-tabs button", el).forEach((b) => b.onclick = () => { if (!D)
+        return; tab = b.dataset.t; history.replaceState(null, "", `#/enquiry/${tab}`); show(); });
+    const tile = (k, l, v, f, c) => `<button type="button" class="stat eq-tile ${F.st === k && tab === "list" ? "on" : ""}" data-st="${k}" style="--stat-color:${c}"><span class="stat-label">${l}</span><span class="stat-value">${v}</span><span class="stat-foot">${f}</span></button>`;
+    const cnt = (l, s) => l.filter((r) => r.status === s).length, pc = (n, t) => (t ? `${Math.round(n * 100 / t)}% of all` : "—");
+    const badge = (s) => `<span class="badge badge-${ST[s][1]}">${ST[s][0]}</span>`;
+    const sesPick = () => `<select id="eq-ses" aria-label="Session">${D.sessions.map((s) => `<option value="${s}" ${s === D.session ? "selected" : ""}>Session ${s}</option>`).join("")}</select>`;
+    const talkLine = (t) => (t ? `<b>${esc(u.fmtDateTime(t.at))}</b><span>${t.kind === "whatsapp" ? "WhatsApp: " : ""}${esc(t.note || KIND[t.kind])}</span>` : `<em>No talk yet</em>`);
+    const open = (r) => r.status === "new" || r.status === "called";
+    /* ============================ LIST ============================ */
+    function listTab() {
+        const R = D.rows, vs = [...new Set(R.map((r) => r.village))].sort(), cs = [...new Map(R.map((r) => [r.class_id, r.class])).entries()].sort((a, b) => a[0] - b[0]);
+        box.innerHTML = `<div class="stack"><div class="stats eq-stats">${tile("", "All", R.length, `session ${D.session}`, "var(--navy-800)")}${tile("new", "New", cnt(R, "new"), "not called yet", "var(--pending)")}${tile("called", "Called", cnt(R, "called"), "waiting for answer", "var(--review)")}${tile("admitted", "Admitted", cnt(R, "admitted"), pc(cnt(R, "admitted"), R.length), "var(--resolved)")}${tile("not_coming", "Not coming", cnt(R, "not_coming"), pc(cnt(R, "not_coming"), R.length), "var(--grey-500)")}</div>
+      ${S().is_open ? "" : `<div class="alert alert-warn">The form is closed. Parents cannot fill it from the link. Open it in “Form settings”.</div>`}
+      <div class="eq-bar"><input type="search" id="eq-q" placeholder="Search name, mobile or village" value="${esc(F.q)}"><select id="eq-c" aria-label="Class"><option value="">All classes</option>${cs.map(([i, n]) => `<option value="${i}" ${String(i) === F.cls ? "selected" : ""}>${esc(n)}</option>`).join("")}</select><select id="eq-v" aria-label="Village"><option value="">All villages</option>${vs.map((v) => `<option ${v === F.vil ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>${D.sessions.length > 1 ? sesPick() : ""}
+        <span class="eq-sp"></span><button type="button" class="btn eq-wa" id="eq-share">${icon("whatsapp", 16)} Share form</button><button type="button" class="btn" id="eq-qr">QR / Link</button><button type="button" class="btn" id="eq-xl">${icon("excel", 16)} Excel</button><button type="button" class="btn btn-primary" id="eq-new">+ New Enquiry</button></div>
+      <div class="card" id="eq-list"></div></div>`;
+        const list = () => { const q = F.q.toLowerCase().trim(), d = q.replace(/\D/g, ""); return R.filter((r) => (!F.st || r.status === F.st) && (!F.cls || String(r.class_id) === F.cls) && (!F.vil || r.village === F.vil) && (!q || [r.student, r.father, r.village].some((x) => (x || "").toLowerCase().includes(q)) || (d.length > 2 && r.phone.includes(d)))); };
+        const draw = () => {
+            const l = list();
+            $("#eq-list", box).innerHTML = l.length ? `<div class="eq-head"><span>Student / Father</span><span>Mobile / Village</span><span>Class</span><span>Status</span><span>Last talk</span><span></span></div>${l.map((r) => `<div class="eq-row" data-id="${r.id}"><button type="button" class="eq-who" data-a="open"><b>${esc(r.student || "Name not given")}</b><small>${esc(r.father)}</small></button>
+          <div class="eq-ph">${ph(r.phone)}<small>${esc(r.village)}</small></div><div class="eq-cl">${esc(r.class)}${r.is_new ? "" : "<small>Not new</small>"}</div><div class="eq-st">${badge(r.status)}</div><div class="eq-talk">${talkLine(r.talk)}</div>
+          <div class="eq-act">${onPhone() ? `<a class="btn btn-sm" data-a="call" href="tel:+91${r.phone}">${icon("phone", 15)} Call</a>` : `<button type="button" class="btn btn-sm" data-a="call">${icon("phone", 15)} Call</button>`}<button type="button" class="btn btn-sm eq-wa" data-a="wa">${icon("whatsapp", 15)} WhatsApp</button>${open(r) ? `<button type="button" class="btn btn-sm btn-primary" data-a="admit">Admit</button>` : ""}</div></div>`).join("")}`
+                : u.emptyState(R.length ? "Nothing found" : "No enquiry yet", R.length ? "Change the search or the filter." : "Share the form on WhatsApp, or put the QR on your banner. You can also press “+ New Enquiry”.", "phone");
+        };
+        draw();
+        $("#eq-q", box).oninput = (e) => { F.q = e.target.value; draw(); };
+        $("#eq-c", box).onchange = (e) => { F.cls = e.target.value; draw(); };
+        $("#eq-v", box).onchange = (e) => { F.vil = e.target.value; draw(); };
+        const sp = $("#eq-ses", box);
+        if (sp)
+            sp.onchange = () => { ses = sp.value; F = { st: "", q: "", cls: "", vil: "" }; again(); };
+        $$(".eq-tile", box).forEach((b) => b.onclick = () => { F.st = b.dataset.st; $$(".eq-tile", box).forEach((x) => x.classList.toggle("on", x === b)); draw(); });
+        $("#eq-new", box).onclick = () => editor(null);
+        $("#eq-share", box).onclick = share;
+        $("#eq-qr", box).onclick = qrBox;
+        $("#eq-xl", box).onclick = (e) => u.withBusy(e.currentTarget, () => excel(list()));
+        $("#eq-list", box).onclick = (e) => {
+            const b = e.target.closest("[data-a]"), r = b && R.find((x) => String(x.id) === b.closest(".eq-row").dataset.id);
+            if (!r)
+                return;
+            if (b.dataset.a === "wa")
+                return whatsapp(r);
+            if (b.dataset.a === "admit")
+                return admit(r);
+            talk(r, b.dataset.a === "call");
+        };
+    }
+    const excel = async (l) => {
+        try {
+            await exporter_js_1.exportReportExcel({ title: "Admission Enquiry", subtitle: `Session ${D.session}`, filename: `Admission_Enquiry_${D.session}`, summary: Object.entries(ST).map(([k, [n]]) => [n, cnt(l, k)]),
+                sections: [{ heading: "Enquiries", columns: [["at", "Date"], ["student", "Student"], ["father", "Father"], ["phone", "Mobile"], ["village", "Village"], ["cls", "Class"], ["nw", "New admission"], ["prev", "Previous school"], ["st", "Status"], ["tk", "Last talk"], ["ta", "Talk date"]].map(([key, label]) => ({ key, label })),
+                        rows: l.map((r) => ({ at: u.fmtDate(r.at), student: r.student || "", father: r.father, phone: r.phone, village: r.village, cls: r.class, nw: r.is_new ? "Yes" : "No", prev: r.prev || "", st: ST[r.status][0], tk: r.talk?.note || "", ta: r.talk ? u.fmtDateTime(r.talk.at) : "" })) }] });
+        }
+        catch (e) {
+            u.toast(e.message, "error");
+        }
+    };
+    /* ============================ ONE ENQUIRY: TALKS ============================ */
+    async function talk(row, fromCall) {
+        const m = u.openModal({ title: `${row.student || "Name not given"} · ${row.class}`, body: u.loadingBlock() });
+        const root = m.body;
+        let E, kind = "called", dirty = false;
+        try {
+            E = await api.enqOne(row.id);
+        }
+        catch (e) {
+            root.innerHTML = err(e);
+            return;
+        }
+        const draw = () => {
+            root.innerHTML = `<div class="eq-info"><div><b>${esc(E.father)}</b><span>${esc(E.village)} · ${esc(E.class)} · ${E.is_new ? "New admission" : "Not a new admission"}${E.prev ? ` · from ${esc(E.prev)}` : ""}</span></div><a class="eq-num" href="tel:+91${E.phone}">${icon("phone", 17)} ${ph(E.phone)}</a></div>
+        ${E.family.length ? `<div class="alert alert-info">Already in this school from the same mobile: <b>${E.family.map((x) => `${esc(x.name)} (${esc(x.class)})`).join(", ")}</b></div>` : ""}
+        <form id="tk" class="form"><label class="field"><span>What did they say?</span><textarea id="tk-n" maxlength="500" rows="3" style="min-height:76px" placeholder="Hindi or English, as you like"></textarea></label>
+        <div class="field"><span>Status after this talk</span><div class="ac-chips" id="tk-k">${[["called", "Called"], ["not_coming", "Not coming"], ["no_answer", "No answer"]].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === kind ? "on" : ""}">${l}</button>`).join("")}</div></div>
+        <button class="btn btn-primary btn-block" id="tk-s">Save talk</button><p class="small muted" style="margin:0;text-align:center">Date, time and your name are written by themselves.</p></form>
+        <h3 class="eq-h">Earlier talks</h3>${E.talks.map((t) => `<div class="eq-t k-${t.kind}"><b>${esc(u.fmtDateTime(t.at))}</b><i>${esc(t.by || "")}</i><p>${t.kind === "whatsapp" ? "WhatsApp opened: " : t.kind === "not_coming" ? "Not coming: " : ""}${esc(t.note || KIND[t.kind])}</p></div>`).join("")}
+        <div class="btn-row eq-foot"><button type="button" class="btn eq-wa" id="tk-w">${icon("whatsapp", 16)} WhatsApp</button><button type="button" class="btn" id="tk-e">${icon("edit", 16)} Edit</button>${E.student_id ? "" : `<button type="button" class="btn btn-danger" id="tk-x">Remove</button>`}${E.status === "new" || E.status === "called" ? `<button type="button" class="btn btn-success" id="tk-a">Admit</button>` : ""}</div>`;
+            $$("#tk-k button", root).forEach((x) => x.onclick = () => { kind = x.dataset.k; $$("#tk-k button", root).forEach((y) => y.classList.toggle("on", y === x)); });
+            $("#tk", root).onsubmit = async (ev) => {
+                ev.preventDefault();
+                const n = $("#tk-n", root).value.trim();
+                if (!n && kind !== "no_answer") {
+                    u.toast("Write what they said", "error");
+                    $("#tk-n", root).focus();
+                    return;
+                }
+                await u.withBusy($("#tk-s", root), async () => { try {
+                    E = await api.enqTalk(E.id, kind, n);
+                    dirty = true;
+                    u.toast("Saved with today's date and time", "success");
+                    kind = "called";
+                    draw();
+                    await again();
+                }
+                catch (e) {
+                    u.toast(e.message, "error");
+                } }, "Saving…");
+            };
+            const shut = () => m.close();
+            $("#tk-w", root).onclick = () => { shut(); whatsapp(E); };
+            $("#tk-e", root).onclick = () => { shut(); editor(E); };
+            const a = $("#tk-a", root), x = $("#tk-x", root);
+            if (a)
+                a.onclick = () => { shut(); admit(E); };
+            if (x)
+                x.onclick = async () => {
+                    if (!(await u.confirmDialog({ title: "Remove this enquiry?", message: "Use this only for a false or test entry. It goes out of the list and the report. If the parent said no, choose “Not coming” instead.", confirmText: "Remove", danger: true })))
+                        return;
+                    try {
+                        await api.enqRemove(E.id);
+                        shut();
+                        u.toast("Removed", "success");
+                        again();
+                    }
+                    catch (e) {
+                        u.toast(e.message, "error");
+                    }
+                };
+            if (fromCall && !dirty && !onPhone())
+                $("#tk-n", root).focus();
+        };
+        draw();
+    }
+    /* ============================ WHATSAPP ============================ */
+    function whatsapp(r) {
+        let k = "thanks";
+        const m = u.openModal({ title: `WhatsApp · ${r.father} · ${ph(r.phone)}`, body: `<div class="field-label">Choose one message</div><div class="eq-pick">${MSG.map(([x, l], i) => `<button type="button" data-k="${x}" class="${x === k ? "on" : ""}">${i + 1}. ${l}</button>`).join("")}</div><label class="field"><span>Message (can be changed)</span><textarea id="wm" rows="11" class="eq-msg" maxlength="2000"></textarea></label><p class="small muted" style="margin:8px 0 0">WhatsApp opens with this message. You press Send there. It goes from the number logged in on this ${onPhone() ? "phone" : "computer"}.</p>`,
+            footer: `<button type="button" class="btn" data-x>Cancel</button><a class="btn btn-success" id="wm-go" target="_blank" rel="noopener">${icon("whatsapp", 16)} Open WhatsApp</a>` });
+        const w = m.el, t = $("#wm", w);
+        t.value = fill(k, r);
+        $$(".eq-pick button", w).forEach((b) => b.onclick = () => { k = b.dataset.k; $$(".eq-pick button", w).forEach((y) => y.classList.toggle("on", y === b)); t.value = fill(k, r); });
+        $("[data-x]", w).onclick = () => m.close();
+        $("#wm-go", w).onclick = (e) => {
+            if (!t.value.trim()) {
+                e.preventDefault();
+                u.toast("The message is empty", "error");
+                return;
+            }
+            e.currentTarget.href = `https://wa.me/91${r.phone}?text=${encodeURIComponent(t.value.trim())}`;
+            const what = MSG.find(([x]) => x === k)[1];
+            setTimeout(async () => { m.close(); try {
+                await api.enqTalk(r.id, "whatsapp", what);
+                await again();
+            }
+            catch (x) {
+                u.toast(x.message, "error");
+            } }, 300);
+        };
+    }
+    function share() {
+        const m = u.openModal({ title: "Share the form", body: `<label class="field"><span>Message (can be changed)</span><textarea id="sm" rows="9" class="eq-msg"></textarea></label><p class="small muted" style="margin:8px 0 0">Choose the group, the person or your status in WhatsApp.</p>`, footer: `<button type="button" class="btn" data-x>Cancel</button><a class="btn btn-success" id="sm-go" target="_blank" rel="noopener">${icon("whatsapp", 16)} Open WhatsApp</a>` });
+        const w = m.el;
+        $("#sm", w).value = fill("share");
+        $("[data-x]", w).onclick = () => m.close();
+        $("#sm-go", w).onclick = (e) => { e.currentTarget.href = `https://wa.me/?text=${encodeURIComponent($("#sm", w).value.trim())}`; setTimeout(() => m.close(), 300); };
+    }
+    function qrBox() {
+        const m = u.openModal({ title: "QR / Link", body: `<div class="eq-qr"><b>Admission Enquiry ${esc(D.now)}</b><span>Parents scan this and fill the form. No login is needed.</span>${qr_js_1.qrSvg(link())}<input type="text" readonly value="${esc(link())}" id="ql" aria-label="Link of the form"></div>`, footer: `<button type="button" class="btn" id="q-c">Copy link</button><button type="button" class="btn" id="q-p">${icon("print", 16)} Print QR</button><button type="button" class="btn btn-success" id="q-w">${icon("whatsapp", 16)} Share</button>` });
+        const w = m.el;
+        $("#q-c", w).onclick = async () => { const i = $("#ql", w); try {
+            await navigator.clipboard.writeText(i.value);
+        }
+        catch {
+            i.select();
+            document.execCommand("copy");
+        } u.toast("Link copied", "success"); };
+        $("#q-w", w).onclick = () => { m.close(); share(); };
+        $("#q-p", w).onclick = () => { m.close(); const root = document.getElementById("print-root"), sc = exporter_js_1.school();
+            root.innerHTML = `<div class="eq-post"><img src="${esc(sc.logo)}" alt=""><h1>${esc(schoolName() || sc.name)}</h1><h2>प्रवेश शुरू ${esc(D.now)}</h2><p>अपने बच्चे के प्रवेश के लिए<br>मोबाइल से यह QR स्कैन करें और छोटा फॉर्म भरें</p>${qr_js_1.qrSvg(link())}<p>स्कूल से आपको फ़ोन आएगा</p>${phone() ? `<div>फ़ोन: ${esc(phone())}</div>` : ""}</div>`;
+            const done = () => { root.innerHTML = ""; window.removeEventListener("afterprint", done); };
+            window.addEventListener("afterprint", done);
+            printpreview_js_1.printPreview({ title: "QR for the banner or gate" }); };
+    }
+    /* ============================ ADD / EDIT ============================ */
+    function editor(r) {
+        const vs = [...new Set([...S().villages, ...(r?.village ? [r.village] : [])])], cls = (api_js_1.state.classes || []).filter((c) => c.name !== "Pre-Nursery");
+        const m = u.openModal({ title: r ? "Edit enquiry" : "New Enquiry", body: `<form id="ef" class="form" autocomplete="off"><div class="grid-2"><label class="field"><span>Student name</span><input type="text" name="student" maxlength="80" value="${esc(r?.student || "")}"></label><label class="field"><span class="req">Father name</span><input type="text" name="father" maxlength="80" value="${esc(r?.father || "")}"></label>
+        <label class="field"><span class="req">Mobile number</span><input type="tel" inputmode="numeric" name="phone" maxlength="16" value="${esc(r?.phone || "")}"></label><label class="field"><span class="req">Village</span><input type="text" name="village" list="ef-v" maxlength="60" value="${esc(r?.village || "")}"><datalist id="ef-v">${vs.map((v) => `<option value="${esc(v)}">`).join("")}</datalist></label>
+        <label class="field"><span class="req">Admission class</span><select name="class_id">${u.options(cls.map((c) => ({ value: c.id, label: c.name })), r?.class_id, { blank: "Choose" })}</select></label><label class="field"><span>New admission</span><select name="is_new"><option value="true">Yes</option><option value="false" ${r && !r.is_new ? "selected" : ""}>No</option></select></label></div>
+        <label class="field"><span>Previous school name</span><input type="text" name="prev" maxlength="120" value="${esc(r?.prev || "")}"></label></form>`, footer: `<button type="button" class="btn" data-x>Cancel</button><button type="submit" form="ef" class="btn btn-primary" id="ef-s">Save</button>` });
+        const w = m.el, f = $("#ef", w);
+        $("[data-x]", w).onclick = () => m.close();
+        f.onsubmit = async (e) => { e.preventDefault(); const p = Object.fromEntries(["student", "father", "phone", "village", "class_id", "is_new", "prev"].map((k) => [k, f.elements[k].value.trim()])); await u.withBusy($("#ef-s", w), async () => { try {
+            await api.enqSave(r?.id ?? null, p);
+            m.close();
+            u.toast("Enquiry saved", "success");
+            if (!r)
+                ses = "";
+            again();
+        }
+        catch (x) {
+            u.toast(x.message, "error");
+        } }, "Saving…"); };
+    }
+    /* ============================ ADMIT ============================ */
+    async function admit(r) {
+        const s = r.session || D.session, cur = u.currentSession();
+        if (s !== cur && !(await u.confirmDialog({ title: `This enquiry is for ${s}`, message: `The present session is ${cur}. If you admit now, the child joins ${r.class} in ${cur} and the fees of ${cur} start. For ${s}, admit after 1 April. Admit now anyway?`, confirmText: "Admit now" })))
+            return;
+        location.hash = `#/admission/new/enq-${r.id}`;
+    }
+    /* ============================ REPORT ============================ */
+    function reportTab() {
+        const ms = [...new Set(D.rows.map((r) => new Date(r.at).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).slice(0, 7)))].sort(), mk = (r) => new Date(r.at).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).slice(0, 7), ml = (m) => new Date(m + "-15T00:00:00Z").toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+        if (month && !ms.includes(month))
+            month = "";
+        const R = D.rows.filter((r) => !month || mk(r) === month), T = R.length;
+        const group = (key, order) => { const g = new Map(); R.forEach((r) => { const k = key(r); g.set(k, [...(g.get(k) || []), r]); }); return [...g].sort(order); };
+        const byCls = group((r) => r.class, (a, b) => a[1][0].class_id - b[1][0].class_id), byVil = group((r) => r.village, (a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])), byMon = group(mk, (a, b) => a[0].localeCompare(b[0]));
+        const cells = (l) => [l.length, cnt(l, "new"), cnt(l, "called"), cnt(l, "admitted"), cnt(l, "not_coming")];
+        const bars = (g, lab = (x) => x) => { const mx = Math.max(1, ...g.map(([, l]) => l.length)); return g.map(([k, l]) => { const a = cnt(l, "admitted"); return `<div class="eq-br"><span>${esc(lab(k))}</span><div><i style="width:${(l.length * 100 / mx).toFixed(1)}%"></i><em style="width:${(a * 100 / mx).toFixed(1)}%"></em></div><b>${l.length} <small>/ ${a}</small></b></div>`; }).join(""); };
+        const lg = `<div class="eq-lg"><span><i></i>Enquiries</span><span><i class="a"></i>Admitted</span></div>`, w = R.filter((r) => r.source === "form").length;
+        box.innerHTML = `<div class="stack"><div class="eq-bar">${sesPick()}<select id="eq-m" aria-label="Month"><option value="">All months</option>${ms.map((m) => `<option value="${m}" ${m === month ? "selected" : ""}>${ml(m)}</option>`).join("")}</select><span class="eq-sp"></span><button type="button" class="btn" id="rp-x">${icon("excel", 16)} Excel</button><button type="button" class="btn" id="rp-p">${icon("print", 16)} Print</button></div>
+      <div class="stats eq-stats">${[["Enquiries", T, `${w} from link, ${T - w} by school`, "var(--navy-800)"], ["Admitted", cnt(R, "admitted"), pc(cnt(R, "admitted"), T), "var(--resolved)"], ["Called", cnt(R, "called"), "waiting for answer", "var(--review)"], ["New", cnt(R, "new"), "not called yet", "var(--pending)"], ["Not coming", cnt(R, "not_coming"), pc(cnt(R, "not_coming"), T), "var(--grey-500)"]].map(([l, v, f, c]) => `<div class="stat" style="--stat-color:${c}"><span class="stat-label">${l}</span><span class="stat-value">${v}</span><span class="stat-foot">${f}</span></div>`).join("")}</div>
+      ${T ? `<div class="eq-two"><div class="card"><div class="card-head"><h2>Class-wise</h2></div><div class="table-wrap"><table class="table eq-tb"><thead><tr><th>Class</th><th>Total</th><th>New</th><th>Called</th><th>Admitted</th><th>Not coming</th></tr></thead><tbody>${byCls.map(([k, l]) => `<tr><td class="cell-strong">${esc(k)}</td>${cells(l).map((n) => `<td>${n}</td>`).join("")}</tr>`).join("")}<tr class="tot"><td>Total</td>${cells(R).map((n) => `<td>${n}</td>`).join("")}</tr></tbody></table></div></div>
+        <div class="stack"><div class="card"><div class="card-head"><h2>Village-wise</h2>${lg}</div><div class="card-body">${bars(byVil)}</div></div><div class="card"><div class="card-head"><h2>Month-wise</h2>${lg}</div><div class="card-body">${bars(byMon, ml)}</div></div></div></div>` : `<div class="card">${u.emptyState("No enquiry", "The report comes when enquiries are filled.", "reports")}</div>`}</div>`;
+        $("#eq-ses", box).onchange = (e) => { ses = e.target.value; month = ""; again(); };
+        $("#eq-m", box).onchange = (e) => { month = e.target.value; reportTab(); };
+        const cols = (a) => [["k", a], ["n0", "Total"], ["n1", "New"], ["n2", "Called"], ["n3", "Admitted"], ["n4", "Not coming"]].map(([key, label]) => ({ key, label })), rw = (g, lab = (x) => x) => [...g, ["Total", R]].map(([k, l]) => { const c = cells(l); return { k: k === "Total" ? k : lab(k), n0: c[0], n1: c[1], n2: c[2], n3: c[3], n4: c[4] }; });
+        const rep = () => ({ title: "Admission Enquiry Report", subtitle: `Session ${D.session}${month ? ` · ${ml(month)}` : ""}`, filename: `Admission_Enquiry_Report_${D.session}`, summary: [["Enquiries", T], ...Object.entries(ST).map(([k, [n]]) => [n, cnt(R, k)])], sections: [{ heading: "Class-wise", columns: cols("Class"), rows: rw(byCls) }, { heading: "Village-wise", columns: cols("Village"), rows: rw(byVil) }, { heading: "Month-wise", columns: cols("Month"), rows: rw(byMon, ml) }] });
+        $("#rp-p", box).onclick = () => exporter_js_1.printReport(rep());
+        $("#rp-x", box).onclick = (e) => u.withBusy(e.currentTarget, async () => { try {
+            await exporter_js_1.exportReportExcel(rep());
+        }
+        catch (x) {
+            u.toast(x.message, "error");
+        } });
+    }
+    /* ============================ FORM SETTINGS ============================ */
+    function formTab() {
+        const s = S();
+        let mk = "thanks";
+        const all = [...MSG.map(([k, l]) => [k, l.split(" ")[0] === "Thank" ? "Thank you" : k === "visit" ? "Reminder" : "Documents"]), ["share", "Share form"]], M = { ...DEF, ...(s.msgs || {}) };
+        const save = async (p, t = "Saved") => { await api.enqSettingsSave(p); await load(); u.toast(t, "success"); };
+        box.innerHTML = `<div class="eq-two"><div class="stack"><div class="card"><div class="card-head"><h2>${s.is_open ? "Form is open" : "Form is closed"}</h2><button type="button" class="eq-sw ${s.is_open ? "on" : ""}" id="fs-o" role="switch" aria-checked="${!!s.is_open}" aria-label="Form open"></button></div><div class="card-body"><p class="muted" style="margin:0">${s.is_open ? "Parents can fill the form from the link or QR. Switch off when admissions close." : "The link shows “form is closed” and the school phone number. Switch on when admissions start."}</p></div></div>
+        <div class="card"><div class="card-head"><h2>Villages in the form</h2></div><div class="card-body"><div class="eq-vl">${s.villages.map((v, i) => `<span>${esc(v)}<button type="button" data-i="${i}" aria-label="Remove ${esc(v)}">${icon("x", 14)}</button></span>`).join("")}</div><form id="fs-v" class="eq-add"><input type="text" maxlength="60" placeholder="Add a village" aria-label="Village"><button class="btn">Add</button></form><p class="small muted" style="margin:8px 0 0">“Other” is always at the end, there the parent writes the name.</p></div></div>
+        <div class="card"><div class="card-head"><h2>School name and phone in messages</h2></div><form class="card-body form" id="fs-n"><label class="field"><span>School name (Hindi)</span><input type="text" name="name_hi" maxlength="120" value="${esc(s.name_hi || "")}" placeholder="${esc(api_js_1.state.settings?.school_name || "")}"></label><label class="field"><span>Phone for parents</span><input type="tel" name="phone" maxlength="20" value="${esc(s.phone || "")}" placeholder="${esc(api_js_1.state.settings?.phone || "")}"></label><button class="btn btn-primary" id="fs-ns" style="justify-self:start">Save</button></form></div></div>
+      <div class="card"><div class="card-head"><h2>WhatsApp messages</h2></div><div class="card-body"><div class="tabs" id="fs-t" style="margin-bottom:12px">${all.map(([k, l]) => `<button type="button" data-k="${k}">${l}</button>`).join("")}</div><textarea id="fs-m" class="eq-msg" rows="14" maxlength="1500" aria-label="Message"></textarea><p class="small muted" style="margin:8px 0 12px">{father}, {student}, {class}, {school}, {phone}, {session} and {link} fill by themselves. Do not change the words inside { }.</p><div class="btn-row"><button type="button" class="btn btn-primary" id="fs-s">Save message</button><button type="button" class="btn" id="fs-d">Put back the first text</button></div></div></div></div>`;
+        const t = $("#fs-m", box), pick = (k) => { mk = k; t.value = M[k]; $$("#fs-t button", box).forEach((b) => b.classList.toggle("on", b.dataset.k === k)); };
+        pick(mk);
+        $$("#fs-t button", box).forEach((b) => b.onclick = () => { M[mk] = t.value; pick(b.dataset.k); });
+        $("#fs-d", box).onclick = () => { t.value = M[mk] = DEF[mk]; };
+        const run = (btn, f) => u.withBusy(btn, async () => { try {
+            await f();
+        }
+        catch (e) {
+            u.toast(e.message, "error");
+        } }, "Saving…");
+        $("#fs-s", box).onclick = (e) => { M[mk] = t.value.trim() || DEF[mk]; const p = {}; Object.keys(DEF).forEach((k) => { if (M[k].trim() !== DEF[k])
+            p[k] = M[k].trim(); }); run(e.currentTarget, () => save({ msgs: p }, "Message saved")); };
+        $("#fs-o", box).onclick = async () => { try {
+            await save({ is_open: !s.is_open }, s.is_open ? "The form is closed now" : "The form is open now");
+            formTab();
+        }
+        catch (e) {
+            u.toast(e.message, "error");
+        } };
+        const vil = async (l) => { try {
+            await save({ villages: l });
+            formTab();
+        }
+        catch (e) {
+            u.toast(e.message, "error");
+        } };
+        $$(".eq-vl button", box).forEach((b) => b.onclick = () => vil(s.villages.filter((_, i) => i !== Number(b.dataset.i))));
+        $("#fs-v", box).onsubmit = (e) => { e.preventDefault(); const v = e.target.querySelector("input").value.trim(); if (v)
+            vil([...s.villages, v]); };
+        $("#fs-n", box).onsubmit = (e) => { e.preventDefault(); const f = e.target; run($("#fs-ns", box), () => save({ name_hi: f.elements.name_hi.value, phone: f.elements.phone.value })); };
+    }
+    await again();
 }
 
 };
