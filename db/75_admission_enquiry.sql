@@ -153,7 +153,7 @@ begin
   perform public._tw_admin(); me := public.current_school_id();
   return jsonb_build_object('session', v_ses, 'now', public._enq_session(),
     'sessions', (select jsonb_agg(z.s order by z.s desc) from (select public._enq_session() as s union select e.session from public.enquiries e where e.school_id = me and not e.removed) z),
-    'code', (select sc.code from public.schools sc where sc.id = me),
+    'code', (public.my_school()->>'code'),
     'settings', (select to_jsonb(x) - 'school_id' from public.enquiry_settings x where x.school_id = me),
     'rows', coalesce((select jsonb_agg(jsonb_build_object('id', e.id, 'student', e.student_name, 'father', e.father_name, 'phone', e.phone, 'village', e.village,
         'class_id', e.class_id, 'class', c.name, 'is_new', e.is_new, 'prev', e.prev_school, 'source', e.source, 'status', e.status, 'student_id', e.student_id, 'at', e.created_at,
