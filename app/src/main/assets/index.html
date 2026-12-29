@@ -2513,6 +2513,11 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 @media (max-width: 640px) { .nb-top { grid-template-columns: 1fr; gap: 8px; padding: 0 14px 14px; } }
 
 /* ---------- Admission Enquiry (admin) ---------- */
+.fl-cl { display: flex; flex-wrap: wrap; gap: 8px; } .fl-cl button { font: inherit; font-weight: 600; border: 1.5px solid var(--grey-300); background: #fff; border-radius: 10px; padding: 8px 13px; min-height: 42px; cursor: pointer; color: var(--navy-900); } .fl-cl button b { color: var(--grey-600); margin-left: 4px; } .fl-cl .on { background: var(--navy-800); border-color: var(--navy-800); color: #fff; } .fl-cl .on b { color: #fff; } .fl-cl button:disabled { opacity: .45; cursor: default; }
+.fl-f { display: grid; grid-template-columns: 1.4fr 1.1fr .9fr .9fr auto; gap: 12px; align-items: end; } .fl-f .btn { min-height: 44px; }
+.fl-r { display: grid; grid-template-columns: minmax(180px, 1.2fr) minmax(150px, .8fr) minmax(150px, 1fr) 440px; gap: 10px 18px; align-items: center; padding: 14px 0; border-top: 1px solid var(--grey-100); } .fl-r small { display: block; color: var(--grey-600); font-size: .84rem; } .fl-p > div { height: 8px; border-radius: 8px; background: var(--grey-200); overflow: hidden; margin-bottom: 4px; } .fl-p i { display: block; height: 100%; background: var(--resolved); } .fl-n { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: .9rem; } .fl-a { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; justify-content: flex-end; } .fl-pin { font-size: .9rem; margin-right: 4px; } .fl-pin b { letter-spacing: 1px; } .fl-x { color: #b91c1c; }
+.fl-s > div { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; padding: 11px 0; border-top: 1px solid var(--grey-100); } .fl-s > div:first-child { border: 0; } .fl-s small { color: var(--grey-600); } .fl-k { display: block; }
+@media (max-width: 1240px) { .fl-r { grid-template-columns: 1fr 1fr; } .fl-a { justify-content: flex-start; grid-column: 1 / -1; } } @media (max-width: 760px) { .fl-f { grid-template-columns: 1fr 1fr; } .fl-f .btn, .fl-f label:first-of-type { grid-column: 1 / -1; } .fl-r { grid-template-columns: 1fr; } }
 .eq-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); } button.eq-tile { font: inherit; text-align: left; cursor: pointer; } .eq-tile .stat-label { font-size: .8rem; } .eq-tile.on { border-color: var(--navy-600); box-shadow: 0 0 0 2px var(--navy-100); }
 .eq-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .eq-bar input[type=search] { width: 240px; } .eq-bar select { width: auto; } .eq-sp { flex: 1; }
 .eq-wa { color: #0b7a4b; border-color: #9fd8bf; } .eq-wa:hover { background: #ecfdf5; border-color: #9fd8bf; }
@@ -3357,6 +3362,10 @@ exports.staffPrivateAll = staffPrivateAll;
 exports.admissionSetup = admissionSetup;
 exports.admissionFormSetup = admissionFormSetup;
 exports.enqHome = enqHome;
+exports.feeCallHome = feeCallHome;
+exports.feeCallMake = feeCallMake;
+exports.feeCallOne = feeCallOne;
+exports.feeCallStop = feeCallStop;
 exports.enqNewCount = enqNewCount;
 exports.enqOne = enqOne;
 exports.enqSave = enqSave;
@@ -5314,6 +5323,11 @@ const accDuesList = () => acc("dues_list");
 exports.accDuesList = accDuesList;
 const accBill = (id) => acc("bill", { p_id: id });
 exports.accBill = accBill;
+// ---------- fees calling link (admin only) ----------
+async function feeCallHome(session) { return ok(await exports.sb.rpc("fee_call_home", { p_session: session || null })); }
+async function feeCallMake(session, f) { return ok(await exports.sb.rpc("fee_call_make", { p_session: session, p_teacher: f.teacher, p_phone: f.phone || null, p_classes: f.classes, p_limit: f.limit || null, p_days: f.days })); }
+async function feeCallOne(id) { return ok(await exports.sb.rpc("fee_call_one", { p_id: id })); }
+async function feeCallStop(id) { return ok(await exports.sb.rpc("fee_call_stop", { p_id: id })); }
 // ---------- admission enquiry (admin only) ----------
 async function enqHome(session) { return ok(await exports.sb.rpc("enq_home", { p_session: session || null })); }
 async function enqNewCount() { return ok(await exports.sb.rpc("enq_new_count")); }
@@ -13993,6 +14007,7 @@ const whatsapp_js_1 = require("../whatsapp.js");
 const exporter_js_1 = require("../exporter.js");
 const feeprint_js_1 = require("../feeprint.js");
 const oldfees_js_1 = require("./oldfees.js");
+const feelink_js_1 = require("./feelink.js");
 const rs = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 const num = (v) => { const n = Number(String(v ?? "").replace(/[^0-9.]/g, "")); return Number.isFinite(n) ? n : 0; };
 const MODE = { cash: "Cash", upi: "UPI", cheque: "Cheque" };
@@ -14002,7 +14017,7 @@ const addDays = (d, n) => { const x = new Date(d + "T00:00:00"); x.setDate(x.get
 const monthStart = () => (0, utils_js_1.todayIST)().slice(0, 8) + "01";
 async function feesPage(el, params, query) {
     const isAdmin = api_js_1.state.profile.role === "admin";
-    let tab = ["collect", "dues", "collection", "new", "old", "setup"].includes(params[0]) ? params[0] : "collect";
+    let tab = ["collect", "dues", "collection", "new", "old", "setup", ...(isAdmin ? ["calls"] : [])].includes(params[0]) ? params[0] : "collect";
     let session = (0, utils_js_1.currentSession)();
     const go = (t, extra = "") => { tab = t; history.replaceState(null, "", `#/fees/${t}${extra}`); show(); };
     el.innerHTML = `
@@ -14016,6 +14031,7 @@ async function feesPage(el, params, query) {
       <div class="tabs" style="padding:0 16px 12px">
         <button type="button" data-t="collect">Collect fees</button>
         <button type="button" data-t="dues">Dues & follow-up</button>
+        ${isAdmin ? `<button type="button" data-t="calls">Calling link</button>` : ""}
         <button type="button" data-t="collection">Collection</button>
         <button type="button" data-t="new">New / old students</button>
         <button type="button" data-t="old">Old fees</button>
@@ -14036,6 +14052,8 @@ async function feesPage(el, params, query) {
         (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
         if (tab === "dues")
             return duesTab(box);
+        if (tab === "calls")
+            return (0, feelink_js_1.feeLinkTab)(box, session);
         if (tab === "collection")
             return collectionTab(box);
         if (tab === "new")
@@ -19057,6 +19075,131 @@ async function notebookCard(box, student, { parent = false, meta } = {}) {
     ${d.history?.length ? `<div class="nbh"><h3>Copy check, month and week wise</h3>${historyHTML(d.history)}</div>` : ""}</div></section>`;
 }
 
+};
+
+__defs["js/pages/feelink.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.feeLinkTab = feeLinkTab;
+// Fees → Calling link: a link + PIN for the teacher who calls the parents. The link never gets any amount.
+const api = require("../api.js");
+const u = require("../utils.js");
+const qr_js_1 = require("../qr.js");
+const { esc, icon, $, $$ } = u;
+const PAGE = qr_js_1.PARENT_PAGE.replace(/p\/#$/, "f/#");
+const RES = { talk: "Talked", no_answer: "No answer", says_paid: "Says already paid", wrong_number: "Wrong number" };
+const STATE = { on: ["Working", "resolved"], over: ["Date over", "archived"], stopped: ["Stopped", "archived"] };
+const day = (d) => u.fmtDate(d);
+async function feeLinkTab(box, session) {
+    box.innerHTML = u.loadingBlock("Working out everyone's fees…");
+    let D, sel = new Set();
+    const live = () => box.isConnected && document.querySelector('.fee-page .tabs .on[data-t="calls"]');
+    const load = async () => { try {
+        D = await api.feeCallHome(session);
+        if (live())
+            draw();
+    }
+    catch (e) {
+        if (live())
+            box.innerHTML = api.goshwaraMissing(e) ? `<div class="alert alert-warn">The calling link is not set up in the database yet. The developer needs to run the database update <b>76_fee_call_links.sql</b>.</div>` : u.errorBlock(e);
+    } };
+    const text = (l) => `नमस्ते ${l.teacher} जी,\n\nफीस के लिए ${l.n} परिवारों को फ़ोन करना है। लिस्ट इस लिंक में है:\n${PAGE}${l.token}\n\nPIN: ${l.pin}\n\nCall के बाद उसी में लिखिए कि उन्होंने क्या कहा। लिंक ${new Date(l.till).toLocaleDateString("hi-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" })} तक चलेगा।\n\nइसमें माता-पिता के नंबर हैं, इसलिए लिंक किसी और को मत भेजिए।`;
+    const wa = (l) => `https://wa.me/${l.phone ? "91" + l.phone : ""}?text=${encodeURIComponent(text(l))}`;
+    const copy = async (t) => { try {
+        await navigator.clipboard.writeText(t);
+        u.toast("Copied. Paste it where you want.", "success");
+    }
+    catch {
+        const m = u.openModal({ title: "Copy the message", body: `<textarea rows="10" readonly style="width:100%">${esc(t)}</textarea>`, footer: `<button class="btn" data-close>Close</button>` });
+        m.el.querySelector("[data-close]").onclick = m.close;
+        m.el.querySelector("textarea").select();
+    } };
+    function draw() {
+        const free = D.due.reduce((a, c) => a + c.free, 0), np = D.due.reduce((a, c) => a + c.nophone, 0), few = D.receipts + D.old < 40 && free > 40;
+        for (const c of [...sel])
+            if (!D.due.some((x) => x.class_id === c && x.free))
+                sel.delete(c);
+        box.innerHTML = `<div class="stack">
+      ${few ? `<div class="alert alert-warn">Only ${D.receipts + D.old} students have fees written in the app for ${esc(D.session)}. A family that has paid in the register but not in the app will also be called. Fill <a href="#/fees/old" id="fl-old">Old fees</a> first.</div>` : ""}
+      <div class="card"><div class="card-body stack" style="gap:14px"><div><h3 style="margin:0 0 4px">Make a link for a teacher</h3><p class="small muted" style="margin:0">The teacher sees the family, the call button and which installments are pending. The amount is never shown and never sent.</p></div>
+        <div><div class="field-label" style="margin-bottom:7px">Class of the eldest child with fees due</div><div class="fl-cl" id="fl-c">${D.due.length ? D.due.map((c) => `<button type="button" data-c="${c.class_id}" aria-pressed="${sel.has(c.class_id)}" class="${sel.has(c.class_id) ? "on" : ""}" ${c.free ? "" : "disabled"}>${esc(c.name)} <b>${c.free}</b></button>`).join("") + `<button type="button" data-c="all">All</button>` : `<span class="muted">No fees are due.</span>`}</div></div>
+        <form class="fl-f" id="fl-f" novalidate><label class="field"><span>Teacher</span><input name="t" list="fl-t" maxlength="80" autocomplete="off" placeholder="Choose or type a name"><datalist id="fl-t">${D.teachers.map((t) => `<option value="${esc(t.name)}">`).join("")}</datalist></label>
+          <label class="field"><span>WhatsApp number</span><input name="p" inputmode="numeric" maxlength="14" placeholder="Not compulsory"></label>
+          <label class="field"><span>How many families</span><input name="n" inputmode="numeric" maxlength="3" placeholder="All"></label>
+          <label class="field"><span>Link works for</span><select name="d"><option value="7">7 days</option><option value="15" selected>15 days</option><option value="30">30 days</option></select></label>
+          <button class="btn btn-primary" id="fl-go">Make link</button></form>
+        <p class="small muted" style="margin:0" id="fl-i"></p></div></div>
+      <div class="card"><div class="card-body stack" style="gap:4px"><h3 style="margin:0 0 6px">Links</h3>${D.links.length ? D.links.map((l) => `<div class="fl-r" data-id="${l.id}"><div class="fl-w"><b>${esc(l.teacher)}</b> <span class="badge badge-${STATE[l.state][1]}">${STATE[l.state][0]}</span><small>${esc(l.classes || "")} · till ${esc(day(l.till))}${l.last_open ? ` · opened ${esc(u.fmtDateTime(l.last_open))}` : " · not opened yet"}</small></div>
+          <div class="fl-p"><div><i style="width:${l.n ? Math.round(l.done * 100 / l.n) : 0}%"></i></div><small><b>${l.done}</b> of ${l.n} families called</small></div>
+          <div class="fl-n"><span><b>${l.pay}</b> will pay</span><span><b>${l.paid}</b> say paid</span><span><b>${l.no}</b> no answer</span>${l.wrong ? `<span><b>${l.wrong}</b> wrong number</span>` : ""}</div>
+          <div class="fl-a">${l.state === "on" ? `<span class="fl-pin">PIN <b>${esc(l.pin)}</b></span><a class="btn btn-sm eq-wa" target="_blank" rel="noopener" href="${esc(wa(l))}">${icon("whatsapp", 15)} WhatsApp</a><button type="button" class="btn btn-sm" data-a="copy">Copy</button>` : ""}<button type="button" class="btn btn-sm" data-a="see">See answers</button>${l.state === "on" ? `<button type="button" class="btn btn-sm fl-x" data-a="stop">Stop</button>` : ""}</div></div>`).join("") : `<p class="muted" style="margin:0">No link yet.</p>`}</div></div></div>`;
+        const info = () => { const n = D.due.filter((c) => sel.has(c.class_id)).reduce((a, c) => a + c.free, 0); $("#fl-i", box).textContent = (sel.size ? `${n} families chosen. ` : `${free} families are left to give. `) + (np ? `Left out because there is no mobile number: ${np}. ` : "") + "A family goes to one teacher only."; };
+        info();
+        const f = $("#fl-f", box);
+        $("#fl-c", box).onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b)
+            return; if (b.dataset.c === "all") {
+            const all = D.due.filter((c) => c.free), on = all.every((c) => sel.has(c.class_id));
+            sel = new Set(on ? [] : all.map((c) => c.class_id));
+        }
+        else {
+            const c = +b.dataset.c;
+            sel.has(c) ? sel.delete(c) : sel.add(c);
+        } $$("[data-c]", box).forEach((x) => { const on = sel.has(+x.dataset.c); x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); info(); };
+        f.t.onchange = () => { const t = D.teachers.find((x) => x.name === f.t.value.trim()); if (t?.phone)
+            f.p.value = t.phone; };
+        const go = $("#fl-old", box);
+        if (go)
+            go.onclick = (e) => { e.preventDefault(); document.querySelector('.fee-page .tabs [data-t="old"]').click(); };
+        f.onsubmit = (e) => { e.preventDefault(); const t = f.t.value.trim(), p = f.p.value.replace(/\D/g, "").slice(-10), n = f.n.value.trim();
+            if (!sel.size)
+                return u.toast("Choose the class.", "error");
+            if (t.length < 2)
+                return u.toast("Choose the teacher.", "error");
+            if (f.p.value.trim() && !/^[6-9]\d{9}$/.test(p))
+                return u.toast("The WhatsApp number is not right.", "error");
+            if (n && !(+n > 0))
+                return u.toast("How many families? Write a number.", "error");
+            u.withBusy($("#fl-go", box), async () => { try {
+                const r = await api.feeCallMake(session, { teacher: t, phone: p, classes: [...sel], limit: n ? +n : null, days: +f.d.value });
+                u.toast(`Link is ready with ${r.families} families. Now send it on WhatsApp.`, "success");
+                sel.clear();
+                await load();
+            }
+            catch (x) {
+                u.toast(x.message, "error");
+            } }, "Making…"); };
+        $$(".fl-r", box).forEach((row) => row.onclick = async (e) => { const b = e.target.closest("[data-a]"), l = b && D.links.find((x) => String(x.id) === row.dataset.id); if (!l)
+            return;
+            if (b.dataset.a === "copy")
+                return copy(text(l));
+            if (b.dataset.a === "see")
+                return see(l);
+            if (!(await u.confirmDialog({ title: "Stop this link?", message: `${l.teacher} will not be able to open it any more. What was written stays, and the families that are left can be given to another teacher.`, confirmText: "Stop link", danger: true })))
+                return;
+            try {
+                await api.feeCallStop(l.id);
+                u.toast("Link stopped.", "success");
+                await load();
+            }
+            catch (x) {
+                u.toast(x.message, "error");
+            } });
+    }
+    async function see(l) {
+        const m = u.openModal({ title: `${l.teacher}: ${l.done} of ${l.n} called`, body: u.loadingBlock(), footer: `<button class="btn" data-close>Close</button>`, size: "lg" });
+        m.el.querySelector("[data-close]").onclick = m.close;
+        const body = m.el.querySelector(".modal-body") || m.el;
+        try {
+            const R = await api.feeCallOne(l.id), o = (r) => (r.result === "says_paid" ? 0 : r.result === "wrong_number" ? 1 : r.result === "talk" ? 2 : r.result ? 3 : 4);
+            R.sort((a, b) => o(a) - o(b));
+            body.innerHTML = `<div class="fl-s">${R.map((r) => `<div><div><b>${esc(r.father || "")}</b> <small>${esc(r.phone || "")}</small><small class="fl-k">${esc(r.kids)}</small></div><div>${r.result ? `<b>${RES[r.result]}</b>${r.promise ? ` · will pay on ${esc(day(r.promise))}` : ""}${r.note ? `<div>${esc(r.note)}</div>` : ""}<small>${esc(u.fmtDateTime(r.at))}</small>` : `<span class="muted">Not called yet</span>`}${r.due ? "" : `<div><span class="badge badge-resolved">Fees paid now</span></div>`}</div></div>`).join("")}</div>`;
+        }
+        catch (e) {
+            body.innerHTML = u.errorBlock(e);
+        }
+    }
+    await load();
+}
 };
 
 __defs["js/pages/oldfees.js"] = function (module, exports, require) {
