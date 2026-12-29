@@ -13719,7 +13719,7 @@ async function enquiryPage(el, params) {
         const draw = () => {
             const l = list();
             $("#eq-list", box).innerHTML = l.length ? `<div class="eq-head"><span>Student / Father</span><span>Mobile / Village</span><span>Class</span><span>Status</span><span>Last talk</span><span></span></div>${l.map((r) => `<div class="eq-row" data-id="${r.id}"><button type="button" class="eq-who" data-a="open"><b>${esc(r.student || "Name not given")}</b><small>${esc(r.father)}</small></button>
-          <div class="eq-ph">${ph(r.phone)}<small>${esc(r.village)}</small></div><div class="eq-cl">${esc(r.class)}${r.is_new ? "" : "<small>Not new</small>"}</div><div class="eq-st">${badge(r.status)}</div><div class="eq-talk">${talkLine(r.talk)}</div>
+          <div class="eq-ph">${ph(r.phone)}<small>${esc(r.village)}</small></div><div class="eq-cl">${esc(r.class)}</div><div class="eq-st">${badge(r.status)}</div><div class="eq-talk">${talkLine(r.talk)}</div>
           <div class="eq-act">${onPhone() ? `<a class="btn btn-sm" data-a="call" href="tel:+91${r.phone}">${icon("phone", 15)} Call</a>` : `<button type="button" class="btn btn-sm" data-a="call">${icon("phone", 15)} Call</button>`}<button type="button" class="btn btn-sm eq-wa" data-a="wa">${icon("whatsapp", 15)} WhatsApp</button>${open(r) ? `<button type="button" class="btn btn-sm btn-primary" data-a="admit">Admit</button>` : ""}</div></div>`).join("")}`
                 : u.emptyState(R.length ? "Nothing found" : "No enquiry yet", R.length ? "Change the search or the filter." : "Share the form on WhatsApp, or put the QR on your banner. You can also press “+ New Enquiry”.", "phone");
         };
@@ -13749,8 +13749,8 @@ async function enquiryPage(el, params) {
     const excel = async (l) => {
         try {
             await exporter_js_1.exportReportExcel({ title: "Admission Enquiry", subtitle: `Session ${D.session}`, filename: `Admission_Enquiry_${D.session}`, summary: Object.entries(ST).map(([k, [n]]) => [n, cnt(l, k)]),
-                sections: [{ heading: "Enquiries", columns: [["at", "Date"], ["student", "Student"], ["father", "Father"], ["phone", "Mobile"], ["village", "Village"], ["cls", "Class"], ["nw", "New admission"], ["prev", "Previous school"], ["st", "Status"], ["tk", "Last talk"], ["ta", "Talk date"]].map(([key, label]) => ({ key, label })),
-                        rows: l.map((r) => ({ at: u.fmtDate(r.at), student: r.student || "", father: r.father, phone: r.phone, village: r.village, cls: r.class, nw: r.is_new ? "Yes" : "No", prev: r.prev || "", st: ST[r.status][0], tk: r.talk?.note || "", ta: r.talk ? u.fmtDateTime(r.talk.at) : "" })) }] });
+                sections: [{ heading: "Enquiries", columns: [["at", "Date"], ["student", "Student"], ["father", "Father"], ["phone", "Mobile"], ["village", "Village"], ["cls", "Class"], ["prev", "Previous school"], ["st", "Status"], ["tk", "Last talk"], ["ta", "Talk date"]].map(([key, label]) => ({ key, label })),
+                        rows: l.map((r) => ({ at: u.fmtDate(r.at), student: r.student || "", father: r.father, phone: r.phone, village: r.village, cls: r.class, prev: r.prev || "", st: ST[r.status][0], tk: r.talk?.note || "", ta: r.talk ? u.fmtDateTime(r.talk.at) : "" })) }] });
         }
         catch (e) {
             u.toast(e.message, "error");
@@ -13769,7 +13769,7 @@ async function enquiryPage(el, params) {
             return;
         }
         const draw = () => {
-            root.innerHTML = `<div class="eq-info"><div><b>${esc(E.father)}</b><span>${esc(E.village)} · ${esc(E.class)} · ${E.is_new ? "New admission" : "Not a new admission"}${E.prev ? ` · from ${esc(E.prev)}` : ""}</span></div><a class="eq-num" href="tel:+91${E.phone}">${icon("phone", 17)} ${ph(E.phone)}</a></div>
+            root.innerHTML = `<div class="eq-info"><div><b>${esc(E.father)}</b><span>${esc(E.village)} · ${esc(E.class)}${E.prev ? ` · from ${esc(E.prev)}` : ""}</span></div><a class="eq-num" href="tel:+91${E.phone}">${icon("phone", 17)} ${ph(E.phone)}</a></div>
         ${E.family.length ? `<div class="alert alert-info">Already in this school from the same mobile: <b>${E.family.map((x) => `${esc(x.name)} (${esc(x.class)})`).join(", ")}</b></div>` : ""}
         <form id="tk" class="form"><label class="field"><span>What did they say?</span><textarea id="tk-n" maxlength="500" rows="3" style="min-height:76px" placeholder="Hindi or English, as you like"></textarea></label>
         <div class="field"><span>Status after this talk</span><div class="ac-chips" id="tk-k">${[["called", "Called"], ["not_coming", "Not coming"], ["no_answer", "No answer"]].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === kind ? "on" : ""}">${l}</button>`).join("")}</div></div>
@@ -13875,13 +13875,12 @@ async function enquiryPage(el, params) {
     /* ============================ ADD / EDIT ============================ */
     function editor(r) {
         const vs = [...new Set([...S().villages, ...(r?.village ? [r.village] : [])])], cls = (api_js_1.state.classes || []).filter((c) => c.name !== "Pre-Nursery");
-        const m = u.openModal({ title: r ? "Edit enquiry" : "New Enquiry", body: `<form id="ef" class="form" autocomplete="off"><div class="grid-2"><label class="field"><span>Student name</span><input type="text" name="student" maxlength="80" value="${esc(r?.student || "")}"></label><label class="field"><span class="req">Father name</span><input type="text" name="father" maxlength="80" value="${esc(r?.father || "")}"></label>
+        const m = u.openModal({ title: r ? "Edit enquiry" : "New Enquiry", body: `<form id="ef" class="form" autocomplete="off"><div class="grid-2"><label class="field"><span class="req">Student name</span><input type="text" name="student" maxlength="80" value="${esc(r?.student || "")}"></label><label class="field"><span class="req">Father name</span><input type="text" name="father" maxlength="80" value="${esc(r?.father || "")}"></label>
         <label class="field"><span class="req">Mobile number</span><input type="tel" inputmode="numeric" name="phone" maxlength="16" value="${esc(r?.phone || "")}"></label><label class="field"><span class="req">Village</span><input type="text" name="village" list="ef-v" maxlength="60" value="${esc(r?.village || "")}"><datalist id="ef-v">${vs.map((v) => `<option value="${esc(v)}">`).join("")}</datalist></label>
-        <label class="field"><span class="req">Admission class</span><select name="class_id">${u.options(cls.map((c) => ({ value: c.id, label: c.name })), r?.class_id, { blank: "Choose" })}</select></label><label class="field"><span>New admission</span><select name="is_new"><option value="true">Yes</option><option value="false" ${r && !r.is_new ? "selected" : ""}>No</option></select></label></div>
-        <label class="field"><span>Previous school name</span><input type="text" name="prev" maxlength="120" value="${esc(r?.prev || "")}"></label></form>`, footer: `<button type="button" class="btn" data-x>Cancel</button><button type="submit" form="ef" class="btn btn-primary" id="ef-s">Save</button>` });
+        <label class="field"><span class="req">Admission class</span><select name="class_id">${u.options(cls.map((c) => ({ value: c.id, label: c.name })), r?.class_id, { blank: "Choose" })}</select></label><label class="field"><span>Previous school name</span><input type="text" name="prev" maxlength="120" value="${esc(r?.prev || "")}"></label></div></form>`, footer: `<button type="button" class="btn" data-x>Cancel</button><button type="submit" form="ef" class="btn btn-primary" id="ef-s">Save</button>` });
         const w = m.el, f = $("#ef", w);
         $("[data-x]", w).onclick = () => m.close();
-        f.onsubmit = async (e) => { e.preventDefault(); const p = Object.fromEntries(["student", "father", "phone", "village", "class_id", "is_new", "prev"].map((k) => [k, f.elements[k].value.trim()])); await u.withBusy($("#ef-s", w), async () => { try {
+        f.onsubmit = async (e) => { e.preventDefault(); const p = Object.fromEntries(["student", "father", "phone", "village", "class_id", "prev"].map((k) => [k, f.elements[k].value.trim()])); await u.withBusy($("#ef-s", w), async () => { try {
             await api.enqSave(r?.id ?? null, p);
             m.close();
             u.toast("Enquiry saved", "success");

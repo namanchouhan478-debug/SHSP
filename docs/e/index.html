@@ -24,12 +24,11 @@ const nm=c=>{const m=c.match(/^Class (\d+)$/);if(!m)return c;const n=+m[1];retur
 let F=null;const tel=()=>F&&F.phone?`<a class="btn l" href="tel:${E(F.phone.replace(/[^0-9+]/g,""))}">स्कूल को फ़ोन करें</a>`:"";
 const chips=(n,L)=>`<div class="ch">${L.map(([v,l])=>`<label><input type="radio" name="${n}" value="${E(v)}"><span>${E(l)}</span></label>`).join("")}</div>`;
 function draw(keep={}){A.className="c";A.innerHTML=`<form id="f" novalidate autocomplete="on">
-<div class="f" id="f-student"><b><label for="student">Student Name <small>/ बच्चे का नाम</small></label></b><input id="student" type="text" maxlength="80" autocomplete="off"></div>
+<div class="f" id="f-student"><b><label for="student">Student Name <small>/ बच्चे का नाम</small> <i>*</i></label></b><input id="student" type="text" maxlength="80" autocomplete="off"><div class="er"></div></div>
 <div class="f" id="f-father"><b><label for="father">Father Name <small>/ पिता का नाम</small> <i>*</i></label></b><input id="father" type="text" maxlength="80" autocomplete="off" value="${E(keep.father)}"><div class="er"></div></div>
 <div class="f" id="f-phone"><b><label for="phone">Mobile Number <small>/ मोबाइल नंबर</small> <i>*</i></label></b><input id="phone" type="tel" inputmode="numeric" maxlength="16" value="${E(keep.phone)}"><div class="er"></div></div>
 <fieldset class="f" id="f-village"><legend>Village <small>/ गाँव</small> <i>*</i></legend>${chips("village",[...F.villages.map(v=>[v,v]),["_o","Other"]])}<input id="vo" type="text" maxlength="60" placeholder="गाँव का नाम लिखें" hidden style="margin-top:9px" aria-label="Village name"><div class="er"></div></fieldset>
 <fieldset class="f" id="f-class"><legend>Admission Class <small>/ किस कक्षा में</small> <i>*</i></legend>${chips("class",F.classes.map(c=>[c.id,nm(c.name)]))}<div class="er"></div></fieldset>
-<fieldset class="f" id="f-new"><legend>New Admission <small>/ नया प्रवेश</small> <i>*</i></legend>${chips("new",[["yes","Yes / हाँ"],["no","No / नहीं"]])}<div class="er"></div></fieldset>
 <div class="f" id="f-prev"><b><label for="prev">Previous School Name <small>/ पुराना स्कूल</small></label></b><input id="prev" type="text" maxlength="120" autocomplete="off" placeholder="हो तो लिखें"></div>
 <label class="hp" aria-hidden="true">Website<input id="web" type="text" tabindex="-1" autocomplete="off"></label>
 <button class="btn" id="b">Submit</button><div class="er" id="ge" style="text-align:center"></div><p class="nt">यह जानकारी केवल स्कूल को जाती है, प्रवेश की बात करने के लिए।</p></form>`;
@@ -37,11 +36,11 @@ function draw(keep={}){A.className="c";A.innerHTML=`<form id="f" novalidate auto
  if(keep.village){const r=[...f.querySelectorAll('[name=village]')].find(x=>x.value===keep.village)||f.querySelector('[value=_o]');r.checked=true;if(r.value==="_o"){$("vo").hidden=false;$("vo").value=keep.village}}
  if(!F.villages.length){f.querySelector('[value=_o]').checked=true;$("vo").hidden=false}
  f.onchange=e=>{if(e.target.name==="village"){$("vo").hidden=e.target.value!=="_o";if(e.target.value==="_o")$("vo").focus()}const x=e.target.closest(".f");if(x&&x.classList.contains("bad")){x.classList.remove("bad");x.querySelector(".er").textContent=""}};
- const T={father:"पिता का नाम लिखें",phone:"10 अंकों का सही मोबाइल नंबर लिखें",village:"गाँव चुनें या लिखें",class:"कक्षा चुनें",new:"हाँ या नहीं चुनें"};
+ const T={student:"बच्चे का नाम लिखें",father:"पिता का नाम लिखें",phone:"10 अंकों का सही मोबाइल नंबर लिखें",village:"गाँव चुनें या लिखें",class:"कक्षा चुनें"};
  const bad=k=>{const x=$("f-"+k);x.classList.add("bad");x.querySelector(".er").textContent=T[k]};
  f.onsubmit=async e=>{e.preventDefault();$("ge").textContent="";f.querySelectorAll(".bad").forEach(x=>{x.classList.remove("bad");x.querySelector(".er").textContent=""});
-  const p={student:$("student").value.trim(),father:$("father").value.trim(),phone:$("phone").value.replace(/[०-९]/g,c=>"०१२३४५६७८९".indexOf(c)).replace(/\D/g,"").replace(/^(0|91)(?=\d{10}$)/,""),village:val("village")==="_o"?$("vo").value.trim():val("village"),class:val("class"),new:val("new"),prev:$("prev").value.trim(),web:$("web").value};
-  const b=[];if(p.father.length<2)b.push("father");if(!/^[6-9]\d{9}$/.test(p.phone))b.push("phone");if(p.village.length<2)b.push("village");if(!p.class)b.push("class");if(!p.new)b.push("new");
+  const p={student:$("student").value.trim(),father:$("father").value.trim(),phone:$("phone").value.replace(/[०-९]/g,c=>"०१२३४५६७८९".indexOf(c)).replace(/\D/g,"").replace(/^(0|91)(?=\d{10}$)/,""),village:val("village")==="_o"?$("vo").value.trim():val("village"),class:val("class"),prev:$("prev").value.trim(),web:$("web").value};
+  const b=[];if(p.student.length<2)b.push("student");if(p.father.length<2)b.push("father");if(!/^[6-9]\d{9}$/.test(p.phone))b.push("phone");if(p.village.length<2)b.push("village");if(!p.class)b.push("class");
   if(b.length){b.forEach(bad);$("f-"+b[0]).scrollIntoView({block:"center",behavior:"smooth"});return}
   const B=$("b");B.disabled=true;B.textContent="भेज रहे हैं…";let r;try{r=await call("enquiry_submit",{p_code:CODE,p})}catch{r={why:"net"}}
   if(r.ok){scrollTo(0,0);A.className="c m";A.innerHTML=`<div class="ok"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div><h2>Thank you!</h2><p>आपकी जानकारी स्कूल को मिल गई है।<br>स्कूल से जल्दी ही फ़ोन आएगा।</p><button class="btn l" id="m" style="margin:0">Fill for another child / दूसरे बच्चे के लिए भरें</button>${tel()}`;$("m").onclick=()=>draw({father:p.father,phone:p.phone,village:p.village});return}

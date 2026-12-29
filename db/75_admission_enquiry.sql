@@ -112,6 +112,7 @@ begin
   v_name := public._enq_txt(p->>'student', 80); v_father := public._enq_txt(p->>'father', 80); v_phone := public._enq_phone(p->>'phone');
   v_village := public._enq_txt(p->>'village', 60); v_prev := public._enq_txt(p->>'prev', 120);
   if coalesce(p->>'class', '') ~ '^[0-9]{1,3}$' then select c.id into v_class from public.classes c where c.id = (p->>'class')::smallint and c.sort_order >= 1; end if;
+  if v_name is null or char_length(v_name) < 2 then return jsonb_build_object('ok', false, 'why', 'student'); end if;
   if v_father is null or char_length(v_father) < 2 then return jsonb_build_object('ok', false, 'why', 'father'); end if;
   if v_phone is null then return jsonb_build_object('ok', false, 'why', 'phone'); end if;
   if v_village is null or char_length(v_village) < 2 then return jsonb_build_object('ok', false, 'why', 'village'); end if;
@@ -191,6 +192,7 @@ begin
   a := public._tw_admin(); me := public.current_school_id();
   v_father := public._enq_txt(p->>'father', 80); v_phone := public._enq_phone(p->>'phone'); v_village := public._enq_txt(p->>'village', 60);
   if coalesce(p->>'class_id', '') ~ '^[0-9]{1,3}$' then select c.id into v_class from public.classes c where c.id = (p->>'class_id')::smallint; end if;
+  if coalesce(char_length(public._enq_txt(p->>'student', 80)), 0) < 2 then raise exception 'Write the student''s name'; end if;
   if v_father is null or char_length(v_father) < 2 then raise exception 'Write the father''s name'; end if;
   if v_phone is null then raise exception 'Mobile number should be 10 digits'; end if;
   if v_village is null or char_length(v_village) < 2 then raise exception 'Choose the village'; end if;
