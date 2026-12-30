@@ -1552,6 +1552,14 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .tc-hit:hover { background: #f3f6fb; }
 .tc-stu { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--border, #e5e7eb); border-radius: 12px; background: #fbfcfe; }
 .lt-page.sy { padding: 8mm; display: block; height: 296mm; min-height: 0; overflow: hidden; } .lt-page.sy::before { display: none; }
+.lt-page.ll { padding: 14mm 13mm; box-sizing: border-box; } .ll-box { position: relative; box-sizing: border-box; border: .4mm solid #222; padding: 5mm 7mm 9mm; font-family: "Noto Serif Devanagari", "Noto Sans Devanagari", "Nirmala UI", Mangal, Cambria, Georgia, serif; color: #111; } .ll-box > div { position: relative; }
+
+.lt-page.ll::before, .lt-page.ll::after { display: none; } .ll-wm { position: absolute; left: 50%; top: 57%; width: 88mm; height: 88mm; object-fit: contain; transform: translate(-50%, -50%); opacity: .08; }
+.ll-head { display: grid; grid-template-columns: 27mm 1fr 27mm; gap: 3mm; align-items: center; } .ll-head > img { width: 27mm; height: 27mm; object-fit: contain; } .ll-head div { text-align: center; } .ll-head div b { display: block; font: 700 15.6pt/1.25 Cambria, Georgia, "Times New Roman", serif; color: #c8201f; text-transform: uppercase; margin-bottom: 3mm; } .ll-head div span { font: 500 11.5pt/1.35 Cambria, Georgia, "Times New Roman", serif; text-transform: uppercase; }
+.ll-head .ll-ph { width: 27mm; height: 33mm; border: .3mm solid #333; display: flex; align-items: center; justify-content: center; font-size: 10pt; color: #9ca3af; overflow: hidden; background: #fff; } .ll-ph img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.ll-title { text-align: center; font-size: 17pt; font-weight: 700; margin: 6mm 0 10mm; } .ll-body { font-size: 14pt; line-height: 1.5; } .ll-body p { display: flex; align-items: flex-end; gap: 2.5mm; margin: 0 0 7.5mm; } .ll:not(.lt-hi) .ll-body { font-size: 12.8pt; } .ll-body p span { white-space: nowrap; } .ll-body .ll-in { padding-left: 14mm; } .ll-body p.ll-t { display: block; }
+.ll-f { flex: 1 1 0; min-width: 0; line-height: 1.2; text-align: center; border-bottom: .35mm dotted #333; font-weight: 700; padding: 0 1.5mm; } .ll-f.ll-s { flex: 0 1 34mm; white-space: nowrap; } .ll-f.ll-m { flex: 0 1 72mm; }
+.ll-foot { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 12mm; } .ll-foot small { font-size: 9pt; color: #555; } .ll-foot > div { min-width: 62mm; text-align: center; font-size: 13pt; line-height: 1.6; } .ll-foot b { display: block; } .ll-foot .ll-sig { display: block; margin: 0 auto; max-height: 17mm; max-width: 54mm; } .ll-foot .ll-seal { width: 26mm; height: 26mm; object-fit: contain; vertical-align: bottom; }
 .sy-frame { position: relative; box-sizing: border-box; height: 100%; border: 1.1mm solid #16306b; outline: .5mm solid #c99a2e; outline-offset: -2.6mm; border-radius: 1mm; padding: 9mm 12mm 9mm; display: flex; flex-direction: column; background: linear-gradient(180deg, #fffdf6, #fff 30%, #fff 75%, #fbf7ea); }
 .sy-c { position: absolute; width: 17mm; height: 17mm; } .sy-c svg { width: 100%; height: 100%; display: block; } .sy-a { left: .6mm; top: .6mm; } .sy-b { right: .6mm; top: .6mm; transform: scaleX(-1); } .sy-c.sy-c { left: auto; } .sy-frame .sy-a { left: .6mm; } .sy-frame i:nth-of-type(3) { left: .6mm; bottom: .6mm; transform: scaleY(-1); } .sy-frame .sy-d { right: .6mm; bottom: .6mm; transform: scale(-1); }
 .sy-wm { position: absolute; left: 50%; top: 54%; width: 105mm; height: 105mm; object-fit: contain; transform: translate(-50%, -50%); opacity: .07; }
@@ -24733,7 +24741,7 @@ async function tcPage(el, params, query) {
     <div class="stack">
       <div class="card"><div class="card-body" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <h2 style="margin:0;flex:1;display:flex;gap:8px;align-items:center">${(0, utils_js_1.icon)("doc", 20)} TC & Certificates</h2>
-        <span class="small muted">TC · Character · Bonafide · Study &amp; Character (अध्ययन व चरित्र)</span>
+        <span class="small muted">TC · Character · Bonafide · Study &amp; Character (अध्ययन व चरित्र) · Ladli Laxmi (लाड़ली लक्ष्मी)</span>
       </div>
       <div class="tabs adm-tabs" style="padding:0 16px 12px"><button type="button" data-t="issue">Make certificate</button><button type="button" data-t="register">Register</button><button type="button" data-t="scholar">Scholar Register</button></div></div>
       <div id="ttab">${(0, utils_js_1.loadingBlock)()}</div>
@@ -24927,9 +24935,15 @@ async function tcPage(el, params, query) {
         <div class="small">${r ? `Last result: <b>${(0, utils_js_1.esc)((scertprint_js_1.RESULT_SC[r.result] || scertprint_js_1.RESULT_SC.na)[0])}</b> ${r.percent != null ? `(${(0, utils_js_1.esc)(r.percent)}%)` : ""} — ${(0, utils_js_1.esc)(r.class_name)}, ${(0, utils_js_1.esc)(r.session)}` : "No final result in the app"}</div></div>
       ${f && Number(f.balance_now) > 0 ? `<div class="alert alert-warn small">${(0, utils_js_1.icon)("alert", 14)} Fees due: <b>${money(f.balance_now)}</b> (session ${(0, utils_js_1.esc)(f.session)}). Check before giving a TC.</div>` : ""}
       ${picked.certs.length ? `<div class="small">Already issued: ${picked.certs.map((c) => `<span class="chip ${c.cancelled ? "chip-red" : ""}">${(0, utils_js_1.esc)(scertprint_js_1.SC_KINDS[c.kind].short)} ${(0, utils_js_1.esc)(c.cert_no)}</span>`).join(" ")}</div>` : ""}
-      <div class="id-tools">${Object.entries(scertprint_js_1.SC_KINDS).map(([k, x]) => `<button type="button" class="btn ${k === "tc" ? "btn-primary" : ""}" data-k="${k}">${(0, utils_js_1.icon)("doc", 15)} ${(0, utils_js_1.esc)(x.en)}</button>`).join("")}</div>
+      <div class="id-tools">${Object.entries(scertprint_js_1.SC_KINDS).filter(([k]) => k !== "ladli" || s.gender !== "Male").map(([k, x]) => `<button type="button" class="btn ${k === "tc" ? "btn-primary" : ""}" data-k="${k}">${(0, utils_js_1.icon)("doc", 15)} ${(0, utils_js_1.esc)(x.en)}</button>`).join("")}</div>
     </div>`;
         (0, utils_js_1.$$)("[data-k]", tb).forEach((b) => b.onclick = () => certForm(b.dataset.k, null));
+    }
+    // "Pirjhalar" -> "Vill. Pirjhalar, Teh. Badnagar, Dist. Ujjain" (tehsil and district as in the school's address)
+    function fullAddress(a) {
+        a = String(a || "").trim();
+        const sc = String(api_js_1.state.settings?.address || ""), t = /Teh(?:sil)?\.?\s+([^,(]+)/i.exec(sc)?.[1]?.trim(), d = /Dist(?:rict)?\.?\s+([^,(]+)/i.exec(sc)?.[1]?.trim();
+        return !a || /,|teh|dist/i.test(a) ? a : [`Vill. ${a}`, t && `Teh. ${t}`, d && `Dist. ${d}`].filter(Boolean).join(", ");
     }
     function prefillData(kind) {
         const s = picked.student, ids = picked.ids || {}, r = picked.last_result, hist = picked.history || [];
@@ -24948,6 +24962,12 @@ async function tcPage(el, params, query) {
             return { ...base, last_class: lastClass, last_session: r?.session || (0, utils_js_1.currentSession)(), from: base.admission_date, to: s.is_active ? "" : (0, utils_js_1.todayIST)(),
                 still: !!s.is_active, conduct: "good", note: "" };
         }
+        if (kind === "ladli") {
+            const o = (picked.certs || []).find((c) => c.kind === "ladli" && c.lang === "hi" && !c.cancelled)?.data || {}; // names typed in Hindi last time come again
+            return { ...base, name: o.name || picked.adm?.more?.name_hi || base.name, father: o.father || base.father, mother: o.mother || base.mother, village: o.village || fullAddress(s.address),
+                last_class: s.class_name, last_session: (0, utils_js_1.currentSession)(), note: "",
+                en: { name: base.name, father: base.father, mother: base.mother, village: fullAddress(s.address) } };
+        }
         if (kind === "study") {
             const a = String(base.admission_date), y = Number(a.slice(0, 4)) - (Number(a.slice(5, 7)) < 4 ? 1 : 0), first = hist[0];
             return { ...base, caste: picked.adm?.more?.caste || "", category: ids.category || "", village: s.address || "", from_class: picked.adm?.admission_class || first?.class_name || "",
@@ -24957,7 +24977,7 @@ async function tcPage(el, params, query) {
         return { ...base, last_class: `${s.class_name}${s.section ? ` – ${s.section}` : ""}`, last_session: (0, utils_js_1.currentSession)(), purpose: "", note: "" };
     }
     function certForm(kind, C) {
-        let lang = C?.lang || (kind === "study" ? "hi" : localStorage.getItem(LANG_KEY)) || "en";
+        let lang = C?.lang || (["study", "ladli"].includes(kind) ? "hi" : localStorage.getItem(LANG_KEY)) || "en";
         const v = C ? { ...C.data } : prefillData(kind);
         const studentActive = C ? true : !!picked.student.is_active;
         const fld = (n, label, type = "text", extra = "") => `<label class="field"><span>${label}</span><input name="${n}" type="${type}" value="${(0, utils_js_1.esc)(v[n] ?? "")}" ${extra}></label>`;
@@ -24977,6 +24997,11 @@ async function tcPage(el, params, query) {
             character: `${common}${fld("last_class", "Class")}${fld("roll_no", "Roll no.")}${fld("last_session", "Session")}${fld("from", "Student from", "date")}${fld("to", "Student till", "date")}
         <label class="field"><span>&nbsp;</span><label class="small"><input type="checkbox" name="still" ${v.still ? "checked" : ""}> Still studying here</label></label>${sel("conduct", "Character and conduct", scertprint_js_1.CONDUCT_SC)}
         <label class="field lt-wide"><span>Extra line (optional)</span><textarea name="note" rows="2" maxlength="400">${(0, utils_js_1.esc)(v.note || "")}</textarea></label>`,
+            ladli: `${fld("name", "Name of the girl (छात्रा का नाम)")}${fld("mother", "Mother's name (माता)")}${fld("father", "Father's name (पिता)")}${fld("village", "Resident of (निवासी)")}
+        ${fld("last_class", "Class")}${fld("last_session", "Session")}
+        <div class="lt-wide small muted">For the Hindi form you can type the names in Hindi. They come by themselves next time.</div>
+        <div class="lt-wide" id="scmiss"></div>
+        <label class="field lt-wide"><span>Extra line (optional)</span><textarea name="note" rows="2" maxlength="300">${(0, utils_js_1.esc)(v.note || "")}</textarea></label>`,
             study: `${common}${fld("mother", "Mother's name")}${fld("caste", "Caste (जाति)")}${fld("category", "Category (वर्ग)")}${fld("village", "Village (निवासी)")}
         ${fld("from_class", "From class", "text", 'placeholder="e.g. LKG"')}${fld("from_year", "Year", "text", 'placeholder="e.g. 2025-26"')}${fld("last_class", "To class")}${fld("last_session", "Year")}
         ${fld("admission_no", "Scholar no. (प्रवेशांक)")}${fld("dob", "Date of birth", "date")}${sel("conduct", "Character and conduct", scertprint_js_1.CONDUCT_SC)}
@@ -24999,7 +25024,7 @@ async function tcPage(el, params, query) {
         });
         const f = (0, utils_js_1.$)("#scf", m.el);
         let photo = C ? "" : picked.photo || "";
-        if (C && kind === "study")
+        if (C && ["study", "ladli"].includes(kind))
             photoOfStudent(C.student_id).then((p) => { photo = p; preview(); });
         if (!C)
             f.elements.issue_date.value = (0, utils_js_1.todayIST)();
@@ -25015,6 +25040,11 @@ async function tcPage(el, params, query) {
             delete o.issue_date;
             return { date, data: o, markLeft };
         };
+        // Ladli Laxmi: Hindi and English each keep their own names
+        const NM = kind === "ladli" ? { [lang]: null, [lang === "hi" ? "en" : "hi"]: C ? null : v.en } : null;
+        const swapNames = (from, to) => { if (!NM || from === to)
+            return; const K = ["name", "mother", "father", "village"]; NM[from] = Object.fromEntries(K.map((k) => [k, f.elements[k].value])); if (NM[to])
+            K.forEach((k) => (f.elements[k].value = NM[to][k] || "")); };
         const preview = () => {
             const { date, data } = read();
             const pv = (0, utils_js_1.$)("#scpv", m.el);
@@ -25022,7 +25052,7 @@ async function tcPage(el, params, query) {
             pv.innerHTML = (0, scertprint_js_1.schoolCertHTML)({ kind, lang, cert_no: C?.cert_no || "(given on saving)", issue_date: date, data, photo }, S.sign || {});
             const ms = (0, utils_js_1.$)("#scmiss", m.el);
             if (ms) {
-                const L = [["father", "father"], ["mother", "mother"], ["caste", "caste"], ["category", "category"], ["village", "village"], ["from_class", "from class"], ["from_year", "from year"], ["dob", "date of birth"]].filter(([k]) => !String(data[k] || "").trim()).map((x) => x[1]).concat(photo ? [] : ["photo"]);
+                const L = (kind === "ladli" ? [["father", "father"], ["mother", "mother"], ["village", "village"], ["last_class", "class"]] : [["father", "father"], ["mother", "mother"], ["caste", "caste"], ["category", "category"], ["village", "village"], ["from_class", "from class"], ["from_year", "from year"], ["dob", "date of birth"]]).filter(([k]) => !String(data[k] || "").trim()).map((x) => x[1]).concat(photo ? [] : ["photo"]);
                 ms.innerHTML = L.length ? `<div class="alert alert-warn small">Not filled: <b>${L.join(", ")}</b>. A line is printed to write it by hand.</div>` : `<div class="alert alert-success small">Everything is filled. Press Save & print.</div>`;
             }
             if (f.elements.reason_text)
@@ -25032,7 +25062,7 @@ async function tcPage(el, params, query) {
         };
         f.addEventListener("input", (0, utils_js_1.debounce)(preview, 150));
         f.addEventListener("change", preview);
-        (0, utils_js_1.$$)("#sclang button", m.el).forEach((b) => b.onclick = () => { lang = b.dataset.l; (0, utils_js_1.$$)("#sclang button", m.el).forEach((x) => x.classList.toggle("on", x === b)); preview(); });
+        (0, utils_js_1.$$)("#sclang button", m.el).forEach((b) => b.onclick = () => { swapNames(lang, b.dataset.l); lang = b.dataset.l; (0, utils_js_1.$$)("#sclang button", m.el).forEach((x) => x.classList.toggle("on", x === b)); preview(); });
         preview();
         m.el.querySelector("[data-x]").onclick = m.close;
         m.el.querySelector("[data-go]").onclick = async (e) => {
@@ -25046,7 +25076,8 @@ async function tcPage(el, params, query) {
                 return;
             }
             try {
-                localStorage.setItem(LANG_KEY, lang);
+                if (kind !== "ladli")
+                    localStorage.setItem(LANG_KEY, lang);
             }
             catch { /* ignore */ }
             await (0, utils_js_1.withBusy)(e.currentTarget, async () => {
@@ -25101,7 +25132,7 @@ async function tcPage(el, params, query) {
             (0, utils_js_1.$$)("[data-p]", box).forEach((b) => b.onclick = () => (0, utils_js_1.withBusy)(b, async () => {
                 try {
                     const p = await api.scertPrint(Number(b.dataset.p));
-                    (0, scertprint_js_1.printSchoolCert)({ ...p, photo: p.kind === "study" ? await photoOfStudent(p.student_id) : "" }, S.sign || {});
+                    (0, scertprint_js_1.printSchoolCert)({ ...p, photo: ["study", "ladli"].includes(p.kind) ? await photoOfStudent(p.student_id) : "" }, S.sign || {});
                     Object.assign(byId(b.dataset.p), p);
                     draw();
                 }
@@ -28401,6 +28432,7 @@ exports.SC_KINDS = {
     character: { en: "Character Certificate", hi: "चरित्र प्रमाण पत्र", short: "Character" },
     bonafide: { en: "Bonafide Certificate", hi: "अध्ययनरत प्रमाण पत्र", sub_hi: "(Bonafide Certificate)", short: "Bonafide" },
     study: { en: "Study & Character Certificate", hi: "अध्ययन व चरित्र प्रमाण पत्र", short: "Study & Character" },
+    ladli: { en: "Ladli Laxmi Certificate", hi: "लाड़ली लक्ष्मी प्रमाण पत्र", short: "Ladli Laxmi" },
 };
 exports.CONDUCT_SC = { excellent: ["Excellent", "उत्कृष्ट"], verygood: ["Very good", "बहुत अच्छा"], good: ["Good", "अच्छा"], satisfactory: ["Satisfactory", "संतोषजनक"] };
 exports.RESULT_SC = { pass: ["Passed", "उत्तीर्ण"], fail: ["Failed", "अनुत्तीर्ण"], supp: ["Supplementary", "पूरक"], appearing: ["Appearing / Studying", "अध्ययनरत"], na: ["—", "—"] };
@@ -28539,8 +28571,30 @@ function studyHTML(C, sign) {
       <div class="sy-sign">${sign.sign_data ? `<img src="${(0, utils_js_1.esc)(sign.sign_data)}" alt="">` : ""}<div>${sign.sign_name ? `<b>${(0, utils_js_1.esc)(sign.sign_name)}</b><br>` : ""}${hi ? "प्राचार्य" : "Principal"}<br><small>${(0, utils_js_1.esc)(s.school_name || "")}</small></div></div></div>
   </div></div>`;
 }
+/** लाड़ली लक्ष्मी योजना: the school's own "प्रमाण पत्र" form, Hindi or English */
+function ladliHTML(C, sign) {
+    const s = api_js_1.state.settings || {}, d = C.data || {}, hi = C.lang !== "en", logo = (0, utils_js_1.esc)(s.logo_url || logo_js_1.DEFAULT_LOGO), T = (h, e) => (hi ? h : e);
+    const f = (x, cls = "") => `<b class="ll-f ${cls}">${v(x) || "&nbsp;"}</b>`;
+    return `<div class="lt-page ll ${hi ? "lt-hi" : ""}"><div class="ll-box"><img class="ll-wm" src="${logo}" alt="">
+    <div class="ll-head"><img src="${logo}" alt=""><div><b>${(0, utils_js_1.esc)(s.school_name || "")}</b><span>${(0, utils_js_1.esc)(s.address || "")}</span></div>
+      <div class="ll-ph">${C.photo ? `<img src="${(0, utils_js_1.esc)(C.photo)}" alt="">` : T("फोटो", "Photo")}</div></div>
+    <div class="ll-title">//&ensp;${T("प्रमाण पत्र", "CERTIFICATE")}&ensp;//</div>
+    <div class="ll-body">
+      <p class="ll-in"><span>${T("प्रमाणित किया जाता है कि छात्रा कुमारी", "This is to certify that Kumari")}</span>${f(d.name)}</p>
+      <p><span>${T("माता श्रीमती", "daughter of Smt.")}</span>${f(d.mother)}<span>${T("पिता श्रीमान", "and Shri")}</span>${f(d.father)}</p>
+      <p><span>${T("निवासी", "resident of")}</span>${f(d.village)}</p>
+      <p><span>${T("हमारे विद्यालय की कक्षा", "is studying in Class")}</span>${f(String(d.last_class || "").replace(/^Class\s+/i, ""), "ll-s")}<span>${T("वर्ष", "session")}</span>${f(d.last_session, "ll-s")}<span>${T("में नियमित रूप से अध्ययनरत है।", "regularly in our school.")}</span></p>
+      <p class="ll-in ll-t">${T("उक्त प्रमाण पत्र बालिका को लाड़ली लक्ष्मी योजना छात्रवृत्ति भुगतान हेतु जारी किया जाता है।", "This certificate is issued to the girl for the payment of her scholarship under the Ladli Laxmi Yojana.")}</p>
+      <p><span>${T("शाला का डाइस कोड", "The DISE code of the school is")}</span>${f(s.udise_code, "ll-m")}${hi ? "<span>है।</span>" : ""}</p>
+      <p><span>${T("प्रमाण पत्र जारी करने का दिनांक", "Date of issue of this certificate")}</span>${f((0, letterprint_js_1.longDate)(C.issue_date, T("hi", "en")), "ll-m")}</p>
+      ${d.note ? `<p class="ll-t">${v(d.note)}</p>` : ""}</div>
+    <div class="ll-foot"><small>${T("क्र.", "No.")} ${(0, utils_js_1.esc)(C.cert_no || "")}</small><div>${sign.seal_data ? `<img class="ll-seal" src="${(0, utils_js_1.esc)(sign.seal_data)}" alt="">` : ""}${sign.sign_data ? `<img class="ll-sig" src="${(0, utils_js_1.esc)(sign.sign_data)}" alt="">` : ""}<b>${T("प्राचार्य", "Principal")}</b><span>${T("पदमुद्रा व हस्ताक्षर", "Seal and signature")}</span></div></div>
+  </div></div>`;
+}
 /** one A4 page. C = { kind, lang, cert_no, issue_date, data }, sign = { sign_name, sign_data, seal_data } */
 function schoolCertHTML(C, sign = {}) {
+    if (C.kind === "ladli")
+        return ladliHTML(C, sign);
     if (C.kind === "study")
         return studyHTML(C, sign);
     const s = api_js_1.state.settings || {}, hi = C.lang === "hi", k = exports.SC_KINDS[C.kind];
