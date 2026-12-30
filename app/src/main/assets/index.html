@@ -909,6 +909,24 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .ms-ttall td, .ms-ttall th { font-size: 10.5px; padding: 4px; }
 .ms-ttall hr { border: 0; border-top: 1px dashed #bbb; margin: 3px 0; }
 .ms-land { page: land; }
+.br-page { break-after: page; } .br-page:last-child { break-after: auto; }
+.br { width: 100%; border-collapse: collapse; table-layout: fixed; color: #000; font-family: Arial, "Noto Sans Devanagari", sans-serif; }
+.br th, .br td { border: 1px solid #000; padding: 0 1.2mm; font-size: 9.5pt; line-height: 1.1; overflow: hidden; background: #fff; color: #000; } .br td.c, .br-3 th, .br-1 th, .br .c { text-align: center; }
+.br td i { font-style: normal; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 8.6pt; }
+.br-1 th { height: 11.5mm; font-size: 19pt; } .br-1 th + th { font-size: 11.5pt; } .br-2 th { height: 8.5mm; font-size: 11.5pt; text-align: left; } .br-2 span { font-weight: 600; } .br-3 th { height: 6mm; }
+.br-port { page: port; } .br-s .br-1 th { height: 15mm; font-size: 17pt; } .br-1 small { display: block; font-size: 9pt; font-weight: 600; margin-top: 1mm; } .br-s .br-2 div { display: flex; justify-content: space-between; gap: 3mm; font-size: 10pt; font-weight: 500; white-space: nowrap; } .br-s .br-sub { height: 10mm; font-size: 8.2pt; letter-spacing: -.1px; padding: 0 .3mm; } .br-sub small { display: block; font-size: 7.6pt; font-weight: 600; } .br-s .br-t { border-right-width: 2px; }
+.br-foot { display: flex; justify-content: space-between; margin: 3mm 0 0; font: 9pt Arial, sans-serif; color: #000; }
+.br, .br * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.br { border: 2px solid #0a1f45; } .br th, .br td { border-color: #5b6b8a; }
+.br-h { display: flex; align-items: center; justify-content: center; gap: 4mm; color: #0a1f45; } .br-h img { height: 10mm; width: 10mm; object-fit: contain; flex: none; border-radius: 50%; } .br-s .br-h img { height: 14mm; width: 14mm; } .br-s .br-h span { flex: 1; text-align: center; }
+.br em { font-style: normal; background: #0a1f45; color: #fff; border-radius: 99px; padding: 1.2mm 4mm; font-size: 10.5pt; white-space: nowrap; }
+.br .br-1 th { background: #eef3fb; } .br .br-1 th + th { border-left: 0; } .br .br-1 th:first-child { border-right: 0; } .br-s .br-1 th { height: 18mm; }
+.br .br-2 th { background: #fff8e1; color: #0a1f45; border-top: 2px solid #f2b705; border-bottom: 2px solid #f2b705; } .br-tn { min-width: 42mm; }
+.br .br-3 th { background: #0a1f45; color: #fff; border-color: #6f83ad; } .br .br-3 + .br-3 th { background: #dfe8f7; color: #0a1f45; border-color: #5b6b8a; }
+.br tbody tr:nth-child(even) td { background: #f6f9fe; } .br tbody td.br-t, .br tbody tr:nth-child(even) td.br-t { background: #fff3cd; } .br .br-3 + .br-3 th.br-t { background: #ffe08a; }
+.br tbody td:first-child, .br-s tbody td:nth-child(2) { font-weight: 700; color: #0a1f45; }
+.br-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; } .br-pick label { display: flex; gap: 9px; align-items: center; border: 1px solid var(--grey-200); border-radius: 10px; padding: 9px 11px; cursor: pointer; }
+.br-pick input { width: 18px; height: 18px; flex: none; } .br-pick b { display: block; color: var(--navy-900); } .br-pick small { color: var(--grey-600); }
 @page land { size: A4 landscape; margin: 10mm; }
 @media print { .ms-page { min-height: 268mm; } }
 
@@ -9251,6 +9269,7 @@ exports.chooseFormat = chooseFormat;
 exports.printMarksheets = printMarksheets;
 exports.printProgressCards = printProgressCards;
 exports.printRegister = printRegister;
+exports.printBlankRegister = printBlankRegister;
 exports.printAbsentList = printAbsentList;
 exports.printTimetable = printTimetable;
 exports.printAnnualCards = printAnnualCards;
@@ -9512,6 +9531,46 @@ async function printProgressCards(students, perExam, settings, { lang = "both" }
     </div>`;
     });
     printHTML(pages.join(""));
+}
+/* ---------------- blank marks register for the teachers (filled by hand) ----------------
+   pages: [{ cls: "Class 9", subject, teacher, students: [{ student_id, full_name, father_name }] }] */
+async function printBlankRegister(pages, { session, names = true } = {}) {
+    const esc = utils_js_1.esc, all = [...new Map(pages.flatMap((p) => p.students).map((x) => [x.student_id, x])).values()];
+    if (names)
+        await addRolls(all, session);
+    const roll = new Map(all.map((x) => [x.student_id, x.roll_no])), ord = (n) => `${n}${["st", "nd", "rd"][((n % 100) - 11 > -1 && (n % 100) - 11 < 3) ? 9 : (n % 10) - 1] || "th"}`;
+    const cname = (c) => { const m = /^Class (\d+)$/.exec(c); return m ? ord(Number(m[1])) : c; };
+    const TEST = `<th>P</th><th>N</th><th>W</th><th class="br-t">T</th>`, cells = Array.from({ length: 18 }, (_, i) => `<td${[3, 7, 8, 12, 16, 17].includes(i) ? ` class="br-t"` : ""}></td>`).join("");
+    const sheet = (p, list, k, of) => {
+        const n = Math.max(24, list.length), h = Math.min(6.7, 154 / n).toFixed(2);
+        return `<div class="rp ms-land br-page"><table class="br"><colgroup><col style="width:5%"><col style="width:13.5%"><col style="width:15.5%">${`<col style="width:3.666%">`.repeat(18)}</colgroup>
+      <thead><tr class="br-1"><th colspan="16"><div class="br-h"><img src="${esc(school().logo)}" alt=""><span>${esc(school().name)}</span></div></th><th colspan="5"><em>Session ${esc(session)}</em></th></tr>
+      <tr class="br-2"><th colspan="7">Teacher Name - <span>${esc(p.teacher || "")}</span></th><th colspan="5" class="c">Class - ${esc(cname(p.cls))}</th><th colspan="9">Subject - <span>${esc(p.subject || "")}</span>${of > 1 ? ` <small>(${k} / ${of})</small>` : ""}</th></tr>
+      <tr class="br-3"><th rowspan="2">Roll No</th><th rowspan="2">Name</th><th rowspan="2">Father Name</th><th colspan="4">Test 1</th><th colspan="4">Test 2</th><th>HY</th><th colspan="4">Test 3</th><th colspan="4">Test 4</th><th>AE</th></tr>
+      <tr class="br-3">${TEST}${TEST}<th class="br-t">T</th>${TEST}${TEST}<th class="br-t">T</th></tr></thead>
+      <tbody>${Array.from({ length: n }, (_, i) => { const x = names ? list[i] : null; return `<tr style="height:${h}mm"><td class="c">${x ? esc(roll.get(x.student_id) || "") : ""}</td><td><i>${x ? esc(x.full_name) : ""}</i></td><td><i>${x ? esc(x.father_name || "") : ""}</i></td>${cells}</tr>`; }).join("")}</tbody></table></div>`;
+    };
+    const small = (p, list, k, of, from) => {
+        const n = Math.max(30, list.length + (of > 1 ? 0 : 1)), h = Math.min(7.4, 215 / n).toFixed(2), subs = p.subjects.length ? p.subjects : [{}, {}, {}, {}, {}];
+        const one = (key) => [...new Set(p.students.map((x) => x[key]).filter(Boolean))].join(", "), w = (62 / (subs.length * 3)).toFixed(3);
+        const top = [["Year", session], ["Class", p.cls], ["Medium", one("medium")], ["Section", one("section")], ["Teacher", p.teacher || " "]];
+        return `<div class="rp br-port br-page"><table class="br br-s"><colgroup><col style="width:5.5%"><col style="width:7.5%"><col style="width:25%">${`<col style="width:${w}%">`.repeat(subs.length * 3)}</colgroup>
+      <thead><tr class="br-1"><th colspan="${3 + subs.length * 3}"><div class="br-h"><img src="${esc(school().logo)}" alt=""><span>${esc(school().name)}<small>${esc(school().address)}</small></span><em>${esc(p.exam)}</em></div></th></tr>
+      <tr class="br-2"><th colspan="${3 + subs.length * 3}"><div>${top.map(([a, b]) => `<span class="${a === "Teacher" ? "br-tn" : ""}">${a} - <b>${esc(b || "")}</b></span>`).join("")}${of > 1 ? `<span>Page ${k} / ${of}</span>` : ""}</div></th></tr>
+      <tr class="br-3"><th rowspan="2">S.No.</th><th rowspan="2">Roll No.</th><th rowspan="2">Name</th>${subs.map((x) => `<th colspan="3" class="br-sub">${esc(x.subject || "")}${x.max ? `<small>(${esc(x.max)})</small>` : ""}</th>`).join("")}</tr>
+      <tr class="br-3">${`<th>O</th><th>W</th><th class="br-t">T</th>`.repeat(subs.length)}</tr></thead>
+      <tbody>${Array.from({ length: n }, (_, i) => { const x = names ? list[i] : null; return `<tr style="height:${h}mm"><td class="c">${x || !names ? from + i + 1 : ""}</td><td class="c">${x ? esc(roll.get(x.student_id) || "") : ""}</td><td><i>${x ? esc(x.full_name) : ""}</i></td>${`<td></td><td></td><td class="br-t"></td>`.repeat(subs.length)}</tr>`; }).join("")}</tbody></table>
+      <p class="br-foot"><span>O = Oral, W = Written, T = Total</span><span>Teacher's sign: ____________________</span></p></div>`;
+    };
+    printHTML(pages.flatMap((p) => {
+        const l = [...p.students].sort((a, b) => String(roll.get(a.student_id) || "~").localeCompare(String(roll.get(b.student_id) || "~"), "en", { numeric: true }) || String(a.full_name).localeCompare(b.full_name));
+        if (p.exam) {
+            const of = Math.ceil(l.length / 40) || 1, per = Math.ceil(l.length / of) || 40;
+            return Array.from({ length: of }, (_, k) => small(p, l.slice(k * per, (k + 1) * per), k + 1, of, k * per));
+        }
+        const of = Math.ceil(l.length / 34) || 1, per = Math.ceil(l.length / of) || 24; // more than 34 children: two pages, so that the boxes stay big enough to write in
+        return Array.from({ length: of }, (_, k) => sheet(p, l.slice(k * per, (k + 1) * per), k + 1, of));
+    }).join(""));
 }
 /* ---------------- result register (tabulation sheet) ---------------- */
 async function printRegister(data, { lang = "both" } = {}) {
@@ -20129,6 +20188,74 @@ function suggestedSubjects(className) {
     const list = n <= 5 ? ["Hindi", "English", "Maths", "EVS", "GK", "Computer"] : ["Hindi", "English", "Sanskrit", "Maths", "Science", "Social Science"];
     return list.map((s) => ({ subject: s, max_theory: 100, max_practical: 0 }));
 }
+/** the register a teacher fills by hand: his own classes and subjects, names already printed */
+async function blankRegister(session) {
+    const esc = utils_js_1.esc, cs = api_js_1.state.classes, name = new Map(cs.map((c) => [Number(c.id), c.name]));
+    let asg = [], setup = null;
+    try {
+        const [a, x, s] = await Promise.all([api.listAssignments(), api.listExtraAssignments().catch(() => []), api.resultsSetup(session).catch(() => null)]);
+        asg = [...a, ...x].filter((r) => name.has(Number(r.class_id)));
+        setup = s;
+    }
+    catch (e) {
+        return (0, utils_js_1.toast)(e.message, "error");
+    }
+    const teachers = [...new Set(asg.map((r) => r.teacher_name))].sort((a, b) => a.localeCompare(b));
+    const ofClass = (id) => { const m = new Map(); for (const r of asg.filter((r) => Number(r.class_id) === id))
+        m.set(r.subject.toLowerCase(), { c: id, s: r.subject, t: m.get(r.subject.toLowerCase())?.t ? `${m.get(r.subject.toLowerCase()).t}, ${r.teacher_name}` : r.teacher_name }); for (const r of (setup?.subjects || []).filter((r) => Number(r.class_id) === id && !r.grade_only))
+        if (!m.has(r.subject.toLowerCase()))
+            m.set(r.subject.toLowerCase(), { c: id, s: r.subject, t: "" }); return [...m.values()]; };
+    // Nursery, LKG, UKG: not one page for each subject but one page for each test / exam, with all the subjects
+    const pre = (id) => PRE.test(name.get(id) || ""), exams = setup?.exams || [], E = (n) => /\(([A-Za-z ]+)\)/.exec(n)?.[1] || n, lang = (x) => /english/i.test(x) ? 0 : /hindi/i.test(x) ? 1 : 2;
+    const ofExams = (id, t) => {
+        const filled = (e) => (setup?.progress || []).some((r) => r.exam_id === e.id && Number(r.class_id) === id && r.filled > 0), next = exams.find((e) => !filled(e)) || exams[exams.length - 1];
+        return exams.map((e) => ({ c: id, e, s: E(e.name), t, on: e === next, subs: (setup.subjects || []).filter((r) => r.exam_id === e.id && Number(r.class_id) === id && !r.grade_only).sort((a, b) => lang(a.subject) - lang(b.subject) || a.sort - b.sort).map((r) => ({ subject: r.subject, max: (Number(r.max_theory) || 0) + (Number(r.max_practical) || 0) })) }));
+    };
+    let by = teachers.length ? "teacher" : "class", list = [];
+    const m = (0, utils_js_1.openModal)({ title: "Blank marks register", size: "lg", body: `<div class="stack">
+      <p class="muted small" style="margin:0">For the teachers to fill by hand: Test 1, Test 2, Half Yearly, Test 3, Test 4 and Annual on one page. One page for each class and subject.<br>Nursery, LKG, UKG: one upright page for each test or exam, with all the subjects (O, W, T).</p>
+      <div class="seg" id="br-by"><button type="button" data-v="teacher" ${teachers.length ? "" : "disabled"}>By teacher</button><button type="button" data-v="class">By class</button></div>
+      <label class="field"><span id="br-l"></span><select id="br-s"></select></label>
+      <div class="br-pick" id="br-p"></div>
+      <label class="check"><input type="checkbox" id="br-n" checked> Print roll no., name and father's name</label></div>`,
+        footer: `<button type="button" class="btn" data-x>Close</button><button type="button" class="btn btn-primary" id="br-go">${(0, utils_js_1.icon)("print", 15)} <span>Print</span></button>` });
+    const $ = (q) => (0, utils_js_1.$)(q, m.el), $$ = (q) => (0, utils_js_1.$$)(q, m.el), picked = () => $$("#br-p input").map((c, i) => (c.checked ? list[i] : null)).filter(Boolean);
+    const count = () => { const n = picked().length; $("#br-go").disabled = !n; $("#br-go span").textContent = n ? `Print (${n})` : "Print"; };
+    const draw = () => {
+        const v = $("#br-s").value;
+        const mine = asg.filter((r) => r.teacher_name === v), id = Number(v);
+        list = by !== "teacher" ? (pre(id) ? ofExams(id, "") : ofClass(id)) : [...[...new Set(mine.map((r) => Number(r.class_id)))].filter(pre).flatMap((c) => ofExams(c, v)), ...mine.filter((r) => !pre(Number(r.class_id))).map((r) => ({ c: Number(r.class_id), s: r.subject, t: v }))].sort((a, b) => cs.findIndex((c) => Number(c.id) === a.c) - cs.findIndex((c) => Number(c.id) === b.c) || (a.e && b.e ? 0 : a.s.localeCompare(b.s)));
+        const two = list.some((x) => x.e) && list.some((x) => !x.e); // upright and sideways pages cannot be in one print
+        $("#br-p").innerHTML = list.map((x) => `<label><input type="checkbox" ${x.e ? (x.on && !two ? "checked" : "") : "checked"}><span><b>${esc(by === "teacher" ? name.get(x.c) : x.s)}</b><small>${esc(by === "teacher" ? x.s : x.e ? "all subjects" : x.t || "no teacher set")}</small></span></label>`).join("") || `<p class="muted small">No subject is set for this class.</p>`;
+        $$("#br-p input").forEach((c) => c.onchange = count);
+        count();
+    };
+    const pick = () => {
+        $$("#br-by button").forEach((b) => b.classList.toggle("on", b.dataset.v === by));
+        $("#br-l").textContent = by === "teacher" ? "Teacher" : "Class";
+        $("#br-s").innerHTML = (0, utils_js_1.options)(by === "teacher" ? teachers : cs.map((c) => ({ value: c.id, label: c.name })), "");
+        draw();
+    };
+    $$("#br-by button").forEach((b) => b.onclick = () => { by = b.dataset.v; pick(); });
+    $("#br-s").onchange = draw;
+    $("[data-x]").onclick = m.close;
+    $("#br-go").onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+        try {
+            const p = picked(), kids = new Map();
+            if (p.some((x) => x.e) && p.some((x) => !x.e))
+                return (0, utils_js_1.toast)("Nursery, LKG, UKG pages are upright and the others sideways. Print them one after the other.", "error");
+            for (const c of new Set(p.map((x) => x.c))) {
+                const r = await api.listStudents({ classId: c, active: true, pageSize: 400 });
+                kids.set(c, (r.rows || r).filter((x) => x.is_active !== false).map((x) => ({ student_id: x.id, full_name: x.full_name, father_name: x.father_name, section: x.section, medium: x.medium })));
+            }
+            await (0, marksheet_js_1.printBlankRegister)(p.map((x) => ({ cls: name.get(x.c), subject: x.s, teacher: x.t, exam: x.e ? x.s : "", subjects: x.subs, students: kids.get(x.c) })), { session, names: $("#br-n").checked });
+        }
+        catch (ex) {
+            (0, utils_js_1.toast)(ex.message, "error");
+        }
+    }, "Preparing…");
+    pick();
+}
 async function resultsPage(el, params, query) {
     const isAdmin = api_js_1.state.profile.role === "admin";
     let tab = ["marks", "absent", "result", "timetable", "setup"].includes(params[0]) ? params[0] : "marks";
@@ -20140,6 +20267,7 @@ async function resultsPage(el, params, query) {
     <div class="stack res-page">
       <div class="card"><div class="card-body" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <h2 style="margin:0;flex:1;display:flex;gap:8px;align-items:center">${(0, utils_js_1.icon)("result", 20)} Results</h2>
+        <button type="button" class="btn btn-sm" id="rblank">${(0, utils_js_1.icon)("print", 14)} Blank marks register</button>
         <label class="small muted" style="display:flex;gap:6px;align-items:center">Session
           <select id="rsess">${(0, utils_js_1.sessionList)(3).map((s) => `<option ${s === session ? "selected" : ""}>${s}</option>`).join("")}</select></label>
       </div>
@@ -20153,6 +20281,7 @@ async function resultsPage(el, params, query) {
       <div id="rtab">${(0, utils_js_1.loadingBlock)()}</div>
     </div>`;
     const box = (0, utils_js_1.$)("#rtab", el);
+    (0, utils_js_1.$)("#rblank", el).onclick = () => blankRegister(session);
     const leaveOk = async () => !dirty || (0, utils_js_1.confirmDialog)({ title: "Marks are not saved", message: "Leave without saving the changes?", confirmText: "Leave", danger: true });
     (0, back_js_1.setBackGuard)(leaveOk);
     (0, utils_js_1.$)("#rsess", el).onchange = async (e) => { if (!(await leaveOk())) {
