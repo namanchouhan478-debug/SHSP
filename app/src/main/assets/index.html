@@ -3457,6 +3457,8 @@ exports.teacherReminderSave = teacherReminderSave;
 exports.teacherContactSave = teacherContactSave;
 exports.teacherReminderSend = teacherReminderSend;
 exports.dailyReportSend = dailyReportSend;
+exports.advice = advice;
+exports.adviceSave = adviceSave;
 exports.monitorData = monitorData;
 exports.classMediums = classMediums;
 exports.siblingsAll = siblingsAll;
@@ -5255,8 +5257,10 @@ async function teacherReminderSend(id, text) {
     }
     return data;
 }
-async function dailyReportSend(date) {
-    const { data, error } = await exports.sb.functions.invoke("daily-report", { body: { action: "now", date } });
+async function advice(date) { return ok(await exports.sb.rpc("principal_advice", { p_date: date || null })); }
+async function adviceSave(on, phone, time) { return ok(await exports.sb.rpc("principal_advice_save", { p_on: on, p_phone: phone, p_time: time })); }
+async function dailyReportSend(date, action = "now") {
+    const { data, error } = await exports.sb.functions.invoke("daily-report", { body: { action, date } });
     if (error) {
         let m = "";
         try {
@@ -17297,7 +17301,7 @@ const exporter_js_1 = require("../exporter.js");
 const printpreview_js_1 = require("../printpreview.js");
 const photos_js_1 = require("../photos.js");
 const whatsapp_js_1 = require("../whatsapp.js");
-const TABS = [["daily", "Daily Report"], ["teachers", "Teacher Reminder"], ["watch", "Needs Attention"], ["low", "Low Attendance"], ["compare", "Compare Classes"], ["month", "Monthly Report"]];
+const TABS = [["daily", "Daily Report"], ["advice", "Morning Advice"], ["teachers", "Teacher Reminder"], ["watch", "Needs Attention"], ["low", "Low Attendance"], ["compare", "Compare Classes"], ["month", "Monthly Report"]];
 const MH = ["जनवरी", "फरवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"];
 const rs = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 const pc = (a, b) => (b > 0 ? Math.round((100 * a) / b) : null);
@@ -17315,7 +17319,7 @@ async function monitorPage(el, params) {
         tab = t;
         history.replaceState(null, "", `#/monitor/${t}`);
         (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === t));
-        ({ daily, teachers, watch, low, compare, month })[t]();
+        ({ daily, advice, teachers, watch, low, compare, month })[t]();
     }
     const load = async (out, fn) => {
         const my = ++run;
@@ -17388,6 +17392,53 @@ async function monitorPage(el, params) {
                         (0, utils_js_1.withBusy)(now, async () => { try {
                             await api.dailyReportSend(day);
                             (0, utils_js_1.toast)("Report sent on WhatsApp ✓", "success");
+                        }
+                        catch (x) {
+                            err.textContent = x.message;
+                        } }, "Sending…");
+                    };
+            };
+        });
+        draw();
+    }
+    /* ---------- morning advice to the principal ---------- */
+    function advice() {
+        const draw = () => load(box, async () => {
+            const d = await api.advice();
+            return () => {
+                const dis = admin ? "" : "disabled";
+                box.innerHTML = `<div class="mo-day"><div class="mo-wa"><div>${(0, utils_js_1.esc)(d.text).replace(/\*([^*\n]+)\*/g, "<b>$1</b>").replace(/_([^_\n]+)_/g, "<i>$1</i>")}</div></div>
+          <form class="mo-set" id="mo-f"><h3 style="margin:0">Send by itself every morning</h3>
+            <p class="muted small" style="margin:0">What to do today and why, the most important first. Never more than 7 points.</p>
+            <label class="check"><input type="checkbox" name="on" ${d.on ? "checked" : ""} ${dis}> <b>Switched on</b></label>
+            <label class="field"><span>Principal's WhatsApp number</span><input name="phone" inputmode="tel" maxlength="14" value="${(0, utils_js_1.esc)(d.phone || "")}" placeholder="10-digit number" ${dis}><span class="hint">The Daily Report goes to this number too.</span></label>
+            <label class="field"><span>Time</span><input type="time" name="time" min="08:00" max="12:59" value="${(0, utils_js_1.esc)(d.time)}" ${dis}></label>
+            <p class="gw-err" id="mo-e" role="alert"></p>
+            ${admin ? `<div class="btn-row"><button class="btn btn-primary" type="submit">${(0, utils_js_1.icon)("check", 16)} Save</button><button class="btn" type="button" id="mo-now" ${d.phone ? "" : "disabled"}>${(0, utils_js_1.icon)("whatsapp", 16)} Send now</button></div>` : `<p class="muted small">Only the admin can change this.</p>`}
+            <p class="muted small" style="margin:0">${d.error ? `<span class="mo-low">${(0, utils_js_1.esc)(d.error)}</span>` : d.last_at ? `Last sent: ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(d.last_at))}` : "Not sent yet."}<br>No message on Sundays and holidays of the whole school.</p></form></div>`;
+                const f = (0, utils_js_1.$)("#mo-f", box), err = (0, utils_js_1.$)("#mo-e", box), now = (0, utils_js_1.$)("#mo-now", box);
+                f.onsubmit = (e) => {
+                    e.preventDefault();
+                    err.textContent = "";
+                    (0, utils_js_1.withBusy)(f.querySelector("[type=submit]"), async () => {
+                        try {
+                            await api.adviceSave(f.on.checked, f.phone.value, f.time.value);
+                            (0, utils_js_1.toast)(f.on.checked ? "Saved. The advice goes every morning." : "Saved. The advice is switched off.", "success");
+                            draw();
+                        }
+                        catch (x) {
+                            err.textContent = x.message;
+                        }
+                    });
+                };
+                if (now)
+                    now.onclick = async () => {
+                        if (!(await (0, utils_js_1.confirmDialog)({ title: "Send this advice now?", message: `It goes to ${d.phone} on WhatsApp.`, confirmText: "Send" })))
+                            return;
+                        (0, utils_js_1.withBusy)(now, async () => { try {
+                            await api.dailyReportSend(null, "advice");
+                            (0, utils_js_1.toast)("Sent on WhatsApp ✓", "success");
+                            draw();
                         }
                         catch (x) {
                             err.textContent = x.message;
@@ -22121,7 +22172,7 @@ function school(box, admin) {
         }
     });
 }
-const AUDIT_ACTIONS = ["LOGIN", "BACKUP_TAKEN", "CLASS_HOLIDAY_SET", "GMAIL_BACKUP_ON", "GMAIL_BACKUP_OFF", "OLD_FEES_SAVED", "OLD_FEES_LOCKED", "OLD_FEES_UNLOCKED", "LOGOUT", "AUTO_LOGOUT", "COMPLAINT_SUBMITTED", "COMPLAINT_UPDATED", "REMARK_ADDED", "COMPLAINT_ARCHIVED",
+const AUDIT_ACTIONS = ["LOGIN", "BACKUP_TAKEN", "MORNING_ADVICE_SETTINGS", "CLASS_HOLIDAY_SET", "GMAIL_BACKUP_ON", "GMAIL_BACKUP_OFF", "OLD_FEES_SAVED", "OLD_FEES_LOCKED", "OLD_FEES_UNLOCKED", "LOGOUT", "AUTO_LOGOUT", "COMPLAINT_SUBMITTED", "COMPLAINT_UPDATED", "REMARK_ADDED", "COMPLAINT_ARCHIVED",
     "COMPLAINT_RESTORED", "VIEW_STUDENT_HISTORY", "PARENT_VISIT_VIEW", "VIEW_INTERNAL_NOTES", "PRINT_STUDENT_REPORT", "PDF_STUDENT_REPORT",
     "EXCEL_STUDENT_REPORT", "REPORT_PRINT", "REPORT_PDF", "REPORT_EXCEL", "EXPORT_EXCEL", "STUDENT_CREATED", "STUDENT_UPDATED",
     "STUDENTS_IMPORTED", "USER_CREATED", "USER_UPDATED", "USER_ACTIVATED", "USER_DEACTIVATED", "PASSWORD_RESET", "PASSWORD_CHANGED", "SETTINGS_UPDATED"];
