@@ -11642,7 +11642,7 @@ async function loadHolidays() {
     catch { /* ignore */ }
     return HOL;
 }
-const holidayOf = (ymd, cls) => HOL.get(ymd) || (dow(ymd) === 0 ? "Sunday" : null) || (cls ? CHOL.get(`${cls}|${ymd}`) || null : null);
+const holidayOf = (ymd, cls) => HOL.get(ymd) || (dow(ymd) === 0 ? "Sunday" : null) || (cls != null ? CHOL.get(`${cls}|${ymd}`) || null : null); // Pre-Nursery is class 0
 const sessionStart = (ymd) => `${Number(ymd.slice(0, 4)) - (Number(ymd.slice(5, 7)) < 4 ? 1 : 0)}-04-01`;
 const dow = (ymd) => new Date(ymd + "T00:00:00Z").getUTCDay(); // 0 = Sunday
 const timeOf = (ts) => (ts ? new Date(ts).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }) : "");
