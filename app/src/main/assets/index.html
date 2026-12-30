@@ -925,6 +925,11 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .br .br-3 th { background: #0a1f45; color: #fff; border-color: #6f83ad; } .br .br-3 + .br-3 th { background: #dfe8f7; color: #0a1f45; border-color: #5b6b8a; }
 .br tbody tr:nth-child(even) td { background: #f6f9fe; } .br tbody td.br-t, .br tbody tr:nth-child(even) td.br-t { background: #fff3cd; } .br .br-3 + .br-3 th.br-t { background: #ffe08a; }
 .br tbody td:first-child, .br-s tbody td:nth-child(2) { font-weight: 700; color: #0a1f45; }
+.mr-box { display: flex; gap: 2mm; margin: 1.5mm .4mm 1.5mm 0; font-family: Arial, sans-serif; } .mr-box table { flex: 1; border-collapse: collapse; } .mr-box .mr-cat { flex: 1.35; } .mr-box caption { background: #0a1f45; color: #fff; font-size: 7.6pt; font-weight: 700; padding: .5mm 2mm; text-align: left; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .mr-box th, .mr-box td { border: .25mm solid #8b97b0; font-size: 7.4pt; line-height: 1.15; height: 3.5mm; padding: 0 1.5mm; text-align: left; font-weight: 600; background: #fff; color: #111; } .mr-box td { text-align: center; min-width: 9mm; font-weight: 700; } .mr-box .mr-cat th, .mr-box .mr-cat td { text-align: center; }
+.mr-h { border-bottom: 0; } .mr-f small { display: block; font-size: 5.4pt; line-height: 1.1; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mr-f .mr-n { line-height: 1.05; } .mr-f .mr-n i { font-weight: 700; font-size: 7.2pt; } .mr-f td.mr-d { font-size: 6.4pt; } .mr-t .br-3 th.mr-sm { font-size: 5.8pt; line-height: 1.1; } .mr-f .br-3 th { font-size: 6.8pt; } .mr-f .br-3 th:nth-child(2):not(.mr-o)[rowspan] { font-size: 5.9pt; } .mr-t.mr-f tbody td:nth-child(3) { padding: 0 .8mm; } .mr-f tbody tr:not(.mr-foot) td:nth-child(2) { font-weight: 700; color: #b91c1c; font-size: 7.2pt; }
+.mr-tag { display: inline-block; background: #6d28d9; color: #fff; font-weight: 800; border-radius: 4px; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .mr-f .mr-tag { float: right; font-size: 5.6pt; padding: .3mm 1mm; margin-left: .6mm; } .br.mr-f tbody tr.mr-rte td, .br.mr-f tbody tr.mr-rte:nth-child(even) td { background: #ece3ff; } .br.mr-f tbody tr.mr-rte td:first-child { box-shadow: inset 1mm 0 0 #6d28d9; }
+.mr-grid .sa-tot { min-width: 30px; } .mr-grid .mr-tag { font-size: .62rem; padding: 1px 5px; margin-left: 5px; } .mr-grid tr.mr-rte .sa-name { background: #ece3ff; box-shadow: inset 4px 0 0 #6d28d9; } .mr-norte .mr-tag { display: none; } .mr-norte .mr-grid tr.mr-rte .sa-name { background: #fff; box-shadow: none; } .mr-norte .mr-boxes .mr-box > table:last-child tr:last-child { display: none; }
+.mr-boxes .mr-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 12px 0 0; font-family: inherit; align-items: start; } .mr-boxes .mr-box caption { font-size: .8rem; padding: 6px 10px; border-radius: 8px 8px 0 0; } .mr-boxes .mr-box th, .mr-boxes .mr-box td { font-size: .82rem; height: 28px; padding: 2px 10px; border: 1px solid var(--grey-200); }
 .mr-page { page: saLand; } .mr-bl td:nth-child(3) { padding: 0 1mm; } .mr-t .br-2 div { display: flex; justify-content: space-between; gap: 4mm; font-size: 10pt; } .mr-t .br-3 th { height: 4.6mm; font-size: 7.6pt; padding: 0; } .mr-t td { font-size: 7.8pt; padding: 0; } .mr-t td:nth-child(2) { padding: 0 1mm; } .mr-t td i { font-size: 7.6pt; }
 .br.mr-t tbody td.mr-p { color: #1f6b3d; } .br.mr-t tbody tr td.mr-a { color: #b91c1c; background: #fde2e2; font-weight: 800; } .br.mr-t tbody tr td.mr-l { color: #1d4ed8; background: #e0eaff; font-weight: 800; } .br.mr-t tbody tr td.mr-h { color: #9a3412; background: #ffedd5; font-weight: 800; } .br.mr-t tbody tr td.mr-o, .br.mr-t .br-3 th.mr-o { background: #e5e8ee; color: #6b7280; } .br.mr-t tbody tr.mr-foot td { background: #dfe8f7; font-weight: 700; }
 .mr-grid .mr-p { color: #15803d; background: #f0fbf4; } .mr-grid .mr-a { color: #b91c1c; background: #fee2e2; } .mr-grid .mr-l { color: #1d4ed8; background: #e0eaff; } .mr-grid .mr-h { color: #9a3412; background: #ffedd5; } .mr-grid .mr-x { color: #c2410c; background: #fff7ed; font-weight: 600; } .mr-grid .mr-off { color: var(--grey-400, #9ca3af); } .mr-grid thead th.mr-now { background: var(--navy-800); color: #fff; } .mr-grid .sa-name small { display: block; font-size: .68rem; }
@@ -3331,6 +3336,7 @@ exports.attendanceFor = attendanceFor;
 exports.saveAttendance = saveAttendance;
 exports.attendanceDays = attendanceDays;
 exports.attendanceMonth = attendanceMonth;
+exports.registerInfo = registerInfo;
 exports.attendanceMarksOn = attendanceMarksOn;
 exports.longAbsences = longAbsences;
 exports.studentAttendance = studentAttendance;
@@ -4918,6 +4924,19 @@ async function attendanceMonth(classId, from, to) {
         ]);
         return { days: days.map((d) => d.date), marks };
     }, () => ({ days: [], marks: [] }));
+}
+/** the other columns of the attendance register: category, admission date, the months before (from the session's start), RTE children, TCs given */
+async function registerInfo(ids, session, before) {
+    return memo("registerInfo", [[...ids].sort().join(","), session, before], async () => {
+        const start = `${session.slice(0, 4)}-04-01`;
+        const [cat, months, rte, tc] = await Promise.all([
+            ids.length ? allRows(() => exports.sb.from("student_ids").select("student_id, category, admission_date").in("student_id", ids).order("student_id")) : [],
+            ids.length && before > start ? allRows(() => exports.sb.from("monthly_summary").select("student_id, month, present_days, working_days").in("student_id", ids).gte("month", start).lt("month", before).gte("working_days", 1).order("id")) : [],
+            rteList().catch(() => []), scertList(session).catch(() => []),
+        ]);
+        return { cat, months, rte: rte.filter((x) => x.student_id && (!x.start_session || x.start_session <= session) && (!x.end_session || x.end_session >= session)).map((x) => x.student_id),
+            tc: tc.filter((x) => x.kind === "tc" && !x.cancelled && x.data?.leaving_date).map((x) => ({ cls: x.class_name, date: x.data.leaving_date })) };
+    });
 }
 async function attendanceMarksOn(date) {
     return memo("attendanceMarksOn", [...arguments], async () => {
@@ -11711,11 +11730,39 @@ async function monthData(classId, ym) {
         const cells = dates.map((d) => { if (!done.has(d) || d < from)
             return null; const k = by.get(`${x.id}|${d}`), s = MR[k?.status] ? k.status : "present"; t[s]++; return { s, note: k?.note || "" }; });
         const days = t.present + t.absent + t.leave + t.half, p = t.present + t.half * 0.5;
-        return { id: x.id, name: x.full_name, roll: rolls[x.id] || "", cells, ...t, days, pct: days ? Math.round((p / days) * 100) : null };
+        return { id: x.id, name: x.full_name, roll: rolls[x.id] || "", cells, ...t, days, p, pct: days ? Math.round((p / days) * 100) : null, sch: x.admission_no, father: x.father_name || "", mother: x.mother_name || "", dob: x.date_of_birth || "", sex: x.gender || "" };
     }).sort((a, b) => String(a.roll || "~").localeCompare(String(b.roll || "~"), "en", { numeric: true }) || a.name.localeCompare(b.name));
     const here = dates.map((d, i) => (done.has(d) ? rows.filter((x) => x.cells[i] && ["present", "half"].includes(x.cells[i].s)).length : ""));
     const off = dates.map((d) => (done.has(d) ? "" : holidayOf(d, classId) || "")), miss = dates.map((d, i) => d <= today && !done.has(d) && !off[i]);
-    return { dates, rows, here, off, miss, days: m.days.length, today };
+    // the head boxes and the last columns, as in the printed register books
+    const ses = `${session}-${String((Number(session) + 1) % 100).padStart(2, "0")}`, inf = await api.registerInfo(kids.map((x) => x.id), ses, dates[0]).catch(() => ({ cat: [], months: [], rte: [], tc: [] }));
+    const cat = new Map(inf.cat.map((x) => [x.student_id, x])), rte = new Set(inf.rte), wd = new Map(), C = { General: "GEN" }, inMonth = (d) => String(d || "").slice(0, 7) === ym;
+    for (const x of rows)
+        Object.assign(x, { cat: C[cat.get(x.id)?.category] || cat.get(x.id)?.category || "", rte: rte.has(x.id), prev: 0, prevDays: 0 });
+    const byId = new Map(rows.map((x) => [x.id, x]));
+    for (const k of inf.months) {
+        const x = byId.get(k.student_id);
+        wd.set(k.month, Math.max(wd.get(k.month) || 0, k.working_days));
+        x.prev += k.present_days || 0;
+        x.prevDays += k.working_days;
+    }
+    const sum = (f) => rows.reduce((n, x) => n + f(x), 0), D = sum((x) => x.days), P = sum((x) => x.p), cname = api_js_1.state.classes.find((c) => c.id === classId)?.name;
+    const adm = kids.filter((x) => inMonth(cat.get(x.id)?.admission_date)).length, gone = inf.tc.filter((x) => x.cls === cname && inMonth(x.date)).length, B = (k, g) => rows.filter((x) => x.cat === k && x.sex === g).length;
+    const need = []; // months of the session without attendance, so that "till last month" is not taken for complete
+    for (let y = Number(session), mo = 4; `${y}-${String(mo).padStart(2, "0")}` < ym; mo === 12 ? (y++, mo = 1) : mo++)
+        if (mo !== 5 && !wd.has(`${y}-${String(mo).padStart(2, "0")}-01`))
+            need.push(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][mo - 1]);
+    const box = { before: [...wd.values()].reduce((a, b) => a + b, 0), adm, gone, end: rows.length, rte: rows.filter((x) => x.rte).length, need, cats: ["SC", "ST", "OBC", "GEN"].map((k) => [k, B(k, "Male"), B(k, "Female")]),
+        month: D ? Math.round((P / D) * 100) : null, perDay: m.days.length ? Math.round(here.reduce((a, b) => a + (Number(b) || 0), 0) / m.days.length) : null, all: D + sum((x) => x.prevDays) ? Math.round(((P + sum((x) => x.prev)) / (D + sum((x) => x.prevDays))) * 100) : null };
+    return { dates, rows, here, off, miss, days: m.days.length, today, box };
+}
+/** the four boxes of a register page; blank = only what is known before the month starts */
+function boxHTML(g, blank, rte, open) {
+    const b = g.box, bl = "", tot = (i) => b.cats.reduce((n, c) => n + c[i], 0), li = (k, v) => `<tr><th>${k}</th><td>${v}</td></tr>`, pc = (v) => (v == null || blank ? bl : `${v}%`);
+    return `<div class="mr-box"><table><caption>School Working Days</caption>${li("Till last month", open ? b.before : bl)}${li("This month", blank ? bl : g.days)}${li("Total", blank || !open ? bl : b.before + g.days)}</table>
+      <table class="mr-cat"><caption>Category Wise Students</caption><tr><th></th>${b.cats.map((c) => `<th>${c[0]}</th>`).join("")}<th>Total</th></tr><tr><th>Boys</th>${b.cats.map((c) => `<td>${c[1]}</td>`).join("")}<td>${tot(1)}</td></tr><tr><th>Girls</th>${b.cats.map((c) => `<td>${c[2]}</td>`).join("")}<td>${tot(2)}</td></tr><tr><th>Total</th>${b.cats.map((c) => `<td>${c[1] + c[2]}</td>`).join("")}<td>${tot(1) + tot(2)}</td></tr></table>
+      <table><caption>Student Information</caption>${li("Students last month", blank ? bl : b.end - b.adm + b.gone)}${li("Admission this month", blank ? bl : b.adm)}${li("Discharge this month", blank ? bl : b.gone)}${li(blank ? "Students now" : "Total at month end", b.end)}</table>
+      <table><caption>Average</caption>${li("This month", pc(b.month))}${li("Children per day", blank ? bl : b.perDay ?? "")}${li("Whole session", pc(b.all))}${rte ? li("RTE children", b.rte) : ""}</table></div>`;
 }
 const D1 = ["S", "M", "T", "W", "T", "F", "S"];
 function monthRegister(box, open) {
@@ -11726,6 +11773,7 @@ function monthRegister(box, open) {
     <div class="sa-bar">
       <label class="small muted sa-date">Class <select id="mr-c">${(0, utils_js_1.options)(cs.map((c) => ({ value: c.id, label: c.name })), String(recall().classId ?? cs[0]?.id ?? ""))}</select></label>
       <label class="small muted sa-date">Month <input type="month" id="mr-m" value="${today.slice(0, 7)}" max="${today.slice(0, 7)}"></label>
+      <label class="check small"><input type="checkbox" id="mr-rte" checked> Show RTE</label>
       <span style="flex:1"></span>
       <button type="button" class="btn btn-sm" id="mr-blank">${(0, utils_js_1.icon)("print", 15)} Blank sheet</button>
       <button type="button" class="btn btn-sm" id="mr-print">${(0, utils_js_1.icon)("print", 15)} Print</button>
@@ -11760,12 +11808,13 @@ function monthRegister(box, open) {
             return;
         }
         out.innerHTML = `<div class="sa-grid-wrap"><table class="sa-grid mr-grid"><thead><tr><th class="sa-name">Student</th>
-      ${g.dates.map((d, i) => `<th class="${g.off[i] ? "sa-offh" : ""}${d === g.today ? " mr-now" : ""}" title="${esc(g.off[i])}"><span>${Number(d.slice(8))}</span><small>${D1[dow(d)]}</small></th>`).join("")}<th>P</th><th>A</th><th>L</th><th>½</th><th>%</th></tr></thead>
-      <tbody>${g.rows.map((x) => `<tr><td class="sa-name"><b>${esc(x.name)}</b>${x.roll ? `<small class="muted">${esc(x.roll)}</small>` : ""}</td>${x.cells.map((c, i) => c
+      ${g.dates.map((d, i) => `<th class="${g.off[i] ? "sa-offh" : ""}${d === g.today ? " mr-now" : ""}" title="${esc(g.off[i])}"><span>${Number(d.slice(8))}</span><small>${D1[dow(d)]}</small></th>`).join("")}<th>P</th><th>A</th><th>L</th><th>½</th><th>%</th><th title="Present days from the start of the session till last month">Till last<br>month</th><th>Total</th></tr></thead>
+      <tbody>${g.rows.map((x) => `<tr class="${x.rte ? "mr-rte" : ""}"><td class="sa-name"><b>${esc(x.name)}</b>${x.rte ? `<span class="mr-tag">RTE</span>` : ""}${x.roll ? `<small class="muted">${esc(x.roll)}</small>` : ""}</td>${x.cells.map((c, i) => c
             ? `<td class="sa-c ${MR[c.s][1]}" data-d="${g.dates[i]}" title="${esc((0, utils_js_1.fmtDay)(g.dates[i]))} · ${ST[c.s]}${c.note ? ` · ${esc(c.note)}` : ""}">${MR[c.s][0]}</td>`
             : g.off[i] ? `<td class="sa-offh mr-off" title="${esc(g.off[i])}">–</td>` : g.miss[i] ? `<td class="sa-c mr-x" data-d="${g.dates[i]}" title="Attendance not taken">✗</td>` : `<td></td>`).join("")}
-        <td class="sa-tot">${x.present}</td><td class="sa-tot sa-a">${x.absent}</td><td class="sa-tot">${x.leave}</td><td class="sa-tot">${x.half}</td><td class="sa-tot ${x.pct != null && x.pct < 75 ? "sa-a" : ""}">${x.pct == null ? "—" : `${x.pct}%`}</td></tr>`).join("")}
-      <tr class="mr-foot"><td class="sa-name"><b>Present that day</b></td>${g.here.map((n) => `<td>${n}</td>`).join("")}<td colspan="5">${g.days} day${g.days === 1 ? "" : "s"}</td></tr></tbody></table></div>`;
+        <td class="sa-tot">${x.present}</td><td class="sa-tot sa-a">${x.absent}</td><td class="sa-tot">${x.leave}</td><td class="sa-tot">${x.half}</td><td class="sa-tot ${x.pct != null && x.pct < 75 ? "sa-a" : ""}">${x.pct == null ? "—" : `${x.pct}%`}</td><td class="sa-tot">${x.prev}</td><td class="sa-tot">${x.prev + x.p}</td></tr>`).join("")}
+      <tr class="mr-foot"><td class="sa-name"><b>Present that day</b></td>${g.here.map((n) => `<td>${n}</td>`).join("")}<td colspan="7">${g.days} day${g.days === 1 ? "" : "s"}</td></tr></tbody></table></div>
+      ${g.box.need.length ? `<div class="alert alert-warn small" style="margin-top:10px">Attendance of <b>${g.box.need.join(", ")}</b> is not in the app for this class, so "till last month" and "total" are less than in your paper register. Fill it in Monthly Progress.</div>` : ""}<div class="mr-boxes">${boxHTML(g, false, true, true)}</div>`;
         (0, utils_js_1.$$)("td[data-d]", out).forEach((td) => td.onclick = () => open(Number(sel.value), td.dataset.d));
         // on a phone show the latest days first, not the 1st of the month
         const w = out.querySelector(".sa-grid-wrap"), now = out.querySelector(".mr-now");
@@ -11773,14 +11822,16 @@ function monthRegister(box, open) {
             w.scrollLeft += now.getBoundingClientRect().right - w.getBoundingClientRect().right + 2;
     };
     sel.onchange = mon.onchange = box.reload = load;
+    const rt = (0, utils_js_1.$)("#mr-rte", box);
+    rt.onchange = () => out.classList.toggle("mr-norte", !rt.checked);
     (0, utils_js_1.$)("#mr-blank", box).onclick = () => blankMonth(sel.value);
-    (0, utils_js_1.$)("#mr-print", box).onclick = () => data && printMonth(data, cls(), mon.value);
+    (0, utils_js_1.$)("#mr-print", box).onclick = () => data && printPages(regPages(data, cls(), mon.value, { rte: rt.checked }));
     (0, utils_js_1.$)("#mr-xls", box).onclick = (e) => data && (0, utils_js_1.withBusy)(e.currentTarget, () => {
-        const g = data, L = (0, utils_js_1.monthLabel)(mon.value), num = [["present", "Present"], ["absent", "Absent"], ["leave", "Leave"], ["half", "Half day"], ["days", "Days"], ["pc", "%"]];
+        const g = data, L = (0, utils_js_1.monthLabel)(mon.value), num = [["present", "Present"], ["absent", "Absent"], ["leave", "Leave"], ["half", "Half day"], ["days", "Days"], ["pc", "%"], ["prev", "Till last month"], ["tot", "Total present"]];
         return (0, exporter_js_1.exportReportExcel)({ title: `Attendance Register - ${cls().name}`, subtitle: L, filename: `Attendance_${cls().name}_${mon.value}`,
-            info: [["Class", cls().name], ["Month", L], ["Class teacher", cls().class_teacher || ""], ["Students", String(g.rows.length)], ["Attendance taken on", `${g.days} days`]],
-            sections: [{ sheet: "Register", columns: [{ key: "roll", label: "Roll No", xw: 8 }, { key: "name", label: "Student", xw: 26 }, ...g.dates.map((d) => ({ key: d, label: String(Number(d.slice(8))), xw: 4 })), ...num.map(([key, label]) => ({ key, label, xw: 9 }))],
-                    rows: [...g.rows.map((x) => ({ ...x, pc: x.pct ?? "", ...Object.fromEntries(g.dates.map((d, i) => [d, x.cells[i] ? MR[x.cells[i].s][0] : g.off[i] ? "–" : ""])) })), { name: "Present that day", ...Object.fromEntries(g.dates.map((d, i) => [d, g.here[i]])) }] }] });
+            info: [["Class", cls().name], ["Month", L], ["Class teacher", cls().class_teacher || ""], ["Students", String(g.rows.length)], ["Attendance taken on", `${g.days} days`], ["Working days till last month", String(g.box.before)], ["Total working days", String(g.box.before + g.days)], ["RTE children", String(g.box.rte)]],
+            sections: [{ sheet: "Register", columns: [{ key: "roll", label: "Roll No", xw: 8 }, { key: "sch", label: "Scholar No", xw: 10 }, { key: "name", label: "Student", xw: 26 }, { key: "father", label: "Father", xw: 24 }, { key: "mother", label: "Mother", xw: 24 }, { key: "dob", label: "Date of birth", xw: 12 }, { key: "cat", label: "Category", xw: 9 }, ...(rt.checked ? [{ key: "rteT", label: "RTE", xw: 6 }] : []), ...g.dates.map((d) => ({ key: d, label: String(Number(d.slice(8))), xw: 4 })), ...num.map(([key, label]) => ({ key, label, xw: 9 }))],
+                    rows: [...g.rows.map((x) => ({ ...x, pc: x.pct ?? "", tot: x.prev + x.p, rteT: x.rte ? "RTE" : "", ...Object.fromEntries(g.dates.map((d, i) => [d, x.cells[i] ? MR[x.cells[i].s][0] : g.off[i] ? "–" : ""])) })), { name: "Present that day", ...Object.fromEntries(g.dates.map((d, i) => [d, g.here[i]])) }] }] });
     });
     load();
 }
@@ -11788,9 +11839,9 @@ function monthRegister(box, open) {
 function blankMonth(classId) {
     const esc = utils_js_1.esc, cs = api_js_1.state.classes, today = (0, utils_js_1.todayIST)();
     const next = addDays(`${today.slice(0, 7)}-28`, 5).slice(0, 7), ym0 = Number(today.slice(8)) > 20 ? next : today.slice(0, 7); // late in the month the next month is wanted
-    const m = (0, utils_js_1.openModal)({ title: "Blank attendance sheet", body: `<div class="stack"><p class="muted small" style="margin:0">For filling by hand. Roll no., name and father's name are printed, the days are empty. Sundays and holidays are grey.</p>
+    const m = (0, utils_js_1.openModal)({ title: "Blank attendance sheet", body: `<div class="stack"><p class="muted small" style="margin:0">For filling by hand. Roll no., scholar no., names, date of birth and category are printed, the days are empty. Sundays and holidays are grey.</p>
       <label class="field"><span>Class</span><select id="mb-c">${(0, utils_js_1.options)([{ value: "all", label: "All classes" }, ...cs.map((c) => ({ value: c.id, label: c.name }))], String(classId))}</select></label>
-      <label class="field"><span>Month</span><input type="month" id="mb-m" value="${ym0}"></label></div>`,
+      <label class="field"><span>Month</span><input type="month" id="mb-m" value="${ym0}"></label><label class="check"><input type="checkbox" id="mb-r" checked> Highlight RTE children</label></div>`,
         footer: `<button type="button" class="btn" data-x>Close</button><button type="button" class="btn btn-primary" id="mb-go">${(0, utils_js_1.icon)("print", 15)} Print</button>` });
     (0, utils_js_1.$)("[data-x]", m.el).onclick = m.close;
     (0, utils_js_1.$)("#mb-go", m.el).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
@@ -11798,52 +11849,46 @@ function blankMonth(classId) {
         if (!ym)
             return (0, utils_js_1.toast)("Choose the month.", "error");
         try {
-            const s = api_js_1.state.settings || {}, y = Number(sessionStart(`${ym}-01`).slice(0, 4)), ses = `${y}-${String((y + 1) % 100).padStart(2, "0")}`;
-            const N = new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).getUTCDate(), dates = Array.from({ length: N }, (_, i) => `${ym}-${String(i + 1).padStart(2, "0")}`), pages = [];
+            const pages = [], rte = (0, utils_js_1.$)("#mb-r", m.el).checked;
             for (const c of cs.filter((c) => v === "all" || String(c.id) === v)) {
-                const st = await api.listStudents({ classId: c.id, active: true, pageSize: 400 }), kids = (st.rows || st).filter((x) => x.is_active !== false);
-                if (!kids.length)
-                    continue;
-                const rolls = await api.rollsGet(kids.map((x) => x.id), ses).catch(() => ({}));
-                kids.sort((a, b) => String(rolls[a.id] || "~").localeCompare(String(rolls[b.id] || "~"), "en", { numeric: true }) || a.full_name.localeCompare(b.full_name));
-                const off = dates.map((d) => !!holidayOf(d, c.id)), of = Math.ceil(kids.length / 34) || 1, per = Math.ceil(kids.length / of);
-                for (let k = 0; k < of; k++) {
-                    const l = kids.slice(k * per, (k + 1) * per), n = Math.max(20, Math.min(34, l.length + 2)), h = Math.min(7, 150 / n).toFixed(2);
-                    pages.push(`<div class="mr-page br-page"><table class="br mr-t mr-bl"><colgroup><col style="width:4.4%"><col style="width:14.6%"><col style="width:14.6%">${`<col style="width:${(58.6 / N).toFixed(3)}%">`.repeat(N)}${`<col style="width:2.6%">`.repeat(3)}</colgroup>
-      <thead><tr class="br-1"><th colspan="${N - 6}"><div class="br-h"><img src="${esc(s.logo_url || logo_js_1.DEFAULT_LOGO)}" alt=""><span>${esc(s.school_name || "")}</span></div></th><th colspan="12"><em>${esc((0, utils_js_1.monthLabel)(ym))}</em></th></tr>
-      <tr class="br-2"><th colspan="${N + 6}"><div><span>STUDENT ATTENDANCE REGISTER</span><span>Class - ${esc(c.name.replace(/^Class /, ""))}</span><span>Class Teacher - ${esc(c.class_teacher || "______________")}</span><span>Students - ${kids.length}</span>${of > 1 ? `<span>Page ${k + 1} / ${of}</span>` : ""}</div></th></tr>
-      <tr class="br-3"><th rowspan="2">Roll</th><th rowspan="2">Name</th><th rowspan="2">Father Name</th>${dates.map((d) => `<th>${Number(d.slice(8))}</th>`).join("")}${["P", "A", "L"].map((x) => `<th rowspan="2">${x}</th>`).join("")}</tr>
-      <tr class="br-3">${dates.map((d, i) => `<th class="${off[i] ? "mr-o" : ""}">${D1[dow(d)]}</th>`).join("")}</tr></thead>
-      <tbody>${Array.from({ length: n }, (_, i) => { const x = l[i]; return `<tr style="height:${h}mm"><td class="c">${x ? esc(rolls[x.id] || "") : ""}</td><td><i>${x ? esc(x.full_name) : ""}</i></td><td><i>${x ? esc(x.father_name || "") : ""}</i></td>${off.map((o) => `<td${o ? ` class="mr-o"` : ""}></td>`).join("")}<td class="br-t"></td><td class="br-t"></td><td class="br-t"></td></tr>`; }).join("")}</tbody></table>
-      <p class="br-foot"><span>P = Present, A = Absent, L = Leave</span><span>Class Teacher: ______________</span><span>Principal: ______________</span></p></div>`);
-                }
+                const g = await monthData(c.id, ym);
+                if (g.rows.length)
+                    pages.push(...regPages(g, c, ym, { blank: true, rte }));
             }
             if (!pages.length)
                 return (0, utils_js_1.toast)("No students in this class.", "error");
-            const root = document.getElementById("print-root");
-            root.innerHTML = pages.join("");
-            const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
-            window.addEventListener("afterprint", cleanup);
-            (0, printpreview_js_1.printPreview)();
+            printPages(pages);
         }
         catch (ex) {
             (0, utils_js_1.toast)(ex.message, "error");
         }
     }, "Preparing…");
 }
-function printMonth(g, c, ym) {
-    const esc = utils_js_1.esc, s = api_js_1.state.settings || {}, of = Math.ceil(g.rows.length / 38) || 1, per = Math.ceil(g.rows.length / of), root = document.getElementById("print-root");
-    root.innerHTML = Array.from({ length: of }, (_, k) => {
-        const l = g.rows.slice(k * per, (k + 1) * per), h = Math.min(6.4, 148 / (l.length + 1)).toFixed(2), N = g.dates.length;
-        return `<div class="mr-page br-page"><table class="br mr-t"><colgroup><col style="width:4%"><col style="width:17%">${`<col style="width:${(65 / N).toFixed(3)}%">`.repeat(N)}${`<col style="width:2.6%">`.repeat(4)}<col style="width:3.6%"></colgroup>
-      <thead><tr class="br-1"><th colspan="${N - 6}"><div class="br-h"><img src="${esc(s.logo_url || logo_js_1.DEFAULT_LOGO)}" alt=""><span>${esc(s.school_name || "")}</span></div></th><th colspan="13"><em>${esc((0, utils_js_1.monthLabel)(ym))}</em></th></tr>
-      <tr class="br-2"><th colspan="${N + 7}"><div><span>STUDENT ATTENDANCE REGISTER</span><span>Class - ${esc(c.name.replace(/^Class /, ""))}</span><span>Class Teacher - ${esc(c.class_teacher || "")}</span><span>Students - ${g.rows.length}</span><span>Working days - ${g.days}</span>${of > 1 ? `<span>Page ${k + 1} / ${of}</span>` : ""}</div></th></tr>
-      <tr class="br-3"><th rowspan="2">Roll</th><th rowspan="2">Name</th>${g.dates.map((d) => `<th>${Number(d.slice(8))}</th>`).join("")}${["P", "A", "L", "½", "%"].map((x) => `<th rowspan="2">${x}</th>`).join("")}</tr>
+/** A4 landscape pages of a class: filled, or blank for writing by hand */
+function regPages(g, c, ym, { blank = false, rte = true } = {}) {
+    const esc = utils_js_1.esc, s = api_js_1.state.settings || {}, all = g.rows, N = g.dates.length, of = Math.ceil(all.length / 27) || 1, per = Math.ceil(all.length / of);
+    const open = !blank || ym <= g.today.slice(0, 7); // the month before is over: its total is known
+    const cols = blank ? [3.2, 3.4, 14, 4.6, 2.8, ...Array(N).fill(53.6 / N), 3.4, 3.6, 3.4, 4.8, 3.2] : [3.4, 3.4, 14, 4.6, 2.8, ...Array(N).fill(48 / N), 2.6, 2.2, 2.2, 3.4, 3.2, 3, 4.6, 2.6];
+    const last = blank ? ["Present this month", "Till last month", "Total"] : ["P", "A", "L", "Till last month", "Total", "%"], span = N + 5 + last.length + 2, dm = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}` : "");
+    return Array.from({ length: of }, (_, k) => {
+        const l = all.slice(k * per, (k + 1) * per), n = blank ? Math.max(18, Math.min(27, l.length + 2)) : l.length, foot = !blank && k === of - 1, h = Math.min(7, 132 / (n + (foot ? 1 : 0))).toFixed(2);
+        return `<div class="mr-page br-page"><table class="br mr-t mr-h"><tr class="br-1"><th><div class="br-h"><img src="${esc(s.logo_url || logo_js_1.DEFAULT_LOGO)}" alt=""><span>${esc(s.school_name || "")}</span></div></th><th style="width:22%"><em>${esc((0, utils_js_1.monthLabel)(ym))}</em></th></tr>
+      <tr class="br-2"><th colspan="2"><div><span>STUDENT ATTENDANCE REGISTER</span><span>Class - ${esc(c.name.replace(/^Class /, ""))}</span><span>Class Teacher - ${esc(c.class_teacher || "______________")}</span><span>Students - ${all.length}</span>${of > 1 ? `<span>Page ${k + 1} / ${of}</span>` : ""}</div></th></tr></table>
+      ${boxHTML(g, blank, rte, open)}
+      <table class="br mr-t mr-f"><colgroup>${cols.map((w) => `<col style="width:${w.toFixed(3)}%">`).join("")}</colgroup><thead><tr class="br-3"><th rowspan="2">Roll</th><th rowspan="2">Scholar No.</th><th rowspan="2">Student<small>Father / Mother</small></th><th rowspan="2">Date of Birth</th><th rowspan="2">Cat.</th>${g.dates.map((d) => `<th>${Number(d.slice(8))}</th>`).join("")}${last.map((x) => `<th rowspan="2" class="${x.length > 2 ? "mr-sm" : ""}">${x}</th>`).join("")}<th rowspan="2">Fees Detail</th><th rowspan="2">Other</th></tr>
       <tr class="br-3">${g.dates.map((d, i) => `<th class="${g.off[i] ? "mr-o" : ""}">${D1[dow(d)]}</th>`).join("")}</tr></thead>
-      <tbody>${l.map((x) => `<tr style="height:${h}mm"><td class="c">${esc(x.roll)}</td><td><i>${esc(x.name)}</i></td>${x.cells.map((v, i) => `<td class="c ${v ? MR[v.s][1] : g.off[i] ? "mr-o" : ""}">${v ? MR[v.s][0] : g.off[i] ? "–" : ""}</td>`).join("")}<td class="c br-t">${x.present}</td><td class="c br-t">${x.absent}</td><td class="c br-t">${x.leave}</td><td class="c br-t">${x.half}</td><td class="c br-t">${x.pct ?? ""}</td></tr>`).join("")}
-      ${k === of - 1 ? `<tr class="mr-foot" style="height:${h}mm"><td colspan="2" style="padding:0 1.5mm">Present that day</td>${g.here.map((n) => `<td class="c">${n}</td>`).join("")}<td colspan="5"></td></tr>` : ""}</tbody></table>
-      <p class="br-foot"><span>P = Present, A = Absent, L = Leave, ½ = Half day, – = Sunday / holiday</span><span>Class Teacher: ______________</span><span>Principal: ______________</span></p></div>`;
-    }).join("");
+      <tbody>${Array.from({ length: n }, (_, i) => { const x = l[i]; if (!x)
+            return `<tr style="height:${h}mm">${"<td></td>".repeat(5)}${g.off.map((o) => `<td${o ? ` class="mr-o"` : ""}></td>`).join("")}${`<td class="br-t"></td>`.repeat(last.length)}<td></td><td></td></tr>`;
+            const t = blank ? ["", open ? x.prev : "", ""] : [x.p, x.absent, x.leave, x.prev, x.prev + x.p, x.pct ?? ""];
+            return `<tr class="${rte && x.rte ? "mr-rte" : ""}" style="height:${h}mm"><td class="c">${esc(x.roll)}</td><td class="c">${esc(x.sch)}</td><td class="mr-n">${rte && x.rte ? `<span class="mr-tag">RTE</span>` : ""}<i>${esc(x.name)}</i><small>${esc([x.father, x.mother].filter(Boolean).join(" / "))}</small></td><td class="c mr-d">${dm(x.dob)}</td><td class="c mr-d">${esc(x.cat)}</td>${blank ? g.off.map((o) => `<td${o ? ` class="mr-o"` : ""}></td>`).join("")
+                : x.cells.map((v, q) => `<td class="c ${v ? MR[v.s][1] : g.off[q] ? "mr-o" : ""}">${v ? MR[v.s][0] : g.off[q] ? "–" : ""}</td>`).join("")}${t.map((v) => `<td class="c br-t">${v}</td>`).join("")}<td></td><td></td></tr>`; }).join("")}
+      ${foot ? `<tr class="mr-foot" style="height:${h}mm"><td colspan="5" style="padding:0 1.5mm">Present that day</td>${g.here.map((v) => `<td class="c">${v}</td>`).join("")}<td colspan="${span - N - 5}"></td></tr>` : ""}</tbody></table>
+      <p class="br-foot"><span>P = Present, A = Absent, L = Leave, ½ = Half day${blank ? "" : ", – = Sunday / holiday"}</span><span>Class Teacher: ______________</span><span>Principal: ______________</span></p></div>`;
+    });
+}
+function printPages(pages) {
+    const root = document.getElementById("print-root");
+    root.innerHTML = pages.join("");
     const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
     window.addEventListener("afterprint", cleanup);
     (0, printpreview_js_1.printPreview)();
