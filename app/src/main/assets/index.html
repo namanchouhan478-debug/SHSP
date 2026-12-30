@@ -1529,6 +1529,22 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .tc-hit { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; text-align: left; padding: 9px 12px; border: 0; border-bottom: 1px solid var(--border, #e5e7eb); background: #fff; cursor: pointer; font: inherit; width: 100%; }
 .tc-hit:hover { background: #f3f6fb; }
 .tc-stu { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--border, #e5e7eb); border-radius: 12px; background: #fbfcfe; }
+.lt-page.sy { padding: 8mm; display: block; height: 296mm; min-height: 0; overflow: hidden; } .lt-page.sy::before { display: none; }
+.sy-frame { position: relative; box-sizing: border-box; height: 100%; border: 1.1mm solid #16306b; outline: .5mm solid #c99a2e; outline-offset: -2.6mm; border-radius: 1mm; padding: 9mm 12mm 9mm; display: flex; flex-direction: column; background: linear-gradient(180deg, #fffdf6, #fff 30%, #fff 75%, #fbf7ea); }
+.sy-c { position: absolute; width: 17mm; height: 17mm; } .sy-c svg { width: 100%; height: 100%; display: block; } .sy-a { left: .6mm; top: .6mm; } .sy-b { right: .6mm; top: .6mm; transform: scaleX(-1); } .sy-c.sy-c { left: auto; } .sy-frame .sy-a { left: .6mm; } .sy-frame i:nth-of-type(3) { left: .6mm; bottom: .6mm; transform: scaleY(-1); } .sy-frame .sy-d { right: .6mm; bottom: .6mm; transform: scale(-1); }
+.sy-wm { position: absolute; left: 50%; top: 54%; width: 105mm; height: 105mm; object-fit: contain; transform: translate(-50%, -50%); opacity: .07; }
+.sy-frame > div { position: relative; }
+.sy-head { display: grid; grid-template-columns: 27mm 1fr 27mm; gap: 4mm; align-items: center; } .sy-logo { width: 27mm; height: 27mm; object-fit: contain; }
+.sy-sch { text-align: center; line-height: 1.25; } .sy-sch b { display: block; font: 800 21pt/1.15 Georgia, "Times New Roman", serif; color: #16306b; letter-spacing: .3pt; text-transform: uppercase; margin-bottom: 1.4mm; } .sy-sch span { display: block; font: 600 10pt/1.45 "Segoe UI", Roboto, "Noto Sans Devanagari", Arial, sans-serif; color: #7a5a12; }
+.sy-ph { width: 27mm; height: 34mm; border: .6mm solid #c99a2e; border-radius: 1.5mm; background: #fff; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #9ca3af; font-size: 9.5pt; } .sy-ph img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.sy-ref { display: flex; justify-content: space-between; gap: 4mm; margin-top: 5mm; padding: 1.4mm 4mm; font: 500 10pt/1.5 "Segoe UI", Roboto, "Noto Sans Devanagari", Arial, sans-serif; background: #eef3fb; border-left: 1.2mm solid #16306b; border-right: 1.2mm solid #16306b; }
+.sy-title { text-align: center; margin: 8mm 0 6mm; } .sy-title span { display: inline-block; background: #16306b; color: #fff; font-size: 19pt; font-weight: 800; line-height: 1.5; padding: 1.4mm 13mm; border-radius: 99px; box-shadow: 0 0 0 .8mm #fff, 0 0 0 1.3mm #c99a2e; } .sy-title small { display: block; font: 700 9.5pt/1 Georgia, serif; letter-spacing: 2pt; color: #8a6510; margin-top: 4mm; }
+.sy-body { font-size: 14.2pt; line-height: 2.1; text-align: justify; margin: auto 0; } .sy-body p { margin: 0 0 3.2mm; text-indent: 9mm; } .sy-body .sy-v { color: #16306b; text-decoration: underline dotted #8a6510 .35mm; text-underline-offset: 1.3mm; padding: 0 .6mm; font-weight: 700; } .sy-nw { white-space: nowrap; } .sy-bl { display: inline-block; border-bottom: .3mm dotted #374151; height: 1em; } .sy-body .sy-wish { text-align: center; text-indent: 0; font-weight: 700; color: #7a5a12; margin-top: 4mm; }
+.sy:not(.lt-hi) .sy-body { font-size: 14.4pt; line-height: 2; } .sy-ref span { white-space: nowrap; }
+.sy-foot { margin-top: auto; display: grid; grid-template-columns: 30mm 1fr 66mm; gap: 6mm; align-items: end; } .sy-qr svg { width: 28mm; height: 28mm; display: block; } .sy-seal { display: flex; justify-content: center; } .sy-seal img { width: 28mm; height: 28mm; object-fit: contain; } .sy-seal span { width: 27mm; height: 27mm; border: .3mm dashed #9ca3af; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 8pt; line-height: 1.3; color: #9ca3af; }
+.sy-sign { text-align: center; font-size: 11.5pt; line-height: 1.4; } .sy-sign img { max-height: 17mm; max-width: 54mm; object-fit: contain; } .sy-sign > div { border-top: .4mm solid #16306b; padding-top: 1.5mm; font-weight: 700; color: #16306b; } .sy-sign small { font: 600 8pt Georgia, serif; }
+@media screen and (max-width: 900px) { .lt-edit { grid-template-columns: minmax(0, 1fr); } }
+@media screen and (max-width: 520px) { .lt-form { grid-template-columns: minmax(0, 1fr); } }
 .sc-sub { font-size: 11pt; font-weight: 600; letter-spacing: .5pt; color: #374151; margin-top: 1mm; }
 .sc-tc .lt-title { margin: 4mm 0 3mm; }
 .sc-tc .lt-body { text-align: left; }
@@ -24449,7 +24465,7 @@ async function tcPage(el, params, query) {
     <div class="stack">
       <div class="card"><div class="card-body" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <h2 style="margin:0;flex:1;display:flex;gap:8px;align-items:center">${(0, utils_js_1.icon)("doc", 20)} TC & Certificates</h2>
-        <span class="small muted">Transfer certificate · Character certificate · Bonafide certificate</span>
+        <span class="small muted">TC · Character · Bonafide · Study &amp; Character (अध्ययन व चरित्र)</span>
       </div>
       <div class="tabs adm-tabs" style="padding:0 16px 12px"><button type="button" data-t="issue">Make certificate</button><button type="button" data-t="register">Register</button></div></div>
       <div id="ttab">${(0, utils_js_1.loadingBlock)()}</div>
@@ -24499,6 +24515,15 @@ async function tcPage(el, params, query) {
         else if (query.student)
             openStudent(query.student);
     }
+    async function photoOfStudent(id) {
+        try {
+            const x = await api.getStudent(id);
+            return x?.photo_path ? (await api.photoUrls([x])).get(`${x.photo_path}|${x.photo_at || ""}`) || "" : "";
+        }
+        catch {
+            return "";
+        }
+    }
     async function openStudent(id) {
         const tb = (0, utils_js_1.$)("#tstu", box);
         tb.innerHTML = (0, utils_js_1.loadingBlock)();
@@ -24517,6 +24542,10 @@ async function tcPage(el, params, query) {
             const sid = picked.student?.id || picked.student?.student_id;
             picked.roll = sid ? (await api.rollsGet([sid]))[sid] || "" : "";
         }
+        try {
+            picked.photo = picked.student.photo_path ? (await api.photoUrls([picked.student])).get(`${picked.student.photo_path}|${picked.student.photo_at || ""}`) || "" : "";
+        }
+        catch { /* without the photo */ }
         const s = picked.student, r = picked.last_result, f = picked.fees;
         tb.innerHTML = `<div class="tc-stu">
       <div><h3 style="margin:0">${(0, utils_js_1.esc)(s.full_name)} ${s.is_active ? "" : `<span class="chip">left</span>`}</h3>
@@ -24545,10 +24574,16 @@ async function tcPage(el, params, query) {
             return { ...base, last_class: lastClass, last_session: r?.session || (0, utils_js_1.currentSession)(), from: base.admission_date, to: s.is_active ? "" : (0, utils_js_1.todayIST)(),
                 still: !!s.is_active, conduct: "good", note: "" };
         }
+        if (kind === "study") {
+            const a = String(base.admission_date), y = Number(a.slice(0, 4)) - (Number(a.slice(5, 7)) < 4 ? 1 : 0), first = hist[0];
+            return { ...base, caste: picked.adm?.more?.caste || "", category: ids.category || "", village: s.address || "", from_class: picked.adm?.admission_class || first?.class_name || "",
+                from_year: a ? `${y}-${String((y + 1) % 100).padStart(2, "0")}` : first?.session || "", last_class: s.is_active ? s.class_name : r?.class_name || s.class_name, last_session: s.is_active ? (0, utils_js_1.currentSession)() : r?.session || "",
+                still: !!s.is_active, conduct: "excellent", note: "" };
+        }
         return { ...base, last_class: `${s.class_name}${s.section ? ` – ${s.section}` : ""}`, last_session: (0, utils_js_1.currentSession)(), purpose: "", note: "" };
     }
     function certForm(kind, C) {
-        let lang = C?.lang || localStorage.getItem(LANG_KEY) || "en";
+        let lang = C?.lang || (kind === "study" ? "hi" : localStorage.getItem(LANG_KEY)) || "en";
         const v = C ? { ...C.data } : prefillData(kind);
         const studentActive = C ? true : !!picked.student.is_active;
         const fld = (n, label, type = "text", extra = "") => `<label class="field"><span>${label}</span><input name="${n}" type="${type}" value="${(0, utils_js_1.esc)(v[n] ?? "")}" ${extra}></label>`;
@@ -24568,6 +24603,12 @@ async function tcPage(el, params, query) {
             character: `${common}${fld("last_class", "Class")}${fld("roll_no", "Roll no.")}${fld("last_session", "Session")}${fld("from", "Student from", "date")}${fld("to", "Student till", "date")}
         <label class="field"><span>&nbsp;</span><label class="small"><input type="checkbox" name="still" ${v.still ? "checked" : ""}> Still studying here</label></label>${sel("conduct", "Character and conduct", scertprint_js_1.CONDUCT_SC)}
         <label class="field lt-wide"><span>Extra line (optional)</span><textarea name="note" rows="2" maxlength="400">${(0, utils_js_1.esc)(v.note || "")}</textarea></label>`,
+            study: `${common}${fld("mother", "Mother's name")}${fld("caste", "Caste (जाति)")}${fld("category", "Category (वर्ग)")}${fld("village", "Village (निवासी)")}
+        ${fld("from_class", "From class", "text", 'placeholder="e.g. LKG"')}${fld("from_year", "Year", "text", 'placeholder="e.g. 2025-26"')}${fld("last_class", "To class")}${fld("last_session", "Year")}
+        ${fld("admission_no", "Scholar no. (प्रवेशांक)")}${fld("dob", "Date of birth", "date")}${sel("conduct", "Character and conduct", scertprint_js_1.CONDUCT_SC)}
+        <label class="field"><span>&nbsp;</span><label class="small"><input type="checkbox" name="still" ${v.still === false || v.still === "false" ? "" : "checked"}> Still studying here</label></label>
+        <div class="lt-wide" id="scmiss"></div>
+        <label class="field lt-wide"><span>Extra line (optional)</span><textarea name="note" rows="2" maxlength="300">${(0, utils_js_1.esc)(v.note || "")}</textarea></label>`,
             bonafide: `${common}${fld("mother", "Mother's name")}${fld("dob", "Date of birth", "date")}${fld("admission_no", "Admission no.")}
         ${fld("last_class", "Class")}${fld("roll_no", "Roll no.")}${fld("last_session", "Session")}
         <label class="field"><span>Purpose</span><input name="purpose" list="tcp" maxlength="100" value="${(0, utils_js_1.esc)(v.purpose || "")}" placeholder="e.g. Scholarship"></label>
@@ -24583,6 +24624,9 @@ async function tcPage(el, params, query) {
             footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-go>${(0, utils_js_1.icon)("print", 14)} Save & print</button>`,
         });
         const f = (0, utils_js_1.$)("#scf", m.el);
+        let photo = C ? "" : picked.photo || "";
+        if (C && kind === "study")
+            photoOfStudent(C.student_id).then((p) => { photo = p; preview(); });
         if (!C)
             f.elements.issue_date.value = (0, utils_js_1.todayIST)();
         else
@@ -24601,7 +24645,12 @@ async function tcPage(el, params, query) {
             const { date, data } = read();
             const pv = (0, utils_js_1.$)("#scpv", m.el);
             pv.style.transform = `scale(${(pv.parentElement.clientWidth || 400) / 793.7})`;
-            pv.innerHTML = (0, scertprint_js_1.schoolCertHTML)({ kind, lang, cert_no: C?.cert_no || "(given on saving)", issue_date: date, data }, S.sign || {});
+            pv.innerHTML = (0, scertprint_js_1.schoolCertHTML)({ kind, lang, cert_no: C?.cert_no || "(given on saving)", issue_date: date, data, photo }, S.sign || {});
+            const ms = (0, utils_js_1.$)("#scmiss", m.el);
+            if (ms) {
+                const L = [["father", "father"], ["mother", "mother"], ["caste", "caste"], ["category", "category"], ["village", "village"], ["from_class", "from class"], ["from_year", "from year"], ["dob", "date of birth"]].filter(([k]) => !String(data[k] || "").trim()).map((x) => x[1]).concat(photo ? [] : ["photo"]);
+                ms.innerHTML = L.length ? `<div class="alert alert-warn small">Not filled: <b>${L.join(", ")}</b>. A line is printed to write it by hand.</div>` : `<div class="alert alert-success small">Everything is filled. Press Save & print.</div>`;
+            }
             if (f.elements.reason_text)
                 f.elements.reason_text.closest(".field").hidden = f.elements.reason.value !== "other";
             if (f.elements.to)
@@ -24630,7 +24679,7 @@ async function tcPage(el, params, query) {
                 try {
                     const saved = await api.scertSave({ id: C?.id || null, student_id: C?.student_id || picked.student.id, kind, issue_date: date, lang, data, mark_left: markLeft });
                     const printed = await api.scertPrint(saved.id);
-                    (0, scertprint_js_1.printSchoolCert)(printed, S.sign || {});
+                    (0, scertprint_js_1.printSchoolCert)({ ...printed, photo }, S.sign || {});
                     m.close();
                     (0, utils_js_1.toast)(`${scertprint_js_1.SC_KINDS[kind].en} ${printed.cert_no} saved`, "success");
                     if (tab === "register")
@@ -24678,7 +24727,7 @@ async function tcPage(el, params, query) {
             (0, utils_js_1.$$)("[data-p]", box).forEach((b) => b.onclick = () => (0, utils_js_1.withBusy)(b, async () => {
                 try {
                     const p = await api.scertPrint(Number(b.dataset.p));
-                    (0, scertprint_js_1.printSchoolCert)(p, S.sign || {});
+                    (0, scertprint_js_1.printSchoolCert)({ ...p, photo: p.kind === "study" ? await photoOfStudent(p.student_id) : "" }, S.sign || {});
                     Object.assign(byId(b.dataset.p), p);
                     draw();
                 }
@@ -27971,10 +28020,13 @@ const api_js_1 = require("./api.js");
 const utils_js_1 = require("./utils.js");
 const letterprint_js_1 = require("./letterprint.js");
 const printpreview_js_1 = require("./printpreview.js");
+const logo_js_1 = require("./logo.js");
+const qr_js_1 = require("./qr.js");
 exports.SC_KINDS = {
     tc: { en: "Transfer Certificate", hi: "स्थानांतरण प्रमाण पत्र", sub_en: "(School Leaving Certificate)", sub_hi: "(Transfer Certificate)", short: "TC" },
     character: { en: "Character Certificate", hi: "चरित्र प्रमाण पत्र", short: "Character" },
     bonafide: { en: "Bonafide Certificate", hi: "अध्ययनरत प्रमाण पत्र", sub_hi: "(Bonafide Certificate)", short: "Bonafide" },
+    study: { en: "Study & Character Certificate", hi: "अध्ययन व चरित्र प्रमाण पत्र", short: "Study & Character" },
 };
 exports.CONDUCT_SC = { excellent: ["Excellent", "उत्कृष्ट"], verygood: ["Very good", "बहुत अच्छा"], good: ["Good", "अच्छा"], satisfactory: ["Satisfactory", "संतोषजनक"] };
 exports.RESULT_SC = { pass: ["Passed", "उत्तीर्ण"], fail: ["Failed", "अनुत्तीर्ण"], supp: ["Supplementary", "पूरक"], appearing: ["Appearing / Studying", "अध्ययनरत"], na: ["—", "—"] };
@@ -28080,8 +28132,43 @@ function textBody(C) {
     <p>As per the school records, ${w.his} admission number is <b>${blank(d.admission_no)}</b> and ${w.his} date of birth is ${dob}.</p>${note}
     <p>This certificate is issued on request${purpose}.</p>`;
 }
+const CORNER = `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M2 58V14C2 7 7 2 14 2H58" fill="none" stroke="#c99a2e" stroke-width="2.4"/><path d="M9 58V22C9 15 15 9 22 9H58" fill="none" stroke="#16306b" stroke-width="1.2"/><path d="M14 14c10-2 18 2 20 9-6-1-9 1-11 4-1-6-4-10-9-13z" fill="#c99a2e"/><path d="M14 14c-2 10 2 18 9 20-1-6 1-9 4-11-6-1-10-4-13-9z" fill="#16306b"/><circle cx="14" cy="14" r="3.2" fill="#fff" stroke="#c99a2e" stroke-width="1.6"/></svg>`;
+/** अध्ययन व चरित्र प्रमाण पत्र: framed A4 page with the photo, the school's emblem behind the text and a QR (certificate no. + scholar no.) */
+function studyHTML(C, sign) {
+    const s = api_js_1.state.settings || {}, d = C.data || {}, hi = C.lang === "hi", w = who(d, C.lang), logo = (0, utils_js_1.esc)(s.logo_url || logo_js_1.DEFAULT_LOGO);
+    const val = (x, mm = 34) => (v(x) ? `<b class="sy-v${String(x).length < 15 ? " sy-nw" : ""}">${v(x)}</b>` : `<span class="sy-bl" style="min-width:${mm}mm"></span>`), cl = (x) => String(x || "").replace(/^Class\s+/i, "");
+    const num = (x) => (x ? String(x).slice(0, 10).split("-").reverse().join("/") : "");
+    const [cEn, cHi] = exports.CONDUCT_SC[d.conduct] || exports.CONDUCT_SC.excellent, now = d.still !== false && d.still !== "false";
+    const body = hi
+        ? `<p>यह प्रमाणित किया जाता है कि ${w.chhatra} ${val(d.name, 70)} ${w.rel} श्रीमान ${val(d.father, 62)} माता श्रीमती ${val(d.mother, 62)} जाति ${val(d.caste)} वर्ग ${val(d.category, 24)} निवासी ${val(d.village, 50)} ने स्थानीय विद्यालय में कक्षा ${val(cl(d.from_class), 18)} वर्ष ${val(d.from_year, 22)} से कक्षा ${val(cl(d.last_class), 18)} वर्ष ${val(d.last_session, 22)} तक नियमित अध्ययन किया${now ? " है" : ""}।</p>
+      <p>${w.chhatra} का स्कूल प्रवेशांक ${val(d.admission_no, 22)} व जन्म दिनांक ${val(num(d.dob), 30)} (शब्दों में: ${val(dobWords(d.dob, "hi"), 70)}) विद्यालय रिकॉर्ड के अनुसार है।</p>
+      <p>इस दौरान ${w.chhatra} का चरित्र व कार्य व्यवहार ${val(d.conduct === "excellent" ? "उत्तम" : cHi)} रहा है।${d.note ? ` ${v(d.note)}` : ""}</p>
+      <p>यह प्रमाण पत्र आज दिनांक ${val(num(C.issue_date), 30)} को कार्यालय की मुद्रा व मेरे हस्ताक्षर से जारी किया गया।</p>
+      <p class="sy-wish">मैं इनके उज्ज्वल भविष्य की कामना करता हूँ।</p>`
+        : `<p>This is to certify that ${val(d.name, 70)}, ${w.rel} Shri ${val(d.father, 62)} and Smt. ${val(d.mother, 62)}, caste ${val(d.caste)}, category ${val(d.category, 24)}, resident of ${val(d.village, 50)}, ${now ? "has studied" : "studied"} regularly in this school from Class ${val(cl(d.from_class), 18)} (${val(d.from_year, 22)}) to Class ${val(cl(d.last_class), 18)} (${val(d.last_session, 22)}).</p>
+      <p>As per the school records, ${w.his} scholar number is ${val(d.admission_no, 22)} and ${w.his} date of birth is ${val(num(d.dob), 30)} (in words: ${val(dobWords(d.dob, "en"), 70)}).</p>
+      <p>${w.His} character and conduct during this period ${now ? "have been" : "were"} ${val(cEn.toLowerCase())}.${d.note ? ` ${v(d.note)}` : ""}</p>
+      <p>This certificate is issued on ${val(num(C.issue_date), 30)} under the seal of the office and my signature.</p>
+      <p class="sy-wish">I wish ${w.him} a bright future.</p>`;
+    let qr = "";
+    try {
+        qr = /\d$/.test(C.cert_no || "") ? (0, qr_js_1.qrSvg)([s.school_name, `Certificate: ${C.cert_no}`, `Scholar no: ${d.admission_no || ""}`, d.name, `Date: ${num(C.issue_date)}`].filter(Boolean).join("\n")) : "";
+    }
+    catch { /* without the QR */ }
+    return `<div class="lt-page sy ${hi ? "lt-hi" : ""}"><div class="sy-frame">${["a", "b", "c", "d"].map((c) => `<i class="sy-c sy-${c}">${CORNER}</i>`).join("")}<img class="sy-wm" src="${logo}" alt="">
+    <div class="sy-head"><img class="sy-logo" src="${logo}" alt=""><div class="sy-sch"><b>${(0, utils_js_1.esc)(s.school_name || "")}</b>${s.address ? `<span>${(0, utils_js_1.esc)(s.address)}</span>` : ""}${s.phone ? `<span>${hi ? "फोन" : "Phone"}: ${(0, utils_js_1.esc)(s.phone)}</span>` : ""}</div>
+      <div class="sy-ph">${C.photo ? `<img src="${(0, utils_js_1.esc)(C.photo)}" alt="">` : `<span>${hi ? "फोटो" : "Photo"}</span>`}</div></div>
+    <div class="sy-ref"><span>${hi ? "डाइस कोड" : "DISE Code"}: <b>${(0, utils_js_1.esc)(s.udise_code || "—")}</b></span><span>${hi ? "प्रमाण पत्र क्र." : "Certificate No."}: <b>${(0, utils_js_1.esc)(C.cert_no || "—")}</b></span><span>${hi ? "दिनांक" : "Date"}: <b>${num(C.issue_date)}</b></span></div>
+    <div class="sy-title"><span>${hi ? exports.SC_KINDS.study.hi : exports.SC_KINDS.study.en}</span>${hi ? `<small>STUDY &amp; CHARACTER CERTIFICATE</small>` : ""}</div>
+    <div class="sy-body">${body}</div>
+    <div class="sy-foot"><div class="sy-qr">${qr}</div><div class="sy-seal">${sign.seal_data ? `<img src="${(0, utils_js_1.esc)(sign.seal_data)}" alt="">` : `<span>${hi ? "विद्यालय की मुद्रा" : "School seal"}</span>`}</div>
+      <div class="sy-sign">${sign.sign_data ? `<img src="${(0, utils_js_1.esc)(sign.sign_data)}" alt="">` : ""}<div>${sign.sign_name ? `<b>${(0, utils_js_1.esc)(sign.sign_name)}</b><br>` : ""}${hi ? "प्राचार्य" : "Principal"}<br><small>${(0, utils_js_1.esc)(s.school_name || "")}</small></div></div></div>
+  </div></div>`;
+}
 /** one A4 page. C = { kind, lang, cert_no, issue_date, data }, sign = { sign_name, sign_data, seal_data } */
 function schoolCertHTML(C, sign = {}) {
+    if (C.kind === "study")
+        return studyHTML(C, sign);
     const s = api_js_1.state.settings || {}, hi = C.lang === "hi", k = exports.SC_KINDS[C.kind];
     const contact = [s.phone && `${hi ? "फोन" : "Phone"}: ${s.phone}`, s.email && `Email: ${s.email}`].filter(Boolean).join(" · ");
     const sub = hi ? k.sub_hi : k.sub_en;
