@@ -2475,7 +2475,14 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 .bk-n { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
 .bk-n div { border: 1px solid var(--grey-200); border-radius: var(--radius-sm); padding: 10px 12px; display: grid; }
 .bk-n b { font-size: 1.25rem; color: var(--navy-900); font-variant-numeric: tabular-nums; } .bk-n span { font-size: .8rem; color: var(--grey-600); }
-@media (max-width: 640px) { .bk-top .btn { width: 100%; } .bk-files { grid-template-columns: minmax(0, 1fr); } .bk-n { grid-template-columns: 1fr 1fr; } }
+.bk-g { border: 1px solid var(--grey-200); border-radius: var(--radius); padding: 16px 18px; display: grid; gap: 14px; } .bk-g[hidden] { display: none; }
+.bk-gh { display: flex; gap: 12px; align-items: center; } .bk-gh > div { display: grid; gap: 2px; min-width: 0; } .bk-gh b { color: var(--navy-900); font-size: 1.02rem; } .bk-gh div span { font-size: .86rem; color: var(--grey-600); }
+.bk-gi { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--navy-50); color: var(--navy-800); }
+.bk-gh.ok .bk-gi { background: var(--resolved-bg); color: var(--resolved); } .bk-gh.bad .bk-gi { background: #fee2e2; color: #b91c1c; } .bk-gh.bad b { color: #b91c1c; }
+.bk-gf { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; } .bk-gf > .bk-gs, .bk-gf > p, .bk-gf > .btn-row { grid-column: 1 / -1; } .bk-gs { display: flex; gap: 8px; align-items: center; font-size: .9rem; } .bk-gs input { width: 18px; height: 18px; }
+.bk-gw { margin: 0; font-size: .9rem; background: var(--pending-bg); border-radius: var(--radius-sm); padding: 9px 12px; color: #78350f; }
+.bk-go { margin: 0; padding-left: 22px; display: grid; gap: 9px; font-size: .94rem; } .bk-gc { width: 100%; font: 12px/1.45 monospace; border: 1px solid var(--grey-200); border-radius: var(--radius-sm); padding: 10px; resize: vertical; } .bk-g > .btn { justify-self: start; }
+@media (max-width: 640px) { .bk-gf { grid-template-columns: minmax(0, 1fr); } .bk-top .btn { width: 100%; } .bk-files { grid-template-columns: minmax(0, 1fr); } .bk-n { grid-template-columns: 1fr 1fr; } }
 
 /* ---------- old fees ---------- */
 .of-l { border: 1px solid var(--grey-300); border-radius: 12px; overflow: hidden; }
@@ -3467,6 +3474,9 @@ exports.nbStudent = nbStudent;
 exports.backupInfo = backupInfo;
 exports.backupTable = backupTable;
 exports.backupDone = backupDone;
+exports.gmailInfo = gmailInfo;
+exports.gmailStart = gmailStart;
+exports.gmailStop = gmailStop;
 // All database / login operations go through this file.
 const config_js_1 = require("./config.js");
 const store_js_1 = require("./store.js");
@@ -5340,6 +5350,9 @@ async function enqSettingsSave(p) { return ok(await exports.sb.rpc("enq_settings
 // ---------- backup (admin) ----------
 async function backupInfo() { return ok(await exports.sb.rpc("backup_info")); }
 async function backupTable(table, from, n) { return ok(await exports.sb.rpc("backup_table", { p_table: table, p_from: from, p_n: n })); }
+async function gmailInfo() { return ok(await exports.sb.rpc("mail_backup_info")); }
+async function gmailStart(pass) { return ok(await exports.sb.rpc("mail_backup_start", { p_pass: pass })); }
+async function gmailStop() { return ok(await exports.sb.rpc("mail_backup_stop")); }
 async function backupDone(rows, tables) { return ok(await exports.sb.rpc("backup_done", { p_rows: rows, p_tables: tables })); }
 
 };
@@ -12154,6 +12167,127 @@ async function fullFile(d, at) {
 }
 const size = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 const ago = (at) => Math.floor((Date.parse(`${(0, utils_js_1.todayIST)()}T00:00:00Z`) - Date.parse(`${new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(at))}T00:00:00Z`)) / 86400000);
+/* ---------- Gmail backup: a small Google script of the admin asks for the locked files every night ---------- */
+const script = (code) => `// SHSP Gmail backup. Do not show this to anyone.
+var CODE = "${code}";
+var FROM = "${require("../config.js").SUPABASE_URL}/functions/v1/mail-backup";
+
+// Press Run once on this. It starts the backup of every night and sends the first one now.
+function start() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger("backup").timeBased().everyDays(1).atHour(2).inTimezone("Asia/Kolkata").create();
+  backup();
+}
+function backup() {
+  var why = "";
+  for (var i = 0; i < 3; i++) {
+    try { send_(); return; } catch (e) { why = String(e.message || e); if (/new code|admin/.test(why)) break; Utilities.sleep(20000); }
+  }
+  try { ask_({ "do": "done", error: why }); } catch (e) {}
+  MailApp.sendEmail(me_(), "SHSP backup did NOT come today", "Reason: " + why + "\\n\\nOpen SHSP > Settings > Backup and press Take backup now.");
+}
+function send_() {
+  var a = file_("full"), b = file_("excel"), day = Utilities.formatDate(new Date(), "Asia/Kolkata", "dd MMM yyyy");
+  MailApp.sendEmail(me_(), "SHSP Backup " + day, "Backup of " + day + ". " + a.rows + " lines.\\n\\n1. " + b.blob.getName() + ": to read (Excel)\\n2. " + a.blob.getName() + ": brings everything back\\n\\nBoth files are locked. Open them with 7-Zip (PC) or ZArchiver (phone) and your backup password.\\nDo not forward this mail.",
+    { attachments: [a.blob, b.blob], name: "SHSP Backup" });
+  try { ask_({ "do": "done", rows: a.rows, bytes: a.size + b.size }); } catch (e) {}
+}
+function file_(what) {
+  var r = ask_({ "do": what }), h = r.getHeaders(), m = {};
+  for (var k in h) m[k.toLowerCase()] = h[k];
+  var blob = r.getBlob().setContentType("application/zip").setName(m["x-name"]);
+  return { blob: blob, rows: Number(m["x-rows"]), size: blob.getBytes().length };
+}
+function ask_(p) {
+  p.code = CODE;
+  var r = UrlFetchApp.fetch(FROM, { method: "post", contentType: "application/json", payload: JSON.stringify(p), muteHttpExceptions: true }), c = r.getResponseCode();
+  if (c === 200) return r;
+  var w = ""; try { w = JSON.parse(r.getContentText()).why; } catch (e) {}
+  throw new Error(({ code: "This script is old. Make a new code in SHSP", admin: "The admin who started it is not active. Make a new code in SHSP", many: "Too many tries today", busy: "Someone was saving at the same moment" })[w] || "Server answer " + c);
+}
+function me_() { return Session.getEffectiveUser().getEmail(); }
+`;
+async function gmailBox(g) {
+    const esc = utils_js_1.esc, icon = utils_js_1.icon, when = utils_js_1.fmtDateTime;
+    let i;
+    try {
+        i = await api.gmailInfo();
+    }
+    catch {
+        g.hidden = true;
+        return;
+    } // the server does not have it yet
+    const form = (again) => {
+        g.innerHTML = `<div class="bk-gh"><span class="bk-gi">${icon("archive", 22)}</span><div><b>Gmail backup, every night by itself</b><span>The whole school comes to your own Gmail as two locked files. No computer has to be on.</span></div></div>
+      <form class="bk-gf"><label class="field"><span>${again ? "New b" : "B"}ackup password</span><input name="a" type="password" autocomplete="new-password" minlength="8" maxlength="60" required></label>
+        <label class="field"><span>Write it again</span><input name="b" type="password" autocomplete="new-password" maxlength="60" required></label>
+        <label class="bk-gs"><input type="checkbox"> Show the password</label>
+        <p class="bk-gw"><b>Write this password on paper.</b> Without it nobody can open the backup, not even us. Do not use your Gmail password.</p>
+        <div class="btn-row"><button type="submit" class="btn btn-primary">${icon("check", 16)} Make the code</button>${again ? `<button type="button" class="btn" data-x>Cancel</button>` : ""}</div></form>`;
+        const f = (0, utils_js_1.$)("form", g);
+        (0, utils_js_1.$)("[type=checkbox]", f).onchange = (e) => { f.a.type = f.b.type = e.target.checked ? "text" : "password"; };
+        const x = (0, utils_js_1.$)("[data-x]", f);
+        if (x)
+            x.onclick = () => gmailBox(g);
+        f.onsubmit = (e) => {
+            e.preventDefault();
+            const p = f.a.value;
+            if (!/^[!-~]{8,60}$/.test(p))
+                return (0, utils_js_1.toast)("At least 8 English letters, numbers or signs, without spaces.", "error");
+            if (p !== f.b.value)
+                return (0, utils_js_1.toast)("The two passwords are not the same.", "error");
+            (0, utils_js_1.withBusy)((0, utils_js_1.$)("[type=submit]", f), async () => {
+                try {
+                    steps(await api.gmailStart(p));
+                }
+                catch (ex) {
+                    (0, utils_js_1.toast)(ex.message, "error");
+                }
+            }, "Making…");
+        };
+    };
+    const steps = (code) => {
+        g.innerHTML = `<div class="bk-gh"><span class="bk-gi">${icon("archive", 22)}</span><div><b>Now put the code in your Google account</b><span>Only once, about 5 minutes. A computer is easier than a phone.</span></div></div>
+      <ol class="bk-go"><li><button type="button" class="btn btn-primary btn-sm" data-c>Copy the code</button></li>
+        <li>Open <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> with the Gmail where the backup should come.</li>
+        <li>Delete what is written there, paste the code, and press <b>Save</b>.</li>
+        <li>See that <b>start</b> is chosen at the top, then press <b>Run</b>.</li>
+        <li>Google asks: <b>Review permissions</b> → your account → <b>Advanced</b> → <b>Go to … (unsafe)</b> → <b>Allow</b>. Google says "unsafe" because the script is your own and Google has not checked it.</li>
+        <li>In a few minutes the first mail comes: "SHSP Backup".</li></ol>
+      <textarea class="bk-gc" readonly rows="5" aria-label="The code">${esc(script(code))}</textarea>
+      <p class="bk-gw"><b>This code is shown only now.</b> Do not send it to anyone. If it is lost, make a new one here.</p>
+      <button type="button" class="btn" data-d>Done</button>`;
+        (0, utils_js_1.$)("[data-c]", g).onclick = async () => {
+            const t = (0, utils_js_1.$)("textarea", g);
+            try {
+                await navigator.clipboard.writeText(t.value);
+            }
+            catch {
+                t.select();
+                document.execCommand("copy");
+            }
+            (0, utils_js_1.toast)("Copied ✓", "success");
+        };
+        (0, utils_js_1.$)("[data-d]", g).onclick = () => gmailBox(g);
+    };
+    if (!i.on)
+        return form(false);
+    const bad = i.late || i.error, st = i.last_ok ? `Last mail: ${when(i.last_ok)} · ${nf(i.rows)} lines · ${size(i.bytes)}` : "No mail has come yet. Press Run in the Google script.";
+    g.innerHTML = `<div class="bk-gh ${bad ? "bad" : i.last_ok ? "ok" : ""}"><span class="bk-gi">${icon(bad ? "alert" : i.last_ok ? "check" : "archive", 22)}</span><div><b>${bad ? "Gmail backup is not coming" : i.last_ok ? "Gmail backup is on" : "Gmail backup: waiting for the first mail"}</b><span>${esc(st)}</span>${i.error ? `<span>${esc(i.error)} · ${esc(when(i.error_at))}</span>` : ""}</div></div>
+      <div class="btn-row"><button type="button" class="btn btn-sm" data-n>New password and code</button><button type="button" class="btn btn-sm" data-o>Turn off</button></div>`;
+    (0, utils_js_1.$)("[data-n]", g).onclick = () => form(true);
+    (0, utils_js_1.$)("[data-o]", g).onclick = async () => {
+        if (!(await (0, utils_js_1.confirmDialog)({ title: "Turn off the Gmail backup?", message: "No new backup will come to Gmail. The mails that have already come stay there.", confirmText: "Turn off", danger: true })))
+            return;
+        try {
+            await api.gmailStop();
+            gmailBox(g);
+        }
+        catch (e) {
+            (0, utils_js_1.toast)(e.message, "error");
+        }
+    };
+}
 async function backupTab(box) {
     box.innerHTML = (0, utils_js_1.loadingBlock)();
     let info;
@@ -12174,10 +12308,12 @@ async function backupTab(box) {
     </div>
     <div class="bk-bar" id="bk-bar" hidden><div class="bk-line"><i></i></div><span></span></div>
     <div id="bk-res"></div>
+    <div class="bk-g" id="bk-g"></div>
     <h3>What is in it</h3>
     <div class="bk-n">${SHOW.map(([t, l]) => `<div><b>${nf(n(t))}</b><span>${l}</span></div>`).join("")}<div><b>${nf(info.tables.reduce((a, t) => a + t.n, 0))}</b><span>Lines in all</span></div></div>
     <div class="alert alert-warn"><b>Keep it safe.</b> The files have children's details. Keep them on the school PC and a pen drive, not on WhatsApp. Photos and login passwords are not in the backup.</div>
   </div>`;
+    gmailBox((0, utils_js_1.$)("#bk-g", box));
     const go = (0, utils_js_1.$)("#bk-go", box), bar = (0, utils_js_1.$)("#bk-bar", box), res = (0, utils_js_1.$)("#bk-res", box);
     go.onclick = () => (0, utils_js_1.withBusy)(go, async () => {
         res.innerHTML = "";
@@ -21896,7 +22032,7 @@ function school(box, admin) {
         }
     });
 }
-const AUDIT_ACTIONS = ["LOGIN", "BACKUP_TAKEN", "OLD_FEES_SAVED", "OLD_FEES_LOCKED", "OLD_FEES_UNLOCKED", "LOGOUT", "AUTO_LOGOUT", "COMPLAINT_SUBMITTED", "COMPLAINT_UPDATED", "REMARK_ADDED", "COMPLAINT_ARCHIVED",
+const AUDIT_ACTIONS = ["LOGIN", "BACKUP_TAKEN", "GMAIL_BACKUP_ON", "GMAIL_BACKUP_OFF", "OLD_FEES_SAVED", "OLD_FEES_LOCKED", "OLD_FEES_UNLOCKED", "LOGOUT", "AUTO_LOGOUT", "COMPLAINT_SUBMITTED", "COMPLAINT_UPDATED", "REMARK_ADDED", "COMPLAINT_ARCHIVED",
     "COMPLAINT_RESTORED", "VIEW_STUDENT_HISTORY", "PARENT_VISIT_VIEW", "VIEW_INTERNAL_NOTES", "PRINT_STUDENT_REPORT", "PDF_STUDENT_REPORT",
     "EXCEL_STUDENT_REPORT", "REPORT_PRINT", "REPORT_PDF", "REPORT_EXCEL", "EXPORT_EXCEL", "STUDENT_CREATED", "STUDENT_UPDATED",
     "STUDENTS_IMPORTED", "USER_CREATED", "USER_UPDATED", "USER_ACTIVATED", "USER_DEACTIVATED", "PASSWORD_RESET", "PASSWORD_CHANGED", "SETTINGS_UPDATED"];
