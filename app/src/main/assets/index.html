@@ -13449,7 +13449,7 @@ async function certificatesPage(el, params, query) {
             (0, utils_js_1.$$)("[data-ed]", cl).forEach((b) => b.onclick = () => editCert(rows.find((x) => x.id === Number(b.dataset.ed))));
             (0, utils_js_1.$$)("[data-cx]", cl).forEach((b) => b.onclick = async () => {
                 const r = rows.find((x) => x.id === Number(b.dataset.cx));
-                const reason = prompt(`Cancel certificate ${r.serial_no} of ${r.full_name}?\nWrite the reason:`);
+                const reason = await (0, utils_js_1.askText)({ title: "Cancel certificate", text: `${r.serial_no} · ${r.full_name}`, label: "Why is it cancelled?", placeholder: "e.g. wrong name", ok: "Cancel certificate", danger: true, min: 5, minMsg: "Write the reason (at least 5 letters)." });
                 if (reason === null)
                     return;
                 try {
@@ -14945,7 +14945,7 @@ async function feesPage(el, params, query) {
     async function cancelReceipt(p, after) {
         if (!p)
             return;
-        const reason = prompt(`Cancel receipt ${p.receipt_no} (${rs(Number(p.amount) + Number(p.fine))})?\nWrite the reason:`);
+        const reason = await (0, utils_js_1.askText)({ title: "Cancel receipt", text: `${p.receipt_no} · ${rs(Number(p.amount) + Number(p.fine))}`, label: "Why is it cancelled?", placeholder: "e.g. wrong amount", ok: "Cancel receipt", danger: true, min: 5, minMsg: "Write the reason (at least 5 letters)." });
         if (reason === null)
             return;
         try {
@@ -15448,10 +15448,10 @@ async function feesPage(el, params, query) {
             }
         });
         (0, utils_js_1.$)("#iadd", box).onclick = async () => {
-            const name = prompt("Instalment name (e.g. Q5 or Annual):");
+            const name = await (0, utils_js_1.askText)({ title: "New instalment", label: "Instalment name", placeholder: "e.g. Annual", ok: "Next" });
             if (!name)
                 return;
-            const due = prompt("Last date (YYYY-MM-DD):", (0, utils_js_1.todayIST)());
+            const due = await (0, utils_js_1.askText)({ title: "New instalment", text: name, label: "Last date", type: "date", value: (0, utils_js_1.todayIST)(), min: 10, minMsg: "Choose the date." });
             if (!due)
                 return;
             try {
@@ -15474,7 +15474,7 @@ async function feesPage(el, params, query) {
             }
         }, "…"));
         (0, utils_js_1.$)("#hadd", box).onclick = async () => {
-            const name = prompt("Fee head name (e.g. Computer Fees, Sports Fees):");
+            const name = await (0, utils_js_1.askText)({ title: "New fee head", label: "Fee head name", placeholder: "e.g. Computer Fees" });
             if (!name)
                 return;
             try {
@@ -29245,6 +29245,7 @@ exports.toast = toast;
 exports.openModal = openModal;
 exports.closeAllModals = closeAllModals;
 exports.confirmDialog = confirmDialog;
+exports.askText = askText;
 exports.withBusy = withBusy;
 exports.emptyState = emptyState;
 exports.loadingBlock = loadingBlock;
@@ -29526,6 +29527,28 @@ function closeAllModals(force = false) {
     [...modalStack].forEach((m) => (m.keep && !force ? m.minimize() : m.close()));
     if (force)
         [...keptModals].forEach((m) => m.close());
+}
+// one small question in the app itself. (window.prompt does not exist in the Windows app.) Gives the text, or null for Back.
+function askText({ title, text = "", label, value = "", type = "text", placeholder = "", ok = "Save", danger = false, min = 1, minMsg = "Please fill this." }) {
+    return new Promise((res) => {
+        let done = false;
+        const end = (v) => { if (done)
+            return; done = true; res(v); };
+        const m = openModal({ title, size: "sm", onClose: () => end(null), body: `${text ? `<p style="margin-top:0"><b>${esc(text)}</b></p>` : ""}<label class="field"><span class="req">${esc(label)}</span><input data-ask type="${type}" maxlength="200" value="${esc(value)}" placeholder="${esc(placeholder)}"></label>`,
+            footer: `<button type="button" class="btn" data-x>Back</button><button type="button" class="btn ${danger ? "btn-danger" : "btn-primary"}" data-ok>${esc(ok)}</button>` });
+        const inp = m.el.querySelector("[data-ask]"), go = () => { const v = inp.value.trim(); if (v.length < min) {
+            toast(minMsg, "error");
+            inp.focus();
+            return;
+        } end(v); m.close(); };
+        m.el.querySelector("[data-x]").onclick = () => { end(null); m.close(); };
+        m.el.querySelector("[data-ok]").onclick = go;
+        inp.onkeydown = (e) => { if (e.key === "Enter") {
+            e.preventDefault();
+            go();
+        } };
+        setTimeout(() => inp.focus(), 60);
+    });
 }
 function confirmDialog({ title = "Please confirm", message, confirmText = "Confirm", danger = false }) {
     return new Promise((resolve) => {
