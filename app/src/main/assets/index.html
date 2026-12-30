@@ -14570,7 +14570,8 @@ const monthStart = () => (0, utils_js_1.todayIST)().slice(0, 8) + "01";
 async function feesPage(el, params, query) {
     const isAdmin = api_js_1.state.profile.role === "admin";
     let tab = ["collect", "dues", "collection", "new", "old", "setup", ...(isAdmin ? ["calls"] : [])].includes(params[0]) ? params[0] : "collect";
-    let session = (0, utils_js_1.currentSession)();
+    let session = (0, utils_js_1.currentSession)(), ccls = "", cseq = 0;   // class chosen in Collect fees ("0" is Pre-Nursery)
+    const COLLECT_HINT = `<p class="muted small" style="margin:0">Choose a class to see all its students, or search a student to see the fees and take payment.</p>`;
     const go = (t, extra = "") => { tab = t; history.replaceState(null, "", `#/fees/${t}${extra}`); show(); };
     el.innerHTML = `
     <div class="stack fee-page">
@@ -14622,20 +14623,68 @@ async function feesPage(el, params, query) {
       <div class="search-row">
         <div class="big-search"><span class="search-ico">${(0, utils_js_1.icon)("search", 22)}</span>
           <input id="fq" type="search" autocomplete="off" placeholder="Student name or admission no." aria-label="Search student"></div>
-        <select id="fcls" aria-label="Class">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), "", { blank: "All classes" })}</select>
+        <select id="fcls" aria-label="Class">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), ccls, { blank: "All classes" })}</select>
       </div>
-      <div id="fstu">${studentId ? (0, utils_js_1.loadingBlock)() : `<p class="muted small" style="margin:0">Search a student to see the fees and take payment.</p>`}</div>
+      <div id="fback"></div>
+      <div id="fstu">${studentId ? (0, utils_js_1.loadingBlock)() : COLLECT_HINT}</div>
     </div></div>`;
         (0, components_js_1.attachStudentAutocomplete)((0, utils_js_1.$)("#fq", box), { classSelect: (0, utils_js_1.$)("#fcls", box), onPick: (s) => { history.replaceState(null, "", `#/fees/collect/${s.id}`); openStudent(s.id); } });
+        (0, utils_js_1.$)("#fcls", box).addEventListener("change", (e) => { ccls = e.target.value; if (!(0, utils_js_1.$)("#fq", box).value.trim())
+            classList(); });
         if (studentId)
             openStudent(studentId);
+        else if (ccls !== "")
+            classList();
         else
             setTimeout(() => (0, utils_js_1.$)("#fq", box)?.focus(), 50);
+    }
+    /** all children of the chosen class with paid, balance and the last remark; press one to open it */
+    async function classList() {
+        const out = (0, utils_js_1.$)("#fstu", box), my = ++cseq, esc = utils_js_1.esc, day = (d) => esc((0, utils_js_1.fmtDay)(String(d).slice(0, 10)));
+        if (!out)
+            return;
+        (0, utils_js_1.$)("#fback", box).innerHTML = "";
+        history.replaceState(null, "", "#/fees/collect");
+        if (ccls === "")
+            return void (out.innerHTML = COLLECT_HINT);
+        out.innerHTML = (0, utils_js_1.loadingBlock)("Loading the class…");
+        let rows;
+        try {
+            rows = (await api.feesDues(session, ccls, (0, utils_js_1.todayIST)(), true)).rows;
+        }
+        catch (e) {
+            if (my === cseq)
+                out.innerHTML = (0, utils_js_1.errorBlock)(e);
+            return;
+        }
+        if (my !== cseq || !out.isConnected)
+            return;
+        const sum = (k) => rows.reduce((a, r) => a + Number(r[k]), 0), today = (0, utils_js_1.todayIST)();
+        const card = (l, v, bad) => `<div class="stat ${bad ? "stat-bad" : ""}"><div class="stat-label">${l}</div><div class="stat-value">${v}</div></div>`;
+        if (!rows.length)
+            return void (out.innerHTML = (0, utils_js_1.emptyState)("No student in this class.", "", "search"));
+        out.innerHTML = `<div class="stats fee-stats" style="margin-bottom:14px">${card("Students", rows.length)}${card("Paid", rs(sum("paid")))}${card("Due till today", rs(sum("balance_now")), sum("balance_now") > 0)}${card("Balance (full year)", rs(sum("balance_year")))}</div>
+      <div class="table-wrap"><table class="table responsive fee-cls">
+        <thead><tr><th>Student</th><th>Paid</th><th>Due till today</th><th>Balance (full year)</th><th>Last remark</th><th>Next follow-up</th></tr></thead>
+        <tbody>${rows.map((r) => { const f = r.last_followup, no = Number(r.year_total) <= 0 && Number(r.paid) <= 0; return `<tr class="clickable" tabindex="0" data-id="${esc(r.student_id)}">
+          <td data-label="Student"><div><b>${esc(r.full_name)}</b><div class="muted small">Adm. ${esc(r.admission_no)}${r.father_name ? ` · ${esc(r.father_name)}` : ""}</div></div></td>
+          <td data-label="Paid">${rs(r.paid)}</td>
+          <td data-label="Due till today">${no ? `<span class="chip">No fees</span>` : Number(r.balance_now) > 0 ? `<b style="color:#b91c1c">${rs(r.balance_now)}</b>` : `<span class="chip chip-green">Clear</span>`}</td>
+          <td data-label="Balance (full year)">${rs(r.balance_year)}</td>
+          <td data-label="Last remark">${f ? `<div>${f.note ? esc(f.note) : esc(KIND[f.kind] || "")}<div class="muted small">${day(f.at)}</div></div>` : `<span class="muted">—</span>`}</td>
+          <td data-label="Next follow-up">${r.next_date ? `<span class="chip ${r.next_date < today ? "chip-red" : r.next_date === today ? "chip-amber" : ""}">${day(r.next_date)}</span>` : `<span class="muted">—</span>`}</td></tr>`; }).join("")}</tbody></table></div>`;
+        (0, utils_js_1.$$)("tr[data-id]", out).forEach((t) => { const go2 = () => { history.replaceState(null, "", `#/fees/collect/${t.dataset.id}`); openStudent(t.dataset.id); window.scrollTo(0, 0); }; t.onclick = go2; t.onkeydown = (e) => { if (e.key === "Enter")
+            go2(); }; });
     }
     async function openStudent(id) {
         const out = (0, utils_js_1.$)("#fstu", box);
         if (!out)
             return;
+        cseq++;
+        const bk = (0, utils_js_1.$)("#fback", box);
+        bk.innerHTML = ccls === "" ? "" : `<button type="button" class="btn btn-sm">← ${(0, utils_js_1.esc)(api_js_1.state.classes.find((c) => String(c.id) === String(ccls))?.name || "Class")} list</button>`;
+        if (bk.firstChild)
+            bk.firstChild.onclick = () => { (0, utils_js_1.$)("#fq", box).value = ""; classList(); };
         out.innerHTML = (0, utils_js_1.loadingBlock)("Loading fees…");
         let d;
         try {
