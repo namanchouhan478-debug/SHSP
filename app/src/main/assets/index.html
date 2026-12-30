@@ -930,6 +930,11 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .mr-grid .mr-p { color: #15803d; background: #f0fbf4; } .mr-grid .mr-a { color: #b91c1c; background: #fee2e2; } .mr-grid .mr-l { color: #1d4ed8; background: #e0eaff; } .mr-grid .mr-h { color: #9a3412; background: #ffedd5; } .mr-grid .mr-x { color: #c2410c; background: #fff7ed; font-weight: 600; } .mr-grid .mr-off { color: var(--grey-400, #9ca3af); } .mr-grid thead th.mr-now { background: var(--navy-800); color: #fff; } .mr-grid .sa-name small { display: block; font-size: .68rem; }
 .mr-grid .mr-foot td { font-weight: 800; background: var(--grey-50); position: sticky; bottom: 0; } .mr-grid .mr-foot td.sa-name { z-index: 2; }
 @media (max-width: 600px) { .mr-grid .sa-name { min-width: 112px; max-width: 124px; font-size: .74rem; } }
+.srp .br { margin-bottom: 3mm; } .srp small { display: block; font-size: 6.8pt; font-weight: 500; opacity: .85; line-height: 1.2; } .srp-h .br-1 th { height: 27mm; border: 0; padding: 1mm 2mm; } .srp-l { width: 22mm; height: 22mm; object-fit: contain; border-radius: 50%; } .srp-n { font-size: 19pt; color: #0a1f45; line-height: 1.15; } .srp-n small { font-size: 9pt; margin-top: .6mm; color: #7a5a12; opacity: 1; } .srp-t { display: inline-block; margin-top: 1.6mm; background: #0a1f45; color: #fff; border-radius: 99px; padding: .8mm 7mm; font: 700 11.5pt/1.5 Arial, "Noto Sans Devanagari", "Nirmala UI", sans-serif; }
+.srp-no { border: .6mm solid #f2b705; border-radius: 2mm; background: #fff8e1; padding: 1.5mm; color: #0a1f45; } .srp-no span { display: block; font-size: 8pt; font-weight: 600; } .srp-no b { font-size: 20pt; line-height: 1.15; } .srp-h .srp-p { padding: 1mm; color: #9ca3af; font-size: 9pt; } .srp-p img { width: 22mm; height: 25mm; object-fit: cover; object-position: center top; border: .4mm solid #f2b705; border-radius: 1mm; display: block; }
+.srp-d th { background: #eef3fb; color: #0a1f45; height: 9mm; text-align: left; font-size: 8.4pt; } .srp-d td { font-size: 9.4pt; } .srp-d td span { font-size: 8.4pt; color: #374151; } .srp-y .br-3 th { font-size: 8.4pt; padding: .8mm; } .srp-y .br-3 + .br-3 th { height: 7mm; } .br.srp-y tbody td:first-child { font-weight: 700; }
+.sr { display: grid; gap: 12px; } .sr-top { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; } .sr-no { background: #fff8e1; border: 2px solid #f2b705; border-radius: 12px; padding: 6px 14px; text-align: center; color: var(--navy-900); } .sr-no span { display: block; font-size: .7rem; font-weight: 600; } .sr-no b { font-size: 1.5rem; line-height: 1.1; } .sr-nm { flex: 1; min-width: 160px; } .sr-nm b { display: block; font-size: 1.15rem; color: var(--navy-900); } .sr-nm span { font-size: .85rem; color: var(--grey-600); }
+.sr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0; border: 1px solid var(--grey-200); border-radius: 12px; overflow: hidden; } .sr-grid > div { background: #fff; box-shadow: 0 0 0 .5px var(--grey-200); padding: 8px 12px; min-width: 0; } .sr-grid span { display: block; font-size: .74rem; color: var(--grey-600); } .sr-grid b { font-size: .92rem; overflow-wrap: anywhere; } .sr-grid i { font-weight: 500; color: #c2410c; font-size: .82rem; } .sr-t th, .sr-t td { white-space: nowrap; }
 .br-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; } .br-pick label { display: flex; gap: 9px; align-items: center; border: 1px solid var(--grey-200); border-radius: 10px; padding: 9px 11px; cursor: pointer; }
 .br-pick input { width: 18px; height: 18px; flex: none; } .br-pick b { display: block; color: var(--navy-900); } .br-pick small { color: var(--grey-600); }
 @page land { size: A4 landscape; margin: 10mm; }
@@ -3437,6 +3442,9 @@ exports.studentIdsSave = studentIdsSave;
 exports.studentIdsExport = studentIdsExport;
 exports.scertSetup = scertSetup;
 exports.scertSearch = scertSearch;
+exports.scholarGet = scholarGet;
+exports.scholarSave = scholarSave;
+exports.scholarDelete = scholarDelete;
 exports.scertPrefill = scertPrefill;
 exports.scertSave = scertSave;
 exports.scertPrint = scertPrint;
@@ -5175,6 +5183,10 @@ async function studentIdsSave(id, p) { return ok(await exports.sb.rpc("student_i
 async function studentIdsExport(classIds) { return ok(await exports.sb.rpc("student_ids_export", { p_classes: classIds?.length ? classIds : null })); }
 // ---------- TC / character / bonafide (admin / office) ----------
 async function scertSetup() { return ok(await exports.sb.rpc("scert_setup")); }
+/** scholar register: everything of one child + one line for each year */
+async function scholarGet(id) { return ok(await exports.sb.rpc("scholar_get", { p_student: id })); }
+async function scholarSave(id, row) { return ok(await exports.sb.rpc("scholar_save", { p_student: id, p: row })); }
+async function scholarDelete(rowId) { return ok(await exports.sb.rpc("scholar_delete", { p_id: rowId })); }
 async function scertSearch(q) { return ok(await exports.sb.rpc("scert_search", { p_q: q })); }
 async function scertPrefill(id) { return ok(await exports.sb.rpc("scert_prefill", { p_student: id })); }
 async function scertSave(p) { return ok(await exports.sb.rpc("scert_save", { p })); }
@@ -24449,6 +24461,9 @@ const api = require("../api.js");
 const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
 const scertprint_js_1 = require("../scertprint.js");
+const printpreview_js_1 = require("../printpreview.js");
+const logo_js_1 = require("../logo.js");
+const admform_js_1 = require("../admform.js");
 const LANG_KEY = "shs-scert-lang";
 const PURPOSES = ["Scholarship", "Bank account", "Aadhaar card", "Caste certificate", "Income / domicile certificate", "Samagra ID", "Bus pass", "Sports competition"];
 const money = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
@@ -24457,9 +24472,35 @@ function nextClassName(name) {
     const i = cls.findIndex((c) => c.name === name);
     return i >= 0 && cls[i + 1] ? cls[i + 1].name : "";
 }
+const SR_NEED = [["dob", "date of birth"], ["religion", "religion"], ["caste", "caste"], ["category", "category"], ["father_job", "father's work"], ["mother_job", "mother's work"], ["admission_date", "date of admission"]];
+/** scholar register page (A4 landscape, one child on a page; empty lines are left for the coming years) */
+async function printScholar(list) {
+    const esc = utils_js_1.esc, s = api_js_1.state.settings || {}, dm = (v) => (v ? String(v).slice(0, 10).split("-").reverse().join("/") : ""), logo = esc(s.logo_url || logo_js_1.DEFAULT_LOGO);
+    let ph = new Map();
+    try {
+        ph = await api.photoUrls(list.map((d) => d.student).filter((x) => x.photo_path));
+    }
+    catch { /* without photos */ }
+    const root = document.getElementById("print-root");
+    root.innerHTML = list.map((d) => {
+        const x = d.student, p = x.photo_path ? ph.get(`${x.photo_path}|${x.photo_at || ""}`) : "", n = Math.max(12, d.rows.length), h = Math.min(8, 92 / n).toFixed(2);
+        return `<div class="mr-page br-page srp"><table class="br srp-h"><colgroup><col style="width:25mm"><col><col style="width:46mm"><col style="width:27mm"></colgroup><tr class="br-1"><th><img class="srp-l" src="${logo}" alt=""></th><th><div class="srp-n">${esc(s.school_name || "")}<small>${esc([s.address, s.udise_code && `DISE Code: ${s.udise_code}`].filter(Boolean).join(" · "))}</small></div><div class="srp-t">छात्र पंजी / SCHOLAR REGISTER</div></th><th><div class="srp-no"><span>प्रवेशांक / Scholar No.</span><b>${esc(x.admission_no)}</b></div></th><th class="srp-p">${p ? `<img src="${esc(p)}" alt="">` : "फोटो"}</th></tr></table>
+      <table class="br srp-d"><colgroup>${[9.5, 19, 8.5, 12, 10, 18, 8.5, 14.5].map((w) => `<col style="width:${w}%">`).join("")}</colgroup><tr><th>छात्र का नाम<small>Student</small></th><td colspan="3"><b>${esc(x.full_name)}</b></td><th>जन्म तिथि<small>Date of birth</small></th><td colspan="3"><b>${dm(x.dob)}</b>${x.dob ? ` <span>${esc((0, scertprint_js_1.dobWords)(x.dob, "hi"))}</span>` : ""}</td></tr>
+        <tr><th>पिता का नाम<small>Father</small></th><td>${esc(x.father || "")}</td><th>व्यवसाय<small>Occupation</small></th><td>${esc(x.father_job || "")}</td><th>धर्म व जाति<small>Religion, caste</small></th><td>${esc([x.religion, x.caste].filter(Boolean).join(" "))}</td><th>वर्ग<small>Category</small></th><td>${esc(x.category || "")}</td></tr>
+        <tr><th>माता का नाम<small>Mother</small></th><td>${esc(x.mother || "")}</td><th>व्यवसाय<small>Occupation</small></th><td>${esc(x.mother_job || "")}</td><th>पता<small>Address</small></th><td>${esc(x.address || "")}</td><th>पूर्व विद्यालय<small>Last school</small></th><td>${esc(x.prev_school || "")}</td></tr>
+        <tr><th>प्रवेश तिथि<small>Admission</small></th><td>${dm(x.admission_date)}</td><th>छोड़ने की तिथि<small>Leaving</small></th><td>${dm(x.left_date)}</td><th>छोड़ने का कारण<small>Reason</small></th><td>${esc(x.left_reason || "")}</td><th>माध्यम<small>Medium</small></th><td>${esc(x.medium || "")}</td></tr></table>
+      <table class="br srp-y"><thead><tr class="br-3"><th rowspan="2">कक्षा<small>Class</small></th><th rowspan="2">वर्ष<small>Year</small></th><th rowspan="2">प्रवेश तिथि<small>Admission</small></th><th rowspan="2">निष्कासन तिथि<small>Withdrawal</small></th><th colspan="2">उपस्थिति / Attendance</th><th rowspan="2">कक्षा में छात्र<small>Students in class</small></th><th rowspan="2">वार्षिक परीक्षा में स्थान<small>Rank</small></th><th rowspan="2">परिणाम<small>Result</small></th><th rowspan="2">टी.सी.<small>TC</small></th><th rowspan="2">हस्ताक्षर<small>Sign</small></th></tr><tr class="br-3"><th>कुल<small>Total</small></th><th>उपस्थित<small>Present</small></th></tr></thead>
+        <tbody>${Array.from({ length: n }, (_, i) => { const w = d.rows[i] || {}; return `<tr style="height:${h}mm">${[esc(w.class_name || ""), esc(w.session || ""), dm(w.from), dm(w.to), w.days ?? "", w.present ?? "", w.strength ?? "", w.rank ?? "", esc(w.result || ""), esc(w.tc || ""), ""].map((v) => `<td class="c">${v}</td>`).join("")}</tr>`; }).join("")}</tbody></table>
+      <p class="br-foot"><span>Class Teacher: ______________</span><span>Office: ______________</span><span>Principal: ______________</span></p></div>`;
+    }).join("");
+    await Promise.all([...root.querySelectorAll("img")].map((im) => (im.complete ? 0 : new Promise((ok) => { im.onload = im.onerror = ok; setTimeout(ok, 4000); }))));
+    const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
+    window.addEventListener("afterprint", cleanup);
+    (0, printpreview_js_1.printPreview)();
+}
 async function tcPage(el, params, query) {
     const isAdmin = api_js_1.state.profile.role === "admin";
-    let tab = params[0] === "register" ? "register" : "issue";
+    let tab = ["register", "scholar"].includes(params[0]) ? params[0] : "issue";
     let S = null, session = (0, utils_js_1.currentSession)(), picked = null;
     el.innerHTML = `
     <div class="stack">
@@ -24467,7 +24508,7 @@ async function tcPage(el, params, query) {
         <h2 style="margin:0;flex:1;display:flex;gap:8px;align-items:center">${(0, utils_js_1.icon)("doc", 20)} TC & Certificates</h2>
         <span class="small muted">TC · Character · Bonafide · Study &amp; Character (अध्ययन व चरित्र)</span>
       </div>
-      <div class="tabs adm-tabs" style="padding:0 16px 12px"><button type="button" data-t="issue">Make certificate</button><button type="button" data-t="register">Register</button></div></div>
+      <div class="tabs adm-tabs" style="padding:0 16px 12px"><button type="button" data-t="issue">Make certificate</button><button type="button" data-t="register">Register</button><button type="button" data-t="scholar">Scholar Register</button></div></div>
       <div id="ttab">${(0, utils_js_1.loadingBlock)()}</div>
     </div>`;
     const box = (0, utils_js_1.$)("#ttab", el);
@@ -24484,7 +24525,7 @@ async function tcPage(el, params, query) {
                 return;
             }
         }
-        return tab === "register" ? registerTab() : issueTab();
+        return tab === "register" ? registerTab() : tab === "scholar" ? scholarTab() : issueTab();
     }
     /* ========================= MAKE ========================= */
     function issueTab() {
@@ -24514,6 +24555,112 @@ async function tcPage(el, params, query) {
             openStudent(picked.student.id);
         else if (query.student)
             openStudent(query.student);
+    }
+    /* ========================= SCHOLAR REGISTER ========================= */
+    function scholarTab() {
+        const esc = utils_js_1.esc;
+        box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px">
+      <div class="id-tools"><input id="sq" type="search" placeholder="Scholar number, name or father's name" autocomplete="off" style="flex:2;min-width:200px">
+        <select id="scl" aria-label="Print a whole class"><option value="">Print a whole class…</option>${(api_js_1.state.classes || []).map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></div>
+      <div id="sres"></div><div id="sout"><p class="small muted" style="margin:0">Write the scholar number. Students who have left are found too.</p></div></div></div>`;
+        const q = (0, utils_js_1.$)("#sq", box), res = (0, utils_js_1.$)("#sres", box), out = (0, utils_js_1.$)("#sout", box);
+        q.oninput = (0, utils_js_1.debounce)(async () => {
+            const t = q.value.trim();
+            if (!t)
+                return (res.innerHTML = "");
+            try {
+                const all = await api.scertSearch(t), same = all.filter((x) => String(x.admission_no) === t), list = same.length ? same : all;
+                if (same.length === 1) {
+                    res.innerHTML = "";
+                    return open(same[0].id);
+                }
+                res.innerHTML = list.length ? `<div class="id-rows">${list.map((x) => `<button type="button" class="tc-hit" data-s="${x.id}"><b>${esc(x.full_name)}</b> <span class="small muted">Scholar no. ${esc(x.admission_no)} · ${esc(x.class_name)}${x.father_name ? ` · ${esc(x.father_name)}` : ""}</span>${x.is_active ? "" : ` <span class="chip">left</span>`}</button>`).join("")}</div>` : `<p class="small muted">No student found.</p>`;
+                (0, utils_js_1.$$)("[data-s]", res).forEach((b) => b.onclick = () => { res.innerHTML = ""; q.value = ""; open(b.dataset.s); });
+            }
+            catch (e) {
+                (0, utils_js_1.toast)(e.message, "error");
+            }
+        }, 300);
+        (0, utils_js_1.$)("#scl", box).onchange = async (e) => {
+            const c = e.target.value;
+            e.target.value = "";
+            if (!c)
+                return;
+            try {
+                (0, utils_js_1.toast)("Preparing the class…");
+                const st = await api.listStudents({ classId: Number(c), active: true, pageSize: 400 }), kids = (st.rows || st).filter((x) => x.is_active !== false), pages = [];
+                for (let i = 0; i < kids.length; i += 6)
+                    pages.push(...await Promise.all(kids.slice(i, i + 6).map((x) => api.scholarGet(x.id))));
+                pages.sort((a, b) => String(a.student.admission_no).localeCompare(String(b.student.admission_no), "en", { numeric: true }));
+                await printScholar(pages);
+            }
+            catch (err) {
+                (0, utils_js_1.toast)(err.message, "error");
+            }
+        };
+        async function open(id) {
+            out.innerHTML = (0, utils_js_1.loadingBlock)();
+            let d;
+            try {
+                d = await api.scholarGet(id);
+            }
+            catch (e) {
+                out.innerHTML = (0, utils_js_1.errorBlock)(e);
+                return;
+            }
+            const x = d.student, day = (v) => (v ? esc((0, utils_js_1.fmtDay)(v)) : ""), miss = SR_NEED.filter(([k]) => !x[k]).map((m) => m[1]);
+            const cell = (label, v) => `<div><span>${label}</span><b>${v || `<i>not filled</i>`}</b></div>`;
+            out.innerHTML = `<div class="sr">
+        <div class="sr-top"><div class="sr-no"><span>Scholar No.</span><b>${esc(x.admission_no)}</b></div><div class="sr-nm"><b>${esc(x.full_name)}</b><span>${esc(x.class_name)} · ${esc(x.medium || "")} medium ${x.is_active ? "" : `<em class="chip">left</em>`}</span></div>
+          <button type="button" class="btn btn-sm btn-primary" id="srp">${(0, utils_js_1.icon)("print", 14)} Print</button></div>
+        <div class="sr-grid">${cell("Date of birth", day(x.dob))}${cell("Religion and caste", esc([x.religion, x.caste].filter(Boolean).join(" ")))}${cell("Category", esc(x.category))}${cell("Last school", esc(x.prev_school))}
+          ${cell("Father", esc(x.father))}${cell("Father's work", esc(x.father_job))}${cell("Mother", esc(x.mother))}${cell("Mother's work", esc(x.mother_job))}
+          ${cell("Address", esc(x.address))}${cell("Date of admission", day(x.admission_date))}${x.left_date ? cell("Left on", day(x.left_date)) + cell("Reason", esc(x.left_reason)) : ""}</div>
+        ${miss.length ? `<div class="alert alert-warn small">Not filled in this child's record: <b>${miss.join(", ")}</b>. <button type="button" class="btn btn-sm" id="srfill" style="margin-left:6px">Fill now</button></div>` : ""}
+        <div class="table-wrap"><table class="table sr-t"><thead><tr><th>Class</th><th>Year</th><th>Admission</th><th>Withdrawal</th><th>Total days</th><th>Present</th><th>Students in class</th><th>Rank</th><th>Result</th><th>TC</th><th></th></tr></thead>
+          <tbody>${d.rows.map((w, i) => `<tr><td><b>${esc(w.class_name)}</b></td><td>${esc(w.session)}</td><td>${day(w.from)}</td><td>${day(w.to)}</td><td>${w.days ?? ""}</td><td>${w.present ?? ""}</td><td>${w.strength ?? ""}</td><td>${w.rank ?? ""}</td><td>${esc(w.result || "")}</td><td>${esc(w.tc || "")}</td>
+            <td class="lt-act">${w.auto ? `<span class="chip chip-green" title="Comes from the app by itself">auto</span>` : `<button type="button" class="btn btn-sm" data-ed="${i}">${(0, utils_js_1.icon)("edit", 14)}</button>`}</td></tr>`).join("")}</tbody></table></div>
+        <div><button type="button" class="btn btn-sm" id="sra">${(0, utils_js_1.icon)("plus", 14)} Add an old year</button> <span class="small muted">This year and the coming years are written by the app itself.</span></div></div>`;
+            (0, utils_js_1.$)("#srp", out).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, () => printScholar([d]));
+            const fill = (0, utils_js_1.$)("#srfill", out);
+            if (fill)
+                fill.onclick = () => (0, admform_js_1.admissionForm)(out, { id, onCancel: () => open(id), onSaved: (y) => { (0, utils_js_1.toast)(`${y.full_name}: saved`, "success"); open(id); } });
+            (0, utils_js_1.$)("#sra", out).onclick = () => edit(null);
+            (0, utils_js_1.$$)("[data-ed]", out).forEach((b) => b.onclick = () => edit(d.rows[Number(b.dataset.ed)]));
+            function edit(w) {
+                const v = w || {}, f = (n, l, t = "text", ex = "") => `<label class="field"><span>${l}</span><input name="${n}" type="${t}" value="${esc(v[n] ?? "")}" ${ex}></label>`, now = Number((0, utils_js_1.currentSession)().slice(0, 4));
+                const ses = Array.from({ length: 15 }, (_, i) => `${now - 1 - i}-${String((now - i) % 100).padStart(2, "0")}`);
+                const m = (0, utils_js_1.openModal)({ title: w ? `${v.class_name} · ${v.session}` : "Add an old year", body: `<form id="srf" class="lt-form">
+            <label class="field"><span class="req">Class</span><select name="class_name">${(0, utils_js_1.options)((api_js_1.state.classes || []).map((c) => c.name), v.class_name || "", { blank: "— choose —" })}</select></label>
+            <label class="field"><span class="req">Year</span><select name="session">${(0, utils_js_1.options)(ses, v.session || ses[0])}</select></label>
+            ${f("from", "Date of admission", "date")}${f("to", "Date of withdrawal", "date")}${f("days", "Total days", "number", 'min="0" max="366"')}${f("present", "Days present", "number", 'min="0" max="366"')}
+            ${f("strength", "Students in class", "number", 'min="0" max="500"')}${f("rank", "Rank in annual exam", "number", 'min="0" max="500"')}${f("result", "Result", "text", 'maxlength="60" placeholder="e.g. Passed"')}${f("tc", "TC", "text", 'maxlength="60" placeholder="e.g. TC approved"')}</form>`,
+                    footer: `${w ? `<button type="button" class="btn btn-danger" data-del>Delete</button>` : ""}<button type="button" class="btn" data-x>Cancel</button><button type="button" class="btn btn-primary" data-go>Save</button>` });
+                const g = (0, utils_js_1.$)("#srf", m.el);
+                m.el.querySelector("[data-x]").onclick = m.close;
+                const run = (fn) => async (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => { try {
+                    await fn();
+                    m.close();
+                    open(id);
+                }
+                catch (err) {
+                    (0, utils_js_1.toast)(err.message, "error");
+                } });
+                m.el.querySelector("[data-go]").onclick = run(async () => {
+                    const p = Object.fromEntries(new FormData(g));
+                    if (!p.class_name)
+                        throw new Error("Choose the class");
+                    if (p.days && p.present && Number(p.present) > Number(p.days))
+                        throw new Error("Days present cannot be more than the total days");
+                    await api.scholarSave(id, { ...p, id: v.id || null });
+                });
+                const del = m.el.querySelector("[data-del]");
+                if (del)
+                    del.onclick = run(() => api.scholarDelete(v.id));
+            }
+        }
+        if (query.student)
+            open(query.student);
     }
     async function photoOfStudent(id) {
         try {
