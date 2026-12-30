@@ -29829,13 +29829,15 @@ const MODE_HI = { cash: "नकद", upi: "UPI", cheque: "चेक" };
 const KIST_HI = ["", "पहली", "दूसरी", "तीसरी", "चौथी", "पाँचवीं", "छठी"];
 const kistHi = (i) => { if (i.old)
     return "पिछले साल का बाकी"; const m = /^Installment\s+(\d+)$/i.exec(String(i.name || "").trim()); return m ? (KIST_HI[+m[1]] ? `${KIST_HI[+m[1]]} किस्त` : `किस्त ${m[1]}`) : i.name; };
+// "(2 किस्त तक)": the last instalment that is in this total
+const feeUpto = (g) => { const n = Math.max(0, ...g.kids.flatMap((k) => k.inst).map((i) => (i.old ? 0 : Number((/^Installment\s+(\d+)$/i.exec(String(i.name || "").trim()) || [])[1] || 0)))); return n ? ` (${n} किस्त तक)` : ""; };
 function feeReminderMessage(g, f = {}) {
     const note = String(f.note || "").trim(), many = g.kids.length > 1, father = String(g.kids.find((k) => k.father_name)?.father_name || "").trim();
     const kid = (k, n) => `👤 *${many ? `${n + 1}. ` : ""}${k.full_name}* (कक्षा ${clsHi(k.class_name, k.section)})\n` +
         k.inst.map((i) => `• ${kistHi(i)}: ${rs(i.balance)}${Number(i.balance) < Number(i.amount) ? ` (${rs(i.amount)} में से)` : ""}`).join("\n") +
         (many && k.inst.length > 1 ? `\nजोड़: *${rs(k.due)}*` : "");
     return `*${school()}*\n*फीस की सूचना*\n\nआदरणीय अभिभावक${father ? ` (${father} जी)` : ""},\n${many ? `आपके *${g.kids.length} बच्चों* की` : "आपके बच्चे की"} नीचे लिखी फीस अभी बाकी है:\n\n` +
-        `${g.kids.map(kid).join("\n\n")}\n\n💰 *कुल बाकी: ${rs(g.total)}*\n\n${note ? `📝 ${note}\n\n` : ""}` +
+        `${g.kids.map(kid).join("\n\n")}\n\n💰 *कुल बाकी${feeUpto(g)}: ${rs(g.total)}*\n\n${note ? `📝 ${note}\n\n` : ""}` +
         `कृपया जल्द से जल्द फीस स्कूल कार्यालय में जमा करें। यदि आपने फीस जमा कर दी है तो कृपया इस संदेश को अनदेखा करें।\n\n${signOff()}`;
 }
 const feeParams = (g) => ({ template: "shs_fees_v1", params: [g.kids.map((k) => k.full_name).join(", "), g.kids.map((k) => clsHi(k.class_name, k.section)).join(", "), rs(g.total)] });
