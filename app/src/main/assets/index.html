@@ -2586,6 +2586,11 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 /* ---------- Admission Enquiry (admin) ---------- */
 .fl-cl { display: flex; flex-wrap: wrap; gap: 8px; } .fl-cl button { font: inherit; font-weight: 600; border: 1.5px solid var(--grey-300); background: #fff; border-radius: 10px; padding: 8px 13px; min-height: 42px; cursor: pointer; color: var(--navy-900); } .fl-cl button b { color: var(--grey-600); margin-left: 4px; } .fl-cl .on { background: var(--navy-800); border-color: var(--navy-800); color: #fff; } .fl-cl .on b { color: #fff; } .fl-cl button:disabled { opacity: .45; cursor: default; }
 .fl-f { display: grid; grid-template-columns: 1.4fr 1.1fr .9fr .9fr auto; gap: 12px; align-items: end; } .fl-f .btn { min-height: 44px; }
+.cd-seg { align-self: flex-start; } .cd-seg[hidden] { display: none; } .cd-seg button { display: inline-flex; gap: 7px; align-items: center; min-height: 44px; font-size: 1rem; }
+.cd-h { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; } .cd-h h3 { margin: 0; display: flex; gap: 8px; align-items: center; } .cd-d, .cd-b { display: flex; gap: 6px; align-items: center; } .cd-b { margin-left: auto; } .cd-d input { width: auto; }
+.cd-s { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; } .cd-t { border: 1.5px solid var(--grey-200); background: #fff; border-radius: 14px; padding: 10px 14px; text-align: left; cursor: pointer; font: inherit; } .cd-t b { display: block; font-size: 1.6rem; line-height: 1.15; color: var(--navy-800); } .cd-t span { color: var(--grey-600); font-size: .86rem; } .cd-t.on { border-color: var(--navy-800); background: #eef2fb; }
+#cd-o { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.cd-n { margin-top: 5px; overflow-wrap: anywhere; } .cd-tb td:first-child { max-width: 340px; } @media (max-width: 760px) { .cd-b { margin-left: 0; } .cd-tb td:first-child { max-width: none; } }
 .fl-r { display: grid; grid-template-columns: minmax(180px, 1.2fr) minmax(150px, .8fr) minmax(150px, 1fr) 440px; gap: 10px 18px; align-items: center; padding: 14px 0; border-top: 1px solid var(--grey-100); } .fl-r small { display: block; color: var(--grey-600); font-size: .84rem; } .fl-p > div { height: 8px; border-radius: 8px; background: var(--grey-200); overflow: hidden; margin-bottom: 4px; } .fl-p i { display: block; height: 100%; background: var(--resolved); } .fl-n { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: .9rem; } .fl-a { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; justify-content: flex-end; } .fl-pin { font-size: .9rem; margin-right: 4px; } .fl-pin b { letter-spacing: 1px; } .fl-x { color: #b91c1c; }
 .fl-s > div { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; padding: 11px 0; border-top: 1px solid var(--grey-100); } .fl-s > div:first-child { border: 0; } .fl-s small { color: var(--grey-600); } .fl-k { display: block; }
 @media (max-width: 1240px) { .fl-r { grid-template-columns: 1fr 1fr; } .fl-a { justify-content: flex-start; grid-column: 1 / -1; } } @media (max-width: 760px) { .fl-f { grid-template-columns: 1fr 1fr; } .fl-f .btn, .fl-f label:first-of-type { grid-column: 1 / -1; } .fl-r { grid-template-columns: 1fr; } }
@@ -3438,6 +3443,7 @@ exports.admissionSetup = admissionSetup;
 exports.admissionFormSetup = admissionFormSetup;
 exports.enqHome = enqHome;
 exports.feeCallHome = feeCallHome;
+exports.feeCallsDay = feeCallsDay;
 exports.feeCallMake = feeCallMake;
 exports.feeCallOne = feeCallOne;
 exports.feeCallStop = feeCallStop;
@@ -5450,6 +5456,8 @@ exports.accBill = accBill;
 // ---------- fees calling link (admin only) ----------
 async function feeCallHome(session) { return ok(await exports.sb.rpc("fee_call_home", { p_session: session || null })); }
 async function feeCallMake(session, f) { return ok(await exports.sb.rpc("fee_call_make", { p_session: session, p_teacher: f.teacher, p_phone: f.phone || null, p_classes: f.classes, p_limit: f.limit || null, p_days: f.days })); }
+/** who was called for fees on a day and what was said (link + Dues & follow-up) */
+async function feeCallsDay(date) { return ok(await exports.sb.rpc("fee_calls_day", { p_date: date || null })); }
 async function feeCallOne(id) { return ok(await exports.sb.rpc("fee_call_one", { p_id: id })); }
 async function feeCallStop(id) { return ok(await exports.sb.rpc("fee_call_stop", { p_id: id })); }
 // ---------- admission enquiry (admin only) ----------
@@ -19766,12 +19774,92 @@ exports.feeLinkTab = feeLinkTab;
 const api = require("../api.js");
 const u = require("../utils.js");
 const qr_js_1 = require("../qr.js");
+const exporter_js_1 = require("../exporter.js");
 const { esc, icon, $, $$ } = u;
 const PAGE = qr_js_1.PARENT_PAGE.replace(/p\/#$/, "f/#");
+const CALL = { talk: ["Talked", "green"], no_answer: ["No answer", "red"], says_paid: ["Says paid", "amber"], wrong_number: ["Wrong number", "red"], visit: ["Came to school", "green"] };
+const rs = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+/** Calls of the day: for the principal. Who was called, by whom, what they said. */
+async function callsOfDay(box) {
+    const today = u.todayIST(), F = { d: today, by: "", res: "" };
+    let R = [], my = 0;
+    const move = (d, n) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+    const shown = () => R.filter((r) => (!F.by || r.by_name === F.by) && (!F.res || (F.res === "date" ? r.promise : F.res === "other" ? !["talk", "no_answer"].includes(r.res) : r.res === F.res)));
+    box.innerHTML = `<div class="card"><div class="card-body stack" style="gap:12px">
+      <div class="cd-h"><h3>${icon("phone", 18)} Calls of the day</h3><div class="cd-d"><button type="button" class="btn btn-sm" data-m="-1" aria-label="Day before">‹</button><input type="date" id="cd-d" max="${today}" value="${today}" aria-label="Date"><button type="button" class="btn btn-sm" data-m="1" aria-label="Next day">›</button></div>
+        <div class="cd-b"><button type="button" class="btn btn-sm" id="cd-r">Refresh</button><button type="button" class="btn btn-sm" id="cd-p">${icon("pdf", 15)} PDF</button><button type="button" class="btn btn-sm" id="cd-x">${icon("excel", 15)} Excel</button></div></div>
+      <div id="cd-o"></div></div></div>`;
+    const out = $("#cd-o", box);
+    async function load() {
+        const n = ++my;
+        out.innerHTML = u.loadingBlock();
+        try {
+            const x = await api.feeCallsDay(F.d);
+            if (n !== my || !out.isConnected)
+                return;
+            R = x.rows;
+            F.by = R.some((r) => r.by_name === F.by) ? F.by : "";
+            draw();
+        }
+        catch (e) {
+            if (n !== my || !out.isConnected)
+                return;
+            if (api.goshwaraMissing(e))
+                box.innerHTML = "";
+            else
+                out.innerHTML = u.errorBlock(e);
+        }
+    }
+    function draw() {
+        const c = (k) => R.filter(k).length, who = [...new Set(R.map((r) => r.by_name))], L = shown();
+        const tile = (k, l, v) => `<button type="button" class="cd-t ${F.res === k ? "on" : ""}" data-k="${k}"><b>${v}</b><span>${l}</span></button>`;
+        if (!R.length)
+            return void (out.innerHTML = u.emptyState(F.d === today ? "No call for fees yet today." : "No call for fees on this day.", "", "phone"));
+        const oth = c((r) => !["talk", "no_answer"].includes(r.res));
+        out.innerHTML = `<div class="cd-s">${tile("", "Families called", R.length)}${tile("talk", "Talked", c((r) => r.res === "talk"))}${tile("no_answer", "No answer", c((r) => r.res === "no_answer"))}${tile("date", "Gave a date", c((r) => r.promise))}${oth ? tile("other", "Other", oth) : ""}</div>
+      ${who.length > 1 ? `<div class="fl-cl" id="cd-w"><button type="button" data-w="" class="${F.by ? "" : "on"}">Everyone <b>${R.length}</b></button>${who.map((w) => `<button type="button" data-w="${esc(w)}" class="${F.by === w ? "on" : ""}">${esc(w)} <b>${c((r) => r.by_name === w)}</b></button>`).join("")}</div>` : `<div class="small muted">Called by <b>${esc(who[0] || "")}</b></div>`}
+      ${L.length ? `<div class="table-wrap"><table class="table responsive cd-tb"><thead><tr><th>Family</th><th>What they said</th><th>Will pay / next</th><th>Due till today</th><th>Called by</th></tr></thead><tbody>${L.map((r) => { const k = CALL[r.res] || CALL.talk; return `<tr>
+          <td data-label="Family"><div><b>${esc(r.kids)}</b><div class="muted small">${esc(r.father || "")}${r.phone ? ` · <a href="tel:+91${esc(r.phone)}">${esc(r.phone)}</a>` : ""}</div></div></td>
+          <td data-label="What they said"><div><span class="chip chip-${k[1]}">${k[0]}</span>${r.note ? `<div class="cd-n">${esc(r.note)}</div>` : ""}</div></td>
+          <td data-label="Will pay / next">${r.promise ? `<span class="chip chip-green">Will pay ${esc(u.fmtDay(r.promise))}</span>` : r.next_on ? `<span class="chip">Next ${esc(u.fmtDay(r.next_on))}</span>` : `<span class="muted">—</span>`}</td>
+          <td data-label="Due till today">${Number(r.due) > 0 ? `<b style="color:#b91c1c">${rs(r.due)}</b>` : `<span class="chip chip-green">Clear</span>`}</td>
+          <td data-label="Called by"><div>${esc(r.by_name || "")}${r.old_app ? "" : `<div class="muted small">${esc(u.fmtTime(r.at))}</div>`}</div></td></tr>`; }).join("")}</tbody></table></div>` : `<p class="muted" style="margin:0">No call in this list.</p>`}`;
+        $$("[data-k]", out).forEach((b) => (b.onclick = () => { F.res = b.dataset.k; draw(); }));
+        $$("[data-w]", out).forEach((b) => (b.onclick = () => { F.by = b.dataset.w; draw(); }));
+    }
+    const go = (d) => { if (!d || d > today)
+        return; F.d = d; F.res = ""; $("#cd-d", box).value = d; load(); };
+    $$("[data-m]", box).forEach((b) => (b.onclick = () => go(move(F.d, +b.dataset.m))));
+    $("#cd-d", box).onchange = (e) => go(e.target.value);
+    $("#cd-r", box).onclick = load;
+    const report = () => ({ title: "Calls for Fees", subtitle: u.fmtDay(F.d), filename: `Fee_Calls_${F.d}`, landscape: true,
+        summary: [["Families called", String(R.length)], ["Talked", String(R.filter((r) => r.res === "talk").length)], ["No answer", String(R.filter((r) => r.res === "no_answer").length)], ["Gave a date", String(R.filter((r) => r.promise).length)]],
+        sections: [{ heading: "Calls", columns: [{ key: "k", label: "Family" }, { key: "f", label: "Father", w: "14%" }, { key: "p", label: "Mobile", w: "10%" }, { key: "s", label: "What they said", w: "26%" }, { key: "n", label: "Will pay / next", w: "11%" }, { key: "d", label: "Due", w: "8%" }, { key: "b", label: "Called by", w: "13%" }],
+                rows: shown().map((r) => ({ k: r.kids, f: r.father || "", p: r.phone || "", s: `${(CALL[r.res] || CALL.talk)[0]}${r.note ? `: ${r.note}` : ""}`, n: r.promise || r.next_on ? u.fmtDay(r.promise || r.next_on) : "", d: rs(r.due), b: `${r.by_name || ""}${r.old_app ? "" : `, ${u.fmtTime(r.at)}`}` })) }] });
+    const exp = (id, fn, t) => ($(id, box).onclick = (e) => { if (!R.length)
+        return u.toast("No call on this day.", "error"); u.withBusy(e.currentTarget, async () => { try {
+        await fn(report());
+    }
+    catch (x) {
+        u.toast(x.message, "error");
+    } }, t); });
+    exp("#cd-p", exporter_js_1.exportReportPDF, "PDF…");
+    exp("#cd-x", exporter_js_1.exportReportExcel, "Excel…");
+    await load();
+}
 const RES = { talk: "Talked", no_answer: "No answer", says_paid: "Says already paid", wrong_number: "Wrong number" };
 const STATE = { on: ["Working", "resolved"], over: ["Date over", "archived"], stopped: ["Stopped", "archived"] };
 const day = (d) => u.fmtDate(d);
-async function feeLinkTab(box, session) {
+async function feeLinkTab(host, session) {
+    host.innerHTML = `<div class="stack"><div class="seg cd-seg"><button type="button" class="on" data-v="0">${icon("phone", 16)} Today's calls</button><button type="button" data-v="1">Links</button></div><div></div><div hidden></div></div>`;
+    const [seg, cd, box] = host.firstElementChild.children;
+    const view = (i) => { cd.hidden = !!i; box.hidden = !i; [...seg.children].forEach((b, k) => b.classList.toggle("on", k === i)); };
+    seg.onclick = (e) => { const b = e.target.closest("[data-v]"); if (b)
+        view(+b.dataset.v); };
+    callsOfDay(cd).then(() => { if (!cd.innerHTML) {
+        seg.hidden = true;
+        view(1);
+    } });
     box.innerHTML = u.loadingBlock("Working out everyone's fees…");
     let D, sel = new Set();
     const live = () => box.isConnected && document.querySelector('.fee-page .tabs .on[data-t="calls"]');
