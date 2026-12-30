@@ -925,6 +925,11 @@ tr.is-cancelled td:last-child, tr.is-cancelled td:first-child { text-decoration:
 .br .br-3 th { background: #0a1f45; color: #fff; border-color: #6f83ad; } .br .br-3 + .br-3 th { background: #dfe8f7; color: #0a1f45; border-color: #5b6b8a; }
 .br tbody tr:nth-child(even) td { background: #f6f9fe; } .br tbody td.br-t, .br tbody tr:nth-child(even) td.br-t { background: #fff3cd; } .br .br-3 + .br-3 th.br-t { background: #ffe08a; }
 .br tbody td:first-child, .br-s tbody td:nth-child(2) { font-weight: 700; color: #0a1f45; }
+.mr-page { page: saLand; } .mr-bl td:nth-child(3) { padding: 0 1mm; } .mr-t .br-2 div { display: flex; justify-content: space-between; gap: 4mm; font-size: 10pt; } .mr-t .br-3 th { height: 4.6mm; font-size: 7.6pt; padding: 0; } .mr-t td { font-size: 7.8pt; padding: 0; } .mr-t td:nth-child(2) { padding: 0 1mm; } .mr-t td i { font-size: 7.6pt; }
+.br.mr-t tbody td.mr-p { color: #1f6b3d; } .br.mr-t tbody tr td.mr-a { color: #b91c1c; background: #fde2e2; font-weight: 800; } .br.mr-t tbody tr td.mr-l { color: #1d4ed8; background: #e0eaff; font-weight: 800; } .br.mr-t tbody tr td.mr-h { color: #9a3412; background: #ffedd5; font-weight: 800; } .br.mr-t tbody tr td.mr-o, .br.mr-t .br-3 th.mr-o { background: #e5e8ee; color: #6b7280; } .br.mr-t tbody tr.mr-foot td { background: #dfe8f7; font-weight: 700; }
+.mr-grid .mr-p { color: #15803d; background: #f0fbf4; } .mr-grid .mr-a { color: #b91c1c; background: #fee2e2; } .mr-grid .mr-l { color: #1d4ed8; background: #e0eaff; } .mr-grid .mr-h { color: #9a3412; background: #ffedd5; } .mr-grid .mr-x { color: #c2410c; background: #fff7ed; font-weight: 600; } .mr-grid .mr-off { color: var(--grey-400, #9ca3af); } .mr-grid thead th.mr-now { background: var(--navy-800); color: #fff; } .mr-grid .sa-name small { display: block; font-size: .68rem; }
+.mr-grid .mr-foot td { font-weight: 800; background: var(--grey-50); position: sticky; bottom: 0; } .mr-grid .mr-foot td.sa-name { z-index: 2; }
+@media (max-width: 600px) { .mr-grid .sa-name { min-width: 112px; max-width: 124px; font-size: .74rem; } }
 .br-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; } .br-pick label { display: flex; gap: 9px; align-items: center; border: 1px solid var(--grey-200); border-radius: 10px; padding: 9px 11px; cursor: pointer; }
 .br-pick input { width: 18px; height: 18px; flex: none; } .br-pick b { display: block; color: var(--navy-900); } .br-pick small { color: var(--grey-600); }
 @page land { size: A4 landscape; margin: 10mm; }
@@ -3304,6 +3309,7 @@ exports.saveStudentDocs = saveStudentDocs;
 exports.attendanceFor = attendanceFor;
 exports.saveAttendance = saveAttendance;
 exports.attendanceDays = attendanceDays;
+exports.attendanceMonth = attendanceMonth;
 exports.attendanceMarksOn = attendanceMarksOn;
 exports.longAbsences = longAbsences;
 exports.studentAttendance = studentAttendance;
@@ -4878,6 +4884,16 @@ async function attendanceDays(from, to) {
     return memo("attendanceDays", [...arguments], async () => {
         return allRows(() => exports.sb.from("attendance_days").select("*").gte("date", from).lte("date", to).order("date").order("class_id"));
     }, () => []);
+}
+/** one class for a month: the days on which attendance was taken + the children who were not present */
+async function attendanceMonth(classId, from, to) {
+    return memo("attendanceMonth", [...arguments], async () => {
+        const [days, marks] = await Promise.all([
+            allRows(() => exports.sb.from("attendance_days").select("date").eq("class_id", classId).gte("date", from).lte("date", to).order("date")),
+            allRows(() => exports.sb.from("attendance_marks").select("student_id, date, status, note").eq("class_id", classId).gte("date", from).lte("date", to).order("date").order("student_id")),
+        ]);
+        return { days: days.map((d) => d.date), marks };
+    }, () => ({ days: [], marks: [] }));
 }
 async function attendanceMarksOn(date) {
     return memo("attendanceMarksOn", [...arguments], async () => {
@@ -11555,6 +11571,9 @@ const api = require("../api.js");
 const api_js_1 = require("../api.js");
 const utils_js_1 = require("../utils.js");
 const whatsapp_js_1 = require("../whatsapp.js");
+const exporter_js_1 = require("../exporter.js");
+const printpreview_js_1 = require("../printpreview.js");
+const logo_js_1 = require("../logo.js");
 const ST = { present: "Present", absent: "Absent", leave: "Leave", half: "Half day" };
 const SHORT = { present: "P", absent: "A", leave: "L", half: "H" };
 const MARK = ["present", "absent", "leave"]; // buttons shown to the teacher
@@ -11603,6 +11622,26 @@ const isOffice = () => ["admin", "office_staff"].includes(api_js_1.state.profile
 async function attendancePage(el, params, query) {
     const office = isOffice();
     await loadHolidays();
+    if (office) { // two tabs, like Teacher Attendance
+        el.innerHTML = `<div class="tabs" role="tablist" style="margin-bottom:12px"><button type="button" class="on" data-at="day">Today</button><button type="button" data-at="month">Monthly register</button></div><div data-ap="day"></div><div data-ap="month" hidden></div>`;
+        const root = el, day = el.querySelector('[data-ap="day"]'), mon = el.querySelector('[data-ap="month"]');
+        const go = (id) => { (0, utils_js_1.$$)("[data-at]", root).forEach((b) => b.classList.toggle("on", b.dataset.at === id)); day.hidden = id !== "day"; mon.hidden = id !== "month"; };
+        (0, utils_js_1.$$)("[data-at]", root).forEach((b) => b.onclick = () => {
+            go(b.dataset.at);
+            if (b.dataset.at === "month")
+                monthRegister(mon, (classId, date) => { // a tap on a day opens that day of that class
+                    const c = (0, utils_js_1.$)("#a-class", day), d = (0, utils_js_1.$)("#a-date", day);
+                    if (!c || !d)
+                        return;
+                    go("day");
+                    d.value = date;
+                    c.value = String(classId);
+                    c.dispatchEvent(new Event("change"));
+                    c.scrollIntoView({ behavior: "smooth", block: "center" });
+                });
+        });
+        el = day;
+    }
     el.innerHTML = `<div class="stack">
     ${office ? `<div id="att-win-admin"></div>` : ""}
     <div id="att-school"></div>
@@ -11628,6 +11667,158 @@ async function attendancePage(el, params, query) {
         box.addEventListener("att:saved", () => { renderSchoolToday(school, pick); renderLongAbsent(longBox); });
     }
     markTab(box);
+}
+/* =================== Monthly register of a class (admin / office) =================== */
+const MR = { present: ["P", "mr-p"], absent: ["A", "mr-a"], leave: ["L", "mr-l"], half: ["½", "mr-h"] };
+const istDay = (ts) => (ts ? new Date(ts).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) : "");
+async function monthData(classId, ym) {
+    const today = (0, utils_js_1.todayIST)(), last = new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).getUTCDate();
+    const dates = Array.from({ length: last }, (_, i) => `${ym}-${String(i + 1).padStart(2, "0")}`), session = sessionStart(dates[0]).slice(0, 4);
+    const [st, m] = await Promise.all([api.listStudents({ classId, active: true, pageSize: 400 }), api.attendanceMonth(classId, dates[0], dates[last - 1])]);
+    const kids = (st.rows || st).filter((x) => x.is_active !== false);
+    const rolls = kids.length ? await api.rollsGet(kids.map((x) => x.id), `${session}-${String((Number(session) + 1) % 100).padStart(2, "0")}`).catch(() => ({})) : {};
+    const done = new Set(m.days), by = new Map(m.marks.map((x) => [`${x.student_id}|${x.date}`, x]));
+    const rows = kids.map((x) => {
+        const from = istDay(x.created_at), t = { present: 0, absent: 0, leave: 0, half: 0 };
+        const cells = dates.map((d) => { if (!done.has(d) || d < from)
+            return null; const k = by.get(`${x.id}|${d}`), s = MR[k?.status] ? k.status : "present"; t[s]++; return { s, note: k?.note || "" }; });
+        const days = t.present + t.absent + t.leave + t.half, p = t.present + t.half * 0.5;
+        return { id: x.id, name: x.full_name, roll: rolls[x.id] || "", cells, ...t, days, pct: days ? Math.round((p / days) * 100) : null };
+    }).sort((a, b) => String(a.roll || "~").localeCompare(String(b.roll || "~"), "en", { numeric: true }) || a.name.localeCompare(b.name));
+    const here = dates.map((d, i) => (done.has(d) ? rows.filter((x) => x.cells[i] && ["present", "half"].includes(x.cells[i].s)).length : ""));
+    const off = dates.map((d) => (done.has(d) ? "" : holidayOf(d, classId) || "")), miss = dates.map((d, i) => d <= today && !done.has(d) && !off[i]);
+    return { dates, rows, here, off, miss, days: m.days.length, today };
+}
+const D1 = ["S", "M", "T", "W", "T", "F", "S"];
+function monthRegister(box, open) {
+    if (box.childElementCount)
+        return box.reload?.();
+    const esc = utils_js_1.esc, today = (0, utils_js_1.todayIST)(), cs = api_js_1.state.classes;
+    box.innerHTML = `<div class="card"><div class="card-body stack-sm">
+    <div class="sa-bar">
+      <label class="small muted sa-date">Class <select id="mr-c">${(0, utils_js_1.options)(cs.map((c) => ({ value: c.id, label: c.name })), String(recall().classId ?? cs[0]?.id ?? ""))}</select></label>
+      <label class="small muted sa-date">Month <input type="month" id="mr-m" value="${today.slice(0, 7)}" max="${today.slice(0, 7)}"></label>
+      <span style="flex:1"></span>
+      <button type="button" class="btn btn-sm" id="mr-blank">${(0, utils_js_1.icon)("print", 15)} Blank sheet</button>
+      <button type="button" class="btn btn-sm" id="mr-print">${(0, utils_js_1.icon)("print", 15)} Print</button>
+      <button type="button" class="btn btn-sm" id="mr-xls">${(0, utils_js_1.icon)("excel", 15)} Excel</button>
+    </div>
+    <div id="mr-out"></div>
+    <p class="small muted sa-key">P = Present · A = Absent · L = Leave · ½ = Half day · – = Sunday / holiday · ✗ = attendance not taken · tap a day to open it</p></div></div>`;
+    const out = (0, utils_js_1.$)("#mr-out", box), sel = (0, utils_js_1.$)("#mr-c", box), mon = (0, utils_js_1.$)("#mr-m", box);
+    let data = null, seq = 0;
+    const cls = () => cs.find((c) => String(c.id) === sel.value);
+    const load = async () => {
+        if (!mon.value)
+            return;
+        const my = ++seq;
+        data = null;
+        out.innerHTML = (0, utils_js_1.loadingBlock)();
+        try {
+            const d = await monthData(Number(sel.value), mon.value);
+            if (my !== seq)
+                return;
+            data = d;
+        }
+        catch (e) {
+            if (my === seq)
+                out.innerHTML = (0, utils_js_1.errorBlock)(e.message);
+            return;
+        }
+        const g = data;
+        if (!g.rows.length) {
+            data = null;
+            out.innerHTML = (0, utils_js_1.emptyState)("No students in this class.");
+            return;
+        }
+        out.innerHTML = `<div class="sa-grid-wrap"><table class="sa-grid mr-grid"><thead><tr><th class="sa-name">Student</th>
+      ${g.dates.map((d, i) => `<th class="${g.off[i] ? "sa-offh" : ""}${d === g.today ? " mr-now" : ""}" title="${esc(g.off[i])}"><span>${Number(d.slice(8))}</span><small>${D1[dow(d)]}</small></th>`).join("")}<th>P</th><th>A</th><th>L</th><th>½</th><th>%</th></tr></thead>
+      <tbody>${g.rows.map((x) => `<tr><td class="sa-name"><b>${esc(x.name)}</b>${x.roll ? `<small class="muted">${esc(x.roll)}</small>` : ""}</td>${x.cells.map((c, i) => c
+            ? `<td class="sa-c ${MR[c.s][1]}" data-d="${g.dates[i]}" title="${esc((0, utils_js_1.fmtDay)(g.dates[i]))} · ${ST[c.s]}${c.note ? ` · ${esc(c.note)}` : ""}">${MR[c.s][0]}</td>`
+            : g.off[i] ? `<td class="sa-offh mr-off" title="${esc(g.off[i])}">–</td>` : g.miss[i] ? `<td class="sa-c mr-x" data-d="${g.dates[i]}" title="Attendance not taken">✗</td>` : `<td></td>`).join("")}
+        <td class="sa-tot">${x.present}</td><td class="sa-tot sa-a">${x.absent}</td><td class="sa-tot">${x.leave}</td><td class="sa-tot">${x.half}</td><td class="sa-tot ${x.pct != null && x.pct < 75 ? "sa-a" : ""}">${x.pct == null ? "—" : `${x.pct}%`}</td></tr>`).join("")}
+      <tr class="mr-foot"><td class="sa-name"><b>Present that day</b></td>${g.here.map((n) => `<td>${n}</td>`).join("")}<td colspan="5">${g.days} day${g.days === 1 ? "" : "s"}</td></tr></tbody></table></div>`;
+        (0, utils_js_1.$$)("td[data-d]", out).forEach((td) => td.onclick = () => open(Number(sel.value), td.dataset.d));
+        // on a phone show the latest days first, not the 1st of the month
+        const w = out.querySelector(".sa-grid-wrap"), now = out.querySelector(".mr-now");
+        if (now && w.scrollWidth > w.clientWidth)
+            w.scrollLeft += now.getBoundingClientRect().right - w.getBoundingClientRect().right + 2;
+    };
+    sel.onchange = mon.onchange = box.reload = load;
+    (0, utils_js_1.$)("#mr-blank", box).onclick = () => blankMonth(sel.value);
+    (0, utils_js_1.$)("#mr-print", box).onclick = () => data && printMonth(data, cls(), mon.value);
+    (0, utils_js_1.$)("#mr-xls", box).onclick = (e) => data && (0, utils_js_1.withBusy)(e.currentTarget, () => {
+        const g = data, L = (0, utils_js_1.monthLabel)(mon.value), num = [["present", "Present"], ["absent", "Absent"], ["leave", "Leave"], ["half", "Half day"], ["days", "Days"], ["pc", "%"]];
+        return (0, exporter_js_1.exportReportExcel)({ title: `Attendance Register - ${cls().name}`, subtitle: L, filename: `Attendance_${cls().name}_${mon.value}`,
+            info: [["Class", cls().name], ["Month", L], ["Class teacher", cls().class_teacher || ""], ["Students", String(g.rows.length)], ["Attendance taken on", `${g.days} days`]],
+            sections: [{ sheet: "Register", columns: [{ key: "roll", label: "Roll No", xw: 8 }, { key: "name", label: "Student", xw: 26 }, ...g.dates.map((d) => ({ key: d, label: String(Number(d.slice(8))), xw: 4 })), ...num.map(([key, label]) => ({ key, label, xw: 9 }))],
+                    rows: [...g.rows.map((x) => ({ ...x, pc: x.pct ?? "", ...Object.fromEntries(g.dates.map((d, i) => [d, x.cells[i] ? MR[x.cells[i].s][0] : g.off[i] ? "–" : ""])) })), { name: "Present that day", ...Object.fromEntries(g.dates.map((d, i) => [d, g.here[i]])) }] }] });
+    });
+    load();
+}
+/** the same register with empty boxes, for filling by hand: roll no., name and father's name are printed */
+function blankMonth(classId) {
+    const esc = utils_js_1.esc, cs = api_js_1.state.classes, today = (0, utils_js_1.todayIST)();
+    const next = addDays(`${today.slice(0, 7)}-28`, 5).slice(0, 7), ym0 = Number(today.slice(8)) > 20 ? next : today.slice(0, 7); // late in the month the next month is wanted
+    const m = (0, utils_js_1.openModal)({ title: "Blank attendance sheet", body: `<div class="stack"><p class="muted small" style="margin:0">For filling by hand. Roll no., name and father's name are printed, the days are empty. Sundays and holidays are grey.</p>
+      <label class="field"><span>Class</span><select id="mb-c">${(0, utils_js_1.options)([{ value: "all", label: "All classes" }, ...cs.map((c) => ({ value: c.id, label: c.name }))], String(classId))}</select></label>
+      <label class="field"><span>Month</span><input type="month" id="mb-m" value="${ym0}"></label></div>`,
+        footer: `<button type="button" class="btn" data-x>Close</button><button type="button" class="btn btn-primary" id="mb-go">${(0, utils_js_1.icon)("print", 15)} Print</button>` });
+    (0, utils_js_1.$)("[data-x]", m.el).onclick = m.close;
+    (0, utils_js_1.$)("#mb-go", m.el).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+        const v = (0, utils_js_1.$)("#mb-c", m.el).value, ym = (0, utils_js_1.$)("#mb-m", m.el).value;
+        if (!ym)
+            return (0, utils_js_1.toast)("Choose the month.", "error");
+        try {
+            const s = api_js_1.state.settings || {}, y = Number(sessionStart(`${ym}-01`).slice(0, 4)), ses = `${y}-${String((y + 1) % 100).padStart(2, "0")}`;
+            const N = new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).getUTCDate(), dates = Array.from({ length: N }, (_, i) => `${ym}-${String(i + 1).padStart(2, "0")}`), pages = [];
+            for (const c of cs.filter((c) => v === "all" || String(c.id) === v)) {
+                const st = await api.listStudents({ classId: c.id, active: true, pageSize: 400 }), kids = (st.rows || st).filter((x) => x.is_active !== false);
+                if (!kids.length)
+                    continue;
+                const rolls = await api.rollsGet(kids.map((x) => x.id), ses).catch(() => ({}));
+                kids.sort((a, b) => String(rolls[a.id] || "~").localeCompare(String(rolls[b.id] || "~"), "en", { numeric: true }) || a.full_name.localeCompare(b.full_name));
+                const off = dates.map((d) => !!holidayOf(d, c.id)), of = Math.ceil(kids.length / 34) || 1, per = Math.ceil(kids.length / of);
+                for (let k = 0; k < of; k++) {
+                    const l = kids.slice(k * per, (k + 1) * per), n = Math.max(20, Math.min(34, l.length + 2)), h = Math.min(7, 150 / n).toFixed(2);
+                    pages.push(`<div class="mr-page br-page"><table class="br mr-t mr-bl"><colgroup><col style="width:4.4%"><col style="width:14.6%"><col style="width:14.6%">${`<col style="width:${(58.6 / N).toFixed(3)}%">`.repeat(N)}${`<col style="width:2.6%">`.repeat(3)}</colgroup>
+      <thead><tr class="br-1"><th colspan="${N - 6}"><div class="br-h"><img src="${esc(s.logo_url || logo_js_1.DEFAULT_LOGO)}" alt=""><span>${esc(s.school_name || "")}</span></div></th><th colspan="12"><em>${esc((0, utils_js_1.monthLabel)(ym))}</em></th></tr>
+      <tr class="br-2"><th colspan="${N + 6}"><div><span>STUDENT ATTENDANCE REGISTER</span><span>Class - ${esc(c.name.replace(/^Class /, ""))}</span><span>Class Teacher - ${esc(c.class_teacher || "______________")}</span><span>Students - ${kids.length}</span>${of > 1 ? `<span>Page ${k + 1} / ${of}</span>` : ""}</div></th></tr>
+      <tr class="br-3"><th rowspan="2">Roll</th><th rowspan="2">Name</th><th rowspan="2">Father Name</th>${dates.map((d) => `<th>${Number(d.slice(8))}</th>`).join("")}${["P", "A", "L"].map((x) => `<th rowspan="2">${x}</th>`).join("")}</tr>
+      <tr class="br-3">${dates.map((d, i) => `<th class="${off[i] ? "mr-o" : ""}">${D1[dow(d)]}</th>`).join("")}</tr></thead>
+      <tbody>${Array.from({ length: n }, (_, i) => { const x = l[i]; return `<tr style="height:${h}mm"><td class="c">${x ? esc(rolls[x.id] || "") : ""}</td><td><i>${x ? esc(x.full_name) : ""}</i></td><td><i>${x ? esc(x.father_name || "") : ""}</i></td>${off.map((o) => `<td${o ? ` class="mr-o"` : ""}></td>`).join("")}<td class="br-t"></td><td class="br-t"></td><td class="br-t"></td></tr>`; }).join("")}</tbody></table>
+      <p class="br-foot"><span>P = Present, A = Absent, L = Leave</span><span>Class Teacher: ______________</span><span>Principal: ______________</span></p></div>`);
+                }
+            }
+            if (!pages.length)
+                return (0, utils_js_1.toast)("No students in this class.", "error");
+            const root = document.getElementById("print-root");
+            root.innerHTML = pages.join("");
+            const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
+            window.addEventListener("afterprint", cleanup);
+            (0, printpreview_js_1.printPreview)();
+        }
+        catch (ex) {
+            (0, utils_js_1.toast)(ex.message, "error");
+        }
+    }, "Preparing…");
+}
+function printMonth(g, c, ym) {
+    const esc = utils_js_1.esc, s = api_js_1.state.settings || {}, of = Math.ceil(g.rows.length / 38) || 1, per = Math.ceil(g.rows.length / of), root = document.getElementById("print-root");
+    root.innerHTML = Array.from({ length: of }, (_, k) => {
+        const l = g.rows.slice(k * per, (k + 1) * per), h = Math.min(6.4, 148 / (l.length + 1)).toFixed(2), N = g.dates.length;
+        return `<div class="mr-page br-page"><table class="br mr-t"><colgroup><col style="width:4%"><col style="width:17%">${`<col style="width:${(65 / N).toFixed(3)}%">`.repeat(N)}${`<col style="width:2.6%">`.repeat(4)}<col style="width:3.6%"></colgroup>
+      <thead><tr class="br-1"><th colspan="${N - 6}"><div class="br-h"><img src="${esc(s.logo_url || logo_js_1.DEFAULT_LOGO)}" alt=""><span>${esc(s.school_name || "")}</span></div></th><th colspan="13"><em>${esc((0, utils_js_1.monthLabel)(ym))}</em></th></tr>
+      <tr class="br-2"><th colspan="${N + 7}"><div><span>STUDENT ATTENDANCE REGISTER</span><span>Class - ${esc(c.name.replace(/^Class /, ""))}</span><span>Class Teacher - ${esc(c.class_teacher || "")}</span><span>Students - ${g.rows.length}</span><span>Working days - ${g.days}</span>${of > 1 ? `<span>Page ${k + 1} / ${of}</span>` : ""}</div></th></tr>
+      <tr class="br-3"><th rowspan="2">Roll</th><th rowspan="2">Name</th>${g.dates.map((d) => `<th>${Number(d.slice(8))}</th>`).join("")}${["P", "A", "L", "½", "%"].map((x) => `<th rowspan="2">${x}</th>`).join("")}</tr>
+      <tr class="br-3">${g.dates.map((d, i) => `<th class="${g.off[i] ? "mr-o" : ""}">${D1[dow(d)]}</th>`).join("")}</tr></thead>
+      <tbody>${l.map((x) => `<tr style="height:${h}mm"><td class="c">${esc(x.roll)}</td><td><i>${esc(x.name)}</i></td>${x.cells.map((v, i) => `<td class="c ${v ? MR[v.s][1] : g.off[i] ? "mr-o" : ""}">${v ? MR[v.s][0] : g.off[i] ? "–" : ""}</td>`).join("")}<td class="c br-t">${x.present}</td><td class="c br-t">${x.absent}</td><td class="c br-t">${x.leave}</td><td class="c br-t">${x.half}</td><td class="c br-t">${x.pct ?? ""}</td></tr>`).join("")}
+      ${k === of - 1 ? `<tr class="mr-foot" style="height:${h}mm"><td colspan="2" style="padding:0 1.5mm">Present that day</td>${g.here.map((n) => `<td class="c">${n}</td>`).join("")}<td colspan="5"></td></tr>` : ""}</tbody></table>
+      <p class="br-foot"><span>P = Present, A = Absent, L = Leave, ½ = Half day, – = Sunday / holiday</span><span>Class Teacher: ______________</span><span>Principal: ______________</span></p></div>`;
+    }).join("");
+    const cleanup = () => { root.innerHTML = ""; window.removeEventListener("afterprint", cleanup); };
+    window.addEventListener("afterprint", cleanup);
+    (0, printpreview_js_1.printPreview)();
 }
 /* =================== Mark attendance =================== */
 async function markTab(box) {
