@@ -262,6 +262,18 @@ table.table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .table th { text-align: left; font-size: .76rem; text-transform: uppercase; letter-spacing: .5px; color: var(--grey-600); background: var(--grey-50); font-weight: 700; padding: 10px 14px; border-bottom: 1px solid var(--grey-200); white-space: nowrap; }
 .table td { padding: 11px 14px; border-bottom: 1px solid var(--grey-100); vertical-align: top; }
 .table tbody tr { transition: background .1s; }
+.table tbody tr.fd-g td { background: #eef2f9; padding: 10px 14px; font-size: .95rem; }
+.table tbody tr.fd-g span { display: inline-block; background: #0f2a5c; color: #fff; border-radius: 99px; padding: 1px 10px; font-size: .8rem; font-weight: 700; margin-left: 6px; }
+.table tbody tr.fd-g.g0 td { background: #fef3c7; } .table tbody tr.fd-g.g1 td { background: #fee2e2; }
+@media (max-width: 760px) { table.table.responsive tr.fd-g { padding: 0; } table.table.responsive tr.fd-g td { display: block; text-align: left; } table.table.responsive tr.fd-g td::before { display: none; } }
+.fee-rem { border: 1px solid #f3d58a; background: #fffbef; border-radius: 14px; padding: 12px 16px; margin: 14px 0; }
+.fee-rem h3 { margin: 0 0 4px; font-size: 1rem; }
+.fee-rem-r { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; padding: 9px 0; border-top: 1px solid #f6e6bd; }
+.fee-rem h3 + .fee-rem-r { border-top: 0; }
+.fee-rem-r > b { font-size: .9rem; }
+.fee-rem-r p { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.fee-rem-r small { color: #64748b; }
+@media (max-width: 560px) { .fee-rem-r { grid-template-columns: minmax(0, 1fr) auto; } .fee-rem-r > div { grid-column: 1 / -1; grid-row: 2; } }
 .table tbody tr.clickable { cursor: pointer; }
 .table tbody tr.clickable:hover { background: var(--navy-50); }
 .table tbody tr:last-child td { border-bottom: 0; }
@@ -14742,6 +14754,7 @@ async function feesPage(el, params, query) {
         <div class="stat"><div class="stat-label">Balance (full year)</div><div class="stat-value">${rs(d.balance_year)}</div>${Number(d.advance) ? `<div class="stat-foot">Advance ${rs(d.advance)}</div>` : ""}</div>
         ${Number(d.fine) ? `<div class="stat stat-bad"><div class="stat-label">Late fine (as per rule)</div><div class="stat-value">${rs(d.fine)}</div></div>` : ""}
       </div>
+      ${d.followups.length ? `<div class="fee-rem"><h3>Remarks (${d.followups.length})</h3>${d.followups.map((f) => `<div class="fee-rem-r"><b>${(0, utils_js_1.esc)((0, utils_js_1.fmtDate)(f.created_at))}</b><div><p>${f.note ? (0, utils_js_1.esc)(f.note) : (0, utils_js_1.esc)(KIND[f.kind] || "")}</p><small>${KIND[f.kind] || ""}${f.created_by ? ` · ${(0, utils_js_1.esc)(f.created_by)}` : ""}${f.promise_date ? ` · 🤝 Promised ${f.promise_amount ? rs(f.promise_amount) + " " : ""}for ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(f.promise_date))}` : ""}</small></div>${f.next_date ? `<span class="chip ${f.next_date < (0, utils_js_1.todayIST)() ? "chip-red" : f.next_date === (0, utils_js_1.todayIST)() ? "chip-amber" : ""}">Next ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(f.next_date))}</span>` : ""}</div>`).join("")}</div>` : ""}
       <div class="table-wrap"><table class="table responsive">
         <thead><tr><th>Instalment</th><th>Last date</th><th>Fees</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead>
         <tbody>${d.installments.map((i) => `<tr>
@@ -14784,7 +14797,6 @@ async function feesPage(el, params, query) {
             <label class="field"><span>Next follow-up date</span><input type="date" name="next_date" min="${(0, utils_js_1.todayIST)()}" value="${addDays((0, utils_js_1.todayIST)(), 7)}"></label>
             <button type="submit" class="btn">${(0, utils_js_1.icon)("plus", 15)} Save follow-up</button>
           </form>
-          <div class="fee-fu-list">${d.followups.length ? d.followups.map(fuItem).join("") : `<p class="muted small">No follow-up yet.</p>`}</div>
         </div></div>
       </div>
 
@@ -14888,12 +14900,6 @@ async function feesPage(el, params, query) {
         });
         (0, utils_js_1.$$)("[data-cancel]", out).forEach((b) => b.onclick = () => cancelReceipt(d.payments.find((x) => String(x.id) === b.dataset.cancel), () => openStudent(s.id)));
     }
-    function fuItem(f) {
-        return `<div class="fee-fu"><div class="small"><b>${KIND[f.kind] || f.kind}</b> · ${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(f.created_at))} · ${(0, utils_js_1.esc)(f.created_by || "")}</div>
-      ${f.note ? `<div>${(0, utils_js_1.esc)(f.note)}</div>` : ""}
-      ${f.promise_date ? `<div class="small">🤝 Promised ${f.promise_amount ? rs(f.promise_amount) + " " : ""}by <b>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(f.promise_date))}</b></div>` : ""}
-      ${f.next_date && !f.promise_date ? `<div class="small muted">Next follow-up: ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(f.next_date))}</div>` : ""}</div>`;
-    }
     function receiptReport(p, s, d) {
         const after = d || {};
         return {
@@ -14986,7 +14992,7 @@ async function feesPage(el, params, query) {
     }
     /* ======================== DUES & FOLLOW-UP ======================== */
     async function duesTab(box) {
-        const F = { cls: "", asof: (0, utils_js_1.todayIST)(), q: "", view: query.view || "all" };
+        const F = { cls: "", asof: (0, utils_js_1.todayIST)(), q: "", view: query.view || "all", sort: "date" };
         const sel = new Set();
         let rows = [];
         box.innerHTML = `<div class="card">
@@ -14994,6 +15000,7 @@ async function feesPage(el, params, query) {
         <select id="dcls" aria-label="Class">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), "", { blank: "All classes" })}</select>
         <label class="small muted" style="display:flex;gap:6px;align-items:center">Due till <input type="date" id="dasof" value="${F.asof}"></label>
         <input id="dq" type="search" placeholder="Name / adm. no. / father" aria-label="Filter">
+        <select id="dsort" aria-label="Order of the list"><option value="date">By follow-up date</option><option value="due">By highest due</option><option value="class">By class</option></select>
       </div>
       <div class="seg" id="dview" style="margin:0 16px 10px;flex-wrap:wrap">
         <button type="button" data-v="all">All dues</button>
@@ -15027,7 +15034,18 @@ async function feesPage(el, params, query) {
         function shown() {
             const q = F.q.toLowerCase();
             return rows.filter((r) => (!q || [r.full_name, r.admission_no, r.father_name].some((v) => String(v || "").toLowerCase().includes(q)))
-                && (F.view === "all" || (F.view === "today" && isToday(r)) || (F.view === "broken" && broken(r)) || (F.view === "never" && !r.last_followup)));
+                && (F.view === "all" || (F.view === "today" && isToday(r)) || (F.view === "broken" && broken(r)) || (F.view === "never" && !r.last_followup))).sort(order);
+        }
+        // 0 today · 1 the date has passed (the newest first) · 2 later dates (the nearest first) · 3 no date; brothers and sisters stay together
+        const group = (r) => !r.next_date ? 3 : r.next_date === today ? 0 : r.next_date < today ? 1 : 2;
+        const GROUPS = ["Today", "Date has passed: call them", "Coming dates", "No follow-up date"];
+        function order(a, b) {
+            if (F.sort === "class")
+                return 0; // as it comes: class, section, name
+            if (F.sort === "due")
+                return Number(b.balance_now) - Number(a.balance_now);
+            const g = group(a), h = group(b), x = String(a.next_date || ""), y = String(b.next_date || "");
+            return g - h || (x === y ? 0 : (x < y ? -1 : 1) * (g === 1 ? -1 : 1)) || String(a.parent_phone || "").localeCompare(String(b.parent_phone || ""));
         }
         function render() {
             (0, utils_js_1.$$)("#dview button", box).forEach((b) => b.classList.toggle("on", b.dataset.v === F.view));
@@ -15044,10 +15062,11 @@ async function feesPage(el, params, query) {
                 return;
             }
             list.innerHTML = `<div class="table-wrap"><table class="table responsive fee-dues">
-        <thead><tr><th class="sel-col"><input type="checkbox" id="dall" aria-label="Select all"></th><th>Student</th><th>Due</th><th>Last follow-up</th><th>Next / promise</th><th></th></tr></thead>
-        <tbody>${list2.map((r) => `<tr>
+        <thead><tr><th class="sel-col"><input type="checkbox" id="dall" aria-label="Select all"></th><th>Student</th><th>Paid</th><th>Due</th><th>Last follow-up</th><th>Next / promise</th><th></th></tr></thead>
+        <tbody>${list2.map((r, i) => `${F.sort === "date" && (!i || group(list2[i - 1]) !== group(r)) ? `<tr class="fd-g g${group(r)}"><td colspan="7"><b>${GROUPS[group(r)]}</b> <span>${list2.filter((x) => group(x) === group(r)).length}</span></td></tr>` : ""}<tr>
           <td class="sel-col" data-label="Select"><input type="checkbox" data-dsel="${r.student_id}" ${sel.has(r.student_id) ? "checked" : ""}></td>
           <td data-label="Student"><b>${(0, utils_js_1.esc)(r.full_name)}</b><div class="muted small">${(0, utils_js_1.esc)((0, utils_js_1.classLabel)(r.class_name, r.section))} · Adm. ${(0, utils_js_1.esc)(r.admission_no)}${r.father_name ? ` · ${(0, utils_js_1.esc)(r.father_name)}` : ""}</div></td>
+          <td data-label="Paid"><b style="color:#15803d">${rs(r.paid)}</b></td>
           <td data-label="Due"><b style="color:#b91c1c">${rs(r.balance_now)}</b><div class="muted small">${r.overdue_installments ? `${r.overdue_installments} overdue · ` : ""}year ${rs(r.balance_year)}${r.last_payment ? ` · last paid ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(r.last_payment))}` : ""}</div></td>
           <td data-label="Last follow-up">${r.last_followup ? `<div class="small"><b>${KIND[r.last_followup.kind] || ""}</b> ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(String(r.last_followup.at).slice(0, 10)))}</div>${r.last_followup.note ? `<div class="muted small">${(0, utils_js_1.esc)(r.last_followup.note)}</div>` : ""}` : `<span class="muted small">Never</span>`}</td>
           <td data-label="Next / promise">${r.promise ? `<span class="chip ${r.promise.broken ? "chip-red" : r.promise.kept ? "chip-green" : "chip-amber"}">🤝 ${r.promise.amount ? rs(r.promise.amount) + " " : ""}${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(r.promise.date))}${r.promise.broken ? " · broken" : r.promise.kept ? " · kept" : ""}</span>` : ""}
@@ -15081,6 +15100,7 @@ async function feesPage(el, params, query) {
             await (0, whatsapp_js_1.openWhatsAppQueue)((0, whatsapp_js_1.feeQueueItems)(chosen), { title: "WhatsApp — fee reminder", onDone: () => { sel.clear(); load(); } });
         };
         (0, utils_js_1.$)("#dcls", box).onchange = (e) => { F.cls = e.target.value; load(); };
+        (0, utils_js_1.$)("#dsort", box).onchange = (e) => { F.sort = e.target.value; render(); };
         (0, utils_js_1.$)("#dasof", box).onchange = (e) => { F.asof = e.target.value || (0, utils_js_1.todayIST)(); load(); };
         (0, utils_js_1.$)("#dq", box).oninput = (0, utils_js_1.debounce)((e) => { F.q = e.target.value.trim(); render(); }, 200);
         (0, utils_js_1.$$)("#dview button", box).forEach((b) => b.onclick = () => { F.view = b.dataset.v; render(); });
@@ -15089,11 +15109,11 @@ async function feesPage(el, params, query) {
             summary: [["Students", String(shown().length)], ["Total due", rs(shown().reduce((a, r) => a + Number(r.balance_now), 0))]],
             sections: [{ heading: "Students with dues", columns: [
                         { key: "name", label: "Student" }, { key: "adm", label: "Adm. No.", w: "9%" }, { key: "cls", label: "Class", w: "10%" },
-                        { key: "father", label: "Father" }, { key: "phone", label: "Mobile", w: "12%" }, { key: "due", label: "Due", w: "10%" },
+                        { key: "father", label: "Father" }, { key: "phone", label: "Mobile", w: "12%" }, { key: "paid", label: "Paid", w: "9%" }, { key: "due", label: "Due", w: "9%" },
                         { key: "year", label: "Year balance", w: "11%" }, { key: "fu", label: "Last follow-up" }
                     ],
                     rows: shown().map((r) => ({ name: r.full_name, adm: r.admission_no, cls: (0, utils_js_1.classLabel)(r.class_name, r.section), father: r.father_name || "",
-                        phone: r.parent_phone || "", due: rs(r.balance_now), year: rs(r.balance_year),
+                        phone: r.parent_phone || "", paid: rs(r.paid), due: rs(r.balance_now), year: rs(r.balance_year),
                         fu: r.last_followup ? `${(0, utils_js_1.fmtDay)(String(r.last_followup.at).slice(0, 10))} ${r.last_followup.note || ""}` : "" })) }],
             landscape: true,
         });
@@ -15159,6 +15179,17 @@ async function feesPage(el, params, query) {
         <button type="button" class="btn btn-sm" id="cxls">${(0, utils_js_1.icon)("excel", 15)} Excel</button></div>
       <div id="clist">${(0, utils_js_1.loadingBlock)()}</div></div>`;
         const list = (0, utils_js_1.$)("#clist", box);
+        /** whole session: the money paid before the school started with this app has no receipts, so it gets its own box */
+        async function beforeApp() {
+            const mine = data, st = (0, utils_js_1.$)("#cstats", box);
+            try {
+                const old = (await api.feesOpeningList(session)).students.reduce((a, x) => a + Number(x.paid), 0);
+                if (!old || mine !== data || !st.isConnected)
+                    return;
+                st.insertAdjacentHTML("afterbegin", `<div class="stat"><div class="stat-label">Paid in all</div><div class="stat-value">${rs(old + Number(data.total) - Number(data.fine_total || 0))}</div><div class="stat-foot">${rs(old)} before the app (no receipts)</div></div>`);
+            }
+            catch { /* the receipts are still shown */ }
+        }
         async function load() {
             list.innerHTML = (0, utils_js_1.loadingBlock)();
             try {
@@ -15174,6 +15205,8 @@ async function feesPage(el, params, query) {
             (0, utils_js_1.$)("#cstats", box).innerHTML = `
         <div class="stat"><div class="stat-label">Total received</div><div class="stat-value">${rs(data.total)}</div><div class="stat-foot">${live.length} receipts${Number(data.fine_total) ? ` · fine ${rs(data.fine_total)}` : ""}</div></div>
         ${Object.entries(MODE).map(([k, v]) => `<div class="stat"><div class="stat-label">${v}</div><div class="stat-value">${rs(data.by_mode?.[k] || 0)}</div></div>`).join("")}`;
+            if (from <= `${session.slice(0, 4)}-04-01`)
+                beforeApp();
             if (!data.payments.length) {
                 list.innerHTML = (0, utils_js_1.emptyState)("No fees received in these dates.", "", "inbox");
                 return;
