@@ -802,6 +802,9 @@ body:has(.sel-bar:not([hidden])) .main { padding-bottom: 76px; }
 .att-win { margin: 0; }
 .att-win-bar { align-items: flex-end; }
 .att-win-bar .btn { height: 40px; }
+.att-chip-off { background: #fff1cc; color: #7c4a03; } .att-tile.off { background: #fff8e6; border-color: #f2c66d; color: #7c4a03; }
+.h-for { display: flex; flex-wrap: wrap; gap: 8px; } .h-for button { font: inherit; font-weight: 600; font-size: .9rem; border: 1.5px solid var(--grey-300); background: #fff; color: var(--navy-900); border-radius: 10px; padding: 7px 12px; min-height: 40px; cursor: pointer; }
+.h-for button.on { background: var(--navy-800); border-color: var(--navy-800); color: #fff; } .h-for .h-q { border-style: dashed; font-weight: 500; } .h-cls { display: grid; gap: 8px; } .h-cls[hidden] { display: none; }
 .att-holiday { background: #fff8e6; border-color: #f2c66d; color: #7c4a03; }
 .att-hol > summary { cursor: pointer; list-style: none; border-bottom: none; }
 .att-hol > summary::-webkit-details-marker { display: none; }
@@ -3289,6 +3292,8 @@ exports.studentAttendance = studentAttendance;
 exports.attendanceTotals = attendanceTotals;
 exports.listHolidays = listHolidays;
 exports.setHoliday = setHoliday;
+exports.listClassHolidays = listClassHolidays;
+exports.setClassHoliday = setClassHoliday;
 exports.appLock = appLock;
 exports.setAppLock = setAppLock;
 exports.attendanceWindow = attendanceWindow;
@@ -4903,6 +4908,18 @@ async function listHolidays(from, to) {
             q = q.lte("date", to);
         return ok(await q) || [];
     }, () => []);
+}
+/** holidays of some classes only (the other classes are open) */
+async function listClassHolidays(from, to) {
+    return memo("listClassHolidays", [...arguments], async () => {
+        let q = exports.sb.from("class_holidays").select("class_id, date, name").gte("date", from).order("date").limit(5000);
+        if (to)
+            q = q.lte("date", to);
+        return ok(await q) || [];
+    }, () => []);
+}
+async function setClassHoliday(from, to, classes, name) {
+    return ok(await exports.sb.rpc("set_class_holiday", { p_from: from, p_to: to, p_classes: classes, p_name: name || "" }));
 }
 async function setHoliday(date, name) {
     return ok(await exports.sb.rpc("set_holiday", { p_date: date, p_name: name || "" }));
@@ -11503,15 +11520,19 @@ function windowState(w) {
     return { start, end, openUntil, by: w?.att_open_by || "", inTime: t >= start && t < end, label: `${ampm(start)} – ${ampm(end)}` };
 }
 // holidays: Sundays + the school's list (loaded once per page)
-let HOL = new Map();
+let HOL = new Map(), CHOL = new Map(); // CHOL: "class|date" → name (holiday of some classes only)
 async function loadHolidays() {
+    try {
+        CHOL = new Map((await api.listClassHolidays(sessionStart((0, utils_js_1.todayIST)()))).map((h) => [`${h.class_id}|${h.date}`, h.name]));
+    }
+    catch { /* the server does not have it yet */ }
     try {
         HOL = new Map((await api.listHolidays(sessionStart((0, utils_js_1.todayIST)()))).map((h) => [h.date, h.name]));
     }
     catch { /* ignore */ }
     return HOL;
 }
-const holidayOf = (ymd) => HOL.get(ymd) || (dow(ymd) === 0 ? "Sunday" : null);
+const holidayOf = (ymd, cls) => HOL.get(ymd) || (dow(ymd) === 0 ? "Sunday" : null) || (cls ? CHOL.get(`${cls}|${ymd}`) || null : null);
 const sessionStart = (ymd) => `${Number(ymd.slice(0, 4)) - (Number(ymd.slice(5, 7)) < 4 ? 1 : 0)}-04-01`;
 const dow = (ymd) => new Date(ymd + "T00:00:00Z").getUTCDay(); // 0 = Sunday
 const timeOf = (ts) => (ts ? new Date(ts).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }) : "");
@@ -11617,12 +11638,12 @@ async function markTab(box) {
             out.innerHTML = `<div class="att-ask">${(0, utils_js_1.icon)("check", 18)} Select your name and class to see the students.</div>`;
             return;
         }
-        const hol = holidayOf(date);
+        const hol = holidayOf(date, classId), only = hol && !holidayOf(date);
         if (hol) {
             students = [];
             marks = new Map();
             dirty = false;
-            out.innerHTML = `<div class="att-ask att-holiday">🏖 <b>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(date))}</b> is a holiday${hol !== "Sunday" ? ` — <b>${(0, utils_js_1.esc)(hol)}</b>` : " (Sunday)"}.<br>No attendance on this day, and it is not counted.</div>`;
+            out.innerHTML = `<div class="att-ask att-holiday">🏖 <b>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(date))}</b> is a holiday${only ? ` of ${(0, utils_js_1.esc)(api_js_1.state.classes.find((c) => c.id === classId)?.name || "this class")}` : ""}${hol !== "Sunday" ? ` — <b>${(0, utils_js_1.esc)(hol)}</b>` : " (Sunday)"}.<br>No attendance on this day, and it is not counted.</div>`;
             return;
         }
         out.innerHTML = (0, utils_js_1.loadingBlock)();
@@ -11760,45 +11781,108 @@ async function markTab(box) {
 async function renderHolidays(el, changed) {
     if (!el)
         return;
-    const today = (0, utils_js_1.todayIST)();
-    const list = [...HOL.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-    const up = list.filter(([d]) => d >= today), past = list.filter(([d]) => d < today).reverse();
-    const row = ([d, n]) => `<li><span><b>${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(d))}</b> <span class="muted small">${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dow(d)]}</span> — ${(0, utils_js_1.esc)(n)}</span>
-    <button type="button" class="btn btn-sm btn-ghost" data-del="${d}" aria-label="Remove holiday ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(d))}">✕</button></li>`;
+    const today = (0, utils_js_1.todayIST)(), esc = utils_js_1.esc, fmt = utils_js_1.fmtDay, cs = api_js_1.state.classes, WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    // the classes in words: "Nursery to Class 8", or one by one
+    const inWords = (ids) => {
+        const i = cs.map((c, k) => (ids.includes(c.id) ? k : -1)).filter((k) => k >= 0);
+        return i.length > 2 && i[i.length - 1] - i[0] === i.length - 1 ? `${cs[i[0]].name} to ${cs[i[i.length - 1]].name}` : i.map((k) => cs[k].name).join(", ");
+    };
+    // holidays of some classes: the same classes and name on days that follow each other become one line
+    const byDay = new Map();
+    for (const [k, n] of CHOL) {
+        const [c, d] = k.split("|"), key = `${d}|${n}`;
+        if (!byDay.has(key))
+            byDay.set(key, { from: d, to: d, n, ids: [] });
+        byDay.get(key).ids.push(Number(c));
+    }
+    const some = [];
+    for (const x of [...byDay.values()].sort((a, b) => a.from.localeCompare(b.from))) {
+        x.ids.sort((a, b) => a - b);
+        const p = some.find((y) => y.n === x.n && y.ids.join() === x.ids.join() && (addDays(y.to, 1) === x.from || (addDays(y.to, 2) === x.from && dow(addDays(y.to, 1)) === 0)));
+        if (p)
+            p.to = x.to;
+        else
+            some.push(x);
+    }
+    const list = [...[...HOL.entries()].map(([d, n]) => ({ from: d, to: d, n, ids: null })), ...some].sort((a, b) => a.from.localeCompare(b.from));
+    const up = list.filter((x) => x.to >= today), past = list.filter((x) => x.to < today).reverse(), all = [...up, ...past];
+    const dates = (x) => (x.from === x.to ? `<b>${esc(fmt(x.from))}</b> <span class="muted small">${WD[dow(x.from)]}</span>` : `<b>${esc(fmt(x.from))} – ${esc(fmt(x.to))}</b>`);
+    const row = (x) => `<li><span>${dates(x)} — ${esc(x.n)}${x.ids ? `<br><span class="chip att-chip-off">Only ${esc(inWords(x.ids))}</span>` : ""}</span>
+    <button type="button" class="btn btn-sm btn-ghost" data-del="${all.indexOf(x)}" aria-label="Remove holiday ${esc(fmt(x.from))}">✕</button></li>`;
+    const upTo = (n) => { const k = cs.findIndex((c) => c.name === n); return k > 0 ? cs.slice(0, k + 1).map((c) => c.id) : null; };
+    const quick = [["Class 5", upTo("Class 5")], ["Class 8", upTo("Class 8")]].filter((x) => x[1]);
     el.innerHTML = `<div class="card"><details class="att-hol">
-    <summary class="card-head"><h2>🏖 Holidays</h2><span class="muted small">${up.length ? `Next: ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(up[0][0]))} — ${(0, utils_js_1.esc)(up[0][1])}` : "Sundays are holidays automatically"} ▾</span></summary>
+    <summary class="card-head"><h2>🏖 Holidays</h2><span class="muted small">${up.length ? `Next: ${esc(fmt(up[0].from))} — ${esc(up[0].n)}${up[0].ids ? ` (${esc(inWords(up[0].ids))})` : ""}` : "Sundays are holidays automatically"} ▾</span></summary>
     <div class="card-body stack">
       <p class="muted small" style="margin:0">On a holiday no one can fill daily attendance and the day is <b>not counted</b> in working days. Sundays are holidays automatically. If attendance was already saved on that day, it is removed.</p>
+      <div class="h-for" id="h-for"><button type="button" class="on" data-w="all">Whole school</button><button type="button" data-w="some">Only some classes</button></div>
+      <div class="h-cls" id="h-cls" hidden><div class="h-for">${quick.map(([n], i) => `<button type="button" class="h-q" data-q="${i}">${esc(cs[0].name)} to ${esc(n)}</button>`).join("")}</div>
+        <div class="h-for">${cs.map((c) => `<button type="button" data-c="${c.id}" aria-pressed="false">${esc(c.name)}</button>`).join("")}</div>
+        <p class="muted small" style="margin:0">The other classes stay open. Teachers' own attendance is not changed by this.</p></div>
       <div class="att-bar att-win-bar">
-        <label class="field"><span>Date</span><input type="date" id="h-date" min="${sessionStart(today)}"></label>
-        <label class="field"><span>Holiday name</span><input type="text" id="h-name" maxlength="80" placeholder="e.g. Diwali"></label>
+        <label class="field"><span>From</span><input type="date" id="h-date" min="${sessionStart(today)}" value="${today}"></label>
+        <label class="field"><span>To</span><input type="date" id="h-to" min="${sessionStart(today)}" value="${today}"></label>
+        <label class="field"><span>Holiday name</span><input type="text" id="h-name" maxlength="80" placeholder="e.g. Diwali, Cold"></label>
         <button type="button" class="btn btn-primary" id="h-add">Add holiday</button>
       </div>
       ${list.length ? `<div class="grid-2" style="align-items:start">
-        <div><h3 class="small">Upcoming</h3>${up.length ? `<ul class="att-hol-list">${up.map(row).join("")}</ul>` : `<p class="muted small">None</p>`}</div>
+        <div><h3 class="small">Now and upcoming</h3>${up.length ? `<ul class="att-hol-list">${up.map(row).join("")}</ul>` : `<p class="muted small">None</p>`}</div>
         <div><h3 class="small">Earlier this session</h3>${past.length ? `<ul class="att-hol-list">${past.map(row).join("")}</ul>` : `<p class="muted small">None</p>`}</div></div>` : ""}
     </div></details></div>`;
-    const done = async (msg) => { (0, utils_js_1.toast)(msg, "success"); await loadHolidays(); await renderHolidays(el, changed); (0, utils_js_1.$)("details", el).open = true; changed?.(); };
-    (0, utils_js_1.$)("#h-add", el).onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
-        const d = (0, utils_js_1.$)("#h-date", el).value, n = (0, utils_js_1.$)("#h-name", el).value.trim();
-        if (!d || !n) {
-            (0, utils_js_1.toast)("Choose the date and write the holiday name.", "error");
-            return;
-        }
-        if (HOL.has(d) && !confirm(`${(0, utils_js_1.fmtDay)(d)} is already a holiday (${HOL.get(d)}). Change the name?`))
+    const $ = (q) => (0, utils_js_1.$)(q, el), $$ = (q) => (0, utils_js_1.$$)(q, el), picked = new Set();
+    let who = "all";
+    const paint = () => {
+        $$("[data-w]").forEach((b) => b.classList.toggle("on", b.dataset.w === who));
+        $("#h-cls").hidden = who === "all";
+        $$("[data-c]").forEach((b) => { const on = picked.has(Number(b.dataset.c)); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+        $$("[data-q]").forEach((b) => { const q = quick[Number(b.dataset.q)][1]; b.classList.toggle("on", q.length === picked.size && q.every((c) => picked.has(c))); });
+    };
+    $$("[data-w]").forEach((b) => b.onclick = () => { who = b.dataset.w; paint(); });
+    $$("[data-c]").forEach((b) => b.onclick = () => { const c = Number(b.dataset.c); picked.has(c) ? picked.delete(c) : picked.add(c); paint(); });
+    $$("[data-q]").forEach((b) => b.onclick = () => { const on = b.classList.contains("on"); picked.clear(); if (!on)
+        quick[Number(b.dataset.q)][1].forEach((c) => picked.add(c)); paint(); });
+    $("#h-date").onchange = () => { if ($("#h-to").value < $("#h-date").value)
+        $("#h-to").value = $("#h-date").value; };
+    const done = async (msg) => { (0, utils_js_1.toast)(msg, "success"); await loadHolidays(); await renderHolidays(el, changed); $("details").open = true; changed?.(); };
+    $("#h-add").onclick = (e) => (0, utils_js_1.withBusy)(e.currentTarget, async () => {
+        const d = $("#h-date").value, to = $("#h-to").value || d, n = $("#h-name").value.trim(), ids = cs.filter((c) => picked.has(c.id)).map((c) => c.id);
+        if (!d || !n)
+            return (0, utils_js_1.toast)("Choose the date and write the holiday name.", "error");
+        if (to < d)
+            return (0, utils_js_1.toast)("The last date is before the first date.", "error");
+        if (who === "some" && !ids.length)
+            return (0, utils_js_1.toast)("Choose the classes that have the holiday.", "error");
+        const days = [];
+        for (let x = d; x <= to && days.length < 62; x = addDays(x, 1))
+            if (dow(x) !== 0)
+                days.push(x);
+        if (!days.length)
+            return (0, utils_js_1.toast)("Sunday is a holiday already.", "error");
+        const span = d === to ? fmt(d) : `${fmt(d)} – ${fmt(to)}`;
+        const words = who === "some" ? inWords(ids) : "the WHOLE school";
+        if (!(await (0, utils_js_1.confirmDialog)({ title: `Holiday of ${words}?`, message: `${span}: ${n}. Attendance already saved on ${days.length > 1 ? "these days" : "this day"} for ${who === "some" ? "these classes" : "every class"} is removed.`, confirmText: "Save holiday" })))
             return;
         try {
-            const r = await api.setHoliday(d, n);
-            await done(`Holiday saved: ${(0, utils_js_1.fmtDay)(d)} — ${n}${r?.classes_cleared ? ` (attendance of ${r.classes_cleared} class${r.classes_cleared === 1 ? "" : "es"} removed)` : ""}`);
+            let gone = 0;
+            if (who === "some")
+                gone = (await api.setClassHoliday(d, to, ids, n))?.cleared || 0;
+            else
+                for (const x of days)
+                    gone += (await api.setHoliday(x, n))?.classes_cleared || 0;
+            await done(`Holiday saved: ${span} — ${n}${gone ? ` (${gone} saved attendance removed)` : ""}`);
         }
         catch (er) {
             (0, utils_js_1.toast)(er.message, "error");
         }
     }, "Saving…");
-    (0, utils_js_1.$$)("[data-del]", el).forEach((b) => b.onclick = () => (0, utils_js_1.withBusy)(b, async () => {
+    $$("[data-del]").forEach((b) => b.onclick = () => (0, utils_js_1.withBusy)(b, async () => {
+        const x = all[Number(b.dataset.del)];
         try {
-            await api.setHoliday(b.dataset.del, "");
-            await done(`${(0, utils_js_1.fmtDay)(b.dataset.del)} is a working day again`);
+            if (x.ids)
+                await api.setClassHoliday(x.from, x.to, x.ids, "");
+            else
+                await api.setHoliday(x.from, "");
+            await done(`${fmt(x.from)}${x.to !== x.from ? ` – ${fmt(x.to)}` : ""}: ${x.ids ? inWords(x.ids) + " open again" : "a working day again"}`);
         }
         catch (er) {
             (0, utils_js_1.toast)(er.message, "error");
@@ -11882,7 +11966,8 @@ async function renderSchoolToday(el, onPick) {
             body.innerHTML = `<div class="att-ask att-holiday">🏖 Today is a holiday${hol !== "Sunday" ? ` — <b>${(0, utils_js_1.esc)(hol)}</b>` : " (Sunday)"}. No attendance today.</div>`;
             return;
         }
-        const done = api_js_1.state.classes.filter((c) => by.has(c.id)).length, all = api_js_1.state.classes.length;
+        const off = (c) => !by.has(c.id) && holidayOf(today, c.id), offs = api_js_1.state.classes.filter(off);
+        const done = api_js_1.state.classes.filter((c) => by.has(c.id)).length, all = api_js_1.state.classes.length - offs.length;
         const pct = t.total ? Math.round(((t.total - t.absent - t.leave) / t.total) * 100) : 0;
         body.innerHTML = `
       <div class="att-sum">
@@ -11891,10 +11976,13 @@ async function renderSchoolToday(el, onPick) {
         <span class="chip chip-sent">Present <b>${t.total - t.absent - t.leave}</b>${t.total ? ` (${pct}%)` : ""}</span>
         <span class="chip chip-warn">Absent <b>${t.absent}</b></span>
         <span class="chip att-chip-leave">Leave <b>${t.leave}</b></span>
+        ${offs.length ? `<span class="chip att-chip-off">🏖 Holiday <b>${offs.length} classes</b></span>` : ""}
       </div>
-      ${done === all ? `<p class="small att-alldone">✓ Every class has taken attendance today.</p>` : `<p class="small att-pending">Red = attendance not taken yet. Tap a class to open it.</p>`}
+      ${done === all ? `<p class="small att-alldone">✓ Every ${offs.length ? "open " : ""}class has taken attendance today.</p>` : `<p class="small att-pending">Red = attendance not taken yet. Tap a class to open it.</p>`}
       <div class="att-tiles">${api_js_1.state.classes.map((c) => {
-            const d = by.get(c.id);
+            const d = by.get(c.id), hd = off(c);
+            if (hd)
+                return `<button type="button" class="att-tile off" data-pick="${c.id}" title="${(0, utils_js_1.esc)(hd)}"><span class="att-tile-top"><b>${(0, utils_js_1.esc)(c.name.replace(/^Class /, "Cl. "))}</b><span class="att-tile-n">🏖</span></span><span class="small">Holiday</span><span class="muted small">${(0, utils_js_1.esc)(hd)}</span></button>`;
             const ab = marks.filter((m) => m.class_id === c.id && m.status !== "half").map((m) => `${m.students?.full_name || ""} (${SHORT[m.status]})`);
             return `<button type="button" class="att-tile ${d ? "done" : "todo"}" data-pick="${c.id}" title="${(0, utils_js_1.esc)(ab.join(", ") || (d ? "All present" : "Not marked"))}">
           <span class="att-tile-top"><b>${(0, utils_js_1.esc)(c.name.replace(/^Class /, "Cl. "))}</b><span class="att-tile-n">${d ? `${d.total - d.absent - d.on_leave}/${d.total}` : "✗"}</span></span>
@@ -11932,17 +12020,18 @@ async function renderAttendanceStatus(box, { showLong = true } = {}) {
             const [days, marks] = await Promise.all([api.attendanceDays(date, date), api.attendanceMarksOn(date)]);
             const byClass = new Map(days.map((d) => [d.class_id, d]));
             const done = api_js_1.state.classes.filter((c) => byClass.has(c.id)).length;
-            const sunday = !!holidayOf(date);
-            dBox.innerHTML = `<div class="att-daysum ${done === api_js_1.state.classes.length ? "ok" : "bad"}">
-          <b>${done} of ${api_js_1.state.classes.length}</b> classes have taken attendance on ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(date))}${sunday ? ` (holiday: ${(0, utils_js_1.esc)(holidayOf(date))})` : ""}.</div>
+            const sunday = !!holidayOf(date), open = api_js_1.state.classes.filter((c) => byClass.has(c.id) || sunday || !holidayOf(date, c.id)).length;
+            dBox.innerHTML = `<div class="att-daysum ${done === open ? "ok" : "bad"}">
+          <b>${done} of ${open}</b> ${open < api_js_1.state.classes.length ? "open " : ""}classes have taken attendance on ${(0, utils_js_1.esc)((0, utils_js_1.fmtDay)(date))}${sunday ? ` (holiday: ${(0, utils_js_1.esc)(holidayOf(date))})` : ""}.${open < api_js_1.state.classes.length ? ` ${api_js_1.state.classes.length - open} classes have a holiday.` : ""}</div>
         <div class="table-wrap"><table class="table responsive"><thead><tr><th>Class</th><th>Class teacher</th><th>Status</th><th>Present</th><th>Not present</th></tr></thead><tbody>
         ${api_js_1.state.classes.map((c) => {
                 const d = byClass.get(c.id);
                 const ms = marks.filter((m) => m.class_id === c.id);
-                return `<tr class="${d ? "row-good" : "row-bad"}">
+                const hd = !d && !sunday && holidayOf(date, c.id);
+                return `<tr class="${d ? "row-good" : hd ? "" : "row-bad"}">
             <td data-label="Class"><b>${(0, utils_js_1.esc)(c.name)}</b></td>
             <td data-label="Class teacher">${admin ? `<select data-ct="${c.id}" aria-label="Class teacher of ${(0, utils_js_1.esc)(c.name)}">${(0, utils_js_1.options)(teachers, c.class_teacher || "", { blank: "— not set —" })}</select>` : (0, utils_js_1.esc)(c.class_teacher || "—")}</td>
-            <td data-label="Status">${d ? `<span class="chip chip-sent">✓ ${(0, utils_js_1.esc)(d.marked_by_name || "")} · ${(0, utils_js_1.esc)(timeOf(d.updated_at || d.marked_at))}</span>` : `<span class="chip chip-warn">✗ Not marked</span>`}</td>
+            <td data-label="Status">${d ? `<span class="chip chip-sent">✓ ${(0, utils_js_1.esc)(d.marked_by_name || "")} · ${(0, utils_js_1.esc)(timeOf(d.updated_at || d.marked_at))}</span>` : hd ? `<span class="chip att-chip-off">🏖 Holiday — ${(0, utils_js_1.esc)(hd)}</span>` : `<span class="chip chip-warn">✗ Not marked</span>`}</td>
             <td data-label="Present">${d ? `${d.total - d.absent - d.on_leave} / ${d.total}` : "—"}</td>
             <td data-label="Not present">${ms.length ? ms.map((m) => `<span class="chip att-chip-${m.status}">${(0, utils_js_1.esc)(m.students?.full_name || "")} · ${ST[m.status]}</span>`).join(" ") : d ? `<span class="muted small">All present</span>` : ""}</td></tr>`;
             }).join("")}</tbody></table></div>`;
@@ -11971,13 +12060,13 @@ async function renderAttendanceStatus(box, { showLong = true } = {}) {
                 let n = 0, work = 0;
                 const cells = dates.map((d) => {
                     const x = key.get(`${c.id}|${d}`);
-                    if (!holidayOf(d))
+                    if (!holidayOf(d, c.id) || (x && !holidayOf(d)))
                         work++;
                     if (x) {
                         n++;
                         return `<td class="att-ok" title="${(0, utils_js_1.esc)(x.marked_by_name || "")}">✓</td>`;
                     }
-                    return holidayOf(d) ? `<td class="att-sun" title="${(0, utils_js_1.esc)(holidayOf(d))}">${dow(d) === 0 ? "—" : "H"}</td>` : `<td class="att-no" title="Not marked">✗</td>`;
+                    return holidayOf(d, c.id) ? `<td class="att-sun" title="${(0, utils_js_1.esc)(holidayOf(d, c.id))}">${dow(d) === 0 ? "—" : "H"}</td>` : `<td class="att-no" title="Not marked">✗</td>`;
                 }).join("");
                 return `<tr><td><b>${(0, utils_js_1.esc)(c.name)}</b>${c.class_teacher ? `<div class="muted small">${(0, utils_js_1.esc)(c.class_teacher)}</div>` : ""}</td>${cells}<td><b>${n}</b>/${work}</td></tr>`;
             }).join("")}</tbody></table></div>`;
@@ -22032,7 +22121,7 @@ function school(box, admin) {
         }
     });
 }
-const AUDIT_ACTIONS = ["LOGIN", "BACKUP_TAKEN", "GMAIL_BACKUP_ON", "GMAIL_BACKUP_OFF", "OLD_FEES_SAVED", "OLD_FEES_LOCKED", "OLD_FEES_UNLOCKED", "LOGOUT", "AUTO_LOGOUT", "COMPLAINT_SUBMITTED", "COMPLAINT_UPDATED", "REMARK_ADDED", "COMPLAINT_ARCHIVED",
+const AUDIT_ACTIONS = ["LOGIN", "BACKUP_TAKEN", "CLASS_HOLIDAY_SET", "GMAIL_BACKUP_ON", "GMAIL_BACKUP_OFF", "OLD_FEES_SAVED", "OLD_FEES_LOCKED", "OLD_FEES_UNLOCKED", "LOGOUT", "AUTO_LOGOUT", "COMPLAINT_SUBMITTED", "COMPLAINT_UPDATED", "REMARK_ADDED", "COMPLAINT_ARCHIVED",
     "COMPLAINT_RESTORED", "VIEW_STUDENT_HISTORY", "PARENT_VISIT_VIEW", "VIEW_INTERNAL_NOTES", "PRINT_STUDENT_REPORT", "PDF_STUDENT_REPORT",
     "EXCEL_STUDENT_REPORT", "REPORT_PRINT", "REPORT_PDF", "REPORT_EXCEL", "EXPORT_EXCEL", "STUDENT_CREATED", "STUDENT_UPDATED",
     "STUDENTS_IMPORTED", "USER_CREATED", "USER_UPDATED", "USER_ACTIVATED", "USER_DEACTIVATED", "PASSWORD_RESET", "PASSWORD_CHANGED", "SETTINGS_UPDATED"];
@@ -24617,6 +24706,7 @@ async function computeWeek(ws) {
         api.listMonthlySummary({ month: mA }), api.listMonthlySummary({ month: mB }),
         api.twReviews(ws),
     ]);
+    const clsOff = new Set((await api.listClassHolidays(from, we).catch(() => [])).map((h) => `${h.class_id}|${h.date}`));
     const teachers = dir.filter((t) => t.is_active !== false && t.track_activity !== false);
     const clsName = new Map(api_js_1.state.classes.map((c) => [Number(c.id), c.name]));
     const size = (c) => Number(sizes?.get?.(Number(c)) ?? sizes?.[c] ?? 0);
@@ -24702,9 +24792,10 @@ async function computeWeek(ws) {
         const mineX = (extra || []).filter((a) => key(a.teacher_name) === me);
         const ct = ctOf(t);
         // ---------- A · work on time ----------
-        if (ct != null && weekDays.length) {
+        const ctDays = ct == null ? [] : weekDays.filter((d) => attBy.has(`${ct}|${d}`) || !clsOff.has(`${ct}|${d}`));
+        if (ctDays.length) {
             let on = 0, late = 0;
-            for (const d of weekDays) {
+            for (const d of ctDays) {
                 const r = attBy.get(`${ct}|${d}`);
                 if (!r)
                     continue;
@@ -24713,10 +24804,10 @@ async function computeWeek(ws) {
                 else
                     late++;
             }
-            const miss = weekDays.length - on - late;
-            add("A", { k: "att", label: `Attendance on time (${clsName.get(ct) || "class"})`, value: `${on} of ${weekDays.length} days`,
-                frac: (on + late * 0.5) / weekDays.length,
-                good: `Attendance ${on}/${weekDays.length} days on time`,
+            const miss = ctDays.length - on - late;
+            add("A", { k: "att", label: `Attendance on time (${clsName.get(ct) || "class"})`, value: `${on} of ${ctDays.length} days`,
+                frac: (on + late * 0.5) / ctDays.length,
+                good: `Attendance ${on}/${ctDays.length} days on time`,
                 bad: [late ? `${plural(late, "day")} attendance late` : "", miss ? `${plural(miss, "day")} attendance missed` : ""].filter(Boolean).join(", ") });
         }
         {
