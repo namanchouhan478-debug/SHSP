@@ -3385,6 +3385,7 @@ exports.feesCollect = feesCollect;
 exports.feesCancel = feesCancel;
 exports.feesAddFollowup = feesAddFollowup;
 exports.feesDues = feesDues;
+exports.feesFamilyDue = feesFamilyDue;
 exports.feesReport = feesReport;
 exports.tmarksSetup = tmarksSetup;
 exports.tmarksSheet = tmarksSheet;
@@ -5087,6 +5088,8 @@ async function feesDues(session, classId, asof, all = false) {
         return ok(await exports.sb.rpc("fees_dues", { p_session: session || null, p_class_id: classId || null, p_asof: asof || null, p_all: all }));
     });
 }
+/** for the reminder: each family once, with every child that has something due */
+async function feesFamilyDue(ids, session, asof) { return ok(await exports.sb.rpc("fees_family_due", { p_students: ids, p_session: session || null, p_asof: asof || null })); }
 async function feesReport(from, to) { return memo("feesReport", [...arguments], async () => { return ok(await exports.sb.rpc("fees_report", { p_from: from, p_to: to })); }); }
 // ---------- results + exam timetable (admin / office) ----------
 // marks entry by teachers: one subject of one class at a time
@@ -14893,8 +14896,7 @@ async function feesPage(el, params, query) {
                 }
             }, "Saving…");
         };
-        (0, utils_js_1.$)("#fwa", out)?.addEventListener("click", () => (0, whatsapp_js_1.sendFeeReminderWhatsApp)({ student_id: s.id, full_name: s.full_name, class_name: s.class_name, section: s.section, balance_now: d.balance_now,
-            oldest_due: d.installments.find((i) => i.is_due && Number(i.balance) > 0)?.due_date }, () => openStudent(s.id)));
+        (0, utils_js_1.$)("#fwa", out)?.addEventListener("click", () => (0, whatsapp_js_1.sendFeeReminderWhatsApp)({ student_id: s.id }, () => openStudent(s.id), { session: d.session }));
         (0, utils_js_1.$)("#fconc", out)?.addEventListener("click", () => concessionDialog(s, d));
         (0, utils_js_1.$$)("[data-print]", out).forEach((b) => b.onclick = () => {
             const p = d.payments.find((x) => String(x.id) === b.dataset.print);
@@ -15088,7 +15090,7 @@ async function feesPage(el, params, query) {
             (0, utils_js_1.$$)("[data-dsel]", list).forEach((cb) => cb.onchange = () => { cb.checked ? sel.add(cb.dataset.dsel) : sel.delete(cb.dataset.dsel); selBar(); });
             (0, utils_js_1.$)("#dall", list).onchange = (e) => { (0, utils_js_1.$$)("[data-dsel]", list).forEach((b) => { b.checked = e.target.checked; e.target.checked ? sel.add(b.dataset.dsel) : sel.delete(b.dataset.dsel); }); selBar(); };
             (0, utils_js_1.$$)("[data-wa]", list).forEach((b) => b.onclick = () => { const r = rows.find((x) => x.student_id === b.dataset.wa); if (r)
-                (0, whatsapp_js_1.sendFeeReminderWhatsApp)(r, load); });
+                (0, whatsapp_js_1.sendFeeReminderWhatsApp)(r, load, { session, asof: F.asof }); });
             (0, utils_js_1.$$)("[data-fu]", list).forEach((b) => b.onclick = () => { const r = rows.find((x) => x.student_id === b.dataset.fu); if (r)
                 quickFollowup(r, load); });
             list.querySelectorAll("a[href^='#/fees/collect/']").forEach((a) => a.onclick = (e) => { e.preventDefault(); tab = "collect"; history.replaceState(null, "", a.getAttribute("href")); (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === "collect")); collectTab(box, a.getAttribute("href").split("/").pop()); });
@@ -15097,15 +15099,25 @@ async function feesPage(el, params, query) {
         function selBar() {
             const n = rows.filter((r) => sel.has(r.student_id)).length;
             (0, utils_js_1.$)("#dsel", box).hidden = n === 0;
-            (0, utils_js_1.$)("#dseln", box).innerHTML = `<b>${n}</b> selected`;
+            (0, utils_js_1.$)("#dseln", box).innerHTML = `<b>${n}</b> selected <span class="muted small">Brothers and sisters get one message together</span>`;
         }
         (0, utils_js_1.$)("#dclr", box).onclick = () => { sel.clear(); render(); };
         (0, utils_js_1.$)("#dgo", box).onclick = async () => {
-            const chosen = rows.filter((r) => sel.has(r.student_id) && (0, whatsapp_js_1.waPhone)(r.parent_phone));
-            const skipped = rows.filter((r) => sel.has(r.student_id)).length - chosen.length;
-            if (skipped)
-                (0, utils_js_1.toast)(`${skipped} student(s) have no valid mobile number and are left out.`, "error");
-            await (0, whatsapp_js_1.openWhatsAppQueue)((0, whatsapp_js_1.feeQueueItems)(chosen), { title: "WhatsApp — fee reminder", onDone: () => { sel.clear(); load(); } });
+            const go = (0, utils_js_1.$)("#dgo", box), picked = rows.filter((r) => sel.has(r.student_id));
+            await (0, utils_js_1.withBusy)(go, async () => {
+                let fams;
+                try {
+                    fams = (await api.feesFamilyDue(picked.map((r) => r.student_id), session, F.asof)).families;
+                }
+                catch (e) {
+                    (0, utils_js_1.toast)(e.message, "error");
+                    return;
+                }
+                const ok = fams.filter((g) => g.kids.some((k) => (0, whatsapp_js_1.waPhone)(k.parent_phone)));
+                if (fams.length > ok.length)
+                    (0, utils_js_1.toast)(`${fams.length - ok.length} famil${fams.length - ok.length === 1 ? "y has" : "ies have"} no valid mobile number and ${fams.length - ok.length === 1 ? "is" : "are"} left out.`, "error");
+                await (0, whatsapp_js_1.openWhatsAppQueue)((0, whatsapp_js_1.feeQueueItems)(ok), { title: "Fee reminder, one message per family", onDone: () => { sel.clear(); load(); } });
+            }, "Preparing…");
         };
         (0, utils_js_1.$)("#dcls", box).onchange = (e) => { F.cls = e.target.value; load(); };
         (0, utils_js_1.$)("#dsort", box).onchange = (e) => { F.sort = e.target.value; render(); };
@@ -29813,34 +29825,61 @@ function lowAttendanceQueueItems(rows) {
 /* ---------- Fees: reminder (kind "fees") and receipt (kind "fee_receipt") ---------- */
 const rs = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 const MODE_HI = { cash: "नकद", upi: "UPI", cheque: "चेक" };
-// r = row from fees_dues(): { student_id, full_name, class_name, section, balance_now, oldest_due }
-function feeReminderMessage(r, f) {
-    const note = String(f.note || "").trim();
-    return `*${school()}*\n\nआदरणीय अभिभावक,\nआपके बच्चे *${r.full_name}* (कक्षा ${clsHi(r.class_name, r.section)}) की ` +
-        `*${rs(r.balance_now)}* फीस अभी बाकी है${r.oldest_due ? ` (${(0, utils_js_1.fmtDay)(r.oldest_due)} की किस्त से)` : ""}।\n\n` +
-        `${note ? `📝 ${note}\n\n` : ""}कृपया जल्द से जल्द फीस स्कूल कार्यालय में जमा करें। ` +
-        `यदि आपने फीस जमा कर दी है तो कृपया इस संदेश को अनदेखा करें।\n\n${signOff()}`;
+// g = one family from fees_family_due(): { total, kids: [{ id, full_name, father_name, class_name, section, due, inst: [{ name, old, amount, balance }] }] }
+const KIST_HI = ["", "पहली", "दूसरी", "तीसरी", "चौथी", "पाँचवीं", "छठी"];
+const kistHi = (i) => { if (i.old)
+    return "पिछले साल का बाकी"; const m = /^Installment\s+(\d+)$/i.exec(String(i.name || "").trim()); return m ? (KIST_HI[+m[1]] ? `${KIST_HI[+m[1]]} किस्त` : `किस्त ${m[1]}`) : i.name; };
+function feeReminderMessage(g, f = {}) {
+    const note = String(f.note || "").trim(), many = g.kids.length > 1, father = String(g.kids.find((k) => k.father_name)?.father_name || "").trim();
+    const kid = (k, n) => `👤 *${many ? `${n + 1}. ` : ""}${k.full_name}* (कक्षा ${clsHi(k.class_name, k.section)})\n` +
+        k.inst.map((i) => `• ${kistHi(i)}: ${rs(i.balance)}${Number(i.balance) < Number(i.amount) ? ` (${rs(i.amount)} में से)` : ""}`).join("\n") +
+        (many && k.inst.length > 1 ? `\nजोड़: *${rs(k.due)}*` : "");
+    return `*${school()}*\n*फीस की सूचना*\n\nआदरणीय अभिभावक${father ? ` (${father} जी)` : ""},\n${many ? `आपके *${g.kids.length} बच्चों* की` : "आपके बच्चे की"} नीचे लिखी फीस अभी बाकी है:\n\n` +
+        `${g.kids.map(kid).join("\n\n")}\n\n💰 *कुल बाकी: ${rs(g.total)}*\n\n${note ? `📝 ${note}\n\n` : ""}` +
+        `कृपया जल्द से जल्द फीस स्कूल कार्यालय में जमा करें। यदि आपने फीस जमा कर दी है तो कृपया इस संदेश को अनदेखा करें।\n\n${signOff()}`;
 }
-const feeParams = (r) => ({ template: "shs_fees_v1", params: [r.full_name, clsHi(r.class_name, r.section), rs(r.balance_now)] });
-function sendFeeReminderWhatsApp(r, onSent) {
+const feeParams = (g) => ({ template: "shs_fees_v1", params: [g.kids.map((k) => k.full_name).join(", "), g.kids.map((k) => clsHi(k.class_name, k.section)).join(", "), rs(g.total)] });
+// one message goes to one number: the eldest child's; the brothers and sisters get the same note in their follow-ups
+const feeLead = (g) => g.kids.find((k) => waPhone(k.parent_phone)) || g.kids[0];
+const feeAlso = (g) => g.kids.map((k) => k.id).filter((id) => id !== feeLead(g).id);
+const feeTitle = (g) => `${feeLead(g).full_name}${g.kids.length > 1 ? ` + ${g.kids.length - 1} sibling${g.kids.length > 2 ? "s" : ""}` : ""}`;
+async function markAlso(kind, ids) { for (const id of ids || [])
+    try {
+        await api.markParentNotified(kind, id);
+    }
+    catch { /* the message has gone; only the note of this brother / sister is missing */ } }
+async function sendFeeReminderWhatsApp(r, onSent, { session, asof } = {}) {
     if (!canSend())
         return;
+    let g;
+    try {
+        g = (await api.feesFamilyDue([r.student_id], session, asof)).families[0];
+    }
+    catch (e) {
+        (0, utils_js_1.toast)(e.message, "error");
+        return;
+    }
+    if (!g) {
+        (0, utils_js_1.toast)("No fees are due for this family.", "success");
+        return;
+    }
+    const lead = feeLead(g);
     openDialog({
-        title: `Fee reminder — ${r.full_name}`,
-        kind: "fees", id: r.student_id, studentId: r.student_id,
+        title: `Fee reminder: ${feeTitle(g)}`,
+        kind: "fees", id: lead.id, studentId: lead.id, also: feeAlso(g),
         fields: [{ key: "note", label: "Note for parents (optional, e.g. last date)", value: "", ai: "note", rows: 2 }],
-        build: (_s, f) => feeReminderMessage(r, f),
-        apiParams: () => feeParams(r),
+        build: (_s, f) => feeReminderMessage(g, f),
+        apiParams: () => feeParams(g),
         onSent,
     });
 }
-function feeQueueItems(rows) {
-    return rows.map((r) => ({
-        key: r.student_id, kind: "fees", markId: r.student_id, studentId: r.student_id,
-        title: `${r.full_name} · ${rs(r.balance_now)} due`,
+function feeQueueItems(families) {
+    return families.map((g) => ({
+        key: feeLead(g).id, kind: "fees", markId: feeLead(g).id, studentId: feeLead(g).id, also: feeAlso(g),
+        title: `${feeTitle(g)} · ${rs(g.total)} due`,
         fields: [{ key: "note", value: "", ai: "note" }],
-        build: (_s, f) => feeReminderMessage(r, f),
-        api: () => feeParams(r),
+        build: (_s, f) => feeReminderMessage(g, f),
+        api: () => feeParams(g),
     }));
 }
 // p = payment row, st = { full_name, class_name, section }, after = fees after this payment
@@ -30134,7 +30173,7 @@ async function sendMonthlyWhatsApp(g, onSent) {
         onSent,
     });
 }
-function openDialog({ title, kind, id, studentId, fields, build, apiParams, onSent }) {
+function openDialog({ title, kind, id, studentId, also, fields, build, apiParams, onSent }) {
     const stP = apiParams ? waApiStatus() : Promise.resolve(null);
     const m = (0, utils_js_1.openModal)({ title, size: "lg", body: `<div class="loading-block">Loading…</div>` });
     (async () => {
@@ -30251,6 +30290,7 @@ function openDialog({ title, kind, id, studentId, fields, build, apiParams, onSe
                     }
                     try {
                         const r = await apiSendOne({ kind, markId: id, tpl: apiParams(student, curVals()), phone: ph, text: text() });
+                        await markAlso(kind, also);
                         (0, utils_js_1.toast)(r.resolved ? "Sent on WhatsApp ✓ — complaint marked Resolved" : "Sent on WhatsApp ✓", "success");
                         if (r.warning)
                             (0, utils_js_1.toast)(r.warning, "error");
@@ -30296,6 +30336,7 @@ function openDialog({ title, kind, id, studentId, fields, build, apiParams, onSe
             yes.onclick = () => (0, utils_js_1.withBusy)(yes, async () => {
                 try {
                     const r = await api.markParentNotified(kind, id);
+                    await markAlso(kind, also);
                     (0, utils_js_1.toast)(r?.resolved ? "Sent to parent ✓ — complaint marked Resolved" : "Marked as sent to parent ✓", "success");
                     m.close();
                     onSent?.();
@@ -30508,6 +30549,7 @@ async function openWhatsAppQueue(items, { title = "WhatsApp to parents", onDone 
             render();
             try {
                 const r = await apiSendOne({ kind: q.kind, markId: q.markId, tpl: q.api(q.student, q.vals), phone: q.phone, text: q.text });
+                await markAlso(q.kind, q.also);
                 q.status = "sent";
                 changed = true;
                 if (r.wamid)
@@ -30585,7 +30627,7 @@ async function openWhatsAppQueue(items, { title = "WhatsApp to parents", onDone 
         const mark = (q) => {
             q.status = "sent";
             changed = true;
-            api.markParentNotified(q.kind, q.markId).catch((e) => {
+            api.markParentNotified(q.kind, q.markId).then(() => markAlso(q.kind, q.also)).catch((e) => {
                 if (/already sent/i.test(e.message))
                     return; // fine — it is sent
                 q.status = "error";
