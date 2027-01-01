@@ -35,7 +35,11 @@ begin
                      union select teacher_name, class_id, subject from public.teaching_extra where school_id = p_school) x join public.classes c on c.id = x.class_id), '[]'::jsonb),
     'bus', coalesce((select jsonb_agg(b.name order by b.sort, b.id) from public.bus_routes b where b.school_id = p_school and b.is_active), '[]'::jsonb),
     'docs', coalesce((select jsonb_agg(coalesce(nullif(t.name_hi, ''), t.name) order by t.sort_order) from public.document_types t where t.school_id = p_school and t.is_active), '[]'::jsonb),
-    'staff', coalesce((select jsonb_agg(jsonb_build_object('n', t.name, 's', s.status)) from public._staff_days(p_school, d, d) s join public.teacher_directory t on t.id = s.teacher_id where t.is_active), '[]'::jsonb));
+    'staff', coalesce((select jsonb_agg(jsonb_build_object('n', t.name, 's', case
+               when fx.status is not null then fx.status
+               when exists (select 1 from public.staff_punches p where p.teacher_id = t.id and p.punched_at >= (d::timestamp at time zone 'Asia/Kolkata')) then 'in'
+               when t.track_activity is not false and exists (select 1 from public.fp_fingers f where f.teacher_id = t.id) then 'not_in' else 'none' end) order by t.name)
+             from public.teacher_directory t left join public.staff_att_fixes fx on fx.teacher_id = t.id and fx.date = d where t.school_id = p_school and t.is_active), '[]'::jsonb));
   return r;
 end $$;
 revoke all on function public._saathi_facts(uuid) from public, anon, authenticated;
