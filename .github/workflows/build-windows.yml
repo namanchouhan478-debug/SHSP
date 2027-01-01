@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main, master ]
     # the Developer app, database files and docs do not make a new school app
-    paths-ignore: [ 'dev/**', 'db/**', 'docs/**', '**.md', '.github/workflows/**' ]
+    paths-ignore: [ 'dev/**', 'saathi/**', 'db/**', 'docs/**', '**.md', '.github/workflows/**' ]
   workflow_dispatch:
 
 permissions:

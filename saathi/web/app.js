@@ -1,0 +1,192 @@
+'use strict';
+const $=i=>document.getElementById(i),sleep=m=>new Promise(r=>setTimeout(r,m)),now=()=>performance.now(),avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+const api=(u,b,t=4000)=>fetch('/api/'+u,b===undefined?{signal:AbortSignal.timeout(t)}:{method:'POST',headers:{'X-Saathi':'1'},body:JSON.stringify(b),signal:AbortSignal.timeout(t)}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
+// ---------------------------------------------------------------- saved data
+let P=[],C={again:'1',shcode:'',sv:0,aicode:'',ailim:'50',sun:'saamne',dop:'14',far:'8',vol:'90',kaam:true,mot:true,mount:false,rp:false,rt:false,cam:'',mute:false,up:true},day={};
+async function loadData(){const d=await api('data');P=(d.people||[]).map(p=>({...p,d:p.d.map(a=>new Float32Array(a))}));Object.assign(C,d.set||{});day=d.day||{}}
+let sv=0;function save(){clearTimeout(sv);sv=setTimeout(()=>api('data',{people:P.map(p=>({...p,d:p.d.map(a=>Array.from(a,x=>Math.round(x*1e5)/1e5))})),set:C,day}).catch(e=>note('Not saved: '+e.message)),250)}
+// ---------------------------------------------------------------- voice
+let AC,gain;const bufs=new Map();let talking=false,voiceRun=0;const queue=[];
+function audio(){if(!AC){AC=new AudioContext();gain=AC.createGain();gain.connect(AC.destination);vol()}if(AC.state!=='running')AC.resume().catch(()=>{});return AC}
+const vol=()=>{if(gain)gain.gain.value=C.mute?0:(+C.vol/100)**1.4};
+async function clip(k){if(k instanceof AudioBuffer)return k;if(!bufs.has(k)){const r=await fetch('v/'+k+'.mp3');if(!r.ok)throw Error('Voice clip missing: '+k);bufs.set(k,await audio().decodeAudioData(await r.arrayBuffer()))}return bufs.get(k)}
+let cur=[];function hush(){voiceRun++;queue.length=0;for(const s of cur)try{s.stop()}catch(e){}cur=[];if(window.speechSynthesis)speechSynthesis.cancel()}
+const hiVoice=()=>(window.speechSynthesis?speechSynthesis.getVoices():[]).filter(v=>/^hi/i.test(v.lang)).sort((a,b)=>/swara|google|female/i.test(b.name)-/swara|google|female/i.test(a.name))[0];
+// speak a list of recorded pieces; {t:'...'} is said by the browser's own voice. Resolves when finished.
+function speak(list){return new Promise(res=>{queue.push({list,res});pump()})}
+async function pump(){if(talking)return;const j=queue.shift();if(!j)return;talking=true;const run=++voiceRun;
+ try{let run2=[];const flush=async()=>{if(!run2.length)return;const B=await Promise.all(run2.map(clip));run2=[];if(run!==voiceRun)return;let t=audio().currentTime+.04;cur=[];for(const b of B){const s=AC.createBufferSource();s.buffer=b;s.connect(gain);s.start(t);cur.push(s);t+=b.duration}
+   const end=now()+(t-AC.currentTime)*1000;while(now()<end&&run===voiceRun)await sleep(40);cur=[]};
+  spokeChup=j.list.includes('chup');longTalk=j.list.length&&typeof j.list[0]!=='string'||/^(film|intro|q_)/.test(j.list[0]);for(const x of j.list){if(run!==voiceRun)break;if(typeof x==='string'||x instanceof AudioBuffer)run2.push(x);else{await flush();const v=hiVoice();if(v&&!C.mute&&run===voiceRun)await Promise.race([sleep(4000+x.t.length*130),new Promise(r=>{const u=new SpeechSynthesisUtterance(x.t);u.voice=v;u.lang='hi-IN';u.volume=+C.vol/100;u.onend=u.onerror=r;speechSynthesis.speak(u)})])}}
+  await flush()}catch(e){console.error(e);note(e.message)}
+ talking=false;longTalk=false;lastTalk=now();earOff();j.res();pump()}
+let lastTalk=-1e9;
+// ---------------------------------------------------------------- names
+const low=s=>s.trim().toLowerCase().replace(/\s+(ji|जी|sir|madam|mam|maam)$/,'').replace(/\s+/g,' ');
+const find=n=>{const a=low(n),b=ST(a),f=a.split(' ')[0],g=b.split(' ')[0];return NAMES.find(x=>x[2].includes(a)||ST(x[1])===b)||NAMES.find(x=>x[2].includes(f)||ST(x[1])===g)};
+const lat=p=>{const a=/^[\x20-\x7e]+$/.test(p.n)?p.n:(find(p.n)||[0,0,['Teacher']])[2][0];return a.replace(/\b[a-z]/g,c=>c.toUpperCase())};
+const nameVoice=p=>{const f=find(p.n);return f?[f[0]]:hiVoice()?['hello',{t:p.n+' जी'}]:['hello']};
+// ---------------------------------------------------------------- LCD and neck
+let lcdHold=0,L0='',L1='';const fit=s=>{s=s.slice(0,16);return ' '.repeat((16-s.length)>>1)+s};
+function lcd(a,b,ms=0){if(ms)lcdHold=now()+ms;else if(now()<lcdHold)return;L0=fit(a);L1=fit(b||'');$('lcd').textContent=L0.padEnd(16)+'\n'+L1.padEnd(16)}
+const MO='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const clock=()=>{const d=new Date();return(d.getHours()%12||12)+':'+String(d.getMinutes()).padStart(2,'0')+(d.getHours()<12?' AM':' PM')};
+const idle=()=>{const d=new Date();lcd(clock()+'  '+d.getDate()+' '+MO[d.getMonth()],C.mute?'Muted':'SHS Pirjhalar')};
+const REST=12,N={p:0,t:REST,look:0,idle:0,nod:0,test:null};           // degrees: p>0 = person is to the camera's right, t>0 = up
+let H={uno:''};
+function neck(box,w,h,dt){if(N.test)return;const mount=C.mount&&H.uno;
+ if(box){const ax=((box.x+box.width/2)/w-.5)*60,ay=(.5-(box.y+box.height/2)/h)*60*h/w;N.idle=now();
+  if(mount){const k=clampN(dt/420,.12,.6);if(Math.abs(ax)>5)N.p=clampN(N.p+ax*k,-80,80);if(Math.abs(ay)>5)N.t=clampN(N.t+ay*k,-20,50)}
+  else{if(Math.abs(ax-N.p)>5)N.p=ax;if(Math.abs(ay-N.t)>4)N.t=clampN(ay,-20,50)}}
+ else if(now()-N.idle>2500&&now()-N.look>(mount?2600:3200)){N.look=now();const S=[0,-35,0,35];N.i=((N.i||0)+1)%4;N.p=S[N.i];N.t=N.i===0?REST:REST+6}}
+function neckOut(){const nod=now()<N.nod?Math.sin((N.nod-now())/95)*6:0,p=N.p,t=N.t+nod;$('np').setAttribute('transform',`rotate(${(-p).toFixed(1)} 68 88)`);$('nt').setAttribute('cy',(62-t*.75).toFixed(1));
+ const a=Math.abs(N.p)<6?'':Math.round(Math.abs(N.p))+'° '+(N.p>0?'left':'right'),b=Math.abs(N.t-REST)<7?'':N.t>REST?'up':'down';$('gt').textContent='Neck '+([a,b].filter(Boolean).join(', ')||'straight');
+ if(H.uno&&!out.busy){const q={P:clampN(90+(C.rp?1:-1)*p,10,170),T:clampN(90+(C.rt?-1:1)*t,30,150),L0,L1},s=JSON.stringify(q);if(s!==out.s||now()-out.at>4000){out.s=s;out.at=now();out.busy=true;api('uno',q).catch(()=>{}).finally(()=>out.busy=false)}}}
+const out={s:'',at:0,busy:false};setInterval(neckOut,70);
+// ---------------------------------------------------------------- face engine
+const TH=.5,GAP=.05,cv=$('cv'),cx=cv.getContext('2d'),vid=document.createElement('video');vid.muted=true;vid.playsInline=true;const sn=document.createElement('canvas'),sx=sn.getContext('2d',{willReadFrequently:true});
+let S,INFO={},OPT,T=[],last={},E=null,lastSeen=0,L=null,running=false,hold=0;const HOLD=1500;
+const zero=()=>{S={f:0,k:0,u:0,ms:[],dm:[],mx:0,names:{},near:[]}};zero();
+const dist=(a,b)=>{let s=0;for(let i=0;i<128;i++)s+=(a[i]-b[i])**2;return Math.sqrt(s)},near=(p,d)=>avg(p.d.map(q=>dist(q,d)).sort((a,b)=>a-b).slice(0,3));
+function match(d){const r=P.map(p=>({n:p.n,v:near(p,d)})).sort((a,b)=>a.v-b.v);if(!r.length)return null;const ok=r[0].v<TH&&(!r[1]||r[1].v-r[0].v>=GAP);return{n:ok?r[0].n:null,v:r[0].v}}
+const feet=b=>Math.round(277*(cv.width/640)/b.width*10)/10;            // a face is about 6 inch wide
+const big=(a,b)=>{const h=esc(a)+(b?`<small>${esc(b)}</small>`:'');if($('big').innerHTML!==h)$('big').innerHTML=h};
+async function loadAI(){const F=faceapi;try{await F.tf.setBackend('webgl');await F.tf.ready()}catch(e){}if(F.tf.getBackend()!=='webgl'){await F.tf.setBackend('cpu');await F.tf.ready()}INFO.be=F.tf.getBackend();
+ OPT=new F.TinyFaceDetectorOptions({inputSize:512,scoreThreshold:.4});await Promise.all([F.nets.tinyFaceDetector,F.nets.faceLandmark68Net,F.nets.faceRecognitionNet].map(n=>n.loadFromUri('/m')));
+ const c=document.createElement('canvas');c.width=640;c.height=480;c.getContext('2d').fillRect(0,0,640,480);await F.nets.tinyFaceDetector.locateFaces(c,OPT);const s=document.createElement('canvas');s.width=s.height=150;s.getContext('2d').fillRect(0,0,150,150);await F.nets.faceLandmark68Net.detectLandmarks(s);await F.nets.faceRecognitionNet.computeFaceDescriptor(s)}
+async function cam(id){if(vid.srcObject)vid.srcObject.getTracks().forEach(t=>t.stop());const V={width:{ideal:640},height:{ideal:480}};let s;try{s=await navigator.mediaDevices.getUserMedia({audio:false,video:id?{...V,deviceId:{exact:id}}:V})}catch(e){if(!id)throw e;s=await navigator.mediaDevices.getUserMedia({audio:false,video:V})}
+ vid.srcObject=s;await vid.play();cv.width=vid.videoWidth;cv.height=vid.videoHeight;INFO.cam=vid.videoWidth+'x'+vid.videoHeight;const tr=s.getVideoTracks()[0];tr.onended=()=>{INFO.lost=true};INFO.lost=false;
+ const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='videoinput'),c=tr.getSettings().deviceId;$('cam').innerHTML=d.map(x=>`<option value="${esc(x.deviceId)}" ${x.deviceId===c?'selected':''}>${esc(x.label||'Camera')}</option>`).join('')}
+const CE=e=>({NotAllowedError:'The camera is not allowed. Press the camera sign at the top, choose Allow, then press START.',NotFoundError:'Webcam not found. Unplug the USB, plug it in again, then press START.',NotReadableError:'Another program is using the webcam. Close it, then press START.'}[e.name]||'Camera did not open: '+e.name);
+function draw(){const w=cv.width,h=cv.height;cx.save();cx.translate(w,0);cx.scale(-1,1);cx.drawImage(vid,0,0,w,h);cx.restore();cx.font='700 21px "Segoe UI",Arial';for(const t of T){if(t.seen&&now()-t.seen>1300)continue;const b=t.box,x=w-b.x-b.width,c=E?'#ffd04a':t.name?'#2fd489':t.name===''?'#ff8e62':'#ffd04a',s=E?'':(t.name?lat(P.find(p=>p.n===t.name)||{n:t.name}):t.name===''?'Unknown':'...')+'  '+feet(b)+' ft';cx.strokeStyle=c;cx.lineWidth=t===L?8:3;cx.strokeRect(x,b.y,b.width,b.height);if(s){const m=cx.measureText(s).width+14,y=Math.max(0,b.y-30);cx.fillStyle=c;cx.fillRect(x-2,y,m,30);cx.fillStyle='#0a131d';cx.fillText(s,x+5,y+22)}}requestAnimationFrame(draw)}
+async function rec(b){const[fc]=await faceapi.extractFaces(sn,[b.box]),x=faceapi.extendWithFaceLandmarks({detection:b},await faceapi.nets.faceLandmark68Net.detectLandmarks(fc)),[ac]=await faceapi.extractFaces(sn,[x.alignedRect.box]);return faceapi.nets.faceRecognitionNet.computeFaceDescriptor(ac)}
+const mid=b=>[b.x+b.width/2,b.y+b.height/2],area=b=>b.width*b.height,push=(a,v,n)=>{a.push(v);if(a.length>n)a.shift()};
+// ---------------------------------------------------------------- learning a face
+const STEP=[['seedha','Look straight at the camera'],['daaye','Look a little to the right'],['baaye','Look a little to the left'],['upar','Look a little up'],['neeche','Look a little down']];
+function nameHint(){const v=$('nm').value.trim();$('nk').innerHTML=!v?'':find(v)?'✓ "'+esc(find(v)[1])+' जी" is ready in her voice':'This name is not recorded yet. '+(hiVoice()?'She will use another voice for it.':'She will only say "Namaste" for now.')}
+$('nm').oninput=nameHint;
+$('en').onclick=()=>{if(E){E=null;T=[];endE('Stopped.');if(learnEnd)learnEnd({ok:false,msg:'Stopped at the machine'});return}const n=$('nm').value.trim();if(!n){$('ens').textContent='Type the name first.';$('nm').focus();return}if(!$('ok').checked){$('ens').textContent='Tick the written agreement box first.';$('ok').focus();return}hush();E={n,s:0,c:0,d:[],t:0,t0:0};$('en').textContent='Stop';step()};
+function endE(t){$('en').textContent='Learn';$('pb').style.width=0;$('ens').textContent=t}
+function step(){E.c=0;E.t=now()+1900;E.t0=now();speak([STEP[E.s][0]]);$('ens').textContent=STEP[E.s][1]}
+function enrol(r,two){const t=now();big(two?'Only one person in front, please':STEP[E.s][1],(E.s*3+E.c)+' / 15');lcd(two?'One person only':'Look: '+['straight','right','left','up','down'][E.s],(E.s*3+E.c)+' / 15');if(two){E.t0=t;r=null}if(t>E.t&&r&&r.detection.box.width>=70&&r.detection.score>.55){E.d.push(r.descriptor);E.c++;E.t=t+350}
+ $('pb').style.width=(100*(E.s*3+E.c)/15)+'%';if(E.c>=3||t-E.t0>11000){E.s++;if(E.s<5)return step();
+ const d=E.d.map(a=>({a,m:E.d.map(b=>dist(a,b)).sort((x,y)=>x-y)[Math.floor(E.d.length/2)]})).filter(x=>x.m<.5).map(x=>x.a),n=E.n,et=E.tid;E=null;
+ if(d.length<8){speak(['phir']);endE('Only '+d.length+' clear pictures. Try again in good light, 3 feet away.');if(learnEnd)learnEnd({ok:false,msg:'Only '+d.length+' clear pictures. Try again in good light, 3 feet away'});return}
+ const old=P.find(p=>p.n.toLowerCase()===n.toLowerCase());const tid=et||(typeof teacherOf==='function'&&(teacherOf(n)||{}).id)||null,tt=TL.find(t=>t.id===tid);P=P.filter(p=>p!==old&&!(tid&&p.tid===tid));P.push({n,d,tid,k:tt&&tt.k!=null?tt.k:old?old.k:null,ok:new Date().toISOString().slice(0,10)});save();ppl();T=[];last={};L=null;hold=t+3200;speak(['yaad']);$('nm').value='';$('ok').checked=false;nameHint();endE('Learnt '+n+' ('+d.length+' samples).');if(learnEnd)learnEnd({ok:true,msg:d.length+' samples'})}}
+function ppl(){$('ppl').innerHTML=P.length?'<table><tr><th>Name</th><th>Work left</th><th></th></tr>'+P.map((p,i)=>`<tr><td>${esc(p.n)}${find(p.n)?'':' <span class="m">(no voice)</span>'}</td><td><input type="number" min="0" max="99" style="width:84px;padding:6px 8px" data-k="${i}" value="${p.k??''}" ${p.tid&&LK.ok?'disabled title="Comes from SHSP"':''} placeholder="-" aria-label="${esc(p.n)} work left"></td><td><button class="x" data-i="${i}">Remove</button></td></tr>`).join('')+'</table>':'<p class="m">No face has been learnt yet.</p>'}
+$('ppl').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;if(e.target.dataset.y){const n=P[+i].n;P.splice(+i,1);delete last[n];T=[];L=null;save();ppl()}else{e.target.dataset.y=1;e.target.textContent='Sure?';setTimeout(ppl,3000)}};
+$('ppl').onchange=e=>{const i=e.target.dataset.k;if(i!=null){const v=e.target.value.trim();P[+i].k=v===''?null:clampN(Math.round(+v)||0,0,99);save()}};
+// ---------------------------------------------------------------- greeting
+const today=()=>new Date().toLocaleDateString('en-CA'),school=()=>C.again==='din',AGAIN=()=>(school()?5:+C.again)*60000;
+const fresh=()=>{if(day.d!==today())day={d:today(),m:{},g:{}};day.g=day.g||{};day.m=day.m||{};return day};
+// school rule: once in the morning, once after 2 pm, otherwise only when asked
+const noon=()=>new Date().getHours()>=+C.dop,due=n=>{const g=fresh().g[n]||{};return noon()?!g.b&&!(g.a&&Date.now()-g.a<36e5):!g.a};
+let lastHello=-1e9;
+const done=(x,t)=>school()&&x.name?!due(x.name):x.fin&&t-x.fin<AGAIN()||x.name&&t-(last[x.name]||-1e9)<AGAIN()||school()&&x.name===''&&t-lastHello<AGAIN();
+async function greet(x){const p=P.find(q=>q.n===x.name);if(!p){lastHello=now();lcd('Namaste','Welcome',3500);hist('Unknown person','Namaste');await speak(['hello']);return}
+ last[p.n]=now();greeted++;const a=nameVoice(p),n=lat(p);let second=false;if(school()){const g=fresh().g[p.n]=day.g[p.n]||{};if(noon()){second=!!g.a;g.b=Date.now()}g.a=g.a||Date.now();save();if(second&&!(p.k>0)){lcd(n+' ji',p.k===0?'All work done':clock(),3000);return}}N.nod=now()+1100;lcd('Namaste',n+' ji',60000);let txt='Namaste, '+n+' ji';
+ const k=p.k,say=k!=null&&C.kaam;fresh();const mot=C.mot&&!(k>0)&&!day.m[p.n];
+ const t2=()=>{if(k!=null)lcd(k?'Work left: '+k:'All work done',n+' ji',4200);else lcd('Namaste',n+' ji',2500)};
+ hist(n,k!=null?(k?'Work left: '+k:'all work done'):'Namaste');await speak(a);t2();if(say)await speak(['k'+Math.min(k,11)]);if(mot){day.m[p.n]=1;save();await speak(['m'+(1+Math.floor(Math.random()*6))])}}
+const H5=[];function hist(a,b){H5.unshift('<div>'+clock()+' <b>'+esc(a)+'</b> '+esc(b)+'</div>');H5.length=Math.min(3,H5.length);$('log').innerHTML=H5.join('')}const note=t=>{lastErr=clock()+' '+t;hist('Note:',t)};
+// one person at a time: stay on L until the greeting is over, then move to the next one
+function pick(A,t){if(busy())return;if(L&&L.said&&L.over&&L.name&&school()&&t-L.over>5000&&due(L.name)){L.said=0;L.fin=0;L.from=t}if(L){const here=A.includes(L);if(!here&&(t-L.seen>3000||t-L.seen>1200&&A.some(x=>!done(x,t))))L=null;else if(here&&(L.said?L.over&&t-L.over>HOLD:t-L.from>6000)){L.fin=t;const n=A.filter(x=>x!==L&&!done(x,t)).sort((a,b)=>area(b.box)-area(a.box))[0];if(n){L=n;L.from=t;L.said=0}}}
+ if(!L){const n=A.filter(x=>!done(x,t)).sort((a,b)=>area(b.box)-area(a.box))[0]||A[0];if(n){L=n;L.from=t;L.said=L.over=done(n,t)?t:0}}
+ if(L&&!L.said&&!done(L,t)&&L.name!==null&&t>hold&&A.includes(L)&&feet(L.box)<=+C.far&&(L.name||P.length&&t-L.born>1000)){const x=L;x.said=t;x.over=0;greet(x).finally(()=>{x.over=now()})}}
+const busy=()=>asking;
+async function loop(){let prev=now();for(;;){const t00=now();try{if(vid.videoWidth&&!INFO.lost){let t=now();sn.width=vid.videoWidth;sn.height=vid.videoHeight;sx.drawImage(vid,0,0);
+ const D=(await faceapi.detectAllFaces(sn,OPT)).sort((a,b)=>b.box.area-a.box.area).slice(0,6),t1=now();push(S.dm,t1-t,60);
+ if(E){L=null;T=D.slice(0,1).map(b=>({box:b.box}));const two=D[1]&&D[1].box.area>.45*D[0].box.area;const r=D[0]&&!two?{detection:D[0],descriptor:await rec(D[0])}:null;if(E)enrol(r,two)}
+ else{const A=[];for(const b of D){const c=mid(b.box);let o=null,q=1e9;for(const x of T)if(!A.includes(x)){const m=mid(x.box),d=Math.hypot(m[0]-c[0],m[1]-c[1]);if(d<b.box.width*(t1-x.seen>900?1.3:.9)&&d<q){q=d;o=x}}if(!o)o={h:[],name:null,at:0,born:t1};o.box=b.box;o.b=b;o.seen=t1;A.push(o)}
+  T=A.concat(T.filter(x=>!A.includes(x)&&x.seen&&t1-x.seen<3000));S.mx=Math.max(S.mx,A.length);
+  const need=x=>(x===L?0:2)+(x.name===null?0:1),todo=A.filter(x=>x.name===null||t1-x.at>2500).sort((a,b)=>need(a)-need(b)||a.at-b.at).slice(0,2);
+  for(const x of todo){t=now();const m=match(await rec(x.b));x.at=now();push(S.ms,x.at-t,60);push(x.h,m&&m.n||'',3);x.v=m?m.v:9;S.f++;if(m)push(S.near,m.v,60);if(m&&m.n){S.k++;S.names[m.n]=(S.names[m.n]||0)+1}else S.u++;
+   const top=x.h.find(y=>x.h.filter(z=>z===y).length>=2);if(top!==undefined&&(top||x.h.length===3))x.name=top;else if(x.name&&m&&m.n!==x.name)x.name=null}
+  for(const x of A)if(x.name)for(const y of A)if(y!==x&&y.name===x.name)(x.v<=y.v?y:x).name=null;
+  if(A.length)lastSeen=t1;pick(A,now());const left=A.filter(x=>x!==L&&!done(x,t1)).length;
+  if(!asking){if(L&&A.length){const n=L.name?lat(P.find(p=>p.n===L.name)||{n:L.name}):'',f=feet(L.box);big(n?'Namaste, '+n+' ji':L.name===''?(P.length?'Unknown person':'I can see a face'):'Looking...',!P.length?'type the name on the right and press Learn':f>+C.far?'too far ('+f+' feet), please come closer':A.length>1?A.length+' people. '+(left?left+' still waiting':'all greeted'):'')
+    if(now()>lcdHold)n?lcd(n+' ji',now()<follow?'Listening':clock()):lcd('Looking...',clock())}
+   else if(A.length)big('Looking...');else if(t1-lastSeen>900){big('Nobody in view','please come in front of the camera');if(t1-lastSeen>4000&&!talking)lcdHold=0;idle()}}}
+ const g=E?T[0]:L&&now()-L.seen<1200?L:null;neck(g&&g.box,sn.width,sn.height,now()-prev);prev=now()}
+ else{big('Camera not found','check the USB cable, trying again by myself');lcd('Camera not found','Check the USB');T=[];L=null;await sleep(3000);await cam(C.cam).catch(()=>{})}
+ }catch(e){console.error(e);big('Problem: '+e.message);await sleep(1000)}
+ show();await sleep(Math.max(25,(C.mount&&H.uno?110:160)-(now()-t00)))}}
+let shT=0;function show(){if(now()-shT<1000)return;shT=now();if(!$('rd').open)return;const r=[['Faces checked',S.f+' times'],['Names recognised',S.f?S.k+' ('+Math.round(100*S.k/S.f)+'%)':'0'],['Said unknown',S.u],...Object.entries(S.names).map(([n,c])=>['- '+esc(n),c+' times']),['Most at one time',S.mx+' people'],['Time to find a face',S.dm.length?Math.round(avg(S.dm))+' ms':'-'],['Time for one name',S.ms.length?Math.round(avg(S.ms))+' ms':'-'],['Match (below 0.50 is good)',S.near.length?avg(S.near).toFixed(2):'-'],['Camera',INFO.cam||'-'],['Chip',INFO.be||'-'],['Uno',H.uno?H.uno+(H.lcd?', LCD '+H.lcd:', no LCD'):'no'],['Version',H.ver||'-']];$('rs').innerHTML=r.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join('')}
+// ---------------------------------------------------------------- questions
+let asking=false;
+async function reply(q){const r=answer(q);let k=r.k,a=r.a;if(!/^(V|MUTE|UNMUTE|javab|KAAM|FILM|INTRO)/.test(k[0])){const x=schoolAnswer(q,k[0]==='nahipata'||k[0]==='office'||k[0]==='hello'?.58:.74);if(x)return saySchool(q,x)}if(k[0]==='MAUSAM')return weather(q);if(k[0]==='nahipata'&&C.aicode.length>=8)return askAI(q);if(k[0]==='FILM'||k[0]==='INTRO'){await show2(k[0]==='FILM'?'film':'intro');return}
+ if(k[0]==='KAAM'){const p=L&&L.name&&P.find(x=>x.n===L.name);k=[!p?'dekhkar':p.k==null?'kaamnahi':'k'+Math.min(p.k,11)];a=p&&p.k!=null?'Work left: '+p.k:LINES[k[0]]}
+ if(/^(V|MUTE|UNMUTE)/.test(k[0])){const c=k[0],v=+C.vol;let say='theek',t;if(c==='MUTE'){hist(q,'→ muted');lcd('OK','Muted',3000);await speak(['chup']);C.mute=true}else{C.mute=false;if(c==='UNMUTE')say='bolungi';else C.vol=String(c==='VMAX'?100:clampN(v+(c==='VUP'?20:-20),20,100));vol();t=c==='UNMUTE'?'speaking again':'Volume '+C.vol;hist(q,'→ '+t);lcd('OK',t,3000);await speak([say])}vol();mute();document.querySelector('[data-s=vol]').value=C.vol;save();return}
+ hist(q,'→ '+a);big(q,a);lcd(/^[\x20-\x7e]{1,16}$/.test(a)?'Answer:':'Saathi',/^[\x20-\x7e]{1,16}$/.test(a)?a:'speaking',9000);await speak(k);lcdHold=now()+1200}
+const show2=async k=>{lcd(k==='film'?'SAATHI ONLINE':'I am Saathi','Naman Chouhan',60000);N.nod=now()+900;hist('Introduction',k==='film'?'film style':'');big('साथी',k==='film'?'film style introduction':'introduction');await speak([k]);lcdHold=0};
+async function withAsk(f){if(asking){hush();return}asking=true;earOff();hush();while(talking)await sleep(20);try{await f()}catch(e){console.error(e);note(e.message)}asking=false;if(L){L.over=now();L.fin=now()}}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const listen=()=>new Promise((ok,no)=>{const r=new SR();let g='',er='';r.lang='hi-IN';r.interimResults=true;r.maxAlternatives=1;const t=setTimeout(()=>r.stop(),9000);r.onresult=e=>{g=[...e.results].map(x=>x[0].transcript).join(' ');big(g,'listening...')};r.onerror=e=>er=e.error;r.onend=()=>{clearTimeout(t);er&&er!=='no-speech'&&!g?no(Error(er)):ok(g.trim())};r.start()});
+// ---------------------------------------------------------------- internet: weather, and the school's own AI server (class-ai). The AI key stays on that server.
+const AIU='https://ujnzzusksdaecruoazvc.supabase.co/functions/v1/class-ai',AIP='sb_publishable_bXqJkc16byCmiTCZyZbNfw_kuKOUXg7';let gVoice=true;
+const aiOn=()=>C.aicode.length>=8&&navigator.onLine;
+async function cloud(b,ms){try{const r=await fetch(AIU,{method:'POST',signal:AbortSignal.timeout(ms),headers:{'Content-Type':'application/json',apikey:AIP,'x-class-code':C.aicode},body:JSON.stringify(b)}),j=await r.json().catch(()=>({}));return r.ok?j:{err:j.e||'ai'}}catch(e){return{err:navigator.onLine?e.name==='TimeoutError'?'der':'door':'net'}}}
+const AE={setup:'The AI key is not set on the server.',code:'The AI code is not correct. Type it again in Settings.',paisa:'The AI balance is finished.',key:'There is a problem with the AI key.',limit:'The AI limit is reached.',vyast:'AI is busy, ask again in a while.',der:'AI took too long.',net:'No internet.',door:'Could not reach the AI server.'};
+async function voiceOf(t){if(gVoice){const r=await cloud({say:{x:t,v:'a',r:1}},9000);if(r.ok&&r.au)try{const u=atob(r.au),a=new Uint8Array(u.length);for(let i=0;i<u.length;i++)a[i]=u.charCodeAt(i);return[await audio().decodeAudioData(a.buffer)]}catch(e){}
+  if(/^g/.test(r.err||''))gVoice=false}
+ return hiVoice()?t.split(/(?<=[।?!.])\s+/).filter(Boolean).map(x=>({t:x})):[]}
+async function askAI(q){fresh();if((day.ai||0)>=+C.ailim){note('The '+C.ailim+' AI questions for today are used up.');await speak(['nahipata']);return}
+ big(q,'thinking...');lcd('Thinking...','',40000);const w=speak(['eksec']),r=await cloud({q,topic:'विद्यालय कार्यालय में पूछा गया सामान्य सवाल'},24000);
+ if(r.err){await w;note(AE[r.err]||'No answer from AI ('+r.err+').');lcd('No answer now','',3000);await speak([r.err==='net'||r.err==='door'?'netband':'nahipata']);return}
+ day.ai=(day.ai||0)+1;save();if(!r.ok||!r.a){await w;hist(q,'→ AI has no answer');lcd('No answer now','',3000);await speak(['nahipata']);return}
+ const v=await voiceOf(r.a);await w;hist(q,'→ '+r.a);big(q,r.a);lcd('Answer','speaking',40000);if(v.length)await speak(v);else{note('The answer is on the screen. Chrome has no Hindi voice.');await sleep(4000)}lcdHold=now()+1000}
+async function weather(q){lcd('Weather','checking...',12000);let j;try{j=await(await fetch('https://api.open-meteo.com/v1/forecast?latitude=23.05&longitude=75.37&current=temperature_2m&daily=precipitation_probability_max&forecast_days=1&timezone=Asia%2FKolkata',{signal:AbortSignal.timeout(9000)})).json()}catch(e){note('The weather did not load.');await speak(['netband']);return}
+ const t=Math.round(j.current.temperature_2m),b=(j.daily.precipitation_probability_max||[0])[0]||0;hist(q,'→ '+t+'°C, rain '+b+'%');big(q,t+'°C, chance of rain '+b+'%');lcd('Weather: '+t+' C','Rain '+b+'%',9000);await speak(['tapman',...num(t),'degree',b>=50?'barish':'nobarish'])}
+// ---------------------------------------------------------------- listening by itself: "Saathi, kitne baje hain"
+const WAKE=RX(/(साथी|साथि|साती|सारथी|साथियों|साथ ही|सथी|शाथी|saathi|sathi|sati|sathee)/gi);let EAR=null,earWait=0,earT=0,follow=0,earBad='',earTxt='';
+const wantEar=()=>{if(!SR||C.sun==='band'||!running||asking&&!longTalk||E||now()<earWait||document.hidden)return false;if(asking)return true;return C.sun==='hamesha'||now()<follow||!!(L&&now()-L.seen<4000&&feet(L.box)<=6)};
+function earOff(){const r=EAR;EAR=null;clearTimeout(earT);if(r)try{r.abort()}catch(e){}}
+function ear(){const r=EAR=new SR();r.lang='hi-IN';r.continuous=true;r.interimResults=true;earTxt='';let base=0;
+ r.onstart=()=>{earBad=''};
+ r.onresult=e=>{if(EAR!==r)return;let g='',fin=true;for(let i=base;i<e.results.length;i++){g+=' '+e.results[i][0].transcript;fin=e.results[i].isFinal}g=g.trim();if(!g)return;
+  if(talking){if(!spokeChup&&RX(/चुप|रुको|बस करो/).test(norm(g))){hush();base=e.results.length;follow=now()+8000}return}
+  if(now()-lastTalk<500){base=e.results.length;return}
+  if(g===earTxt&&!fin)return;earTxt=g;const go2=()=>{if(EAR!==r)return;base=e.results.length;earTxt='';heard(g)};clearTimeout(earT);if(fin)go2();else earT=setTimeout(go2,1100)};
+ r.onerror=e=>{const c=e.error;if(c==='network'){earBad='No internet';earWait=now()+15000}else if(c==='not-allowed'||c==='service-not-allowed'){earBad='Allow the mic';earWait=now()+60000}else if(c==='audio-capture'){earBad='No mic';earWait=now()+15000}};
+ r.onend=()=>{clearTimeout(earT);if(EAR===r)EAR=null;earWait=Math.max(earWait,now()+350)};
+ try{r.start()}catch(e){EAR=null;earWait=now()+2000}}
+let spokeChup=false,longTalk=false;
+function heard(g){const t=norm(g);WAKE.lastIndex=0;const m=[...t.matchAll(WAKE)].pop();if(!m&&now()>follow)return;
+ let q=m?t.slice(m.index+m[0].length).trim()||t.slice(0,m.index).trim():t;q=q.replace(RX(/^(जी|सुनो|सुनिए|अरे|हे|हेलो)\s+/),'').trim();
+ if(!q||RX(/^(जी|सुनो|सुनिए|अरे|हे)$/).test(q)){withAsk(async()=>{lcd('Yes, please ask','',5000);big('Yes, please ask');await speak(['boliye'])}).then(()=>follow=now()+10000);return}
+ if(!m&&answer(q).k[0]==='nahipata'&&!schoolAnswer(q,.6)&&!(aiOn()&&RX(/क्या|कौन|कब|कहां|कहाँ|कितन|कैसे|क्यों|किस|बताओ|बताइए|मतलब/).test(q)))return;                 // office talk that was not meant for Saathi
+ withAsk(()=>reply(q)).then(()=>{follow=now()+(C.mute?0:10000)})}
+setInterval(()=>{const w=wantEar();if(w&&!EAR&&(!talking||longTalk))ear();else if(!w&&EAR)earOff();const e=$('pm');e.className='pl '+(EAR?'on':earBad?'bad':'');e.lastElementChild.textContent=EAR?'Listening':earBad||'Mic'},250);
+$('ask').onclick=()=>withAsk(async()=>{if(!SR){note('Asking by voice works only in Chrome. Please type.');return}$('ask').disabled=true;try{lcd('Yes, please ask','',60000);big('Yes, please ask');await speak(['boliye']);lcd('Listening...','',60000);let g;try{g=await listen()}catch(e){const m={network:'netnahi','not-allowed':'','audio-capture':''}[e.message];note({network:'No internet, so I cannot hear.','not-allowed':'The mic is not allowed. Choose Allow at the top.','audio-capture':'Mic not found.'}[e.message]||'Mic: '+e.message);if(m)await speak([m]);return}if(!g){lcd('Once more','please',3000);await speak(['samajh']);return}lcd('Thinking...','',60000);await reply(g)}finally{$('ask').disabled=false;if(lcdHold>now()+20000)lcdHold=0}});
+$('qf').onsubmit=e=>{e.preventDefault();const q=$('qi').value.trim();if(!q)return;$('qi').value='';withAsk(()=>reply(q))};
+$('intro').onclick=()=>withAsk(()=>show2('intro'));$('film').onclick=()=>withAsk(()=>show2('film'));
+addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|SELECT|BUTTON|SUMMARY/.test(e.target.tagName)){e.preventDefault();$('ask').click()}});
+// ---------------------------------------------------------------- settings and status
+const fillSet=()=>document.querySelectorAll('[data-s]').forEach(e=>{e.type==='checkbox'?e.checked=!!C[e.dataset.s]:e.value=C[e.dataset.s]});window.camLost=()=>!!INFO.lost;
+const mute=()=>{$('mute').textContent=C.mute?'Unmute':'Mute';$('mute').style.background=C.mute?'#9a6a12':''};
+$('mute').onclick=()=>{C.mute=!C.mute;if(C.mute)hush();vol();mute();save()};
+document.querySelectorAll('[data-s]').forEach(e=>e.onchange=()=>{C[e.dataset.s]=e.type==='checkbox'?e.checked:e.value;vol();save();if(e.dataset.s==='vol')speak(['hello'])});
+$('cam').onchange=e=>{C.cam=e.target.value;save();cam(C.cam).catch(x=>note(CE(x)))};$('rz').onclick=()=>{zero();shT=0;show()};$('rd').ontoggle=()=>{shT=0;show()};
+$('auto').onchange=async e=>{try{const r=await api('auto?on='+(e.target.checked?1:0),{},15000);e.target.checked=r.auto;if(r.err)note(r.err)}catch(x){note(x.message)}};
+$('aib').onclick=async()=>{const v=$('aic').value.trim();if(v)C.aicode=v;$('aic').value='';save();$('ait').textContent='Checking...';if(C.aicode.length<8){$('ait').textContent='The code has at least 8 letters.';return}const r=await cloud({test:true},12000);$('ait').textContent=r.ok?'✓ AI connected. Ask anything now.':AE[r.err]||'Not connected: '+r.err};
+$('aix').onclick=()=>{C.aicode='';save();$('ait').textContent='AI removed.'};
+$('fl').onclick=()=>api('flash',{}).catch(x=>note(x.message));
+$('tm').onclick=async()=>{if(!H.uno){note('Connect the Uno first.');return}N.test=1;for(const[p,t]of[[0,0],[-50,0],[50,0],[0,0],[0,35],[0,-15],[0,0]]){N.p=p;N.t=t;await sleep(1500)}N.test=null};
+$('dob').onclick=()=>{day={};last={};lastHello=-1e9;L=null;T=[];save();note('Counts reset. Everyone will be greeted again.')};
+$('qt').onclick=async()=>{const b=$('qt');if(!b.dataset.y){b.dataset.y=1;b.textContent='Close now?';setTimeout(()=>{delete b.dataset.y;b.textContent='Close'},3000);return}lcd('Saathi is off','',60000);neckOut();hush();await sleep(300);await api('quit',{}).catch(()=>{});window.close()};
+let aiUp=false,toldNew=false;
+// nobody is using Saathi: a good time for an update
+const calm=()=>!asking&&!talking&&!E&&!LK.job&&(!running||now()-lastSeen>60000||now()-Math.max(lastTalk,0)>600000);
+$('upb').onclick=()=>api('update',{}).then(()=>{$('upt').textContent='Checking...'}).catch(x=>note(x.message));
+async function status(){try{H=await api('state?p=1&r='+(aiUp?1:0)+'&q='+(calm()?1:0)+'&u='+(C.up?1:0));if(H.new&&!toldNew){toldNew=true;hist('Updated','Saathi is now version '+H.new);lcd('Updated','Version '+H.new,6000)}$('upt').textContent=H.up||'';$('un').innerHTML='<b>'+esc(H.msg)+'</b>'+(H.uno?(H.lcd?'. LCD found too.':'. LCD not found.'):'. The neck and the LCD work only on the screen for now.');$('fs').textContent=H.flash;if(document.activeElement!==$('auto'))$('auto').checked=H.auto;$('fl').disabled=H.flashing}catch(e){H={uno:''};$('un').textContent='Lost contact with the Saathi program. Open Saathi again.'}
+ $('pu').className='pl'+(H.uno?' on':'');$('pn').className='pl '+(navigator.onLine?'on':'bad');$('pc').className='pl '+(running?(INFO.lost?'bad':'on'):'')}
+setInterval(status,2500);setInterval(()=>$('clk').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})+', '+clock(),1000);
+// ---------------------------------------------------------------- start
+async function go(){$('go').disabled=true;try{audio();await cam(C.cam);running=true;$('ov').style.display='none';$('en').disabled=false;status();speak(['ready']);hold=now()+2000;draw();loop()}catch(e){console.error(e);$('go').disabled=false;$('msg').textContent=CE(e);$('pc').className='pl bad'}}
+$('go').onclick=go;
+window.DBG=()=>({l:L&&(L.name===null?'?':L.name||'Unknown'),n:T.length,p:Math.round(N.p),t:Math.round(N.t),lcd:$('lcd').textContent,talking,be:INFO.be,dm:Math.round(avg(S.dm)),ms:Math.round(avg(S.ms)),big:$('big').innerText,log:$('log').innerText});
+addEventListener('load',async()=>{lcd('SAATHI','Getting ready');$('nl').innerHTML=NAMES.map(x=>`<option value="${x[2][0].replace(/\b[a-z]/g,c=>c.toUpperCase())}">${x[1]}</option>`).join('');
+ try{await loadData();fillSet();$('sht').textContent=C.shcode?'Connecting to SHSP...':'Not connected to SHSP yet.';mute();ppl();status();$('ait').textContent=C.aicode?'The AI code is saved.':'AI is not connected yet.';await sleep(60);await loadAI();aiUp=true;status();$('msg').textContent='Ready';$('go').disabled=false;
+  // permission already given once: start by itself
+  const p=await navigator.permissions.query({name:'camera'}).catch(()=>null);if(p&&p.state==='granted')go()}catch(e){console.error(e);$('msg').textContent='Did not load: '+e.message+'. Close Saathi and open it again.'}});
