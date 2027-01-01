@@ -23092,7 +23092,7 @@ const SETS = [["again", "Speaks to a teacher by itself", [["din", "Morning and a
     ["far", "Speaks up to", [["4", "4 feet"], ["6", "6 feet"], ["8", "8 feet"], ["12", "12 feet"]], "8"],
     ["sun", "Listens without a button", [["saamne", "When somebody stands in front"], ["hamesha", "Always"], ["band", "No"]], "saamne"],
     ["wake", "Say \"साथी\" before a question", [["naam", "Yes, always"], ["chehra", "Not for a teacher it knows, in front"]], "naam"]];
-const TICK = [["kaam", "Says how much work is left"], ["late", "Tells a teacher who came late (fingerprint)"], ["mot", "One good line a day"], ["likh", "Writes a complaint or praise when a teacher says it"], ["puch", "Asks a teacher one question a day (attendance not filled, work left)"], ["hat", "Stops when the person walks away"]];
+const TICK = [["kaam", "Says how much work is left"], ["late", "Tells a teacher who came late (fingerprint)"], ["mot", "One good line a day"], ["likh", "Writes a complaint or praise when a teacher says it"], ["puch", "Asks a teacher one question a day (attendance not filled, work left)"], ["hat", "Stops when the person walks away"], ["saath", "A parent may hear about a child when a known teacher is also in front (not fees)", false]];
 const ACT = { go: ["Sending", "sa-none"], sent: ["Sent", "sa-full"], maybe: ["Please check", "sa-miss"], saved: ["Written", "sa-full"], failed: ["Not sent", "sa-miss"] };
 const JOB = { pending: "Waiting", working: "Working", done: "Done", failed: "Not done", cancelled: "Cancelled" };
 async function saathiPage(el) {
@@ -23218,8 +23218,8 @@ async function saathiPage(el) {
         const m = () => d.machine, T = $("#st-t", el), f = $("#st-set", el), s = m().settings || {};
         for (const [k, , , def] of SETS)
             f[k].value = s[k] ?? def;
-        for (const [k] of TICK)
-            f[k].checked = s[k] !== false;
+        for (const [k, , def] of TICK)
+            f[k].checked = def === false ? s[k] === true : s[k] !== false;
         $$("[data-s]", el).forEach((b) => b.onclick = () => { T.value = SAYS[b.dataset.s]; T.focus(); });
         $("#st-say", el).onclick = (e) => { const t = T.value.trim(); if (t.length < 2) {
             u.toast("Write what Saathi should say", "error");

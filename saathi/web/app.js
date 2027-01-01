@@ -3,8 +3,8 @@ const $=i=>document.getElementById(i),sleep=m=>new Promise(r=>setTimeout(r,m)),n
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
 const api=(u,b,t=4000)=>fetch('/api/'+u,b===undefined?{signal:AbortSignal.timeout(t)}:{method:'POST',headers:{'X-Saathi':'1'},body:JSON.stringify(b),signal:AbortSignal.timeout(t)}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
 // ---------------------------------------------------------------- saved data
-let P=[],C={again:'1',shcode:'',sv:0,aicode:'',ailim:'100',sun:'saamne',dop:'14',far:'8',vol:'90',kaam:true,mot:true,late:true,hat:true,puch:true,boss:[],mount:false,rp:false,rt:false,cam:'',mute:false,up:true,one:true,fast:true,voice:'swara',wake:'naam',open:false,detail:true},day={},MEM=[],NOTES=[],REM=[];
-async function loadData(){const d=await api('data');P=(d.people||[]).map(p=>({...p,d:p.d.map(a=>new Float32Array(a))}));Object.assign(C,d.set||{});day=d.day||{};MEM=d.mem||[];NOTES=d.notes||[];REM=d.rem||[]}
+let P=[],C={again:'1',shcode:'',sv:0,aicode:'',ailim:'100',sun:'saamne',dop:'14',far:'8',vol:'90',kaam:true,mot:true,late:true,hat:true,saath:false,puch:true,boss:[],mount:false,rp:false,rt:false,cam:'',mute:false,up:true,one:true,fast:true,voice:'swara',wake:'naam',open:false,detail:false},day={},MEM=[],NOTES=[],REM=[];
+async function loadData(){const d=await api('data');P=(d.people||[]).map(p=>({...p,d:p.d.map(a=>new Float32Array(a))}));Object.assign(C,d.set||{});if(!C.dt2){C.dt2=1;C.detail=false}day=d.day||{};MEM=d.mem||[];NOTES=d.notes||[];REM=d.rem||[]}
 let sv=0;function save(){clearTimeout(sv);sv=setTimeout(()=>api('data',{people:P.map(p=>({...p,d:p.d.map(a=>Array.from(a,x=>Math.round(x*1e5)/1e5))})),set:C,day,mem:MEM,notes:NOTES,rem:REM}).catch(e=>note('Not saved: '+e.message)),250)}
 // ---------------------------------------------------------------- voice
 let AC,gain;const bufs=new Map();let talking=false,voiceRun=0;const queue=[];
@@ -39,8 +39,10 @@ async function sayAlpha(t,run,priv){if(C.voice!=='alpha'||!t||C.mute)return fals
  for(let i=0;i<X.length;i++){go(i);go(i+1);go(i+2);let b;try{b=await Q[i]}catch(e){if(run!==voiceRun)return true;lastErr=clock()+' Alpha: '+e.message;if(!any)return false;while(now()<at&&run===voiceRun)await sleep(30);return run!==voiceRun||{rest:X.slice(i).join(' ')}}
   if(run!==voiceRun)return true;const s=AC.createBufferSource();s.buffer=b;s.connect(gain);const w=Math.max(AC.currentTime+.03,AC.currentTime+(at-now())/1000+.06);s.start(w);cur.push(s);any=true;at=now()+(w-AC.currentTime+b.duration)*1000}
  while(now()<at&&run===voiceRun)await sleep(30);cur=[];return true}
-async function sayOne(t,run,priv){const al=await sayAlpha(t,run,priv);if(al===true)return true;if(al)t=al.rest;if(await sayEdge(t,run))return true;if(run!==voiceRun)return true;for(let i=0;i<10&&window.speechSynthesis&&!speechSynthesis.getVoices().length&&navigator.onLine&&!noVoices;i++)await sleep(150);if(window.speechSynthesis&&!speechSynthesis.getVoices().length)noVoices=true;const v=hiVoice();if(!v||!t||C.mute||!v.localService&&!navigator.onLine||now()<oneBad)return false;let any=false;
- for(const x of t.split(/(?<=[।?!])\s+/)){if(run!==voiceRun)return true;const r=await new Promise(ok=>{let st=false;const u=new SpeechSynthesisUtterance(x),a=setTimeout(()=>{if(!st)ok('late')},4000),b=setTimeout(()=>ok('long'),6000+x.length*160);const end=r=>{clearTimeout(a);clearTimeout(b);ok(r)};u.voice=v;u.lang='hi-IN';u.volume=+C.vol/100;u.onstart=()=>{st=true;any=true};u.onend=()=>end('');u.onerror=e=>end(e.error||'error');speechSynthesis.speak(u)});
+// a question goes up a little, a happy line too; numbers stay calm
+const tone=x=>/\?$/.test(x)?[1.04,1.07]:/!$/.test(x)?[1.07,1.09]:/\d.*\d/.test(x)?[1,1]:[1.05,1.02];
+async function sayOne(t,run,priv){SAYT=t;const al=await sayAlpha(t,run,priv);if(al===true)return true;if(al)t=al.rest;if(await sayEdge(t,run))return true;if(run!==voiceRun)return true;for(let i=0;i<10&&window.speechSynthesis&&!speechSynthesis.getVoices().length&&navigator.onLine&&!noVoices;i++)await sleep(150);if(window.speechSynthesis&&!speechSynthesis.getVoices().length)noVoices=true;const v=hiVoice();if(!v||!t||C.mute||!v.localService&&!navigator.onLine||now()<oneBad)return false;let any=false;
+ for(const x of t.split(/(?<=[।?!])\s+/)){if(run!==voiceRun)return true;const r=await new Promise(ok=>{let st=false;const u=new SpeechSynthesisUtterance(x),a=setTimeout(()=>{if(!st)ok('late')},4000),b=setTimeout(()=>ok('long'),6000+x.length*160);const end=r=>{clearTimeout(a);clearTimeout(b);ok(r)};u.voice=v;u.lang='hi-IN';[u.rate,u.pitch]=tone(x);u.volume=+C.vol/100;u.onstart=()=>{st=true;any=true};u.onend=()=>end('');u.onerror=e=>end(e.error||'error');speechSynthesis.speak(u)});
   if(r&&run===voiceRun&&r!=='long'){speechSynthesis.cancel();lastErr=clock()+' voice: '+r;if(!any){oneBad=now()+60000;return false}}}
  return true}
 // ---------------------------------------------------------------- names
@@ -174,31 +176,56 @@ let earLive=0,EAR=null,earWait=0,earT=0,follow=0,earBad='',earTxt='';
 let moveAt=-1e9,faceAt=-1e9;const EST={st:0,res:0,heard:0,wake:0,err:''};
 // somebody is around: a face or any movement before the camera in the last minute
 const around=()=>now()-Math.max(moveAt,faceAt)<60000;
-const wantEar=()=>{if(!SR||C.sun==='band'||!running||asking&&!longTalk||E||now()<earWait||document.hidden)return false;if(asking)return true;return C.sun==='hamesha'||now()<follow||around()};
+const wantEar=()=>{if(!SR||C.sun==='band'||!running||asking&&!longTalk||E||now()<earWait||document.hidden)return false;if(asking)return true;return C.sun==='hamesha'||!!PIECE||now()<follow||around()};
 function earOff(){const r=EAR;EAR=null;clearTimeout(earT);if(r)try{r.abort()}catch(e){}}
-function ear(){const r=EAR=new SR();r.lang='hi-IN';r.continuous=true;r.interimResults=true;r.maxAlternatives=4;earTxt='';let base=0;EST.st++;earLive=now();
+// how long to wait after the last word: a sentence that sounds finished is answered at once, a half one gets time
+const DONER=RX(/(^| )(है|हैं|हूं|हूँ|था|थे|थी|थीं|बताओ|बताइए|बताइये|बताना|बता दो|सुनाओ|सुनाइए|दो|दीजिए|देना|करो|कीजिए|गया|गए|गई|आए|आये|आया|आई|लगेगा|खुलेगा|खुलेगी|रहा|रही|रहे|होगा|होगी|होंगे|चाहिए|लिखो|भेजो|सकते|सकती|सकता|पढाता|पढाती|पढाते|बाकी|हो)$/);
+const HALFR=RX(/(^| )(का|की|के|को|में|से|ने|पर|और|या|कि|तो|एक|कितन\S*|कौन|कौन से|कौन सी|कौनस\S*|किस|किसक\S*|किसने|किन|कैस\S*|मुझे|मेर\S*|हमार\S*|इस|उस|आज|कल|अभी|क्लास|कक्षा|सबसे|ज्यादा|लिए|बारे|जो|जब|टीचर|जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|दिसंबर|\d+ ?(th|वी|वीं)?)$/);
+const SHORTR=RX(/^(हां|हाँ|जी|जी हां|नहीं|ना|ओके|ठीक है|हेलो|हैलो|नमस्ते|नमस्कार|धन्यवाद|थैंक यू|बस|सही है|हां भेजो|हां लिखो|हां बताओ|बताओ|सुनाओ|और बताओ|रहने दो)$/),wc=t=>t.split(' ').filter(Boolean).length;
+const halfSaid=g=>{const{q}=cutq(g);return!q?false:!SHORTR.test(q)&&(wc(q)<2||q.split(' ').pop()===ST('क्या')&&wc(q)<3||HALFR.test(q))};
+function waitMs(g){const{q}=cutq(g);if(!q)return 1100;if(SHORTR.test(q))return 550;if(ACT)return 1400;if(DONER.test(q)&&wc(q)>1)return 650;if(now()<expect)return 900;return halfSaid(g)?2300:1000}
+// a piece of a sentence that the phone closed too early is kept for a moment and joined with the next piece
+let PIECE=null,holdT=0;
+function take(g,alt,fin){clearTimeout(holdT);const h=PIECE&&now()-PIECE.at<7000?PIECE:null;PIECE=null;if(h){g=h.g+' '+g;alt=[]}
+ const c=cutq(g),mine=!!c.m||now()<follow||direct(c.q)||facing(),wake=!!c.m&&!c.q;
+ if(fin&&!ACT&&now()>=expect&&mine&&(h?h.n:0)<2&&(wake||halfSaid(g))){const k=PIECE={g,at:now(),n:(h?h.n:0)+1};$('hd').textContent='Heard: '+g+' ...';
+  const end=()=>{if(PIECE!==k)return;if(earTxt&&now()-k.at<6000){holdT=setTimeout(end,400);return}PIECE=null;const n=wc(c.q);heard(g,alt,n>0&&n<3)};holdT=setTimeout(end,wake?800:2200);return}
+ heard(g,alt)}
+// the tail of her own voice: never counted, least of all as the "हाँ भेजो" she has just asked for. When she waits for an answer, the same words from a person do count.
+const echo=g=>{const t=norm(g),d=now()-lastTalk;return ACT||now()<expect?d<550&&norm(SAYT).includes(t):d<3500&&wc(t)>2&&norm(SAYT).includes(t)};
+function ear(){const r=EAR=new SR();r.lang='hi-IN';r.continuous=true;r.interimResults=true;r.maxAlternatives=4;earTxt='';let base=0,cut=0;const at=now();EST.st++;earLive=now();
  r.onstart=()=>{earBad=''};
- r.onresult=e=>{if(EAR!==r)return;let g='',fin=true;for(let i=base;i<e.results.length;i++){const R=[...e.results[i]].map(x=>x.transcript);g+=' '+(R.find(x=>wakeAt(norm(x)))||R[0]);fin=e.results[i].isFinal}EST.res++;earLive=now();g=g.trim();if(!g)return;
-  if(talking){if(!spokeChup&&stopWord(norm(g))){base=e.results.length;if(ACT&&RX(/रहने दो|रद्द|कैंसिल|मत भेज/).test(norm(g))){ACT=null;actCall({a:'no'})}stopTalk()}return}
-  if(now()-lastTalk<500){base=e.results.length;return}
-  if(g===earTxt&&!fin)return;earTxt=g;$('hd').textContent='Heard: '+g;if(wakeAt(norm(g)))lcd('Yes?','Listening',3000);const go2=()=>{if(EAR!==r)return;base=e.results.length;earTxt='';heard(g)};clearTimeout(earT);clearTimeout(preT);if(fin)go2();else{earT=setTimeout(go2,950);preT=setTimeout(()=>EAR===r&&pre(g),300)}};
- r.onerror=e=>{const c=e.error;if(c!=='no-speech'&&c!=='aborted')EST.err=c;if(c==='network'){earBad='No internet';earWait=now()+15000}else if(c==='not-allowed'||c==='service-not-allowed'){earBad='Allow the mic';earWait=now()+60000}else if(c==='audio-capture'){earBad='No mic';earWait=now()+15000}};
- r.onend=()=>{clearTimeout(earT);if(EAR===r)EAR=null;earWait=Math.max(earWait,now()+350)};
+ r.onresult=e=>{if(EAR!==r)return;let g='',fin=true,alt=[];for(let i=base;i<e.results.length;i++){const R=[...e.results[i]].map(x=>x.transcript);g+=' '+(R.find(x=>wakeAt(norm(x)))||R[0]);fin=e.results[i].isFinal;alt=R}EST.res++;earLive=now();const W=g.trim().split(/\s+/).filter(Boolean);if(!W.length)return;
+  const used=()=>{earTxt='';if(fin){base=e.results.length;cut=0}else cut=W.length};
+  if(talking){if(!spokeChup&&[g,...[...e.results].slice(base).flatMap(x=>[...x].map(y=>y.transcript))].some(stopSaid)){used();if(ACT&&RX(/रहने दो|रद्द|कैंसिल|मत भेज/).test(norm(g))){ACT=null;actCall({a:'no'})}stopTalk()}return}
+  if(now()-lastTalk<350){used();return}
+  const z=W.slice(cut).join(' ');if(!z||echo(z)){if(fin||z)used();return}
+  if(z===earTxt&&!fin)return;earTxt=z;$('hd').textContent='Heard: '+(PIECE?PIECE.g+' ':'')+z;if(wakeAt(norm(z)))lcd('Yes?','Listening',3000);
+  const go2=()=>{if(EAR!==r)return;const a=cut?[]:alt;used();take(z,a,fin)};clearTimeout(earT);clearTimeout(preT);if(fin)go2();else{const all=PIECE?PIECE.g+' '+z:z,w=waitMs(all);earT=setTimeout(go2,w);preT=setTimeout(()=>EAR===r&&pre(all),w<800?150:400)}};
+ r.onerror=e=>{const c=e.error;if(c!=='no-speech'&&c!=='aborted')EST.err=c;if(c==='network'){earBad='No internet';earWait=now()+(window.PHONE?2500:15000)}else if(c==='not-allowed'||c==='service-not-allowed'){earBad='Allow the mic';earWait=now()+60000}else if(c==='audio-capture'){earBad='No mic';earWait=now()+(window.PHONE?4000:15000)}else if(c!=='no-speech')earWait=now()+400};
+ r.onend=()=>{clearTimeout(earT);if(EAR===r)EAR=null;const q=now()-at<400?500:window.PHONE?30:200;earWait=Math.max(earWait,now()+q);setTimeout(earTick,q+10)};
  try{r.start()}catch(e){EAR=null;earWait=now()+2000}}
 let spokeChup=false,longTalk=false,preT=0;
 // stopping her in the middle: by a word, by the Stop button, or by touching the picture. The next question needs no name for a minute.
-const stopWord=t=>RX(/चुप|रुको|रुक जा|रुकिए|रोको|बस करो|बस कीजिए|स्टॉप|शांत हो|रहने दो/).test(t)||RX(/^(साथी )?(बस|बस बस|ठीक है|ओके|ओके बस|ठीक है बस)$/).test(t);
+const STOPR=/चुप|छुप|चूप|चुप्प|रुको|रूको|रुकू|रुकों|रुक जा|रुक जाओ|रुकिए|रुकिये|रोको|रोक दो|बस करो|बस कर|बस कीजिए|स्टॉप|स्टाप|शांत हो|शांत रहो|खामोश|बंद करो|बंद हो जा|मत बोलो|रहने दो/,stopWord=t=>RX(STOPR).test(t)||RX(/^(साथी )?(बस|बस बस|ठीक है|ओके|ओके बस|ठीक है बस)$/).test(t);
+// her own voice also comes into the mic: a stop word that stands in what she is saying now does not count
+let SAYT='';const stopSaid=g=>{const t=norm(g),m=t.match(RX(STOPR));return stopWord(t)&&!(m&&norm(SAYT).includes(m[0]))||RX(/(^| )साथी( |$)/).test(t)&&!norm(SAYT).includes('साथी')};
 function stopTalk(){if(!talking)return;hush();lcd('Stopped','Ask again',2500);big('...');follow=now()+TALKMS}
 // takes her name and the small words off: what is left is the question
-function cutq(g){const t=norm(g),m=wakeAt(t);let q=m?t.slice(m.index+m[0].length).trim()||t.slice(0,m.index).trim():t;return{t,m,q:q.replace(RX(/^(जी|सुनो|सुनिए|अरे|हे|हेलो)\s+/),'').trim()}}
-function pre(g){const{m,q}=cutq(g);if(!m&&now()>follow&&!facing()||asking||talking||ACT||!brainOn()||q.split(' ').length<3||local1(q))return;think(q,!!m||now()<expect,true)}
+// words the phone writes down wrong again and again
+const FIXW=[[/पडत([ािीे])/g,'पढत$1'],[/पडा([ईयते])/g,'पढा$1'],[/(^| )सजा नंबर/g,'$1ज्यादा नंबर'],[/लास्ट मैन(?= |$)/g,'लास्ट मंथ'],[/मैं के (बारे|पास|कितन)/g,'मैम के $1'],[/(^| )मैथ्?स को/g,'$1मैथ्स में'],[/कंपलेन|कंप्लेन(?!्)/g,'कंप्लेंट'],[/(^| )(फिस|फ़िस)(?= |$)/g,'$1फीस']].map(x=>[RX(x[0]),ST(x[1])]),fixw=t=>FIXW.reduce((a,x)=>a.replace(x[0],x[1]),t);
+function cutq(g){const t=fixw(norm(g)),m=wakeAt(t);let q=m?t.slice(m.index+m[0].length).trim()||t.slice(0,m.index).trim():t;return{t,m,q:q.replace(RX(/^(जी|सुनो|सुनिए|अरे|हे|हेलो)\s+/),'').trim()}}
+function pre(g){const{m,q}=cutq(g);if(!m&&now()>follow&&now()>=expect&&!facing()&&!direct(q)||HALFR.test(q)||asking||talking||ACT||!brainOn()||q.split(' ').length<3||local1(q)||quick(q))return;think(q,woken(m,q),true)}
 // without her name: only when the setting allows it and a teacher she knows stands close in front, alone
 function facing(){if(C.wake!=='chehra')return false;const V=T.filter(x=>x.seen&&now()-x.seen<1500&&feet(x.box)<=7);return V.length>0&&!asker().e&&V.some(x=>feet(x.box)<=5)}
-function heard(g){const{t,m,q}=cutq(g);EST.heard++;if(m)EST.wake++;if(!m&&now()>follow&&!(facing()&&q.split(' ').length>1)){$('hd').textContent='Heard: '+g+'   (say "साथी" first)';return}
+// a question by its words. In the setting "no name needed" such a sentence counts as said to her; the AI still leaves out what was not meant for her
+const ASKR=RX(/क्या|कौन|कब|कहां|कहाँ|कितन|कैस|क्यों|किस|किन|बताओ|बताइए|बता दो|बताना|सुनाओ|सुनाइए|मतलब|याद दिला|मैसेज|संदेश|शिकायत|तारीफ|चुटकुला|पहेली/),direct=q=>C.wake==='seedha'&&wc(q)>1&&(ASKR.test(q)||SHORTR.test(q)&&now()<follow);
+const woken=(m,q)=>!!m||now()<expect||now()<follow&&wc(q)>2&&ASKR.test(q);let ALT=[];
+function heard(g,alt=[],soft=false){const{t,m,q}=cutq(g);EST.heard++;if(m)EST.wake++;if(!m&&now()>follow&&now()>=expect&&!direct(q)&&!(facing()&&q.split(' ').length>1)){$('hd').textContent='Heard: '+g+'   (say "साथी" first)';return}ALT=uniq(alt.map(x=>cutq(x).q)).filter(x=>x&&x!==q).slice(0,3);
  if(!q||!ACT&&RX(/^(जी|सुनो|सुनिए|अरे|हे)$/).test(q)){withAsk(async()=>{lcd('Yes, please ask','',5000);big('Yes, please ask');await speak(['boliye'])}).then(()=>{follow=now()+TALKMS;expect=now()+25000});return}
  if(!m&&!brainOn()&&answer(q).k[0]==='nahipata'&&!schoolAnswer(q,.6)&&!(aiOn()&&RX(/क्या|कौन|कब|कहां|कहाँ|कितन|कैसे|क्यों|किस|बताओ|बताइए|मतलब/).test(q)))return;                 // office talk that was not meant for Saathi
- let b;withAsk(async()=>{const w=!!m||now()<expect;expect=0;b=await reply(q,w)}).then(()=>{if(b!==false)follow=now()+(C.mute?0:TALKMS)})}
-setInterval(()=>{const w=wantEar();if(EAR&&now()-earLive>50000){earLive=now();earOff()}if(w&&!EAR&&(!talking||longTalk))ear();else if(!w&&EAR)earOff();const e=$('pm');e.className='pl '+(EAR?'on':earBad?'bad':'');e.lastElementChild.textContent=EAR?'Listening':earBad||'Mic'},250);
+ let b;withAsk(async()=>{const w=!soft&&woken(m,q);expect=0;b=await reply(q,w)}).then(()=>{if(b!==false)follow=now()+(C.mute?0:TALKMS)})}
+const earTick=()=>{const w=wantEar();if(EAR&&now()-earLive>50000){earLive=now();earOff()}if(w&&!EAR&&(!talking||longTalk))ear();else if(!w&&EAR)earOff();const e=$('pm');e.className='pl '+(EAR?'on':earBad?'bad':'');e.lastElementChild.textContent=EAR?'Listening':earBad||'Mic'};setInterval(earTick,150);
 $('ask').onclick=()=>withAsk(async()=>{if(!SR){note('Asking by voice works only in Chrome. Please type.');return}$('ask').disabled=true;try{lcd('Yes, please ask','',60000);big('Yes, please ask');await speak(['boliye']);lcd('Listening...','',60000);let g;try{g=await listen()}catch(e){const m={network:'netnahi','not-allowed':'','audio-capture':''}[e.message];note({network:'No internet, so I cannot hear.','not-allowed':'The mic is not allowed. Choose Allow at the top.','audio-capture':'Mic not found.'}[e.message]||'Mic: '+e.message);if(m)await speak([m]);return}if(!g){lcd('Once more','please',3000);await speak(['samajh']);return}lcd('Thinking...','',60000);await reply(g)}finally{$('ask').disabled=false;if(lcdHold>now()+20000)lcdHold=0}});
 $('qf').onsubmit=e=>{e.preventDefault();const q=$('qi').value.trim();if(!q)return;$('qi').value='';withAsk(()=>reply(q))};
 $('intro').onclick=()=>withAsk(()=>show2('intro'));$('film').onclick=()=>withAsk(()=>show2('film'));

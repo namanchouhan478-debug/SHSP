@@ -27,7 +27,7 @@ async function deep(o,x,F){if(!rich(o)||!F||!x.t||/कृपया|बताऊ�
   if(o.f==='top'&&o.part==='attendance'&&o.neg){const w=await look({f:'att_low',c,d:o.d||'',d2:o.d2||''},true);if(w.ok&&w.all)E.push(`कुल ${w.all} में से ${w.u50} विद्यार्थी 50 प्रतिशत से कम आए हैं, और ${w.u75} विद्यार्थी 75 प्रतिशत से कम।`)}
   if(o.f==='complaints'){const r=await look({f:'comp_kinds',c});if(r.ok){if((r.kinds||[]).length)E.push('इस सत्र में सबसे ज़्यादा: '+r.kinds.map(y=>kindHi(y.n)+' '+y.v).join(', ')+'।');if(c===null&&(r.cls||[]).length)E.push('कक्षाओं में: '+r.cls.map(y=>cn(y.so)+' '+y.v).join(', ')+'।')}}
   if(o.f==='fees_total'&&c===null){const r=await look({f:'top_class',part:'fees'});if(r.ok&&(r.cls||[]).length)E.push('कक्षा के हिसाब से बाकी: '+row(r.cls.filter(y=>+y.v>0),rs,4))}
-  if(o.f==='class_teacher'&&c!==null){const K=F.cls.find(y=>y.so===c);if(K)E.push(`इस कक्षा में ${K.t} विद्यार्थी हैं, ${K.b} लड़के और ${K.g} लड़कियाँ।`)}
+  if(o.f==='class_teacher'&&c!==null&&all){const K=F.cls.find(y=>y.so===c);if(K)E.push(`इस कक्षा में ${K.t} विद्यार्थी हैं, ${K.b} लड़के और ${K.g} लड़कियाँ।`)}
   if(o.f==='holiday'){let y=F.d,n=0;const h=z=>(F.off||[0]).includes(new Date(z+'T12:00:00').getDay())||(F.hol||[]).some(q=>q.d===z);while(h(y)&&n++<90)y=plusD(y,1);const l=(F.hol||[]).filter(q=>q.d>y&&!x.t.includes(dx(q.d))).slice(0,all?8:2);if(l.length)E.push('आगे के अवकाश: '+l.map(q=>dx(q.d)+(hname(q.n)?', '+hname(q.n).replace(/छुट्टियों$/,'छुट्टियाँ'):'')).join('; ')+'।')}
  }catch(e){console.error(e)}
  return E.join(' ')}

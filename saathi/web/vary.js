@@ -4,9 +4,9 @@
 const BAG={};function pickV(k,l){if(l.length<2)return l[0]||'';let b=BAG[k];if(!b||!b.l.length||b.n!==l.length){const last=b&&b.last;b=BAG[k]={n:l.length,last,l:l.map((_,i)=>i).sort(()=>Math.random()-.5)};if(b.l[0]===last)b.l.push(b.l.shift())}const i=b.l.shift();b.last=i;return l[i]}
 const part3=()=>{const h=new Date().getHours();return h<12?'सुप्रभात':h<17?'नमस्कार':'शुभ संध्या'};
 const VLINE={
- boliye:['जी, पूछिए।','जी, बताइए।','जी, मैं सुन रही हूँ।','जी, कहिए, क्या जानना है?','जी, हाज़िर हूँ।','जी, क्या मदद करूँ?'],
- samajh:['क्षमा कीजिए, मैं समझ नहीं पाई। एक बार फिर बोलिए।','ठीक से सुनाई नहीं दिया, कृपया दोबारा कहिए।','माफ़ कीजिए, थोड़ा साफ़ बोलिए, मैं फिर से सुनती हूँ।'],
- eksec:['एक सेकंड, देखती हूँ।','ज़रा रुकिए, अभी बताती हूँ।','बस एक पल।','अभी देखकर बताती हूँ।'],
+ boliye:['जी, पूछिए।','जी!','हाँ जी, बताइए।','जी, कहिए।','हाज़िर हूँ!','जी, सुन रही हूँ।'],
+ samajh:['यह मैं पकड़ नहीं पाई। एक बार फिर बोलिए।','आवाज़ थोड़ी कटी, दोबारा कहिए।','ज़रा पास आकर एक बार फिर बोलिए, मैं सुन रही हूँ।'],
+ eksec:['देखती हूँ।','हम्म, एक पल।','अभी बताती हूँ।','बस देख रही हूँ।'],
  theek:['ठीक है।','जी, कर दिया।','हो गया।'],chup:['ठीक है, मैं चुप रहूँगी।','जी, अब नहीं बोलूँगी।'],bolungi:['ठीक है, अब मैं बोलूँगी।','जी, मैं वापस आ गई।'],
  hello:['नमस्ते!','नमस्कार, स्वागत है।','नमस्ते, विद्यालय में आपका स्वागत है।'],ready:['साथी तैयार है।','मैं तैयार हूँ।','नमस्कार, साथी हाज़िर है।'],
  nahipata:['क्षमा कीजिए, इसका जवाब मुझे अभी नहीं आता।','यह मुझे अभी नहीं पता, पर मैं सीख रही हूँ।','इसका पक्का जवाब मेरे पास नहीं है, इसलिए अंदाज़ा नहीं लगाऊँगी।'],
@@ -46,11 +46,11 @@ function extraKid(pt,s){const E=[];const X=s.exams||[],a=X[0],b=X[1];
  if(pt==='fees'&&s.fee&&+s.fee.total>0)E.push(`यानी साल की ${pct(+s.fee.paid,+s.fee.total)} प्रतिशत फीस जमा हो चुकी है।`);
  if(pt==='general'&&s.good)E.push(`अच्छे काम की ${s.good} बातें भी दर्ज हैं।`);if(pt==='general'&&s.bus)E.push(`बस का रास्ता ${s.bus.r} वाला है।`);if(pt==='complaints'&&!s.comp)E.push('यह अच्छी बात है।');return E}
 // the main sentence itself in other words (same numbers)
-function reword(o,t,F){if(!F)return t;const K=o.c>=0?F.cls.find(x=>x.so===o.c):null,X=K?[K]:F.cls,S=k=>X.reduce((s,x)=>s+(x[k]||0),0),n=S('t'),b=S('b'),g=S('g'),w=K?cn(o.c):'';
+function reword(o,t,F){if(!F||o.f==='count'&&!rich(o))return t;const K=o.c>=0?F.cls.find(x=>x.so===o.c):null,X=K?[K]:F.cls,S=k=>X.reduce((s,x)=>s+(x[k]||0),0),n=S('t'),b=S('b'),g=S('g'),w=K?cn(o.c):'';
  if(o.f==='count'&&n)return pickV('rw'+(K?1:0),K?[t,`${w} में ${n} बच्चे पढ़ते हैं, ${b} लड़के और ${g} लड़कियाँ।`,`${n} विद्यार्थी। ${w} में लड़के ${b} हैं और लड़कियाँ ${g}।`,`${w} की संख्या ${n} है। इनमें ${b} लड़के, ${g} लड़कियाँ।`]:[t,`इस समय ${n} बच्चे हमारे विद्यालय में पढ़ रहे हैं, ${b} लड़के और ${g} लड़कियाँ।`,`${n} विद्यार्थी। लड़के ${b} हैं और लड़कियाँ ${g}।`,`हमारा परिवार ${n} बच्चों का है। ${b} लड़के, ${g} लड़कियाँ।`]);
  if(o.f==='teacher_count'){const m=t.match(/\d+/);if(m)return pickV('rwt',[t,`हमारे यहाँ ${m[0]} शिक्षक पढ़ाते हैं।`,`${m[0]} शिक्षक मिलकर यह विद्यालय चलाते हैं।`])}
  return t}
-const OPEN=['','','जी, ','अभी देखा, ','बताती हूँ। ','एस एच एस पी के अनुसार, '];let askedF={};
+const OPEN=['','','','','जी, '];let askedF={};
 // a fresh opening, the exact fact, and one more true thing that was not said last time
-function dress(o,t,kid){if(!t||o.f==='about'||o.f==='qa'||/कृपया|बताऊँ|नहीं मिल|दर्ज नहीं|जुड़ना|अनुमति|नहीं बता|केवल/.test(t))return t;const key=[o.f,o.c,o.s,(o.names||[])[0]||'',o.part].join('|'),F=fx();let E=[];try{E=kid?extraKid(o.part||'general',kid):F&&!o.d&&!o.d2?extra(o,F):[]}catch(e){console.error(e)}
- const again=askedF[key]&&now()-askedF[key]<120000;askedF={[key]:now()};t=reword(o,t,F);const op=again?pickV('again',['फिर से बता दूँ। ','एक बार और सुन लीजिए। ','जी, वही बात, ']):pickV('open',OPEN);E=E.filter(x=>!t.includes(x));return op+t+(E.length?' '+pickV('x'+key,E):'')}
+function dress(o,t,kid){if(!t||o.f==='about'||o.f==='maker'||o.f==='qa'||/कृपया|बताऊँ|नहीं मिल|दर्ज नहीं|जुड़ना|अनुमति|नहीं बता|केवल/.test(t))return t;const key=[o.f,o.c,o.s,(o.names||[])[0]||'',o.part,o.rest||'',o.when,norm(o.q||String(Math.random()))].join('|'),F=fx();let E=[];if(rich(o))try{E=kid?extraKid(o.part||'general',kid):F&&!o.d&&!o.d2?extra(o,F):[]}catch(e){console.error(e)}
+ const again=askedF[key]&&now()-askedF[key]<120000;askedF={[key]:now()};t=reword(o,t,F);const md=again?'':mood(o,t),op=md||again?md||pickV('again',['ज़रूर, दोबारा सुनिए। ','एक बार और। ','दोबारा बताती हूँ। ']):pickV('open',OPEN);E=E.filter(x=>!t.includes(x));return op+t+(E.length?' '+pickV('x'+key,E):'')}
