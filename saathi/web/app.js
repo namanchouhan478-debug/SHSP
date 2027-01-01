@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i),sleep=m=>new Promise(r=>setTimeout(r,m)),n
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
 const api=(u,b,t=4000)=>fetch('/api/'+u,b===undefined?{signal:AbortSignal.timeout(t)}:{method:'POST',headers:{'X-Saathi':'1'},body:JSON.stringify(b),signal:AbortSignal.timeout(t)}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
 // ---------------------------------------------------------------- saved data
-let P=[],C={again:'1',shcode:'',sv:0,aicode:'',ailim:'50',sun:'saamne',dop:'14',far:'8',vol:'90',kaam:true,mot:true,mount:false,rp:false,rt:false,cam:'',mute:false,up:true,one:true},day={};
+let P=[],C={again:'1',shcode:'',sv:0,aicode:'',ailim:'100',sun:'saamne',dop:'14',far:'8',vol:'90',kaam:true,mot:true,mount:false,rp:false,rt:false,cam:'',mute:false,up:true,one:true},day={};
 async function loadData(){const d=await api('data');P=(d.people||[]).map(p=>({...p,d:p.d.map(a=>new Float32Array(a))}));Object.assign(C,d.set||{});day=d.day||{}}
 let sv=0;function save(){clearTimeout(sv);sv=setTimeout(()=>api('data',{people:P.map(p=>({...p,d:p.d.map(a=>Array.from(a,x=>Math.round(x*1e5)/1e5))})),set:C,day}).catch(e=>note('Not saved: '+e.message)),250)}
 // ---------------------------------------------------------------- voice
@@ -129,7 +129,8 @@ let shT=0;function show(){if(now()-shT<1000)return;shT=now();if(!$('rd').open)re
 let asking=false;
 // names of teachers are told only to a teacher whom Saathi knows
 const sayName=n=>{const f=find(n);return f?'b_'+f[0].slice(2):{t:n+' जी'}};
-async function reply(q){KNOWN=!!(L&&L.name&&now()-L.seen<5000);const r=answer(q);let k=r.k.map(x=>x.name?sayName(x.name):x),a=r.a;if(!/^(V|MUTE|UNMUTE|javab|KAAM|FILM|INTRO)/.test(k[0])){const x=schoolAnswer(q,k[0]==='nahipata'||k[0]==='office'||k[0]==='hello'?.58:.74);if(x)return saySchool(q,x)}if(k[0]==='MAUSAM')return weather(q);if(k[0]==='nahipata'&&(C.aicode.length>=8||C.shcode&&LK.ok))return askAI(q);if(k[0]==='FILM'||k[0]==='INTRO'){await show2(k[0]==='FILM'?'film':'intro');return}
+async function reply(q,woke=true){if(brainOn()&&!local1(q)){const b=await brain(q,woke);if(b!==null)return b;if(!woke)return false}
+ KNOWN=!!(L&&L.name&&now()-L.seen<5000);const r=answer(q);let k=r.k.map(x=>x.name?sayName(x.name):x),a=r.a;if(!/^(V|MUTE|UNMUTE|javab|KAAM|FILM|INTRO)/.test(k[0])){const x=schoolAnswer(q,k[0]==='nahipata'||k[0]==='office'||k[0]==='hello'?.58:.74);if(x)return saySchool(q,x)}if(k[0]==='MAUSAM')return weather(q);if(k[0]==='nahipata'&&(C.aicode.length>=8||C.shcode&&LK.ok))return askAI(q);if(k[0]==='FILM'||k[0]==='INTRO'){await show2(k[0]==='FILM'?'film':'intro');return}
  if(k[0]==='KAAM'){const p=L&&L.name&&P.find(x=>x.n===L.name);k=[!p?'dekhkar':p.k==null?'kaamnahi':'k'+Math.min(p.k,11)];a=p&&p.k!=null?'Work left: '+p.k:LINES[k[0]]}
  if(/^(V|MUTE|UNMUTE)/.test(k[0])){const c=k[0],v=+C.vol;let say='theek',t;if(c==='MUTE'){hist(q,'→ muted');lcd('OK','Muted',3000);await speak(['chup']);C.mute=true}else{C.mute=false;if(c==='UNMUTE')say='bolungi';else C.vol=String(c==='VMAX'?100:clampN(v+(c==='VUP'?20:-20),20,100));vol();t=c==='UNMUTE'?'speaking again':'Volume '+C.vol;hist(q,'→ '+t);lcd('OK',t,3000);await speak([say])}vol();mute();document.querySelector('[data-s=vol]').value=C.vol;save();return}
  hist(q,'→ '+a);big(q,a);lcd(/^[\x20-\x7e]{1,16}$/.test(a)?'Answer:':'Saathi',/^[\x20-\x7e]{1,16}$/.test(a)?a:'speaking',9000);await speak(k);lcdHold=now()+1200}
@@ -156,6 +157,8 @@ async function weather(q){lcd('Weather','checking...',12000);let j;try{j=await(a
 const WAKE=RX(/(साथी|साथि|साती|सारथी|साथियों|साथ ही|सथी|शाथी|saathi|sathi|sati|sathee)/gi);// "Saathi" is often written down a little wrong; those words count only at the start of a sentence
 const WAKE0=RX(/^(साथ|साथे|साठी|हाथी|साक्षी|सांथी|साथिया|सती|सारथि|साथ में|सा थी)(?=\s|$)/);
 const wakeAt=t=>{WAKE.lastIndex=0;const m=[...t.matchAll(WAKE)].pop();if(m)return m;const z=t.match(WAKE0);return z&&Object.assign(z,{index:0})};
+let expect=0;                             // she has just asked something: the next words are for her
+const TALKMS=60000;                       // after an answer: one minute without saying her name again
 let earLive=0,EAR=null,earWait=0,earT=0,follow=0,earBad='',earTxt='';
 let moveAt=-1e9,faceAt=-1e9;const EST={st:0,res:0,heard:0,wake:0,err:''};
 // somebody is around: a face or any movement before the camera in the last minute
@@ -174,9 +177,9 @@ function ear(){const r=EAR=new SR();r.lang='hi-IN';r.continuous=true;r.interimRe
 let spokeChup=false,longTalk=false;
 function heard(g){const t=norm(g);const m=wakeAt(t);EST.heard++;if(m)EST.wake++;if(!m&&now()>follow){$('hd').textContent='Heard: '+g+'   (say "साथी" first)';return}
  let q=m?t.slice(m.index+m[0].length).trim()||t.slice(0,m.index).trim():t;q=q.replace(RX(/^(जी|सुनो|सुनिए|अरे|हे|हेलो)\s+/),'').trim();
- if(!q||RX(/^(जी|सुनो|सुनिए|अरे|हे)$/).test(q)){withAsk(async()=>{lcd('Yes, please ask','',5000);big('Yes, please ask');await speak(['boliye'])}).then(()=>follow=now()+15000);return}
- if(!m&&answer(q).k[0]==='nahipata'&&!schoolAnswer(q,.6)&&!(aiOn()&&RX(/क्या|कौन|कब|कहां|कहाँ|कितन|कैसे|क्यों|किस|बताओ|बताइए|मतलब/).test(q)))return;                 // office talk that was not meant for Saathi
- withAsk(()=>reply(q)).then(()=>{follow=now()+(C.mute?0:15000)})}
+ if(!q||RX(/^(जी|सुनो|सुनिए|अरे|हे)$/).test(q)){withAsk(async()=>{lcd('Yes, please ask','',5000);big('Yes, please ask');await speak(['boliye'])}).then(()=>{follow=now()+TALKMS;expect=now()+25000});return}
+ if(!m&&!brainOn()&&answer(q).k[0]==='nahipata'&&!schoolAnswer(q,.6)&&!(aiOn()&&RX(/क्या|कौन|कब|कहां|कहाँ|कितन|कैसे|क्यों|किस|बताओ|बताइए|मतलब/).test(q)))return;                 // office talk that was not meant for Saathi
+ let b;withAsk(async()=>{const w=!!m||now()<expect;expect=0;b=await reply(q,w)}).then(()=>{if(b!==false)follow=now()+(C.mute?0:TALKMS)})}
 setInterval(()=>{const w=wantEar();if(EAR&&now()-earLive>50000){earLive=now();earOff()}if(w&&!EAR&&(!talking||longTalk))ear();else if(!w&&EAR)earOff();const e=$('pm');e.className='pl '+(EAR?'on':earBad?'bad':'');e.lastElementChild.textContent=EAR?'Listening':earBad||'Mic'},250);
 $('ask').onclick=()=>withAsk(async()=>{if(!SR){note('Asking by voice works only in Chrome. Please type.');return}$('ask').disabled=true;try{lcd('Yes, please ask','',60000);big('Yes, please ask');await speak(['boliye']);lcd('Listening...','',60000);let g;try{g=await listen()}catch(e){const m={network:'netnahi','not-allowed':'','audio-capture':''}[e.message];note({network:'No internet, so I cannot hear.','not-allowed':'The mic is not allowed. Choose Allow at the top.','audio-capture':'Mic not found.'}[e.message]||'Mic: '+e.message);if(m)await speak([m]);return}if(!g){lcd('Once more','please',3000);await speak(['samajh']);return}lcd('Thinking...','',60000);await reply(g)}finally{$('ask').disabled=false;if(lcdHold>now()+20000)lcdHold=0}});
 $('qf').onsubmit=e=>{e.preventDefault();const q=$('qi').value.trim();if(!q)return;$('qi').value='';withAsk(()=>reply(q))};

@@ -2138,7 +2138,7 @@ tr.has-pr td:first-child { box-shadow: inset 4px 0 0 #16a34a; }
 .st-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 14px; align-items: start; }
 .st-chips { display: flex; flex-wrap: wrap; gap: 6px; } .st-chips .btn { white-space: normal; text-align: left; height: auto; }
 .st-job { display: flex; gap: 8px; align-items: center; padding: 8px 0; border: 0; border-top: 1px solid var(--grey-200); width: 100%; background: none; font: inherit; color: inherit; text-align: left; } .st-job > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.st-qi { cursor: pointer; } .st-qi > span:first-child { display: grid; gap: 2px; } #st-faces { max-height: 420px; overflow: auto; }
+.st-qi { cursor: pointer; } .st-qi > span:first-child { display: grid; gap: 2px; } #st-faces, #st-log { max-height: 420px; overflow: auto; }
 .st-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px 18px; margin: 0; } .st-dl dt { font-size: .82rem; color: var(--grey-600, #556); } .st-dl dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 /* print */
 .sa-phead { display: flex; gap: 4mm; align-items: center; justify-content: center; }
@@ -23115,7 +23115,7 @@ async function saathiPage(el) {
         draw();
     }
     function showKey(k, name) {
-        const m = u.openModal({ title: `Machine code — ${name}`, dismissible: false, body: `<p style="margin-top:0">Type this code in Saathi: <b>Setting → SHSP ka machine code → Jodo</b>. Write it down now, it is shown <b>only this once</b>.</p><div class="sa-key mono">${esc(k)}</div><p class="small muted">Do not send it to anyone.</p>`, footer: `<button class="btn btn-primary" data-x>Done</button>` });
+        const m = u.openModal({ title: `Machine code — ${name}`, dismissible: false, body: `<p style="margin-top:0">Type this code in Saathi: <b>Settings → SHSP machine code → Connect</b>. Write it down now, it is shown <b>only this once</b>.</p><div class="sa-key mono">${esc(k)}</div><p class="small muted">Do not send it to anyone.</p>`, footer: `<button class="btn btn-primary" data-x>Done</button>` });
         m.el.querySelector("[data-x]").onclick = m.close;
     }
     function draw() {
@@ -23138,6 +23138,8 @@ async function saathiPage(el) {
       <div class="card"><div class="card-body stack"><h3 style="margin:0">Teachers' faces</h3><p class="muted small" style="margin:0">Press Learn, then the teacher stands in front of Saathi. Its screen and voice tell where to look. About 20 seconds.</p><div id="st-faces"></div></div></div>
       <div class="card"><div class="card-body stack"><div class="section-title"><h3 style="margin:0">Questions and answers</h3><button class="btn btn-primary btn-sm" id="st-q">${icon("plus", 15)} Add</button></div><div id="st-qa"></div></div></div>
       <div class="card"><div class="card-body stack"><h3 style="margin:0">Settings</h3><form id="st-set" class="form">${SETS.map(([k, l, o]) => `<label class="field"><span>${l}</span><select name="${k}">${o.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>`).join("")}${TICK.map(([k, l]) => `<label class="check"><input type="checkbox" name="${k}"> <b>${l}</b></label>`).join("")}<div class="btn-row"><button class="btn btn-primary" type="submit">${icon("check", 16)} Save</button></div></form></div></div></div>
+      <div class="st-grid"><div class="card"><div class="card-body stack"><h3 style="margin:0">Who may ask about fees</h3><p class="muted small" style="margin:0">Saathi tells fees aloud only when it sees one of these teachers and no stranger beside. Every teacher it knows may ask about a child's class, attendance, marks, complaints and bus.</p><div id="st-fee"></div></div></div>
+      <div class="card"><div class="card-body stack"><h3 style="margin:0">What people asked (7 days)</h3><p class="muted small" style="margin:0">Press a question to write Saathi's answer for it.</p><div id="st-log"></div></div></div></div>
       <div class="card"><div class="card-body stack"><h3 style="margin:0">Report from the machine</h3><div id="st-rep"></div><div class="sa-mbtns"><button class="btn btn-sm" id="st-key">${icon("key", 14)} New code</button><button class="btn btn-sm" id="st-on"></button></div></div></div></div>`;
             wire();
         }
@@ -23150,7 +23152,7 @@ async function saathiPage(el) {
             r.oninput = () => $(".st-v b", el).textContent = r.value;
             r.onchange = () => call(() => api.saathiSave(m.id, { vol: r.value }), "Volume " + r.value);
         }
-        const now = JSON.stringify([d.jobs, d.qa, i.faces, d.teachers.length, on]);
+        const now = JSON.stringify([d.jobs, d.qa, i.faces, d.teachers.length, on, s.fees, (d.log || [])[0], (d.log || []).length]);
         $("#st-rep", el).innerHTML = !m.last_seen_at ? `<p class="muted" style="margin:0">Saathi has not connected yet. Type the machine code in it.</p>` : `<dl class="st-dl">${[["Camera", i.cam ? "Working" : "Not found"], ["Arduino (neck)", i.uno ? "Connected" : "Not connected"], ["LCD", i.lcd ? "Connected" : "Not connected"], ["Mic", i.mic === "ok" ? "OK" : i.mic || "-"], ["Finds a face in", i.dm ? i.dm + " ms" : "-"], ["Knows a name in", i.ms ? i.ms + " ms" : "-"], ["Greetings since start", i.hi ?? 0], ["AI questions today", i.aion ? i.ai ?? 0 : "AI not connected"], ["Running for", i.up == null ? "-" : i.up < 60 ? i.up + " min" : Math.round(i.up / 60) + " h"], ["Version", i.fw || "-"], ["Last problem", i.err || "None"]].map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(String(b))}</dd></div>`).join("")}</dl>`;
         $("#st-on", el).textContent = m.is_active ? "Turn off" : "Turn on";
         if (now === sig)
@@ -23165,6 +23167,12 @@ async function saathiPage(el) {
         $$("[data-l]", el).forEach((b) => b.onclick = () => learn(Number(b.dataset.l), nm(b.dataset.l)));
         $$("[data-f]", el).forEach((b) => b.onclick = async () => { if (await u.confirmDialog({ title: "Forget face", message: `Remove the face of ${nm(b.dataset.f)} from Saathi?`, confirmText: "Forget", danger: true }))
             call(() => api.saathiJob(m.id, "forget", null, Number(b.dataset.f)), "Saathi will forget this face"); });
+        const fe = new Set(s.fees || []), kn = d.teachers.filter((t) => F.has(t.id) || fe.has(t.id));
+        $("#st-fee", el).innerHTML = kn.length ? kn.map((t) => `<label class="check" style="padding:6px 0"><input type="checkbox" data-fee="${t.id}" ${fe.has(t.id) ? "checked" : ""}> <b>${esc(t.name)}</b></label>`).join("") : `<p class="muted small" style="margin:0">First let Saathi learn a face.</p>`;
+        $$("[data-fee]", el).forEach((b) => b.onchange = () => call(() => api.saathiSave(m.id, { fees: $$("[data-fee]", el).filter((x) => x.checked).map((x) => Number(x.dataset.fee)) }), "Saved"));
+        const lg = d.log || [];
+        $("#st-log", el).innerHTML = lg.length ? lg.map((x, n) => `<button type="button" class="st-job st-qi" data-g="${n}"><span><b>${esc(x.q)}</b><span class="small muted">${esc(x.a === "(private)" ? "Answered (details not kept)" : x.a || "Did not understand")}</span><span class="small muted">${esc(u.fmtDateTime(x.at))}${x.who ? " · " + esc(x.who) : ""}</span></span></button>`).join("") : `<p class="muted small" style="margin:0">Nothing yet.</p>`;
+        $$("[data-g]", el).forEach((b) => b.onclick = () => ask(null, lg[b.dataset.g].q));
         $("#st-qa", el).innerHTML = d.qa.length ? d.qa.map((q) => `<button type="button" class="st-job st-qi" data-q="${q.id}"><span><b>${esc(q.asks[0])}</b><span class="small muted">${esc(q.answer)}</span></span>${q.is_active ? "" : `<span class="sa-chip sa-none">Off</span>`}</button>`).join("") : `<p class="muted small" style="margin:0">Write what people ask at the office: school time, holidays, papers for admission, bus. Saathi answers in your words.</p>`;
         $$("[data-q]", el).forEach((b) => b.onclick = () => ask(d.qa.find((q) => String(q.id) === b.dataset.q)));
     }
@@ -23177,8 +23185,8 @@ async function saathiPage(el) {
         } u.withBusy(e.currentTarget, async () => { if (await call(() => api.saathiJob(d.machine.id, "learn", null, id, true), "Saathi is calling " + name))
             m.close(); }); };
     }
-    function ask(q) {
-        const m = u.openModal({ title: q ? "Change answer" : "New question", body: `<form class="form" id="qf"><label class="field"><span>How people ask it (one way in a line)</span><textarea id="qa" rows="4" placeholder="स्कूल का समय क्या है&#10;स्कूल कब खुलता है">${esc((q?.asks || []).join("\n"))}</textarea><span class="hint">Write in Hindi. 2 or 3 ways make it understand better.</span></label><label class="field"><span>Saathi's answer</span><textarea id="qs" rows="3" maxlength="500">${esc(q?.answer || "")}</textarea></label><label class="check"><input type="checkbox" id="qo" ${!q || q.is_active ? "checked" : ""}> <b>Use this answer</b></label></form>`,
+    function ask(q, text) {
+        const m = u.openModal({ title: q ? "Change answer" : "New question", body: `<form class="form" id="qf"><label class="field"><span>How people ask it (one way in a line)</span><textarea id="qa" rows="4" placeholder="स्कूल का समय क्या है&#10;स्कूल कब खुलता है">${esc((q?.asks || (text ? [text] : [])).join("\n"))}</textarea><span class="hint">Write in Hindi. 2 or 3 ways make it understand better.</span></label><label class="field"><span>Saathi's answer</span><textarea id="qs" rows="3" maxlength="500">${esc(q?.answer || "")}</textarea></label><label class="check"><input type="checkbox" id="qo" ${!q || q.is_active ? "checked" : ""}> <b>Use this answer</b></label></form>`,
             footer: `${q ? `<button class="btn btn-ghost" data-d>Delete</button>` : ""}<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-go>${icon("check", 16)} Save</button>` });
         const v = (i) => m.el.querySelector(i);
         v("[data-x]").onclick = m.close;
