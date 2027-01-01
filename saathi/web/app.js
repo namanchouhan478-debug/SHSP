@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i),sleep=m=>new Promise(r=>setTimeout(r,m)),n
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
 const api=(u,b,t=4000)=>fetch('/api/'+u,b===undefined?{signal:AbortSignal.timeout(t)}:{method:'POST',headers:{'X-Saathi':'1'},body:JSON.stringify(b),signal:AbortSignal.timeout(t)}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
 // ---------------------------------------------------------------- saved data
-let P=[],C={again:'1',shcode:'',sv:0,aicode:'',ailim:'50',sun:'saamne',dop:'14',far:'8',vol:'90',kaam:true,mot:true,mount:false,rp:false,rt:false,cam:'',mute:false,up:true},day={};
+let P=[],C={again:'1',shcode:'',sv:0,aicode:'',ailim:'50',sun:'saamne',dop:'14',far:'8',vol:'90',kaam:true,mot:true,mount:false,rp:false,rt:false,cam:'',mute:false,up:true,one:true},day={};
 async function loadData(){const d=await api('data');P=(d.people||[]).map(p=>({...p,d:p.d.map(a=>new Float32Array(a))}));Object.assign(C,d.set||{});day=d.day||{}}
 let sv=0;function save(){clearTimeout(sv);sv=setTimeout(()=>api('data',{people:P.map(p=>({...p,d:p.d.map(a=>Array.from(a,x=>Math.round(x*1e5)/1e5))})),set:C,day}).catch(e=>note('Not saved: '+e.message)),250)}
 // ---------------------------------------------------------------- voice
@@ -18,10 +18,19 @@ function speak(list){return new Promise(res=>{queue.push({list,res});pump()})}
 async function pump(){if(talking)return;const j=queue.shift();if(!j)return;talking=true;const run=++voiceRun;
  try{let run2=[];const flush=async()=>{if(!run2.length)return;const B=await Promise.all(run2.map(clip));run2=[];if(run!==voiceRun)return;let t=audio().currentTime+.04;cur=[];for(const b of B){const s=AC.createBufferSource();s.buffer=b;s.connect(gain);s.start(t);cur.push(s);t+=b.duration}
    const end=now()+(t-AC.currentTime)*1000;while(now()<end&&run===voiceRun)await sleep(40);cur=[]};
+  if(C.one&&j.list[0]!=='film'&&!j.list.some(x=>x instanceof AudioBuffer)){spokeChup=j.list.includes('chup');longTalk=true;const ok=await sayOne(textOf(j.list),run);longTalk=false;if(ok||run!==voiceRun)throw 0}
   spokeChup=j.list.includes('chup');longTalk=j.list.length&&typeof j.list[0]!=='string'||/^(film|intro|q_)/.test(j.list[0]);for(const x of j.list){if(run!==voiceRun)break;if(typeof x==='string'||x instanceof AudioBuffer)run2.push(x);else{await flush();const v=hiVoice();if(v&&!C.mute&&run===voiceRun)await Promise.race([sleep(4000+x.t.length*130),new Promise(r=>{const u=new SpeechSynthesisUtterance(x.t);u.voice=v;u.lang='hi-IN';u.volume=+C.vol/100;u.onend=u.onerror=r;speechSynthesis.speak(u)})])}}
-  await flush()}catch(e){console.error(e);note(e.message)}
+  await flush()}catch(e){if(e){console.error(e);note(e.message)}}
  talking=false;longTalk=false;lastTalk=now();earOff();j.res();pump()}
 let lastTalk=-1e9;
+// the browser's Hindi voice says everything, so that ready lines and answers sound the same. Without internet the recorded voice takes over.
+const PN={};for(const x of NAMES)PN[x[0].slice(2)]=x[1];
+const textOf=l=>l.map(x=>typeof x!=='string'?x.t:x==='intro'?LINES.introT:x.startsWith('p_')?'नमस्ते, '+PN[x.slice(2)]+' जी।':x.startsWith('b_')?PN[x.slice(2)]+' जी,':LINES[x]||'').join(' ').replace(/एसएचएसपी/g,'एस एच एस पी').replace(/\s+/g,' ').trim();
+let oneBad=0,noVoices=false;if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{noVoices=false};
+async function sayOne(t,run){for(let i=0;i<10&&window.speechSynthesis&&!speechSynthesis.getVoices().length&&navigator.onLine&&!noVoices;i++)await sleep(150);if(window.speechSynthesis&&!speechSynthesis.getVoices().length)noVoices=true;const v=hiVoice();if(!v||!t||C.mute||!v.localService&&!navigator.onLine||now()<oneBad)return false;let any=false;
+ for(const x of t.split(/(?<=[।?!])\s+/)){if(run!==voiceRun)return true;const r=await new Promise(ok=>{let st=false;const u=new SpeechSynthesisUtterance(x),a=setTimeout(()=>{if(!st)ok('late')},4000),b=setTimeout(()=>ok('long'),6000+x.length*160);const end=r=>{clearTimeout(a);clearTimeout(b);ok(r)};u.voice=v;u.lang='hi-IN';u.volume=+C.vol/100;u.onstart=()=>{st=true;any=true};u.onend=()=>end('');u.onerror=e=>end(e.error||'error');speechSynthesis.speak(u)});
+  if(r&&run===voiceRun&&r!=='long'){speechSynthesis.cancel();lastErr=clock()+' voice: '+r;if(!any){oneBad=now()+60000;return false}}}
+ return true}
 // ---------------------------------------------------------------- names
 const low=s=>s.trim().toLowerCase().replace(/\s+(ji|जी|sir|madam|mam|maam)$/,'').replace(/\s+/g,' ');
 const find=n=>{const a=low(n),b=ST(a),f=a.split(' ')[0],g=b.split(' ')[0];return NAMES.find(x=>x[2].includes(a)||ST(x[1])===b)||NAMES.find(x=>x[2].includes(f)||ST(x[1])===g)};
@@ -89,13 +98,16 @@ async function greet(x){const p=P.find(q=>q.n===x.name);if(!p){lastHello=now();l
  const k=p.k,say=k!=null&&C.kaam;fresh();const mot=C.mot&&!(k>0)&&!day.m[p.n];
  const t2=()=>{if(k!=null)lcd(k?'Work left: '+k:'All work done',n+' ji',4200);else lcd('Namaste',n+' ji',2500)};
  hist(n,k!=null?(k?'Work left: '+k:'all work done'):'Namaste');await speak(a);t2();if(say)await speak(['k'+Math.min(k,11)]);if(mot){day.m[p.n]=1;save();await speak(['m'+(1+Math.floor(Math.random()*6))])}}
-const H5=[];function hist(a,b){H5.unshift('<div>'+clock()+' <b>'+esc(a)+'</b> '+esc(b)+'</div>');H5.length=Math.min(3,H5.length);$('log').innerHTML=H5.join('')}const note=t=>{lastErr=clock()+' '+t;hist('Note:',t)};
+let histT=0;const H5=[];function hist(a,b){H5.unshift('<div>'+clock()+' <b>'+esc(a)+'</b> '+esc(b)+'</div>');H5.length=Math.min(3,H5.length);clearTimeout(histT);histT=setTimeout(()=>{H5.length=0;$('log').innerHTML='';$('hd').textContent=''},180000);$('log').innerHTML=H5.join('')}const note=t=>{lastErr=clock()+' '+t;hist('Note:',t)};
 // one person at a time: stay on L until the greeting is over, then move to the next one
 function pick(A,t){if(busy())return;if(L&&L.said&&L.over&&L.name&&school()&&t-L.over>5000&&due(L.name)){L.said=0;L.fin=0;L.from=t}if(L){const here=A.includes(L);if(!here&&(t-L.seen>3000||t-L.seen>1200&&A.some(x=>!done(x,t))))L=null;else if(here&&(L.said?L.over&&t-L.over>HOLD:t-L.from>6000)){L.fin=t;const n=A.filter(x=>x!==L&&!done(x,t)).sort((a,b)=>area(b.box)-area(a.box))[0];if(n){L=n;L.from=t;L.said=0}}}
  if(!L){const n=A.filter(x=>!done(x,t)).sort((a,b)=>area(b.box)-area(a.box))[0]||A[0];if(n){L=n;L.from=t;L.said=L.over=done(n,t)?t:0}}
  if(L&&!L.said&&!done(L,t)&&L.name!==null&&t>hold&&A.includes(L)&&feet(L.box)<=+C.far&&(L.name||P.length&&t-L.born>1000)){const x=L;x.said=t;x.over=0;greet(x).finally(()=>{x.over=now()})}}
 const busy=()=>asking;
-async function loop(){let prev=now();for(;;){const t00=now();try{if(vid.videoWidth&&!INFO.lost){let t=now();sn.width=vid.videoWidth;sn.height=vid.videoHeight;sx.drawImage(vid,0,0);
+// any movement in the picture (not while the neck itself turns)
+const mc=document.createElement('canvas'),mx=mc.getContext('2d',{willReadFrequently:true});mc.width=32;mc.height=24;let mp=null;
+function moving(){mx.drawImage(vid,0,0,32,24);const d=mx.getImageData(0,0,32,24).data,a=new Uint8Array(768);let n=0;for(let i=0;i<768;i++){a[i]=(d[4*i]+d[4*i+1]*2+d[4*i+2])>>2;if(mp&&Math.abs(a[i]-mp[i])>22)n++}mp=a;if(n>12&&n<600&&!(C.mount&&H.uno&&now()-N.look<2500))moveAt=now()}
+async function loop(){let prev=now();for(;;){const t00=now();try{if(vid.videoWidth&&!INFO.lost){let t=now();sn.width=vid.videoWidth;sn.height=vid.videoHeight;sx.drawImage(vid,0,0);moving();
  const D=(await faceapi.detectAllFaces(sn,OPT)).sort((a,b)=>b.box.area-a.box.area).slice(0,6),t1=now();push(S.dm,t1-t,60);
  if(E){L=null;T=D.slice(0,1).map(b=>({box:b.box}));const two=D[1]&&D[1].box.area>.45*D[0].box.area;const r=D[0]&&!two?{detection:D[0],descriptor:await rec(D[0])}:null;if(E)enrol(r,two)}
  else{const A=[];for(const b of D){const c=mid(b.box);let o=null,q=1e9;for(const x of T)if(!A.includes(x)){const m=mid(x.box),d=Math.hypot(m[0]-c[0],m[1]-c[1]);if(d<b.box.width*(t1-x.seen>900?1.3:.9)&&d<q){q=d;o=x}}if(!o)o={h:[],name:null,at:0,born:t1};o.box=b.box;o.b=b;o.seen=t1;A.push(o)}
@@ -104,7 +116,7 @@ async function loop(){let prev=now();for(;;){const t00=now();try{if(vid.videoWid
   for(const x of todo){t=now();const m=match(await rec(x.b));x.at=now();push(S.ms,x.at-t,60);push(x.h,m&&m.n||'',3);x.v=m?m.v:9;S.f++;if(m)push(S.near,m.v,60);if(m&&m.n){S.k++;S.names[m.n]=(S.names[m.n]||0)+1}else S.u++;
    const top=x.h.find(y=>x.h.filter(z=>z===y).length>=2);if(top!==undefined&&(top||x.h.length===3))x.name=top;else if(x.name&&m&&m.n!==x.name)x.name=null}
   for(const x of A)if(x.name)for(const y of A)if(y!==x&&y.name===x.name)(x.v<=y.v?y:x).name=null;
-  if(A.length)lastSeen=t1;pick(A,now());const left=A.filter(x=>x!==L&&!done(x,t1)).length;
+  if(A.length)lastSeen=faceAt=t1;pick(A,now());const left=A.filter(x=>x!==L&&!done(x,t1)).length;
   if(!asking){if(L&&A.length){const n=L.name?lat(P.find(p=>p.n===L.name)||{n:L.name}):'',f=feet(L.box);big(n?'Namaste, '+n+' ji':L.name===''?(P.length?'Unknown person':'I can see a face'):'Looking...',!P.length?'type the name on the right and press Learn':f>+C.far?'too far ('+f+' feet), please come closer':A.length>1?A.length+' people. '+(left?left+' still waiting':'all greeted'):'')
     if(now()>lcdHold)n?lcd(n+' ji',now()<follow?'Listening':clock()):lcd('Looking...',clock())}
    else if(A.length)big('Looking...');else if(t1-lastSeen>900){big('Nobody in view','please come in front of the camera');if(t1-lastSeen>4000&&!talking)lcdHold=0;idle()}}}
@@ -115,7 +127,9 @@ async function loop(){let prev=now();for(;;){const t00=now();try{if(vid.videoWid
 let shT=0;function show(){if(now()-shT<1000)return;shT=now();if(!$('rd').open)return;const r=[['Faces checked',S.f+' times'],['Names recognised',S.f?S.k+' ('+Math.round(100*S.k/S.f)+'%)':'0'],['Said unknown',S.u],...Object.entries(S.names).map(([n,c])=>['- '+esc(n),c+' times']),['Most at one time',S.mx+' people'],['Time to find a face',S.dm.length?Math.round(avg(S.dm))+' ms':'-'],['Time for one name',S.ms.length?Math.round(avg(S.ms))+' ms':'-'],['Match (below 0.50 is good)',S.near.length?avg(S.near).toFixed(2):'-'],['Camera',INFO.cam||'-'],['Chip',INFO.be||'-'],['Uno',H.uno?H.uno+(H.lcd?', LCD '+H.lcd:', no LCD'):'no'],['Version',H.ver||'-']];$('rs').innerHTML=r.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join('')}
 // ---------------------------------------------------------------- questions
 let asking=false;
-async function reply(q){const r=answer(q);let k=r.k,a=r.a;if(!/^(V|MUTE|UNMUTE|javab|KAAM|FILM|INTRO)/.test(k[0])){const x=schoolAnswer(q,k[0]==='nahipata'||k[0]==='office'||k[0]==='hello'?.58:.74);if(x)return saySchool(q,x)}if(k[0]==='MAUSAM')return weather(q);if(k[0]==='nahipata'&&C.aicode.length>=8)return askAI(q);if(k[0]==='FILM'||k[0]==='INTRO'){await show2(k[0]==='FILM'?'film':'intro');return}
+// names of teachers are told only to a teacher whom Saathi knows
+const sayName=n=>{const f=find(n);return f?'b_'+f[0].slice(2):{t:n+' जी'}};
+async function reply(q){KNOWN=!!(L&&L.name&&now()-L.seen<5000);const r=answer(q);let k=r.k.map(x=>x.name?sayName(x.name):x),a=r.a;if(!/^(V|MUTE|UNMUTE|javab|KAAM|FILM|INTRO)/.test(k[0])){const x=schoolAnswer(q,k[0]==='nahipata'||k[0]==='office'||k[0]==='hello'?.58:.74);if(x)return saySchool(q,x)}if(k[0]==='MAUSAM')return weather(q);if(k[0]==='nahipata'&&(C.aicode.length>=8||C.shcode&&LK.ok))return askAI(q);if(k[0]==='FILM'||k[0]==='INTRO'){await show2(k[0]==='FILM'?'film':'intro');return}
  if(k[0]==='KAAM'){const p=L&&L.name&&P.find(x=>x.n===L.name);k=[!p?'dekhkar':p.k==null?'kaamnahi':'k'+Math.min(p.k,11)];a=p&&p.k!=null?'Work left: '+p.k:LINES[k[0]]}
  if(/^(V|MUTE|UNMUTE)/.test(k[0])){const c=k[0],v=+C.vol;let say='theek',t;if(c==='MUTE'){hist(q,'→ muted');lcd('OK','Muted',3000);await speak(['chup']);C.mute=true}else{C.mute=false;if(c==='UNMUTE')say='bolungi';else C.vol=String(c==='VMAX'?100:clampN(v+(c==='VUP'?20:-20),20,100));vol();t=c==='UNMUTE'?'speaking again':'Volume '+C.vol;hist(q,'→ '+t);lcd('OK',t,3000);await speak([say])}vol();mute();document.querySelector('[data-s=vol]').value=C.vol;save();return}
  hist(q,'→ '+a);big(q,a);lcd(/^[\x20-\x7e]{1,16}$/.test(a)?'Answer:':'Saathi',/^[\x20-\x7e]{1,16}$/.test(a)?a:'speaking',9000);await speak(k);lcdHold=now()+1200}
@@ -125,8 +139,8 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const listen=()=>new Promise((ok,no)=>{const r=new SR();let g='',er='';r.lang='hi-IN';r.interimResults=true;r.maxAlternatives=1;const t=setTimeout(()=>r.stop(),9000);r.onresult=e=>{g=[...e.results].map(x=>x[0].transcript).join(' ');big(g,'listening...')};r.onerror=e=>er=e.error;r.onend=()=>{clearTimeout(t);er&&er!=='no-speech'&&!g?no(Error(er)):ok(g.trim())};r.start()});
 // ---------------------------------------------------------------- internet: weather, and the school's own AI server (class-ai). The AI key stays on that server.
 const AIU='https://ujnzzusksdaecruoazvc.supabase.co/functions/v1/class-ai',AIP='sb_publishable_bXqJkc16byCmiTCZyZbNfw_kuKOUXg7';let gVoice=true;
-const aiOn=()=>C.aicode.length>=8&&navigator.onLine;
-async function cloud(b,ms){try{const r=await fetch(AIU,{method:'POST',signal:AbortSignal.timeout(ms),headers:{'Content-Type':'application/json',apikey:AIP,'x-class-code':C.aicode},body:JSON.stringify(b)}),j=await r.json().catch(()=>({}));return r.ok?j:{err:j.e||'ai'}}catch(e){return{err:navigator.onLine?e.name==='TimeoutError'?'der':'door':'net'}}}
+const aiOn=()=>(C.aicode.length>=8||!!C.shcode&&LK.ok)&&navigator.onLine,who=()=>C.shcode&&LK.ok?{'x-saathi-key':C.shcode}:{'x-class-code':C.aicode};
+async function cloud(b,ms){try{const r=await fetch(C.shcode&&LK.ok?AIU.replace('class-ai','saathi-ai'):AIU,{method:'POST',signal:AbortSignal.timeout(ms),headers:{'Content-Type':'application/json',apikey:AIP,...who()},body:JSON.stringify(b)}),j=await r.json().catch(()=>({}));return r.ok?j:{err:j.e||'ai'}}catch(e){return{err:navigator.onLine?e.name==='TimeoutError'?'der':'door':'net'}}}
 const AE={setup:'The AI key is not set on the server.',code:'The AI code is not correct. Type it again in Settings.',paisa:'The AI balance is finished.',key:'There is a problem with the AI key.',limit:'The AI limit is reached.',vyast:'AI is busy, ask again in a while.',der:'AI took too long.',net:'No internet.',door:'Could not reach the AI server.'};
 async function voiceOf(t){if(gVoice){const r=await cloud({say:{x:t,v:'a',r:1}},9000);if(r.ok&&r.au)try{const u=atob(r.au),a=new Uint8Array(u.length);for(let i=0;i<u.length;i++)a[i]=u.charCodeAt(i);return[await audio().decodeAudioData(a.buffer)]}catch(e){}
   if(/^g/.test(r.err||''))gVoice=false}
@@ -139,25 +153,31 @@ async function askAI(q){fresh();if((day.ai||0)>=+C.ailim){note('The '+C.ailim+' 
 async function weather(q){lcd('Weather','checking...',12000);let j;try{j=await(await fetch('https://api.open-meteo.com/v1/forecast?latitude=23.05&longitude=75.37&current=temperature_2m&daily=precipitation_probability_max&forecast_days=1&timezone=Asia%2FKolkata',{signal:AbortSignal.timeout(9000)})).json()}catch(e){note('The weather did not load.');await speak(['netband']);return}
  const t=Math.round(j.current.temperature_2m),b=(j.daily.precipitation_probability_max||[0])[0]||0;hist(q,'→ '+t+'°C, rain '+b+'%');big(q,t+'°C, chance of rain '+b+'%');lcd('Weather: '+t+' C','Rain '+b+'%',9000);await speak(['tapman',...num(t),'degree',b>=50?'barish':'nobarish'])}
 // ---------------------------------------------------------------- listening by itself: "Saathi, kitne baje hain"
-const WAKE=RX(/(साथी|साथि|साती|सारथी|साथियों|साथ ही|सथी|शाथी|saathi|sathi|sati|sathee)/gi);let EAR=null,earWait=0,earT=0,follow=0,earBad='',earTxt='';
-const wantEar=()=>{if(!SR||C.sun==='band'||!running||asking&&!longTalk||E||now()<earWait||document.hidden)return false;if(asking)return true;return C.sun==='hamesha'||now()<follow||!!(L&&now()-L.seen<4000&&feet(L.box)<=6)};
+const WAKE=RX(/(साथी|साथि|साती|सारथी|साथियों|साथ ही|सथी|शाथी|saathi|sathi|sati|sathee)/gi);// "Saathi" is often written down a little wrong; those words count only at the start of a sentence
+const WAKE0=RX(/^(साथ|साथे|साठी|हाथी|साक्षी|सांथी|साथिया|सती|सारथि|साथ में|सा थी)(?=\s|$)/);
+const wakeAt=t=>{WAKE.lastIndex=0;const m=[...t.matchAll(WAKE)].pop();if(m)return m;const z=t.match(WAKE0);return z&&Object.assign(z,{index:0})};
+let earLive=0,EAR=null,earWait=0,earT=0,follow=0,earBad='',earTxt='';
+let moveAt=-1e9,faceAt=-1e9;const EST={st:0,res:0,heard:0,wake:0,err:''};
+// somebody is around: a face or any movement before the camera in the last minute
+const around=()=>now()-Math.max(moveAt,faceAt)<60000;
+const wantEar=()=>{if(!SR||C.sun==='band'||!running||asking&&!longTalk||E||now()<earWait||document.hidden)return false;if(asking)return true;return C.sun==='hamesha'||now()<follow||around()};
 function earOff(){const r=EAR;EAR=null;clearTimeout(earT);if(r)try{r.abort()}catch(e){}}
-function ear(){const r=EAR=new SR();r.lang='hi-IN';r.continuous=true;r.interimResults=true;earTxt='';let base=0;
+function ear(){const r=EAR=new SR();r.lang='hi-IN';r.continuous=true;r.interimResults=true;r.maxAlternatives=4;earTxt='';let base=0;EST.st++;earLive=now();
  r.onstart=()=>{earBad=''};
- r.onresult=e=>{if(EAR!==r)return;let g='',fin=true;for(let i=base;i<e.results.length;i++){g+=' '+e.results[i][0].transcript;fin=e.results[i].isFinal}g=g.trim();if(!g)return;
+ r.onresult=e=>{if(EAR!==r)return;let g='',fin=true;for(let i=base;i<e.results.length;i++){const R=[...e.results[i]].map(x=>x.transcript);g+=' '+(R.find(x=>wakeAt(norm(x)))||R[0]);fin=e.results[i].isFinal}EST.res++;earLive=now();g=g.trim();if(!g)return;
   if(talking){if(!spokeChup&&RX(/चुप|रुको|बस करो/).test(norm(g))){hush();base=e.results.length;follow=now()+8000}return}
   if(now()-lastTalk<500){base=e.results.length;return}
-  if(g===earTxt&&!fin)return;earTxt=g;const go2=()=>{if(EAR!==r)return;base=e.results.length;earTxt='';heard(g)};clearTimeout(earT);if(fin)go2();else earT=setTimeout(go2,1100)};
- r.onerror=e=>{const c=e.error;if(c==='network'){earBad='No internet';earWait=now()+15000}else if(c==='not-allowed'||c==='service-not-allowed'){earBad='Allow the mic';earWait=now()+60000}else if(c==='audio-capture'){earBad='No mic';earWait=now()+15000}};
+  if(g===earTxt&&!fin)return;earTxt=g;$('hd').textContent='Heard: '+g;if(wakeAt(norm(g)))lcd('Yes?','Listening',3000);const go2=()=>{if(EAR!==r)return;base=e.results.length;earTxt='';heard(g)};clearTimeout(earT);if(fin)go2();else earT=setTimeout(go2,1100)};
+ r.onerror=e=>{const c=e.error;if(c!=='no-speech'&&c!=='aborted')EST.err=c;if(c==='network'){earBad='No internet';earWait=now()+15000}else if(c==='not-allowed'||c==='service-not-allowed'){earBad='Allow the mic';earWait=now()+60000}else if(c==='audio-capture'){earBad='No mic';earWait=now()+15000}};
  r.onend=()=>{clearTimeout(earT);if(EAR===r)EAR=null;earWait=Math.max(earWait,now()+350)};
  try{r.start()}catch(e){EAR=null;earWait=now()+2000}}
 let spokeChup=false,longTalk=false;
-function heard(g){const t=norm(g);WAKE.lastIndex=0;const m=[...t.matchAll(WAKE)].pop();if(!m&&now()>follow)return;
+function heard(g){const t=norm(g);const m=wakeAt(t);EST.heard++;if(m)EST.wake++;if(!m&&now()>follow){$('hd').textContent='Heard: '+g+'   (say "साथी" first)';return}
  let q=m?t.slice(m.index+m[0].length).trim()||t.slice(0,m.index).trim():t;q=q.replace(RX(/^(जी|सुनो|सुनिए|अरे|हे|हेलो)\s+/),'').trim();
- if(!q||RX(/^(जी|सुनो|सुनिए|अरे|हे)$/).test(q)){withAsk(async()=>{lcd('Yes, please ask','',5000);big('Yes, please ask');await speak(['boliye'])}).then(()=>follow=now()+10000);return}
+ if(!q||RX(/^(जी|सुनो|सुनिए|अरे|हे)$/).test(q)){withAsk(async()=>{lcd('Yes, please ask','',5000);big('Yes, please ask');await speak(['boliye'])}).then(()=>follow=now()+15000);return}
  if(!m&&answer(q).k[0]==='nahipata'&&!schoolAnswer(q,.6)&&!(aiOn()&&RX(/क्या|कौन|कब|कहां|कहाँ|कितन|कैसे|क्यों|किस|बताओ|बताइए|मतलब/).test(q)))return;                 // office talk that was not meant for Saathi
- withAsk(()=>reply(q)).then(()=>{follow=now()+(C.mute?0:10000)})}
-setInterval(()=>{const w=wantEar();if(w&&!EAR&&(!talking||longTalk))ear();else if(!w&&EAR)earOff();const e=$('pm');e.className='pl '+(EAR?'on':earBad?'bad':'');e.lastElementChild.textContent=EAR?'Listening':earBad||'Mic'},250);
+ withAsk(()=>reply(q)).then(()=>{follow=now()+(C.mute?0:15000)})}
+setInterval(()=>{const w=wantEar();if(EAR&&now()-earLive>50000){earLive=now();earOff()}if(w&&!EAR&&(!talking||longTalk))ear();else if(!w&&EAR)earOff();const e=$('pm');e.className='pl '+(EAR?'on':earBad?'bad':'');e.lastElementChild.textContent=EAR?'Listening':earBad||'Mic'},250);
 $('ask').onclick=()=>withAsk(async()=>{if(!SR){note('Asking by voice works only in Chrome. Please type.');return}$('ask').disabled=true;try{lcd('Yes, please ask','',60000);big('Yes, please ask');await speak(['boliye']);lcd('Listening...','',60000);let g;try{g=await listen()}catch(e){const m={network:'netnahi','not-allowed':'','audio-capture':''}[e.message];note({network:'No internet, so I cannot hear.','not-allowed':'The mic is not allowed. Choose Allow at the top.','audio-capture':'Mic not found.'}[e.message]||'Mic: '+e.message);if(m)await speak([m]);return}if(!g){lcd('Once more','please',3000);await speak(['samajh']);return}lcd('Thinking...','',60000);await reply(g)}finally{$('ask').disabled=false;if(lcdHold>now()+20000)lcdHold=0}});
 $('qf').onsubmit=e=>{e.preventDefault();const q=$('qi').value.trim();if(!q)return;$('qi').value='';withAsk(()=>reply(q))};
 $('intro').onclick=()=>withAsk(()=>show2('intro'));$('film').onclick=()=>withAsk(()=>show2('film'));
@@ -187,6 +207,6 @@ async function go(){$('go').disabled=true;try{audio();await cam(C.cam);running=t
 $('go').onclick=go;
 window.DBG=()=>({l:L&&(L.name===null?'?':L.name||'Unknown'),n:T.length,p:Math.round(N.p),t:Math.round(N.t),lcd:$('lcd').textContent,talking,be:INFO.be,dm:Math.round(avg(S.dm)),ms:Math.round(avg(S.ms)),big:$('big').innerText,log:$('log').innerText});
 addEventListener('load',async()=>{lcd('SAATHI','Getting ready');$('nl').innerHTML=NAMES.map(x=>`<option value="${x[2][0].replace(/\b[a-z]/g,c=>c.toUpperCase())}">${x[1]}</option>`).join('');
- try{await loadData();fillSet();$('sht').textContent=C.shcode?'Connecting to SHSP...':'Not connected to SHSP yet.';mute();ppl();status();$('ait').textContent=C.aicode?'The AI code is saved.':'AI is not connected yet.';await sleep(60);await loadAI();aiUp=true;status();$('msg').textContent='Ready';$('go').disabled=false;
+ try{await loadData();fillSet();$('sht').textContent=C.shcode?'Connecting to SHSP...':'Not connected to SHSP yet.';mute();ppl();status();$('ait').textContent=C.aicode?'The AI code is saved.':'Works by itself once SHSP is connected.';await sleep(60);await loadAI();aiUp=true;status();$('msg').textContent='Ready';$('go').disabled=false;
   // permission already given once: start by itself
   const p=await navigator.permissions.query({name:'camera'}).catch(()=>null);if(p&&p.state==='granted')go()}catch(e){console.error(e);$('msg').textContent='Did not load: '+e.message+'. Close Saathi and open it again.'}});

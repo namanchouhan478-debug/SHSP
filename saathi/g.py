@@ -5,7 +5,7 @@ os.chdir('/home/claude/sapp');sys.path.insert(0,'.')
 from lines import L
 import numpy as np,soundfile as sf,subprocess
 J=dict(L)
-for i,l in enumerate(x for x in open('names.txt').read().split('\n') if x):J['p_'+l.split('|')[0].split(',')[0].replace(' ','')]='नमस्ते, '+l.split('|')[1]+' जी।'
+for i,l in enumerate(x for x in open('names.txt').read().split('\n') if x):c=l.split('|')[0].split(',')[0].replace(' ','').replace('.','');J['p_'+c]='नमस्ते, '+l.split('|')[1]+' जी।';J['b_'+c]=l.split('|')[1]+' जी।'
 for key,t in J.items():
     f=f'v/{key}.mp3'
     if os.path.exists(f):continue

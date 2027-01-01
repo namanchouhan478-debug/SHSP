@@ -281,3 +281,8 @@ shiv|शिव
 imran|इमरान
 salman|सलमान
 irfan|इरफ़ान
+jagrati,jagriti|जागृति
+r.c.,r c,rc|आर सी
+rani|रानी
+rajkumari,raj kumari|राजकुमारी
+k.k.,k k,kk|के के
