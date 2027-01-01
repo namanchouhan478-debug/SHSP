@@ -25,8 +25,8 @@ async function pump(){if(talking)return;const j=queue.shift();if(!j)return;talki
 let lastTalk=-1e9;
 // the browser's Hindi voice says everything, so that ready lines and answers sound the same. Without internet the recorded voice takes over.
 const PN={};for(const x of NAMES)PN[x[0].slice(2)]=x[1];
-const textOf=l=>l.map(x=>typeof x!=='string'?x.t:x==='intro'?LINES.introT:x.startsWith('p_')?'नमस्ते, '+PN[x.slice(2)]+' जी।':x.startsWith('b_')?PN[x.slice(2)]+' जी,':LINES[x]||'').join(' ').replace(/एसएचएसपी/g,'एस एच एस पी').replace(/\s+/g,' ').trim();
-let oneBad=0,noVoices=false;if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{noVoices=false};
+const textOf=l=>l.map(x=>typeof x!=='string'?x.t:(vt=vText(x))?vt:x==='intro'?LINES.introT:x.startsWith('p_')?'नमस्ते, '+PN[x.slice(2)]+' जी।':x.startsWith('b_')?PN[x.slice(2)]+' जी,':LINES[x]||'').join(' ').replace(/एसएचएसपी/g,'एस एच एस पी').replace(/\s+/g,' ').trim();
+let vt='',oneBad=0,noVoices=false;if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{noVoices=false};
 async function sayOne(t,run){for(let i=0;i<10&&window.speechSynthesis&&!speechSynthesis.getVoices().length&&navigator.onLine&&!noVoices;i++)await sleep(150);if(window.speechSynthesis&&!speechSynthesis.getVoices().length)noVoices=true;const v=hiVoice();if(!v||!t||C.mute||!v.localService&&!navigator.onLine||now()<oneBad)return false;let any=false;
  for(const x of t.split(/(?<=[।?!])\s+/)){if(run!==voiceRun)return true;const r=await new Promise(ok=>{let st=false;const u=new SpeechSynthesisUtterance(x),a=setTimeout(()=>{if(!st)ok('late')},4000),b=setTimeout(()=>ok('long'),6000+x.length*160);const end=r=>{clearTimeout(a);clearTimeout(b);ok(r)};u.voice=v;u.lang='hi-IN';u.volume=+C.vol/100;u.onstart=()=>{st=true;any=true};u.onend=()=>end('');u.onerror=e=>end(e.error||'error');speechSynthesis.speak(u)});
   if(r&&run===voiceRun&&r!=='long'){speechSynthesis.cancel();lastErr=clock()+' voice: '+r;if(!any){oneBad=now()+60000;return false}}}
@@ -114,7 +114,7 @@ async function loop(){let prev=now();for(;;){const t00=now();try{if(vid.videoWid
   T=A.concat(T.filter(x=>!A.includes(x)&&x.seen&&t1-x.seen<3000));S.mx=Math.max(S.mx,A.length);
   const need=x=>(x===L?0:2)+(x.name===null?0:1),todo=A.filter(x=>x.name===null||t1-x.at>2500).sort((a,b)=>need(a)-need(b)||a.at-b.at).slice(0,2);
   for(const x of todo){t=now();const m=match(await rec(x.b));x.at=now();push(S.ms,x.at-t,60);push(x.h,m&&m.n||'',3);x.v=m?m.v:9;S.f++;if(m)push(S.near,m.v,60);if(m&&m.n){S.k++;S.names[m.n]=(S.names[m.n]||0)+1}else S.u++;
-   const top=x.h.find(y=>x.h.filter(z=>z===y).length>=2);if(top!==undefined&&(top||x.h.length===3))x.name=top;else if(x.name&&m&&m.n!==x.name)x.name=null}
+   const top=x.h.find(y=>x.h.filter(z=>z===y).length>=2);if(top!==undefined&&(top||x.h.length===3)){x.name=top;if(top)x.was={n:top,at:now()}}else if(x.name&&m&&m.n!==x.name)x.name=null}
   for(const x of A)if(x.name)for(const y of A)if(y!==x&&y.name===x.name)(x.v<=y.v?y:x).name=null;
   if(A.length)lastSeen=faceAt=t1;pick(A,now());const left=A.filter(x=>x!==L&&!done(x,t1)).length;
   if(!asking){if(L&&A.length){const n=L.name?lat(P.find(p=>p.n===L.name)||{n:L.name}):'',f=feet(L.box);big(n?'Namaste, '+n+' ji':L.name===''?(P.length?'Unknown person':'I can see a face'):'Looking...',!P.length?'type the name on the right and press Learn':f>+C.far?'too far ('+f+' feet), please come closer':A.length>1?A.length+' people. '+(left?left+' still waiting':'all greeted'):'')

@@ -31,7 +31,7 @@ jobs:
           echo "$VER" | grep -Eq '^[0-9]+\.[0-9]+(\.[0-9]+)?$'
           echo "VER=$VER" >> "$GITHUB_ENV"
           for f in web/app.js web/link.js web/qa.js web/names.js; do node --check "$f"; done
-          cat web/names.js web/qa.js web/app.js web/link.js web/know.js > /tmp/joined.js && node --check /tmp/joined.js
+          cat web/names.js web/qa.js web/app.js web/link.js web/know.js web/vary.js > /tmp/joined.js && node --check /tmp/joined.js
           GOOS=windows GOARCH=amd64 go vet .
           GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H=windowsgui -X main.build=$(date +%Y%m%d)" -o Saathi.exe .
           printf '{"ver":"%s","sha256":"%s","size":%s}\n' "$VER" "$(sha256sum Saathi.exe | cut -d' ' -f1)" "$(stat -c %s Saathi.exe)" > saathi.json
