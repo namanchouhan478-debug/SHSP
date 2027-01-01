@@ -2131,6 +2131,15 @@ tr.has-pr td:first-child { box-shadow: inset 4px 0 0 #16a34a; }
 .sa-rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 10px 16px; }
 .sa-days { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 4px; }
 .modal .sa-key, .sa-key.mono { font-size: 1.7rem; font-weight: 800; letter-spacing: 2px; text-align: center; padding: 16px 10px; border: 2px dashed var(--navy-600); border-radius: 12px; background: var(--navy-50); color: var(--navy-900); word-break: break-all; }
+/* Saathi */
+.st-top { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; }
+.st-name { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; } .st-name b { font-size: 1.25rem; }
+.st-ctl { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; } .st-mute { min-width: 130px; } .st-v { display: grid; gap: 2px; min-width: 190px; } .st-vol { width: 100%; padding: 0; }
+.st-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 14px; align-items: start; }
+.st-chips { display: flex; flex-wrap: wrap; gap: 6px; } .st-chips .btn { white-space: normal; text-align: left; height: auto; }
+.st-job { display: flex; gap: 8px; align-items: center; padding: 8px 0; border: 0; border-top: 1px solid var(--grey-200); width: 100%; background: none; font: inherit; color: inherit; text-align: left; } .st-job > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.st-qi { cursor: pointer; } .st-qi > span:first-child { display: grid; gap: 2px; } #st-faces { max-height: 420px; overflow: auto; }
+.st-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px 18px; margin: 0; } .st-dl dt { font-size: .82rem; color: var(--grey-600, #556); } .st-dl dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 /* print */
 .sa-phead { display: flex; gap: 4mm; align-items: center; justify-content: center; }
 .sa-phead img { width: 14mm; height: 14mm; object-fit: contain; }
@@ -3505,6 +3514,14 @@ exports.twAward = twAward;
 exports.twAnnounce = twAnnounce;
 exports.twWithdraw = twWithdraw;
 exports.fpMachines = fpMachines;
+exports.saathiHome = saathiHome;
+exports.saathiAdd = saathiAdd;
+exports.saathiNewKey = saathiNewKey;
+exports.saathiSave = saathiSave;
+exports.saathiJob = saathiJob;
+exports.saathiJobCancel = saathiJobCancel;
+exports.saathiQaSave = saathiQaSave;
+exports.saathiQaDelete = saathiQaDelete;
 exports.fpMachineAdd = fpMachineAdd;
 exports.fpMachineSave = fpMachineSave;
 exports.fpMachineNewKey = fpMachineNewKey;
@@ -5316,6 +5333,14 @@ const twMissing = (e) => /teacher_week|tw_(save_review|announce|withdraw|ratings
 exports.twMissing = twMissing;
 // ---------- teacher fingerprint attendance + salary (admin only) ----------
 async function fpMachines() { return memo("fpMachines", [], async () => ok(await exports.sb.rpc("fp_machines_list"))); }
+async function saathiHome() { return ok(await exports.sb.rpc("saathi_home")); }
+async function saathiAdd(name) { return ok(await exports.sb.rpc("saathi_add", { p_name: name })); }
+async function saathiNewKey(id) { return ok(await exports.sb.rpc("saathi_new_key", { p_id: id })); }
+async function saathiSave(id, p) { return ok(await exports.sb.rpc("saathi_save", { p_id: id, p })); }
+async function saathiJob(id, kind, text, teacher, consent) { return ok(await exports.sb.rpc("saathi_job", { p_id: id, p_kind: kind, p_text: text || null, p_teacher: teacher || null, p_consent: !!consent })); }
+async function saathiJobCancel(job) { return ok(await exports.sb.rpc("saathi_job_cancel", { p_job: job })); }
+async function saathiQaSave(id, asks, answer, on) { return ok(await exports.sb.rpc("saathi_qa_save", { p_id: id, p_asks: asks, p_answer: answer, p_on: on })); }
+async function saathiQaDelete(id) { return ok(await exports.sb.rpc("saathi_qa_delete", { p_id: id })); }
 async function fpMachineAdd(name) { return ok(await exports.sb.rpc("fp_machine_add", { p_name: name })); }
 async function fpMachineSave(id, name, active) { return ok(await exports.sb.rpc("fp_machine_save", { p_id: id, p_name: name, p_active: active })); }
 async function fpMachineNewKey(id) { return ok(await exports.sb.rpc("fp_machine_new_key", { p_id: id })); }
@@ -5515,6 +5540,7 @@ const monthly_js_1 = require("./pages/monthly.js");
 const activity_js_1 = require("./pages/activity.js");
 const teacherweek_js_1 = require("./pages/teacherweek.js");
 const staffatt_js_1 = require("./pages/staffatt.js");
+const saathi_js_1 = require("./pages/saathi.js");
 const documents_js_1 = require("./pages/documents.js");
 const bus_js_1 = require("./pages/bus.js");
 const attendance_js_1 = require("./pages/attendance.js");
@@ -5547,6 +5573,7 @@ const MENU = [
     { path: "activity", label: "Teacher Activity", icon: "activity", roles: OFFICE, page: activity_js_1.default },
     { path: "teacher-week", label: "Teacher of the Week", icon: "award", roles: OFFICE, page: teacherweek_js_1.default },
     { path: "staff-attendance", label: "Teacher Attendance", icon: "clock", roles: ["admin"], feature: "fingerprint", page: staffatt_js_1.default },
+    { path: "saathi", label: "Saathi", icon: "mic", roles: ["admin"], feature: "saathi", page: saathi_js_1.default },
     { path: "documents", label: "Pending Documents", icon: "doc", roles: OFFICE, page: documents_js_1.default },
     { path: "attendance", label: "Daily Attendance", icon: "check", roles: ALL, page: attendance_js_1.default },
     { path: "notebook", label: "Notebook Check", icon: "edit", roles: ALL, feature: "notebook", page: notebook_js_1.default },
@@ -23047,6 +23074,161 @@ async function appupdate(box) {
 
 };
 
+__defs["js/pages/saathi.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = saathiPage;
+// Saathi (admin): the talking machine in the office. Mute, announcements, learning a teacher's face, answers and settings from any phone.
+// Faces stay on the machine; SHSP only knows which teachers it has learnt.
+const api = require("../api.js");
+const u = require("../utils.js");
+const { $, $$, esc, icon } = u;
+const online = (m) => m && m.is_active && m.last_seen_at && Date.now() - Date.parse(m.last_seen_at) < 45000;
+const ago = (t) => { if (!t)
+    return "never"; const s = Math.max(0, Math.round((Date.now() - Date.parse(t)) / 1000)); return s < 60 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : u.fmtDateTime(t); };
+const SAYS = ["सभी शिक्षक कृपया कार्यालय में आएँ।", "दो मिनट में बैठक शुरू हो रही है।", "कृपया शांति बनाए रखें।"];
+const SETS = [["again", "Speaks to a teacher by itself", [["din", "Morning and after lunch"], ["1", "Every minute (test)"], ["10", "Every 10 minutes"], ["30", "Every 30 minutes"], ["120", "Every 2 hours"]], "din"],
+    ["dop", "Second time of the day", [["12", "After 12"], ["13", "After 1"], ["14", "After 2"], ["15", "After 3"]], "14"],
+    ["far", "Speaks up to", [["4", "4 feet"], ["6", "6 feet"], ["8", "8 feet"], ["12", "12 feet"]], "8"],
+    ["sun", "Listens without a button", [["saamne", "When somebody stands in front"], ["hamesha", "Always"], ["band", "No"]], "saamne"]];
+const TICK = [["kaam", "Says how much work is left"], ["mot", "One good line a day"]];
+const JOB = { pending: "Waiting", working: "Working", done: "Done", failed: "Not done", cancelled: "Cancelled" };
+async function saathiPage(el) {
+    let d = null, off = false, sig = "";
+    el.innerHTML = u.loadingBlock();
+    const call = async (fn, ok) => { try {
+        await fn();
+        if (ok)
+            u.toast(ok, "success");
+        await load();
+        return true;
+    }
+    catch (e) {
+        u.toast(e.message, "error", 7000);
+        return false;
+    } };
+    async function load() {
+        const x = await api.saathiHome();
+        if (off)
+            return;
+        d = x;
+        draw();
+    }
+    function showKey(k, name) {
+        const m = u.openModal({ title: `Machine code — ${name}`, dismissible: false, body: `<p style="margin-top:0">Type this code in Saathi: <b>Setting → SHSP ka machine code → Jodo</b>. Write it down now, it is shown <b>only this once</b>.</p><div class="sa-key mono">${esc(k)}</div><p class="small muted">Do not send it to anyone.</p>`, footer: `<button class="btn btn-primary" data-x>Done</button>` });
+        m.el.querySelector("[data-x]").onclick = m.close;
+    }
+    function draw() {
+        const m = d.machine;
+        if (!m) {
+            el.innerHTML = `<div class="card"><div class="card-body stack">${u.emptyState("Saathi is not added yet", "Add it once. You get a machine code to type in Saathi.", "mic")}<button class="btn btn-primary" id="st-add" style="justify-self:center">${icon("plus", 16)} Add Saathi</button></div></div>`;
+            $("#st-add", el).onclick = (e) => u.withBusy(e.currentTarget, async () => { try {
+                const r = await api.saathiAdd("Saathi");
+                showKey(r.key, r.name);
+                await load();
+            }
+            catch (x) {
+                u.toast(x.message, "error", 7000);
+            } });
+            return;
+        }
+        if (!$(".st-top", el)) {
+            el.innerHTML = `<div class="stack"><div class="card"><div class="card-body st-top"></div></div>
+      <div class="st-grid"><div class="card"><div class="card-body stack"><h3 style="margin:0">Make it say something</h3><textarea id="st-t" rows="2" maxlength="300" placeholder="Write in Hindi" aria-label="What to say"></textarea><div class="st-chips">${SAYS.map((s, i) => `<button type="button" class="btn btn-sm" data-s="${i}">${esc(s)}</button>`).join("")}</div><div class="btn-row"><button class="btn btn-primary" id="st-say">${icon("mic", 16)} Say it</button></div><div id="st-jobs"></div></div></div>
+      <div class="card"><div class="card-body stack"><h3 style="margin:0">Teachers' faces</h3><p class="muted small" style="margin:0">Press Learn, then the teacher stands in front of Saathi. Its screen and voice tell where to look. About 20 seconds.</p><div id="st-faces"></div></div></div>
+      <div class="card"><div class="card-body stack"><div class="section-title"><h3 style="margin:0">Questions and answers</h3><button class="btn btn-primary btn-sm" id="st-q">${icon("plus", 15)} Add</button></div><div id="st-qa"></div></div></div>
+      <div class="card"><div class="card-body stack"><h3 style="margin:0">Settings</h3><form id="st-set" class="form">${SETS.map(([k, l, o]) => `<label class="field"><span>${l}</span><select name="${k}">${o.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>`).join("")}${TICK.map(([k, l]) => `<label class="check"><input type="checkbox" name="${k}"> <b>${l}</b></label>`).join("")}<div class="btn-row"><button class="btn btn-primary" type="submit">${icon("check", 16)} Save</button></div></form></div></div></div>
+      <div class="card"><div class="card-body stack"><h3 style="margin:0">Report from the machine</h3><div id="st-rep"></div><div class="sa-mbtns"><button class="btn btn-sm" id="st-key">${icon("key", 14)} New code</button><button class="btn btn-sm" id="st-on"></button></div></div></div></div>`;
+            wire();
+        }
+        const on = online(m), s = m.settings || {}, i = m.info || {}, mute = s.mute === true, vol = Number(s.vol ?? 90), busy = el.querySelector(".st-vol:active");
+        if (!busy) {
+            $(".st-top", el).innerHTML = `<div class="st-name"><b>${esc(m.name)}</b>${m.is_active ? `<span class="sa-chip ${on ? "sa-full" : "sa-miss"}">${on ? "Online" : "Offline"}</span>` : `<span class="sa-chip sa-none">Turned off</span>`}<span class="small muted">Last seen: ${esc(ago(m.last_seen_at))}</span></div>
+      <div class="st-ctl"><button class="btn ${mute ? "btn-primary" : "btn-danger"} st-mute">${mute ? "Let it speak" : "Mute"}</button><label class="st-v"><span>Volume <b>${vol}</b></span><input type="range" class="st-vol" min="0" max="100" step="10" value="${vol}" aria-label="Volume"></label></div>`;
+            $(".st-mute", el).onclick = (e) => u.withBusy(e.currentTarget, () => call(() => api.saathiSave(m.id, { mute: !mute }), mute ? "It will speak again" : "Saathi is quiet now"));
+            const r = $(".st-vol", el);
+            r.oninput = () => $(".st-v b", el).textContent = r.value;
+            r.onchange = () => call(() => api.saathiSave(m.id, { vol: r.value }), "Volume " + r.value);
+        }
+        const now = JSON.stringify([d.jobs, d.qa, i.faces, d.teachers.length, on]);
+        $("#st-rep", el).innerHTML = !m.last_seen_at ? `<p class="muted" style="margin:0">Saathi has not connected yet. Type the machine code in it.</p>` : `<dl class="st-dl">${[["Camera", i.cam ? "Working" : "Not found"], ["Arduino (neck)", i.uno ? "Connected" : "Not connected"], ["LCD", i.lcd ? "Connected" : "Not connected"], ["Mic", i.mic === "ok" ? "OK" : i.mic || "-"], ["Finds a face in", i.dm ? i.dm + " ms" : "-"], ["Knows a name in", i.ms ? i.ms + " ms" : "-"], ["Greetings since start", i.hi ?? 0], ["AI questions today", i.aion ? i.ai ?? 0 : "AI not connected"], ["Running for", i.up == null ? "-" : i.up < 60 ? i.up + " min" : Math.round(i.up / 60) + " h"], ["Version", i.fw || "-"], ["Last problem", i.err || "None"]].map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(String(b))}</dd></div>`).join("")}</dl>`;
+        $("#st-on", el).textContent = m.is_active ? "Turn off" : "Turn on";
+        if (now === sig)
+            return;
+        sig = now;
+        const jobs = d.jobs.slice(0, 5);
+        $("#st-jobs", el).innerHTML = jobs.length ? jobs.map((j) => `<div class="st-job"><div><b>${esc(j.kind === "say" ? j.text : (j.kind === "learn" ? "Learn face: " : "Forget face: ") + (j.teacher || ""))}</b><div class="small muted">${esc(ago(j.created_at))}${j.message ? " · " + esc(j.message) : ""}</div></div><span class="sa-chip ${j.status === "done" ? "sa-full" : j.status === "failed" ? "sa-miss" : "sa-none"}">${JOB[j.status]}</span>${["pending", "working"].includes(j.status) ? `<button class="btn btn-sm" data-c="${j.id}">Cancel</button>` : ""}</div>`).join("") : "";
+        $$("[data-c]", el).forEach((b) => b.onclick = () => call(() => api.saathiJobCancel(Number(b.dataset.c)), "Cancelled"));
+        const F = new Set(i.faces || []);
+        $("#st-faces", el).innerHTML = `<p class="small" style="margin:0 0 6px"><b>${d.teachers.filter((t) => F.has(t.id)).length} of ${d.teachers.length}</b> learnt${i.other ? ` · ${i.other} more on the machine with a name not in SHSP` : ""}</p>` + d.teachers.map((t) => `<div class="st-job"><div><b>${esc(t.name)}</b></div>${F.has(t.id) ? `<span class="sa-chip sa-full">Learnt</span>` : ""}<button class="btn btn-sm" data-l="${t.id}" ${on ? "" : "disabled"}>${F.has(t.id) ? "Again" : "Learn"}</button>${F.has(t.id) ? `<button class="btn btn-sm btn-ghost" data-f="${t.id}" aria-label="Forget ${esc(t.name)}">${icon("x", 14)}</button>` : ""}</div>`).join("");
+        const nm = (x) => d.teachers.find((t) => t.id === Number(x)).name;
+        $$("[data-l]", el).forEach((b) => b.onclick = () => learn(Number(b.dataset.l), nm(b.dataset.l)));
+        $$("[data-f]", el).forEach((b) => b.onclick = async () => { if (await u.confirmDialog({ title: "Forget face", message: `Remove the face of ${nm(b.dataset.f)} from Saathi?`, confirmText: "Forget", danger: true }))
+            call(() => api.saathiJob(m.id, "forget", null, Number(b.dataset.f)), "Saathi will forget this face"); });
+        $("#st-qa", el).innerHTML = d.qa.length ? d.qa.map((q) => `<button type="button" class="st-job st-qi" data-q="${q.id}"><span><b>${esc(q.asks[0])}</b><span class="small muted">${esc(q.answer)}</span></span>${q.is_active ? "" : `<span class="sa-chip sa-none">Off</span>`}</button>`).join("") : `<p class="muted small" style="margin:0">Write what people ask at the office: school time, holidays, papers for admission, bus. Saathi answers in your words.</p>`;
+        $$("[data-q]", el).forEach((b) => b.onclick = () => ask(d.qa.find((q) => String(q.id) === b.dataset.q)));
+    }
+    function learn(id, name) {
+        const m = u.openModal({ title: `Learn the face of ${name}`, size: "sm", body: `<ol style="margin:0 0 12px;padding-left:20px"><li>${esc(name)} stands 3 feet in front of Saathi, alone, in good light.</li><li>Press Start. You have 1 minute.</li><li>Look where Saathi says.</li></ol><label class="check"><input type="checkbox" id="lc"> <b>${esc(name)} has agreed in writing</b></label>`, footer: `<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-go>Start</button>` });
+        m.el.querySelector("[data-x]").onclick = m.close;
+        m.el.querySelector("[data-go]").onclick = (e) => { if (!m.el.querySelector("#lc").checked) {
+            u.toast("First tick that the teacher has agreed in writing", "error");
+            return;
+        } u.withBusy(e.currentTarget, async () => { if (await call(() => api.saathiJob(d.machine.id, "learn", null, id, true), "Saathi is calling " + name))
+            m.close(); }); };
+    }
+    function ask(q) {
+        const m = u.openModal({ title: q ? "Change answer" : "New question", body: `<form class="form" id="qf"><label class="field"><span>How people ask it (one way in a line)</span><textarea id="qa" rows="4" placeholder="स्कूल का समय क्या है&#10;स्कूल कब खुलता है">${esc((q?.asks || []).join("\n"))}</textarea><span class="hint">Write in Hindi. 2 or 3 ways make it understand better.</span></label><label class="field"><span>Saathi's answer</span><textarea id="qs" rows="3" maxlength="500">${esc(q?.answer || "")}</textarea></label><label class="check"><input type="checkbox" id="qo" ${!q || q.is_active ? "checked" : ""}> <b>Use this answer</b></label></form>`,
+            footer: `${q ? `<button class="btn btn-ghost" data-d>Delete</button>` : ""}<button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-go>${icon("check", 16)} Save</button>` });
+        const v = (i) => m.el.querySelector(i);
+        v("[data-x]").onclick = m.close;
+        v("[data-go]").onclick = (e) => u.withBusy(e.currentTarget, async () => { if (await call(() => api.saathiQaSave(q?.id ?? null, v("#qa").value.split("\n").map((x) => x.trim()).filter(Boolean), v("#qs").value, v("#qo").checked), "Saved. Saathi learns it in a few seconds"))
+            m.close(); });
+        if (q)
+            v("[data-d]").onclick = async () => { if (await u.confirmDialog({ title: "Delete question", message: `Delete “${q.asks[0]}”?`, confirmText: "Delete", danger: true }) && await call(() => api.saathiQaDelete(q.id), "Deleted"))
+                m.close(); };
+    }
+    function wire() {
+        const m = () => d.machine, T = $("#st-t", el), f = $("#st-set", el), s = m().settings || {};
+        for (const [k, , , def] of SETS)
+            f[k].value = s[k] ?? def;
+        for (const [k] of TICK)
+            f[k].checked = s[k] !== false;
+        $$("[data-s]", el).forEach((b) => b.onclick = () => { T.value = SAYS[b.dataset.s]; T.focus(); });
+        $("#st-say", el).onclick = (e) => { const t = T.value.trim(); if (t.length < 2) {
+            u.toast("Write what Saathi should say", "error");
+            T.focus();
+            return;
+        } u.withBusy(e.currentTarget, async () => { if (await call(() => api.saathiJob(m().id, "say", t), "Sent to Saathi"))
+            T.value = ""; }); };
+        $("#st-q", el).onclick = () => ask(null);
+        f.onsubmit = (e) => { e.preventDefault(); const p = {}; for (const [k] of SETS)
+            p[k] = f[k].value; for (const [k] of TICK)
+            p[k] = f[k].checked; u.withBusy(f.querySelector("[type=submit]"), () => call(() => api.saathiSave(m().id, p), "Saved")); };
+        $("#st-key", el).onclick = async () => { if (!(await u.confirmDialog({ title: "New machine code", message: "The old code stops working at once. You must type the new code in Saathi.", confirmText: "Make new code", danger: true })))
+            return; try {
+            const r = await api.saathiNewKey(m().id);
+            showKey(r.key, m().name);
+            load();
+        }
+        catch (x) {
+            u.toast(x.message, "error");
+        } };
+        $("#st-on", el).onclick = async () => { const a = m().is_active; if (a && !(await u.confirmDialog({ title: "Turn off Saathi", message: "It gets nothing from SHSP till you turn it on again. To only make it quiet, use Mute.", confirmText: "Turn off", danger: true })))
+            return; call(() => api.saathiSave(m().id, { on: !a }), a ? "Turned off" : "Turned on"); };
+    }
+    try {
+        await load();
+    }
+    catch (e) {
+        el.innerHTML = e.code === "PGRST202" ? u.emptyState("Saathi is not switched on in the database yet", "It will work after the next update of SHSP.", "mic") : u.errorBlock(e);
+        return;
+    }
+    const t = setInterval(() => { if (!document.hidden && document.contains(el))
+        load().catch(() => { }); }, 6000);
+    return () => { off = true; clearInterval(t); };
+}
+};
 __defs["js/pages/staffatt.js"] = function (module, exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
