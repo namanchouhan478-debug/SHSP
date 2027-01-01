@@ -24,7 +24,7 @@ var web embed.FS
 var unoBin []byte
 
 // also changed from the build command
-var ver = "1.8"
+var ver = "1.9"
 
 const addr = "127.0.0.1:8777"
 
@@ -129,6 +129,7 @@ func serve(l net.Listener) {
 		if q.Get("p") == "1" { // asked by Saathi's own page
 			beat.Store(t)
 			upOff.Store(q.Get("u") == "0")
+			mouthWant.Store(q.Get("m") == "1")
 			if q.Get("q") != "1" {
 				quiet.Store(0)
 			} else if quiet.Load() == 0 {
@@ -140,7 +141,7 @@ func serve(l net.Listener) {
 		}
 		um, uv := upGet()
 		u := uno.status()
-		js(w, map[string]any{"ver": ver, "uno": u.port, "lcd": u.lcd, "msg": u.msg, "flash": u.flash, "auto": autoGet(), "dir": dir, "flashing": u.busy, "ready": ready.Load(), "up": um, "new": uv})
+		js(w, map[string]any{"ver": ver, "uno": u.port, "lcd": u.lcd, "msg": u.msg, "flash": u.flash, "auto": autoGet(), "dir": dir, "flashing": u.busy, "ready": ready.Load(), "up": um, "new": uv, "mouth": mouthVoice()})
 	})
 	m.HandleFunc("/api/uno", func(w http.ResponseWriter, r *http.Request) {
 		var q struct {
@@ -179,6 +180,7 @@ func serve(l net.Listener) {
 			js(w, map[string]bool{"ok": true})
 		}
 	})
+	mouthRoutes(m)
 	m.HandleFunc("/api/quit", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == "POST" {
 			js(w, map[string]bool{"ok": true})
@@ -262,6 +264,8 @@ func main() {
 	go serve(l)
 	go updateLoop()
 	go uno.loop()
+	go mouthLoop()
+	defer mouthKill()
 	if browser() == "" {
 		alert("Google Chrome was not found on this computer. Install Chrome first, then open Saathi.")
 		return
@@ -286,6 +290,8 @@ func main() {
 				return
 			case v := <-swap:
 				killTree(c)
+				mouthWant.Store(false)
+				mouthKill()
 				log.Println("changing to version", v)
 				uno.halt()
 				ln.Close()

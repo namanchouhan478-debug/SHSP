@@ -1,0 +1,12 @@
+<!doctype html><html lang="hi"><meta charset="utf-8"><title>Saathi voice</title><body style="background:#111;color:#bbb;font:14px sans-serif">Saathi's voice. Please leave this window open.<p id="s"></p><script>
+// speaks for Saathi with Edge's Hindi voice
+const PG=Math.random().toString(36).slice(2),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const post=(b,t=25000)=>fetch('/api/mouth',{method:'POST',headers:{'X-Saathi':'1'},body:JSON.stringify({Page:PG,Voice:vn(),...b}),signal:AbortSignal.timeout(t)}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
+const S=window.speechSynthesis,pick=()=>(S?S.getVoices():[]).filter(v=>/^hi/i.test(v.lang)&&/natural/i.test(v.name)).sort((a,b)=>/swara/i.test(b.name)-/swara/i.test(a.name))[0],vn=()=>(pick()||{}).name||'';
+let cur=0,U=[],errs=0;
+function talk(c){S.cancel();cur=c.id;const v=pick();let st=false,left;const end=e=>{if(cur!==c.id)return;cur=0;U=[];if(e)errs++;else errs=0;post({Id:c.id,Ev:'end',Err:e||''}).catch(()=>{});if(errs>5)location.reload()};
+ if(!v)return end('no voice');const X=c.text.split(/(?<=[।?!])\s+/).filter(x=>x.trim());left=X.length;if(!left)return end('');
+ U=X.map(x=>{const u=new SpeechSynthesisUtterance(x);u.voice=v;u.lang=v.lang;u.volume=Math.max(0,Math.min(1,c.vol/100));u.onstart=()=>{if(!st&&cur===c.id){st=true;post({Id:c.id,Ev:'start'}).catch(()=>{})}};u.onend=()=>{if(--left<=0)end('')};u.onerror=e=>{if(cur===c.id){S.cancel();end(e.error||'error')}};S.speak(u);return u})}
+(async()=>{for(let i=0;i<40&&!vn();i++)await sleep(250);for(;;)try{await post({Ev:'new'});break}catch(e){await sleep(1500)}
+ for(let bad=0;;)try{const c=await post({});bad=0;if(c.quit){window.close();return}document.getElementById('s').textContent=vn()||'No Hindi voice here';if(c.stop){if(cur===c.id){cur=0;S.cancel()}}else if(c.id)talk(c)}catch(e){if(++bad>40){window.close();return}await sleep(700)}})();
+</script></body></html>

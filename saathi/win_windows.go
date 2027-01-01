@@ -150,16 +150,41 @@ func browser() string {
 	if b := os.Getenv("SAATHI_BROWSER"); b != "" {
 		return b
 	}
-	for _, t := range []string{`Google\Chrome\Application\chrome.exe`, `Microsoft\Edge\Application\msedge.exe`} {
-		for _, e := range []string{"ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "LOCALAPPDATA"} {
-			if b := os.Getenv(e); b != "" {
-				if _, x := os.Stat(filepath.Join(b, t)); x == nil {
-					return filepath.Join(b, t)
-				}
+	if b := program(`Google\Chrome\Application\chrome.exe`); b != "" {
+		return b
+	}
+	return edge()
+}
+func edge() string { return program(`Microsoft\Edge\Application\msedge.exe`) }
+func program(t string) string {
+	for _, e := range []string{"ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "LOCALAPPDATA"} {
+		if b := os.Getenv(e); b != "" {
+			if _, x := os.Stat(filepath.Join(b, t)); x == nil {
+				return filepath.Join(b, t)
 			}
 		}
 	}
 	return ""
+}
+
+// puts the speaking window outside the screen and takes it off the taskbar. It stays open: a hidden window may be put to sleep.
+func hideMouth() {
+	find, move := u32.NewProc("FindWindowW"), u32.NewProc("SetWindowPos")
+	get, set := u32.NewProc("GetWindowLongPtrW"), u32.NewProc("SetWindowLongPtrW")
+	t, _ := syscall.UTF16PtrFromString("Saathi voice")
+	ex := ^uintptr(19) // GWL_EXSTYLE, -20
+	for i := 0; i < 100; i++ {
+		time.Sleep(200 * time.Millisecond)
+		h, _, _ := find.Call(0, uintptr(unsafe.Pointer(t)))
+		if h == 0 {
+			continue
+		}
+		s, _, _ := get.Call(h, ex)
+		set.Call(h, ex, s&^0x40000|0x80|0x08000000)
+		off := -4000
+		move.Call(h, 1, uintptr(off), uintptr(off), 0, 0, 0x1|0x10|0x20)
+		return
+	}
 }
 
 // stops only the browser window that Saathi itself opened
