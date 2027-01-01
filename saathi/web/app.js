@@ -3,9 +3,9 @@ const $=i=>document.getElementById(i),sleep=m=>new Promise(r=>setTimeout(r,m)),n
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
 const api=(u,b,t=4000)=>fetch('/api/'+u,b===undefined?{signal:AbortSignal.timeout(t)}:{method:'POST',headers:{'X-Saathi':'1'},body:JSON.stringify(b),signal:AbortSignal.timeout(t)}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
 // ---------------------------------------------------------------- saved data
-let P=[],C={again:'1',shcode:'',sv:0,aicode:'',ailim:'100',sun:'saamne',dop:'14',far:'8',vol:'90',kaam:true,mot:true,mount:false,rp:false,rt:false,cam:'',mute:false,up:true,one:true,fast:true,voice:'swara',detail:true},day={},MEM=[],NOTES=[];
-async function loadData(){const d=await api('data');P=(d.people||[]).map(p=>({...p,d:p.d.map(a=>new Float32Array(a))}));Object.assign(C,d.set||{});day=d.day||{};MEM=d.mem||[];NOTES=d.notes||[]}
-let sv=0;function save(){clearTimeout(sv);sv=setTimeout(()=>api('data',{people:P.map(p=>({...p,d:p.d.map(a=>Array.from(a,x=>Math.round(x*1e5)/1e5))})),set:C,day,mem:MEM,notes:NOTES}).catch(e=>note('Not saved: '+e.message)),250)}
+let P=[],C={again:'1',shcode:'',sv:0,aicode:'',ailim:'100',sun:'saamne',dop:'14',far:'8',vol:'90',kaam:true,mot:true,late:true,hat:true,puch:true,boss:[],mount:false,rp:false,rt:false,cam:'',mute:false,up:true,one:true,fast:true,voice:'swara',wake:'naam',open:false,detail:true},day={},MEM=[],NOTES=[],REM=[];
+async function loadData(){const d=await api('data');P=(d.people||[]).map(p=>({...p,d:p.d.map(a=>new Float32Array(a))}));Object.assign(C,d.set||{});day=d.day||{};MEM=d.mem||[];NOTES=d.notes||[];REM=d.rem||[]}
+let sv=0;function save(){clearTimeout(sv);sv=setTimeout(()=>api('data',{people:P.map(p=>({...p,d:p.d.map(a=>Array.from(a,x=>Math.round(x*1e5)/1e5))})),set:C,day,mem:MEM,notes:NOTES,rem:REM}).catch(e=>note('Not saved: '+e.message)),250)}
 // ---------------------------------------------------------------- voice
 let AC,gain;const bufs=new Map();let talking=false,voiceRun=0;const queue=[];
 function audio(){if(!AC){AC=new AudioContext();gain=AC.createGain();gain.connect(AC.destination);vol()}if(AC.state!=='running')AC.resume().catch(()=>{});return AC}
@@ -141,7 +141,7 @@ let shT=0;function show(){if(now()-shT<1000)return;shT=now();if(!$('rd').open)re
 let asking=false;
 // names of teachers are told only to a teacher whom Saathi knows
 const sayName=n=>{const f=find(n);return f?'b_'+f[0].slice(2):{t:n+' जी'}};
-async function reply(q,woke=true){if(brainOn()&&!local1(q)){const b=await brain(q,woke);if(b!==null)return b;if(!woke)return false}
+async function reply(q,woke=true){if(ACT){const x=await actNext(q);if(x){await actSay(q,x);return true}}if(brainOn()&&!local1(q)){const b=await brain(q,woke);if(b!==null)return b;if(!woke)return false}
  KNOWN=!!(L&&L.name&&now()-L.seen<5000);const r=answer(q);let k=r.k.map(x=>x.name?sayName(x.name):x),a=r.a;if(!/^(V|MUTE|UNMUTE|javab|KAAM|FILM|INTRO)/.test(k[0])){const x=schoolAnswer(q,k[0]==='nahipata'||k[0]==='office'||k[0]==='hello'?.58:.74);if(x)return saySchool(q,x)}if(k[0]==='MAUSAM')return weather(q);if(k[0]==='nahipata'&&(C.aicode.length>=8||C.shcode&&LK.ok))return askAI(q);if(k[0]==='FILM'||k[0]==='INTRO'){await show2(k[0]==='FILM'?'film':'intro');return}
  if(k[0]==='KAAM'){const p=L&&L.name&&P.find(x=>x.n===L.name);k=[!p?'dekhkar':p.k==null?'kaamnahi':'k'+Math.min(p.k,11)];a=p&&p.k!=null?'Work left: '+p.k:LINES[k[0]]}
  if(/^(V|MUTE|UNMUTE)/.test(k[0])){const c=k[0],v=+C.vol;let say='theek',t;if(c==='MUTE'){hist(q,'→ muted');lcd('OK','Muted',3000);await speak(['chup']);C.mute=true}else{C.mute=false;if(c==='UNMUTE')say='bolungi';else C.vol=String(c==='VMAX'?100:clampN(v+(c==='VUP'?20:-20),20,100));vol();t=c==='UNMUTE'?'speaking again':'Volume '+C.vol;hist(q,'→ '+t);lcd('OK',t,3000);await speak([say])}vol();mute();document.querySelector('[data-s=vol]').value=C.vol;save();return}
@@ -179,18 +179,23 @@ function earOff(){const r=EAR;EAR=null;clearTimeout(earT);if(r)try{r.abort()}cat
 function ear(){const r=EAR=new SR();r.lang='hi-IN';r.continuous=true;r.interimResults=true;r.maxAlternatives=4;earTxt='';let base=0;EST.st++;earLive=now();
  r.onstart=()=>{earBad=''};
  r.onresult=e=>{if(EAR!==r)return;let g='',fin=true;for(let i=base;i<e.results.length;i++){const R=[...e.results[i]].map(x=>x.transcript);g+=' '+(R.find(x=>wakeAt(norm(x)))||R[0]);fin=e.results[i].isFinal}EST.res++;earLive=now();g=g.trim();if(!g)return;
-  if(talking){if(!spokeChup&&RX(/चुप|रुको|बस करो/).test(norm(g))){hush();base=e.results.length;follow=now()+8000}return}
+  if(talking){if(!spokeChup&&stopWord(norm(g))){base=e.results.length;if(ACT&&RX(/रहने दो|रद्द|कैंसिल|मत भेज/).test(norm(g))){ACT=null;actCall({a:'no'})}stopTalk()}return}
   if(now()-lastTalk<500){base=e.results.length;return}
   if(g===earTxt&&!fin)return;earTxt=g;$('hd').textContent='Heard: '+g;if(wakeAt(norm(g)))lcd('Yes?','Listening',3000);const go2=()=>{if(EAR!==r)return;base=e.results.length;earTxt='';heard(g)};clearTimeout(earT);clearTimeout(preT);if(fin)go2();else{earT=setTimeout(go2,950);preT=setTimeout(()=>EAR===r&&pre(g),300)}};
  r.onerror=e=>{const c=e.error;if(c!=='no-speech'&&c!=='aborted')EST.err=c;if(c==='network'){earBad='No internet';earWait=now()+15000}else if(c==='not-allowed'||c==='service-not-allowed'){earBad='Allow the mic';earWait=now()+60000}else if(c==='audio-capture'){earBad='No mic';earWait=now()+15000}};
  r.onend=()=>{clearTimeout(earT);if(EAR===r)EAR=null;earWait=Math.max(earWait,now()+350)};
  try{r.start()}catch(e){EAR=null;earWait=now()+2000}}
 let spokeChup=false,longTalk=false,preT=0;
+// stopping her in the middle: by a word, by the Stop button, or by touching the picture. The next question needs no name for a minute.
+const stopWord=t=>RX(/चुप|रुको|रुक जा|रुकिए|रोको|बस करो|बस कीजिए|स्टॉप|शांत हो|रहने दो/).test(t)||RX(/^(साथी )?(बस|बस बस|ठीक है|ओके|ओके बस|ठीक है बस)$/).test(t);
+function stopTalk(){if(!talking)return;hush();lcd('Stopped','Ask again',2500);big('...');follow=now()+TALKMS}
 // takes her name and the small words off: what is left is the question
 function cutq(g){const t=norm(g),m=wakeAt(t);let q=m?t.slice(m.index+m[0].length).trim()||t.slice(0,m.index).trim():t;return{t,m,q:q.replace(RX(/^(जी|सुनो|सुनिए|अरे|हे|हेलो)\s+/),'').trim()}}
-function pre(g){const{m,q}=cutq(g);if(!m&&now()>follow||asking||talking||!brainOn()||q.split(' ').length<3||local1(q))return;think(q,!!m||now()<expect,true)}
-function heard(g){const{t,m,q}=cutq(g);EST.heard++;if(m)EST.wake++;if(!m&&now()>follow){$('hd').textContent='Heard: '+g+'   (say "साथी" first)';return}
- if(!q||RX(/^(जी|सुनो|सुनिए|अरे|हे)$/).test(q)){withAsk(async()=>{lcd('Yes, please ask','',5000);big('Yes, please ask');await speak(['boliye'])}).then(()=>{follow=now()+TALKMS;expect=now()+25000});return}
+function pre(g){const{m,q}=cutq(g);if(!m&&now()>follow&&!facing()||asking||talking||ACT||!brainOn()||q.split(' ').length<3||local1(q))return;think(q,!!m||now()<expect,true)}
+// without her name: only when the setting allows it and a teacher she knows stands close in front, alone
+function facing(){if(C.wake!=='chehra')return false;const V=T.filter(x=>x.seen&&now()-x.seen<1500&&feet(x.box)<=7);return V.length>0&&!asker().e&&V.some(x=>feet(x.box)<=5)}
+function heard(g){const{t,m,q}=cutq(g);EST.heard++;if(m)EST.wake++;if(!m&&now()>follow&&!(facing()&&q.split(' ').length>1)){$('hd').textContent='Heard: '+g+'   (say "साथी" first)';return}
+ if(!q||!ACT&&RX(/^(जी|सुनो|सुनिए|अरे|हे)$/).test(q)){withAsk(async()=>{lcd('Yes, please ask','',5000);big('Yes, please ask');await speak(['boliye'])}).then(()=>{follow=now()+TALKMS;expect=now()+25000});return}
  if(!m&&!brainOn()&&answer(q).k[0]==='nahipata'&&!schoolAnswer(q,.6)&&!(aiOn()&&RX(/क्या|कौन|कब|कहां|कहाँ|कितन|कैसे|क्यों|किस|बताओ|बताइए|मतलब/).test(q)))return;                 // office talk that was not meant for Saathi
  let b;withAsk(async()=>{const w=!!m||now()<expect;expect=0;b=await reply(q,w)}).then(()=>{if(b!==false)follow=now()+(C.mute?0:TALKMS)})}
 setInterval(()=>{const w=wantEar();if(EAR&&now()-earLive>50000){earLive=now();earOff()}if(w&&!EAR&&(!talking||longTalk))ear();else if(!w&&EAR)earOff();const e=$('pm');e.className='pl '+(EAR?'on':earBad?'bad':'');e.lastElementChild.textContent=EAR?'Listening':earBad||'Mic'},250);
@@ -201,6 +206,7 @@ addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|SELECT|BUTTON|SUMMAR
 // ---------------------------------------------------------------- settings and status
 const fillSet=()=>document.querySelectorAll('[data-s]').forEach(e=>{e.type==='checkbox'?e.checked=!!C[e.dataset.s]:e.value=C[e.dataset.s]});window.camLost=()=>!!INFO.lost;
 const mute=()=>{$('mute').textContent=C.mute?'Unmute':'Mute';$('mute').style.background=C.mute?'#9a6a12':''};
+$('stp').onclick=e=>{e.stopPropagation();stopTalk()};$('cv').onclick=$('big').onclick=stopTalk;setInterval(()=>{$('stp').hidden=!talking},150);
 $('mute').onclick=()=>{C.mute=!C.mute;if(C.mute)hush();vol();mute();save()};
 document.querySelectorAll('[data-s]').forEach(e=>e.onchange=()=>{C[e.dataset.s]=e.type==='checkbox'?e.checked:e.value;vol();save();if(e.dataset.s==='vol')speak(['hello'])});
 $('cam').onchange=e=>{C.cam=e.target.value;save();cam(C.cam).catch(x=>note(CE(x)))};$('rz').onclick=()=>{zero();shT=0;show()};$('rd').ontoggle=()=>{shT=0;show()};
@@ -209,7 +215,7 @@ $('aib').onclick=async()=>{const v=$('aic').value.trim();if(v)C.aicode=v;$('aic'
 $('aix').onclick=()=>{C.aicode='';save();$('ait').textContent='AI removed.'};
 $('fl').onclick=()=>api('flash',{}).catch(x=>note(x.message));
 $('tm').onclick=async()=>{if(!H.uno){note('Connect the Uno first.');return}N.test=1;for(const[p,t]of[[0,0],[-50,0],[50,0],[0,0],[0,35],[0,-15],[0,0]]){N.p=p;N.t=t;await sleep(1500)}N.test=null};
-$('mfo').onclick=()=>{const b=$('mfo');if(!b.dataset.y){b.dataset.y=1;b.textContent='Forget everything? Press again';setTimeout(()=>{delete b.dataset.y;b.textContent='Forget all old questions and notes'},4000);return}MEM=[];NOTES=[];save();$('mft').textContent='✓ Forgotten.'};
+$('mfo').onclick=()=>{const b=$('mfo');if(!b.dataset.y){b.dataset.y=1;b.textContent='Forget everything? Press again';setTimeout(()=>{delete b.dataset.y;b.textContent='Forget all old questions and notes'},4000);return}MEM=[];NOTES=[];REM=[];save();$('mft').textContent='✓ Forgotten.'};
 $('dob').onclick=()=>{day={};last={};lastHello=-1e9;L=null;T=[];save();note('Counts reset. Everyone will be greeted again.')};
 $('qt').onclick=async()=>{const b=$('qt');if(!b.dataset.y){b.dataset.y=1;b.textContent='Close now?';setTimeout(()=>{delete b.dataset.y;b.textContent='Close'},3000);return}lcd('Saathi is off','',60000);neckOut();hush();await sleep(300);await api('quit',{}).catch(()=>{});window.close()};
 let aiUp=false,toldNew=false;

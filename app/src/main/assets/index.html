@@ -22934,7 +22934,7 @@ async function waLog(box) {
         (0, utils_js_1.$)("#wa-log", box).innerHTML = rows.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Time</th><th>Student</th><th>Type</th><th>Status</th><th>By</th></tr></thead><tbody>
       ${rows.map((w) => `<tr><td data-label="Time">${(0, utils_js_1.esc)((0, utils_js_1.fmtDateTime)(w.created_at))}</td>
         <td data-label="Student">${(0, utils_js_1.esc)(w.student_name || "—")} <span class="muted small">…${(0, utils_js_1.esc)(w.phone_last4 || "")}</span></td>
-        <td data-label="Type">${w.kind === "complaint" ? (w.template === "shs_good_v1" ? "Good remark" : w.template === "openwa_text" ? "Complaint / remark" : "Complaint") : ({ documents: "Pending documents", absence: "Absence / attendance", fees: "Fee reminder", fee_receipt: "Fee receipt", result: "Result", exam_tt: "Exam timetable", certificate: "Certificate", half_day: "Half day", exam_absent: "Absent in exam", notebook: "Copy incomplete" })[w.kind] || "Monthly progress"}</td>
+        <td data-label="Type">${w.kind === "complaint" ? (w.template === "shs_good_v1" ? "Good remark" : w.template === "openwa_text" ? "Complaint / remark" : "Complaint") : ({ documents: "Pending documents", absence: "Absence / attendance", fees: "Fee reminder", fee_receipt: "Fee receipt", result: "Result", exam_tt: "Exam timetable", certificate: "Certificate", half_day: "Half day", exam_absent: "Absent in exam", notebook: "Copy incomplete", voice: "Message by Saathi" })[w.kind] || "Monthly progress"}</td>
         <td data-label="Status"><span class="chip ${w.status === "failed" ? "chip-warn" : "chip-sent"}">${(0, utils_js_1.esc)(MSG_STATUS[w.status] || w.status)}</span>
           ${w.error ? `<div class="small ai-warn">${(0, utils_js_1.esc)(w.error)}</div>` : ""}</td>
         <td data-label="By">${(0, utils_js_1.esc)(w.sent_by || "")}</td></tr>`).join("")}</tbody></table></div>`
@@ -23090,8 +23090,10 @@ const SAYS = ["सभी शिक्षक कृपया कार्या�
 const SETS = [["again", "Speaks to a teacher by itself", [["din", "Morning and after lunch"], ["1", "Every minute (test)"], ["10", "Every 10 minutes"], ["30", "Every 30 minutes"], ["120", "Every 2 hours"]], "din"],
     ["dop", "Second time of the day", [["12", "After 12"], ["13", "After 1"], ["14", "After 2"], ["15", "After 3"]], "14"],
     ["far", "Speaks up to", [["4", "4 feet"], ["6", "6 feet"], ["8", "8 feet"], ["12", "12 feet"]], "8"],
-    ["sun", "Listens without a button", [["saamne", "When somebody stands in front"], ["hamesha", "Always"], ["band", "No"]], "saamne"]];
-const TICK = [["kaam", "Says how much work is left"], ["mot", "One good line a day"]];
+    ["sun", "Listens without a button", [["saamne", "When somebody stands in front"], ["hamesha", "Always"], ["band", "No"]], "saamne"],
+    ["wake", "Say \"साथी\" before a question", [["naam", "Yes, always"], ["chehra", "Not for a teacher it knows, in front"]], "naam"]];
+const TICK = [["kaam", "Says how much work is left"], ["late", "Tells a teacher who came late (fingerprint)"], ["mot", "One good line a day"], ["likh", "Writes a complaint or praise when a teacher says it"], ["puch", "Asks a teacher one question a day (attendance not filled, work left)"], ["hat", "Stops when the person walks away"]];
+const ACT = { go: ["Sending", "sa-none"], sent: ["Sent", "sa-full"], maybe: ["Please check", "sa-miss"], saved: ["Written", "sa-full"], failed: ["Not sent", "sa-miss"] };
 const JOB = { pending: "Waiting", working: "Working", done: "Done", failed: "Not done", cancelled: "Cancelled" };
 async function saathiPage(el) {
     let d = null, off = false, sig = "";
@@ -23138,8 +23140,9 @@ async function saathiPage(el) {
       <div class="card"><div class="card-body stack"><h3 style="margin:0">Teachers' faces</h3><p class="muted small" style="margin:0">Press Learn, then the teacher stands in front of Saathi. Its screen and voice tell where to look. About 20 seconds.</p><div id="st-faces"></div></div></div>
       <div class="card"><div class="card-body stack"><div class="section-title"><h3 style="margin:0">Questions and answers</h3><button class="btn btn-primary btn-sm" id="st-q">${icon("plus", 15)} Add</button></div><div id="st-qa"></div></div></div>
       <div class="card"><div class="card-body stack"><h3 style="margin:0">Settings</h3><form id="st-set" class="form">${SETS.map(([k, l, o]) => `<label class="field"><span>${l}</span><select name="${k}">${o.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>`).join("")}${TICK.map(([k, l]) => `<label class="check"><input type="checkbox" name="${k}"> <b>${l}</b></label>`).join("")}<div class="btn-row"><button class="btn btn-primary" type="submit">${icon("check", 16)} Save</button></div></form></div></div></div>
-      <div class="st-grid"><div class="card"><div class="card-body stack"><h3 style="margin:0">Who may ask about fees</h3><p class="muted small" style="margin:0">Saathi tells fees aloud only when it sees one of these teachers and no stranger beside. Every teacher it knows may ask about a child's class, attendance, marks, complaints and bus.</p><div id="st-fee"></div></div></div>
+      <div class="st-grid"><div class="card"><div class="card-body stack"><h3 style="margin:0">Who gets answers</h3><div id="st-open"></div><hr style="border:0;border-top:1px solid var(--line, #d5dbe5);margin:2px 0;width:100%"><h3 style="margin:0">Who may ask about fees</h3><p class="muted small" style="margin:0">Always only these teachers, when Saathi sees them and no stranger is beside.</p><div id="st-fee"></div><hr style="border:0;border-top:1px solid var(--line, #d5dbe5);margin:2px 0;width:100%"><h3 style="margin:0">Who may send a message to parents by voice</h3><p class="muted small" style="margin:0">Saathi reads the message out first and sends it only after “हाँ भेजो”.</p><div id="st-msgs"></div><hr style="border:0;border-top:1px solid var(--line, #d5dbe5);margin:2px 0;width:100%"><h3 style="margin:0">Who hears the morning report</h3><p class="muted small" style="margin:0">Once a day by itself, when attendance is in and this person stands alone in front.</p><div id="st-boss"></div></div></div>
       <div class="card"><div class="card-body stack"><h3 style="margin:0">What people asked (7 days)</h3><p class="muted small" style="margin:0">Press a question to write Saathi's answer for it.</p><div id="st-log"></div></div></div></div>
+      <div class="card"><div class="card-body stack"><h3 style="margin:0">Sent and written by voice</h3><div id="st-acts"></div></div></div>
       <div class="card"><div class="card-body stack"><h3 style="margin:0">Report from the machine</h3><div id="st-rep"></div><div class="sa-mbtns"><button class="btn btn-sm" id="st-key">${icon("key", 14)} New code</button><button class="btn btn-sm" id="st-on"></button></div></div></div></div>`;
             wire();
         }
@@ -23152,7 +23155,7 @@ async function saathiPage(el) {
             r.oninput = () => $(".st-v b", el).textContent = r.value;
             r.onchange = () => call(() => api.saathiSave(m.id, { vol: r.value }), "Volume " + r.value);
         }
-        const now = JSON.stringify([d.jobs, d.qa, i.faces, d.teachers.length, on, s.fees, (d.log || [])[0], (d.log || []).length]);
+        const now = JSON.stringify([d.jobs, d.qa, i.faces, d.teachers.length, on, s.fees, s.msgs, s.boss, d.acts, s.open, (d.log || [])[0], (d.log || []).length]);
         $("#st-rep", el).innerHTML = !m.last_seen_at ? `<p class="muted" style="margin:0">Saathi has not connected yet. Type the machine code in it.</p>` : `<dl class="st-dl">${[["Camera", i.cam ? "Working" : "Not found"], ["Arduino (neck)", i.uno ? "Connected" : "Not connected"], ["LCD", i.lcd ? "Connected" : "Not connected"], ["Mic", i.mic === "ok" ? "OK" : i.mic || "-"], ["Finds a face in", i.dm ? i.dm + " ms" : "-"], ["Knows a name in", i.ms ? i.ms + " ms" : "-"], ["Greetings since start", i.hi ?? 0], ["AI questions today", i.aion ? i.ai ?? 0 : "AI not connected"], ["Running for", i.up == null ? "-" : i.up < 60 ? i.up + " min" : Math.round(i.up / 60) + " h"], ["Version", i.fw || "-"], ["Last problem", i.err || "None"]].map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(String(b))}</dd></div>`).join("")}</dl>`;
         $("#st-on", el).textContent = m.is_active ? "Turn off" : "Turn on";
         if (now === sig)
@@ -23167,9 +23170,24 @@ async function saathiPage(el) {
         $$("[data-l]", el).forEach((b) => b.onclick = () => learn(Number(b.dataset.l), nm(b.dataset.l)));
         $$("[data-f]", el).forEach((b) => b.onclick = async () => { if (await u.confirmDialog({ title: "Forget face", message: `Remove the face of ${nm(b.dataset.f)} from Saathi?`, confirmText: "Forget", danger: true }))
             call(() => api.saathiJob(m.id, "forget", null, Number(b.dataset.f)), "Saathi will forget this face"); });
+        const op = s.open === true;
+        $("#st-open", el).innerHTML = [[false, "Only teachers it knows", "Names of children, attendance, marks, complaints and toppers are told only when Saathi sees a known teacher."], [true, "Everybody", "Anyone who asks gets every answer, also a parent or a stranger. A child's bus and father's name are still told only to teachers."]].map(([v, t, n]) => `<label class="check" style="padding:7px 0;align-items:flex-start"><input type="radio" name="st-op" value="${v}" ${op === v ? "checked" : ""}> <span><b>${t}</b><br><span class="muted small">${n}</span></span></label>`).join("");
+        $$("[name=st-op]", el).forEach((b) => b.onchange = async () => { const v = b.value === "true"; if (v === op)
+            return; if (v && !(await u.confirmDialog({ title: "Answer everybody?", message: "Saathi will tell children's names, marks, attendance and complaints to anyone standing in the office, without checking who it is.", confirmText: "Yes, answer everybody", danger: true }))) {
+            sig = "";
+            draw();
+            return;
+        } sig = ""; await call(() => api.saathiSave(m.id, { open: v }), v ? "Saathi answers everybody now" : "Only known teachers now"); });
         const fe = new Set(s.fees || []), kn = d.teachers.filter((t) => F.has(t.id) || fe.has(t.id));
-        $("#st-fee", el).innerHTML = kn.length ? kn.map((t) => `<label class="check" style="padding:6px 0"><input type="checkbox" data-fee="${t.id}" ${fe.has(t.id) ? "checked" : ""}> <b>${esc(t.name)}</b></label>`).join("") : `<p class="muted small" style="margin:0">First let Saathi learn a face.</p>`;
+        $("#st-fee", el).innerHTML = kn.length ? kn.map((t) => `<label class="check" style="padding:6px 0;display:flex"><input type="checkbox" data-fee="${t.id}" ${fe.has(t.id) ? "checked" : ""}> <b>${esc(t.name)}</b></label>`).join("") : `<p class="muted small" style="margin:0">First let Saathi learn a face.</p>`;
         $$("[data-fee]", el).forEach((b) => b.onchange = () => call(() => api.saathiSave(m.id, { fees: $$("[data-fee]", el).filter((x) => x.checked).map((x) => Number(x.dataset.fee)) }), "Saved"));
+        for (const k of ["msgs", "boss"]) {
+            const on2 = new Set(s[k] || []), l = d.teachers.filter((t) => F.has(t.id) || on2.has(t.id));
+            $("#st-" + k, el).innerHTML = l.length ? l.map((t) => `<label class="check" style="padding:6px 0;display:flex"><input type="checkbox" data-${k}="${t.id}" ${on2.has(t.id) ? "checked" : ""}> <b>${esc(t.name)}</b></label>`).join("") : `<p class="muted small" style="margin:0">First let Saathi learn a face.</p>`;
+            $$(`[data-${k}]`, el).forEach((b) => b.onchange = () => call(() => api.saathiSave(m.id, { [k]: $$(`[data-${k}]`, el).filter((x) => x.checked).map((x) => Number(x.dataset[k])) }), "Saved"));
+        }
+        const ac = d.acts || [];
+        $("#st-acts", el).innerHTML = ac.length ? ac.map((x) => `<div class="st-job"><div><b>${esc(x.n)}</b> <span class="small muted">${esc(x.c || "")} · ${{ msg: "WhatsApp to home", comp: "Complaint", good: "Praise" }[x.kind]}${x.ref ? " " + esc(x.ref) : ""}</span><div>${esc(x.text)}</div><div class="small muted">${esc(x.by)} · ${esc(u.fmtDateTime(x.at))}${x.err ? " · " + esc(x.err) : ""}</div></div><span class="sa-chip ${ACT[x.state][1]}">${ACT[x.state][0]}</span></div>`).join("") : `<p class="muted small" style="margin:0">Nothing yet. A teacher can say: “साथी, निशा के घर मैसेज भेजो कि कल कॉपी लाए” or “राहुल की शिकायत लिखो, होमवर्क नहीं किया”.</p>`;
         const lg = d.log || [];
         $("#st-log", el).innerHTML = lg.length ? lg.map((x, n) => `<button type="button" class="st-job st-qi" data-g="${n}"><span><b>${esc(x.q)}</b><span class="small muted">${esc(x.a === "(private)" ? "Answered (details not kept)" : x.a || "Did not understand")}</span><span class="small muted">${esc(u.fmtDateTime(x.at))}${x.who ? " · " + esc(x.who) : ""}</span></span></button>`).join("") : `<p class="muted small" style="margin:0">Nothing yet.</p>`;
         $$("[data-g]", el).forEach((b) => b.onclick = () => ask(null, lg[b.dataset.g].q));
