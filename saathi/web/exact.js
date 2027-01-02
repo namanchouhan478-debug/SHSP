@@ -2,7 +2,7 @@
 // ---------------------------------------------------------------- just what was asked. More only when it is asked for ("detail", "पूरी जानकारी"), a summary only when a summary is asked for.
 const DETR=RX(/डिटेल|डीटेल|विस्तार|सब कुछ|सबकुछ|सारी (जानकारी|बात|डिटेल)|पूरी (जानकारी|बात|रिपोर्ट|समरी|सूची|लिस्ट)|पूरा (हाल|ब्यौरा|ब्योरा|रिजल्ट|रिजल्ट)|सभी (विषय|सब्जेक्ट)|सारे (विषय|सब्जेक्ट)|सबके नाम|विषय के हिसाब|detail/);
 const ABOUTR=RX(/के बारे (में|मे)|समरी|सारांश|summary|कैसा पढ|कैसी पढ|पढने में कैस|पढाई में कैस|पढाई कैस|क्या हाल|हाल क्या/);
-const has=(o,r)=>RX(r).test(norm(o.q||''));
+const has=(o,r)=>RX(r).test(norm((o.q||'')+' '+(o.q2||'')));
 // which test: "टेस्ट 3", "3rd test", "तीसरे टेस्ट", "थर्ड टेस्ट", "हाफ ईयरली"; the phone often writes "text" for "test"
 const TW='(?:टेस्ट|टेक्स्ट|टैस्ट|टेस्टों|टेस|यूनिट टेस्ट|test|text|परीक्षा|एग्जाम|एक्जाम)',ONUM=[['1st','first','पहले','पहला','पहली','फर्स्ट','एक','वन','1'],['2nd','second','दूसरे','दूसरा','दूसरी','सेकंड','सेकेंड','दो','टू','2'],['3rd','third','तीसरे','तीसरा','तीसरी','थर्ड','तीन','थ्री','3'],['4th','fourth','चौथे','चौथा','चौथी','फोर्थ','चार','फोर','4']];
 function examOf(q,bare){const t=norm(q);if(RX(/अर्ध ?वार्षिक|हाफ|छमाही|half/).test(t))return'half';if(RX(/वार्षिक|एनुअल|फाइनल|annual|final/).test(t))return'annual';
@@ -12,19 +12,20 @@ function examOf(q,bare){const t=norm(q);if(RX(/अर्ध ?वार्षि�
 const subjOf=q=>{const t=norm(q);const s=SUBJ.find(x=>RX(new RegExp(x[1])).test(t));return s?s[0]:''};
 // what the words themselves say counts more than what the AI made of them
 function prepare(o){const q=o.q||'';if(!q)return o;if(DETR.test(norm(q)))o.full=true;
- if(o.f==='student'){const ex=examOf(q),sb=subjOf(q);if(ex){if(ex==='last')o.last=1;else o.when=ex;const m=ex.match(/test(\d)/);if(m&&o.c===+m[1]+3&&!RX(/कक्षा|क्लास|class/).test(norm(q)))o.c=-1}if(sb)o.s=sb;
+ if(o.f==='student'&&C.soch===true&&RX(/क्यों|वजह|कारण|क्या (करें|करूं|करना चाहिए|किया जाए)|कैसे सुध|तुम्हारी राय|आपकी राय|क्या लगता/).test(norm(q)))return o.f='think',o.part='',o.a=o.a||'',o;
+ if(o.f==='student'){const ex=examOf(q),sb=subjOf(q);if(ex){if(ex==='last')o.last=1;else o.when=ex;const m=ex.match(/test(\d)/);if(m&&!o.pk&&!o.loc&&!o.ctx&&o.c===+m[1]+3&&!RX(/कक्षा|क्लास|class/).test(norm(q)))o.c=-1}if(sb)o.s=sb;
   if(!ABOUTR.test(norm(q))&&(ex||sb)&&RX(/नंबर|अंक|मार्क|स्कोर|कितने (आए|मिले|लाए|लाई|लाया)|पास|फेल|रिजल्ट/).test(norm(q)))o.part='marks';
   // one clear word decides, whatever the AI thought: "नंबर" is marks, not the whole story
   const t=norm(q);if(!ABOUTR.test(t)&&!o.full&&/^(summary|general|all|)$/.test(o.part||'')){const w=[['marks',/(नंबर|अंक|मार्क्स|मार्क|रिजल्ट)( |$)/],['complaints',/शिकायत|कंप्लेंट|कंप्लेन|तारीफ/],['fees',/फीस/],['attendance',/उपस्थिति|अटेंडेंस|हाजिरी|कितने दिन/],['bus',/(^| )बस (से|का|की|में|कौन)/]].find(x=>RX(x[1]).test(t));if(w&&!(w[0]==='marks'&&RX(/(रोल|फोन|मोबाइल|मोबाईल|व्हाट्सएप|दाखिला|एडमिशन) ?नंबर/).test(t)))o.part=w[0]}
   if(ABOUTR.test(norm(q))&&/^(general|all|)$/.test(o.part||''))o.part='summary'}
  return o}
 // one name when one was asked for ("टॉपर कौन है"), otherwise three
-const howMany=o=>{const t=norm(o.q||''),m=t.match(/(?:टॉप|top|पहले|सबसे) ?(\d{1,2})/);return o.full?15:m?Math.min(15,Math.max(1,+m[1])):!o.q||RX(/कौन कौन|कौन से|किन|किनक|बच्चों|बच्चे|नाम|टॉप|लिस्ट|सूची|विद्यार्थियों/).test(t)?3:1};
+const howMany=o=>{const t=norm(o.q||''),m=t.match(/(?:टॉप|top|पहले|सबसे) ?(\d{1,2})/);return o.full?15:m?Math.min(15,Math.max(1,+m[1])):!o.q||RX(/कौन कौन|कौन से|किन|किनक|बच्चों|बच्चे|नाम|टॉप(?!र( |$))|लिस्ट|सूची|विद्यार्थियों/).test(t)?3:1};
 // she asked "which test?" or "which Nisha?": a short answer is enough
 let PEND=null;
 function pended(q){const p=PEND;PEND=null;if(!p||now()>p.till||wc(norm(q))>6)return null;const o={...p.o,q:p.o.q||''};
  if(p.ask==='exam'){const e=examOf(q,true),s=subjOf(q);if(!e&&!DETR.test(norm(q)))return null;if(e==='last')o.last=1;else if(e)o.when=e;else o.full=true,o.last=1;if(s)o.s=s;return o}
- const c=classOf(norm(q));if(c===null||!p.cls.includes(c))return null;o.c=c;return o}
+ const c=classOf(norm(q));const ok=x=>x!==null&&x>=0&&(!p.cls||p.cls.includes(x)),b=ok(c)?c:bare(norm(q));if(!ok(b))return null;o.c=b;if(o.names&&o.names[0])pmKid(o.names[0],o.c);o.pk=1;return o}
 const EXR={test1:/test ?1/i,test2:/test ?2/i,test3:/test ?3/i,test4:/test ?4/i,half:/half|अर्ध/i,annual:/annual|(^| )वार्षिक/i},EXN={test1:'टेस्ट 1',test2:'टेस्ट 2',test3:'टेस्ट 3',test4:'टेस्ट 4',half:'अर्धवार्षिक परीक्षा',annual:'वार्षिक परीक्षा'};
 function kidMarks(s,o){const n=s.n,E=(s.exams||[]),sb=o.s,sn=sb?sjn(sb):'';if(!E.length)return`${n} के अंक अभी दर्ज नहीं हैं।`;
  const one=x=>x.ab?'अनुपस्थित':x.g||(x.m==null?'अभी नहीं भरे':+x.m),find=e=>(e.sub||[]).find(x=>sid(x.s)===sb);

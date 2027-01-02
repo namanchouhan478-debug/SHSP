@@ -15,12 +15,12 @@ async function act(o,k){const kind=AW(o);ACT=null;for(let i=0;i<12&&asker().e;i+
  const fa=r.fa?', पिता '+r.fa:'';
  return{t:kind==='msg'?`${r.n}, ${cn(r.so)}${fa}। इनके घर यह मैसेज जाएगा: ${r.text} भेजना हो तो कहिए, हाँ भेजो।`:`${r.n}, ${cn(r.so)}${fa}। ${kind==='good'?'तारीफ़':'शिकायत'}, ${kindHi(r.cat)}${r.s?', विषय '+sjn(r.s):''}: ${r.text} दर्ज करनी हो तो कहिए, हाँ लिखो।`,p:1}}
 // step 2: the answer to her question. null = this was something else
-const ANO=/नहीं|मत |मत$|रहने दो|रहने दीजिए|कैंसिल|कैंसल|रद्द|छोड़ो|छोड़ दो|जाने दो/,AYES=/(^| )(हां|हाँ|जी|हा|यस|ओके|ठीक है|सही है|बिल्कुल)( |$)/;
+const ANO=/नहीं|मत |मत$|रहने दो|रहने दीजिए|कैंसिल|कैंसल|रद्द|छोड़ो|छोड़ दो|जाने दो/,ANOX=/^(नहीं|नहीं नहीं|नहीं रहने दो|रहने दो|रहने दीजिए|रद्द|रद्द करो|रद्द कर दो|कैंसिल|कैंसिल करो|छोड़ो|छोड़ दो|जाने दो|मत भेजो|मत लिखो|कुछ नहीं|अभी नहीं)$/,AYES=/(^| )(हां|हाँ|जी|हा|यस|ओके|ठीक है|सही है|बिल्कुल)( |$)/;
 async function actNext(q){const A=ACT;if(!A)return null;const t=norm(q).replace(WAKE,' ').replace(/\s+/g,' ').trim(),n=t.split(' ').length;
  if(now()>A.till){ACT=null;return null}
- if(A.ask)return askGot(A,q);
+ if(A.ask)return askGot(A,q);if(A.h)return A.h(A,q,t);
  const T2=x=>RX(x).test(t);let m;
- if(n<=6&&T2(ANO)&&!T2(/ कि /)){ACT=null;actCall({a:'no'});return{t:pickV('ano',['ठीक है, रद्द कर दिया।','ठीक है, कुछ नहीं भेजा और कुछ नहीं लिखा।','जी, छोड़ दिया।'])}}
+ if(n<=6&&T2(A.need?ANOX:ANO)&&!T2(/ कि /)){ACT=null;actCall({a:'no'});return{t:pickV('ano',['ठीक है, रद्द कर दिया।','ठीक है, कुछ नहीं भेजा और कुछ नहीं लिखा।','जी, छोड़ दिया।'])}}
  if(A.pick){const c=classOf(t);let i=-1;if(A.one)i=T2(/पहल|एक नंबर|^एक$|^1$/)?0:T2(/दूसर|दो नंबर|^दो$|^2$/)?1:T2(/तीसर|^तीन$|^3$/)?2:T2(/चौथ|^चार$|^4$/)?3:-1;
   if(i<0){const l=A.pick.map((x,j)=>[x,j]).filter(([x])=>c!==null&&c!==undefined&&c>=0&&x.so===c||bare(t)===x.so);if(l.length===1)i=l[0][1]}
   if(i<0||!A.pick[i])return n<=4?{t:A.one?'पहला, दूसरा, कौन सा? कृपया बताइए।':'कौन सी कक्षा? कृपया बताइए।',keep:1}:null;const o=A.o;return act({...o,c:A.pick[i].so},A.pick[i].k)}
@@ -56,11 +56,11 @@ async function repTick(){if(!(C.boss||[]).length||asking||talking||E||!running||
  if(s.ok){const l=s.list||[],came=l.filter(x=>/^(in|full|half|out_missing)$/.test(x.s)),no=l.filter(x=>/^(absent|leave|not_in)$/.test(x.s)),lt=came.filter(x=>x.late);if(came.length||no.length)E1.push(`${came.length} शिक्षक आ चुके हैं${no.length?`, ${no.length} नहीं आए: ${andJ(no.slice(0,6).map(x=>x.n))}${no.length>6?' और अन्य':''}`:', सब आ गए'}।${lt.length?` देर से आए: ${andJ(lt.slice(0,5).map(x=>x.n))}।`:''}`)}
  const k=TL.filter(t=>t.k>0);if(k.length)E1.push(`${k.length} ${k.length>1?'शिक्षकों':'शिक्षक'} का काम बाकी है, सबसे ज़्यादा ${k.sort((x,y)=>y.k-x.k)[0].n} का, ${k[0].k}।`);
  if(r.run)E1.push(`${r.run} विद्यार्थी तीन दिन से लगातार नहीं आए हैं।`);if(r.bday)E1.push(`आज ${r.bday} ${r.bday>1?'विद्यार्थियों':'विद्यार्थी'} का जन्मदिन है।`);if(r.enq)E1.push(`प्रवेश की ${r.enq} पूछताछ पर बात करनी है।`);if(E1.length<5&&!k.length)E1.push('किसी शिक्षक का काम बाकी नहीं है।');
- const w=T.filter(x=>x.seen&&now()-x.seen<1500);if(asking||talking||w.length!==1||w[0]!==V[0]){repAt=now()-15000;return}
- day.rep=1;save();hist(lat(p),'morning report');big('Morning report');lcd('Morning report','',60000);const v=await voiceOf(E1.join(' '),true);await speak(v);lcdHold=now()+800;follow=now()+TALKMS}
+ const more=await bossMore(p.tid).catch(()=>'');const w=T.filter(x=>x.seen&&now()-x.seen<1500);if(asking||talking||w.length!==1||w[0]!==V[0]){repAt=now()-15000;return}
+ day.rep=1;save();hist(lat(p),'morning report');big('Morning report');lcd('Morning report','',60000);const v=await voiceOf(E1.join(' ')+more+sochMorning(),true);await speak(v);lcdHold=now()+800;follow=now()+TALKMS}
 setInterval(()=>repTick().catch(e=>console.error(e)),3000);
 // ---------------------------------------------------------------- the person walks away in the middle of an answer: she stops
 // Only if a face was there when she began. A turned head is no reason: no face for 5 seconds and no movement, or no face for 9 seconds.
-let HAT=null;function hatTick(){if(!talking||!HAT||C.hat===false){if(!talking)HAT=null;return}if(INFO.lost)return;const g=now()-lastSeen;if(g>9000||g>5000&&now()-moveAt>2500){HAT=null;ACT=null;stopTalk();follow=0;expect=0;hist('Stopped','nobody in front')}}
+let HAT=null;function hatTick(){if(!talking||!HAT||C.hat===false){if(!talking)HAT=null;return}if(INFO.lost)return;const g=now()-lastSeen;if(g>9000||g>5000&&now()-moveAt>2500){HAT=null;ACT=null;cutWhy='left';stopTalk();follow=0;expect=0;hist('Stopped','nobody in front')}}
 const hatOn=()=>{HAT=now()-lastSeen<2500?{at:now()}:null};
 setInterval(hatTick,400);

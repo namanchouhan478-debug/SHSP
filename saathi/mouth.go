@@ -16,11 +16,12 @@ import (
 // while Chrome goes on seeing and hearing. Without Edge or internet Chrome's own voice speaks.
 
 type say struct {
-	Id   int64  `json:"id"`
-	Text string `json:"text,omitempty"`
-	Vol  int    `json:"vol"`
-	Stop bool   `json:"stop,omitempty"`
-	Quit bool   `json:"quit,omitempty"`
+	Id   int64   `json:"id"`
+	Text string  `json:"text,omitempty"`
+	Vol  int     `json:"vol"`
+	Rate float64 `json:"rate,omitempty"`
+	Stop bool    `json:"stop,omitempty"`
+	Quit bool    `json:"quit,omitempty"`
 }
 type told struct {
 	id      int64
@@ -165,6 +166,7 @@ func mouthRoutes(m *http.ServeMux) {
 		var q struct {
 			Text string
 			Vol  int
+			Rate float64
 		}
 		if r.Method != "POST" || json.NewDecoder(io.LimitReader(r.Body, 16384)).Decode(&q) != nil {
 			http.Error(w, "bad", 400)
@@ -186,7 +188,7 @@ func mouthRoutes(m *http.ServeMux) {
 			default:
 			}
 		}
-		put(say{Id: id, Text: q.Text, Vol: q.Vol})
+		put(say{Id: id, Text: q.Text, Vol: q.Vol, Rate: q.Rate})
 		late := time.After(3500 * time.Millisecond)
 		end := time.After(8*time.Second + time.Duration(len([]rune(q.Text)))*160*time.Millisecond)
 		begun := false

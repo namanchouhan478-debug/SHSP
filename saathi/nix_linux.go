@@ -74,3 +74,5 @@ func envD(n string, d int) time.Duration {
 
 func edge() string { return os.Getenv("SAATHI_EDGE") }
 func hideMouth()   {}
+
+func keepAwake() {}

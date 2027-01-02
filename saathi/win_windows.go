@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -26,6 +27,7 @@ var (
 	regDel = a32.NewProc("RegDeleteKeyValueW")
 	regGet = a32.NewProc("RegGetValueW")
 	msgbox = u32.NewProc("MessageBoxW")
+	awake  = k32.NewProc("SetThreadExecutionState")
 )
 
 func w(s string) *uint16 { p, _ := syscall.UTF16PtrFromString(s); return p }
@@ -192,4 +194,13 @@ func killTree(c *exec.Cmd) {
 	k := exec.Command("taskkill", "/T", "/F", "/PID", strconv.Itoa(c.Process.Pid))
 	k.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	k.Run()
+}
+
+// Windows does not go to sleep by itself while Saathi runs (the screen may still turn off at night)
+func keepAwake() {
+	runtime.LockOSThread()
+	for {
+		awake.Call(0x80000001) // ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+		time.Sleep(10 * time.Minute)
+	}
 }

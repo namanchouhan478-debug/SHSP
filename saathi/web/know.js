@@ -47,10 +47,10 @@ function moreText(o,r,H,d){const f=o.f,pt=o.part,L3=(l,u)=>l.length>3?l.map((x,i
  return null}
 const NOFX='इसके लिए मुझे एस एच एस पी से जुड़ना होगा।',NODATA='यह जानकारी एस एच एस पी में दर्ज नहीं है।';
 // -> {t: text to say, p: private (not kept on the screen or in the list), v: recorded lines instead of text}
-async function exactAns(o){prepare(o);const few=!rich(o),hq=r=>has(o,r);
+async function exactAns(o){prepare(o);if(o.f==='student'){if(pMine(o))return parentAns(o);if(pOn())return parentAsk(o)}const few=!rich(o),hq=r=>has(o,r);
  if(o.c<0&&/^(count|attendance|absent|absent_run|complaints|comp_kinds|comp_list|top|result|birthday|focus|improved|subjects|trend|docs_left|exam|fees_total)$/.test(o.f)){const t=norm(o.q||''),my=RX(/(मेर\S*|हमार\S*|अपन\S*) (कक्षा|क्लास)/).test(t);if(my||o.f==='focus'&&!o.full&&!RX(/स्कूल|विद्यालय|पूरे|सभी|सब /).test(t)&&!(C.boss||[]).includes(asker().id)){const k=ownClass();if(k>=0)o.c=k,o.own=1;else if(my)return{t:'आपकी कक्षा एस एच एस पी में दर्ज नहीं है। कृपया कक्षा का नाम बताइए।'}}}
  const F=fx(),f=o.f,c=o.c>=0?o.c:null;
- if(f==='maker')return{t:o.a};if(f==='about'){const m={hello:'hello',intro:'intro'}[o.part]||'q_'+o.part;const w=LINES[m]?m:'q_kya';return m==='intro'?{v:['intro']}:C.one&&VLINE[w]?{t:vText(w)}:{v:[w],t:LINES[w]}}
+ if(f==='maker')return{t:o.a};if(f==='think')return thinkAns(o);if(f==='about'){const m={hello:'hello',intro:'intro'}[o.part]||'q_'+o.part;const w=LINES[m]?m:'q_kya';return m==='intro'?{v:['intro']}:C.one&&VLINE[w]?{t:vText(w)}:{v:[w],t:LINES[w]}}
  if(f==='time'||f==='date'){const r=answer(f==='time'?'कितने बजे हैं':'आज की तारीख क्या है');return{v:r.k,t:r.a}}
  if(f==='qa')return{t:o.a||NODATA};
  if(f==='my_work'){const p=L&&L.name&&P.find(x=>x.n===L.name);return{v:[!p?'dekhkar':p.k==null?'kaamnahi':'k'+Math.min(p.k,11)],t:p&&p.k!=null?'Work left: '+p.k:''}}
@@ -93,8 +93,8 @@ async function exactAns(o){prepare(o);const few=!rich(o),hq=r=>has(o,r);
  if(f==='student'&&!(o.names||[]).length)return{t:DENY.name};
  // "राजकुमारी मैम के बारे में": a teacher, not a child
  if(f==='student'&&RX(/(^| )(मैम|मैडम|मेडम|सर|टीचर|शिक्षक|शिक्षिका)( |$)/).test(o.q||'')&&findTeacher(o.names).length)return exactAns({...o,f:'teacher'});
- const par=f==='student'&&(withT(f)>0||mayAll()&&!!asker().e);if(f==='student'){if(par&&/^(fees|bus)$/.test(o.part||''))return{t:o.part==='fees'?DENY.fees:'बस की जानकारी मैं केवल विद्यालय के शिक्षकों को बताती हूँ।'};if(/^(summary|all|general|)$/.test(o.part||'')&&par||o.part==='summary')o.part='study'}if(f==='student'&&rich(o)&&(!o.part||o.part==='general'))o.part='all';if(/^top(_class)?$/.test(f)&&!o.part)o.part='marks';if(/^top/.test(f)&&f!=='top_class')o.n=C.detail&&!o.full?5:howMany(o);
- let r=await look({f,c,names:o.names,part:o.part||'general',d:o.d||'',d2:o.d2||'',when:o.when||'',neg:!!o.neg,n:o.n||''},/^(top_class|result|bus_kids|new_adm|rte)$/.test(f));if(o.part==='study'&&r.ok&&r.st&&!('kinds'in r.st))r=await look({f,c,names:o.names,part:'all',d:o.d||'',d2:o.d2||'',when:o.when||'',neg:!!o.neg,n:o.n||''},/^(top_class|result|bus_kids|new_adm|rte)$/.test(f));if(!r.ok&&r.e==='nobody'&&f==='student'&&c===null&&!par){const w=nmz(o.names[0]).split(' ')[0],t=findTeacher(o.names);if(t.length===1&&nmz(t[0].n).split(' ').some(x=>near2(x,w)>.75))return exactAns({...o,f:'teacher'})}if(!r.ok)return{t:DENY[r.e]||DENY.code};const H=K?cn(c)+' में ':'',U=dlab(o.d||d,d),Rg=o.d2&&o.d&&o.d2!==o.d?rlab(o.d,o.d2,d):U,more=moreText(o,r,H,d);if(more)return more;
+ const par=f==='student'&&(withT(f)>0||mayAll()&&!!asker().e);if(f==='student'){if(par&&/^(fees|bus)$/.test(o.part||''))return{t:o.part==='fees'?DENY.fees:'बस की जानकारी मैं केवल विद्यालय के शिक्षकों को बताती हूँ।'};if(par&&RX(/पिता|पापा|फादर|father/).test(norm(o.q||''))&&(!o.part||o.part==='general'))return{t:'पिता का नाम मैं केवल विद्यालय के शिक्षकों को बताती हूँ।'};if(/^(summary|all|general|)$/.test(o.part||'')&&par||o.part==='summary')o.part='study'}if(f==='student'&&rich(o)&&(!o.part||o.part==='general'))o.part='all';if(/^top(_class)?$/.test(f)&&!o.part)o.part='marks';if(/^top/.test(f)&&f!=='top_class')o.n=C.detail&&!o.full?5:howMany(o);
+ let r=await look({f,c,names:o.names,part:o.part||'general',d:o.d||'',d2:o.d2||'',when:o.when||'',neg:!!o.neg,n:o.n||''},/^(top_class|result|bus_kids|new_adm|rte)$/.test(f));if(o.part==='study'&&r.ok&&r.st&&!('kinds'in r.st))r=await look({f,c,names:o.names,part:'all',d:o.d||'',d2:o.d2||'',when:o.when||'',neg:!!o.neg,n:o.n||''},/^(top_class|result|bus_kids|new_adm|rte)$/.test(f));if(!r.ok&&r.e==='nobody'&&f==='student'&&c===null&&!par){const w=nmz(o.names[0]).split(' ')[0],t=findTeacher(o.names);if(t.length===1&&nmz(t[0].n).split(' ').some(x=>near2(x,w)>.75))return exactAns({...o,f:'teacher'})}if(!r.ok)return{t:DENY[r.e]||DENY.code,e:r.e};const H=K?cn(c)+' में ':'',U=dlab(o.d||d,d),Rg=o.d2&&o.d&&o.d2!==o.d?rlab(o.d,o.d2,d):U,more=moreText(o,r,H,d);if(more)return more;
  if(f==='absent'&&past){if(!r.list.length)return{t:`${H}${U} ${shut(o.d)?'अवकाश था।':'किसी की अनुपस्थिति दर्ज नहीं है।'}`};const g={};for(const x of r.list)(g[x.so]=g[x.so]||[]).push(x.n);return r.list.length>25?{t:`${H}${U} ${r.list.length} विद्यार्थी अनुपस्थित थे। ${rich(o)?Object.entries(g).map(([k,l])=>cn(k)+' में '+l.length).join(', ')+'। ':''}नाम सुनने के लिए कक्षा बताइए।`}:{t:`${H}${U} ${r.list.length} अनुपस्थित थे। `+Object.entries(g).map(([k,l])=>(K?'':cn(k)+': ')+andJ(l)).join('। ')+'।',p:1}}
  if(f==='absent'){if(shut(d))return{t:'आज '+why(d)+'अवकाश है।'};const m=X.filter(x=>x.t&&x.att);if(!m.length)return{t:'आज की उपस्थिति अभी नहीं भरी गई है।'};if(!r.list.length)return{t:H+'आज कोई अनुपस्थित नहीं है।'};const g={};for(const x of r.list)(g[x.so]=g[x.so]||[]).push(x.n);return r.list.length>25?{t:`आज ${r.list.length} विद्यार्थी अनुपस्थित हैं। ${rich(o)?Object.entries(g).map(([k,l])=>cn(k)+' में '+l.length).join(', ')+'। ':''}नाम सुनने के लिए कक्षा बताइए।`}:{t:`${H}आज ${r.list.length} अनुपस्थित हैं। `+Object.entries(g).map(([k,l])=>(K?'':cn(k)+': ')+andJ(l)).join('। ')+'।',p:1}}
  if(f==='complaints'&&(past||o.d2))return{t:`${H}${Rg} ${r.rng} शिकायतें दर्ज हुईं।${few?'':` पूरे सत्र में ${r.year} हैं।`}`,p:1};
@@ -105,7 +105,9 @@ async function exactAns(o){prepare(o);const few=!rich(o),hq=r=>has(o,r);
  if(f==='fees_got'&&few)return{t:hq(/महीने|मंथ/)?`इस महीने ${rs(r.month)} फीस जमा हुई है।`:`आज ${rs(r.day)} फीस जमा हुई है।`,p:1};
  if(f==='fees_got')return{t:`आज ${rs(r.day)}, और इस महीने ${rs(r.month)} फीस जमा हुई है।`,p:1};
  if(f==='fees_total')return{t:`${H}${r.kids} विद्यार्थियों की ${rs(r.due)} फीस अभी बाकी है।${few?'':` इस महीने ${rs(r.month)} जमा हुई है।`}`,p:1};
- if(r.many){const l=r.many.slice(0,4);PEND={o:{...o},ask:'class',cls:l.map(x=>x.so),till:now()+40000};return{t:`इस नाम के ${r.count} विद्यार्थी मिले। ${l.map(x=>`${x.n}, ${cn(x.so)}${x.fa?', पिता '+x.fa:x.sec?', सेक्शन '+x.sec:''}`).join('; ')}। किसके बारे में बताऊँ?`,p:1}}
+ if(f==='top'&&o.n&&r.top)r.top=r.top.slice(0,o.n);if(f==='student'&&r.ok&&r.st)LASTKID={n:r.st.n,so:r.st.so,at:Date.now()};
+ if(r.many&&!o.pk){const so=o.pc>=0&&r.many.filter(x=>x.so===o.pc).length===1?o.pc:pmWhich(o.names[0],r.many);if(so!=null){const z=r.many.find(x=>x.so===so),y=await exactAns({...o,c:so,pk:1});if(y&&y.t)y.t=y.t.includes(cn(so))?y.t:y.t.replace(z.n,`${z.n}, ${cn(so)},`);return y}}
+ if(r.many){const l=r.many.slice(0,4);PEND={o:{...o},ask:'class',cls:r.count>l.length?null:l.map(x=>x.so),till:now()+40000};return{t:`इस नाम के ${r.count} विद्यार्थी मिले। ${l.map(x=>`${x.n}, ${cn(x.so)}${x.fa?', पिता '+x.fa:x.sec?', सेक्शन '+x.sec:''}`).join('; ')}। किसके बारे में बताऊँ?`,p:1}}
  if(o.part==='study')return studyText(r.st,o,par);const ks=kidShort(r.st,o,d);if(ks&&(few||o.part==='marks'))return{t:ks,p:1};
  const s=r.st,pt=o.part||'general',Q=[],cl=cn(s.so)+(s.sec?' '+s.sec:'');
  if(pt==='general'||pt==='all'||!/^(attendance|marks|fees|complaints|bus)$/.test(pt))Q.push(`${s.n}, ${cl} में है।${s.roll?' रोल नंबर '+s.roll+'।':''}${s.father?' पिता का नाम '+s.father+' है।':''}`);else Q.push(`${s.n}, ${cl}।`);
@@ -120,25 +122,44 @@ async function exactAns(o){prepare(o);const few=!rich(o),hq=r=>has(o,r);
 const LOGQ=[];const logq=(q,f,a,p)=>{LOGQ.push({q:q.slice(0,200),f,a:p?'(private)':String(a||'').slice(0,300),w:(asker().id||'')+''});if(LOGQ.length>30)LOGQ.shift()};
 // ---- the conversation: the AI understands, the school's data answers
 const brainOn=()=>!!C.shcode&&LK.ok&&navigator.onLine;
-const local1=q=>{const t=norm(q),k=answer(q).k[0],n=t.split(' ').length,sch=RX(/स्कूल|विद्यालय|छुट्टी|परीक्षा|कक्षा|बच्च|फीस|बस |खुल|बंद होगा/).test(t);if(/^(V|MUTE|UNMUTE)/.test(k)||/^(FILM|INTRO)$/.test(k))return n<=8;if(sch||RX(/मैसेज|संदेश|भेज|लिखो|लिख दो|दर्ज|याद|अलार्म|रिमाइंड|भूल|मीटिंग|पहले|पिछल|मैंने|बताना|वाला/).test(t))return false;if(k==='javab')return true;if(k==='abhi')return RX(/बज|(समय|टाइम).*(क्या|बता|कितना)|क्या (समय|टाइम)/).test(t)&&n<=7;if(k==='aaj')return RX(/तारीख|डेट|कौन सा दिन|कौनसा दिन|क्या वार/).test(t)&&n<=7;return false};
+const local1=q=>{const t=norm(q);if(SLOWR.test(t)||FASTR.test(t)||RX(/किस तारीख|तारीख को |किस दिन/).test(t))return false;const k=answer(q).k[0],n=t.split(' ').length,sch=RX(/स्कूल|विद्यालय|छुट्टी|परीक्षा|कक्षा|बच्च|फीस|बस |खुल|बंद होगा/).test(t);if(/^(V|MUTE|UNMUTE)/.test(k)||/^(FILM|INTRO)$/.test(k))return n<=8;if(sch||RX(/मैसेज|संदेश|भेज|लिखो|लिख दो|दर्ज|याद|अलार्म|रिमाइंड|भूल|मीटिंग|पहले|पिछल|मैंने|बताना|वाला/).test(t))return false;if(k==='javab')return true;if(k==='abhi')return RX(/बज|(समय|टाइम).*(क्या|बता|कितना)|क्या (समय|टाइम)/).test(t)&&n<=7;if(k==='aaj')return RX(/तारीख|डेट|कौन सा दिन|कौनसा दिन|क्या वार/).test(t)&&n<=7;return false};
 // one question to the AI. It may have been asked already while the last word was being heard (early), or a little while ago.
 let THK=null;const SAME=new Map();
 function think(q,woke,early){const hist=memHist(),notes=memNotes(),id=[q,woke,hist.length,hist[hist.length-1]||'',notes.length].join('#');if(THK&&THK.id===id&&now()-THK.at<12000)return THK.p;
  const own=q.split(' ').length>3&&!RX(/(^| )(और|उस\S*|पहले|पिछल\S*|फिर|दोबारा|याद|भूल\S*|मैंने|मेर\S*|वही|इस\S*|वह|वो|ये|यह|फिर|भी|वाल\S*)( |$)/).test(q),k=new Date().toDateString()+q,s=own&&SAME.get(k);if(s&&now()-s.at<1800000)return Promise.resolve(s.r);
  if(early){if(THK&&now()-THK.at<1200||(day.ai||0)>+C.ailim*.8)return}
- const alt=ALT,ask=h=>cloud({q,woke,...(alt.length?{alt}:{}),hist:h,...(h===hist?{notes}:{}),long:!!C.detail,fast:!!C.fast},17000),p=ask(hist).then(r=>r.err==='lamba'?ask(hist.slice(-2).map(x=>x.slice(0,240))):r);p.then(r=>{if(own&&r.ok&&r.k==='data'){SAME.set(k,{r:{...r},at:now()});if(SAME.size>60)SAME.delete(SAME.keys().next().value)}});THK={id,p,at:now()};return p}
+ const alt=ALT,ask=h=>cloud({q,woke,...(alt.length?{alt}:{}),hist:h,...(h===hist?{notes}:{}),...(lang(q)==='en'?{en:true}:{}),long:!!C.detail||pmFull(),fast:!!C.fast},17000),p=ask(hist).then(r=>r.err==='lamba'?ask(hist.slice(-2).map(x=>x.slice(0,240))):r);p.then(r=>{if(own&&r.ok&&r.k==='data'){SAME.set(k,{r:{...r},at:now()});if(SAME.size>60)SAME.delete(SAME.keys().next().value)}});THK={id,p,at:now()};return p}
+// says one finished answer
+async function sayAns(q,x,wait){await quietWait();if(x.p)hist(q,'→ answered');else if(x.t)hist(q,'→ '+x.t);big(q,x.t||'');lcd('Answer','speaking',60000);hatOn();LASTA=x.t?{t:x.t,p:x.p,w:asker().id||0,at:now()}:null;ANS={w:asker().id||0,n:wc(x.t||'')};
+ if(x.v)await speak(x.v);else{const v=await voiceOf(x.t,x.p);if(v.length)await speak(v);else{note('The answer is on the screen. Chrome has no Hindi voice.');await sleep(6000)}}
+ HAT=null;ANS=null;if(LASTA)LASTA.at=now();if(ACT){ACT.till=now()+ATTL;expect=now()+25000}if(/(\?|बताइए।|पूछिए।)$/.test(x.t||''))expect=now()+25000;if(x.p)big('...');lcdHold=now()+800}
 // true = answered, false = it was not said to Saathi
-async function brain(q,woke){fresh();const of=offered(q);if(of==='no'){await speak([{t:pickV('ono',['ठीक है, जब चाहें पूछ लीजिए।','कोई बात नहीं।','जी, ठीक है।'])}]);return true}
+async function brain(q,woke){fresh();if(lang(q)==='en')ENAT=now();const on=brainOn(),tw=toldWord(q);if(tw)q=tw;if(LOOKR.test(norm(q))){await actSay(q,await lookDo());return true}const fi=first(q,woke);if(fi){if(fi.slow)SLOW=.86;await actSay(q,fi);SLOW=0;if(LASTA&&fi.slow)LASTA.at=now();if(fi.ex)expect=now()+25000;return true}
+ const of=offered(q);if(of==='no'){await speak([{t:pickV('ono',['ठीक है, जब चाहें पूछ लीजिए।','कोई बात नहीं।','जी, ठीक है।'])}]);return true}
  const fu=!of&&fun(q);if(fu){hist(q,'→ '+fu);big(q,fu);lcd('Saathi','speaking',60000);hatOn();await speak([{t:fu}]);HAT=null;if(RID)expect=now()+40000;logq(q,'fun',fu);return true}
- const qk=of||pended(q)||quick(q);if(!qk)if((day.ai||0)>=+C.ailim){note('The '+C.ailim+' AI questions for today are used up.');return null}
- if(woke){big(q,'thinking...');lcd('Thinking...','',20000)}let done=false;const w=woke?sleep(2300).then(()=>done?0:speak(['eksec'])):Promise.resolve();
- const r=qk?{...qk}:await think(q,woke);if(!qk)done=true;r.q=of?'':'q'in r?r.q:q;
- if(r.err){if(woke)note(AE[r.err]||'No answer from AI ('+r.err+').');return null}if(!qk){day.ai=(day.ai||0)+1;save()}
- if(!r.ok||r.k==='none'){if(!woke)return false;await quietWait(w);lcd('Once more','please',3000);await speak(['samajh']);logq(q,'none','');return true}
- const x=r.k==='say'?{t:r.a}:r.f==='weather'?{w:1}:/^(msg|note)$/.test(r.f)?await act({...r}):await exactAns(r);done=true;if(r.k==='data'&&x.t&&!x.v&&!/^(remember|forget|memory|remind|msg|note)$/.test(r.f)){const more=await deep(r,x,fx());x.t=dress(r,x.t,x.kid)+(more?' '+more:'');x.t+=offer(r,x)}
- if(!/^(remember|forget|memory)$/.test(r.f))memAdd(q,r.k==='say'?{f:'say'}:{f:r.f,c:r.c,s:r.s,names:r.names,part:r.part,when:r.when,d:r.d,d2:r.d2,neg:r.neg},r.k==='say'||r.f==='remind'?r.a:'');
+ // understood here, without the AI: an answer she waits for, half a sentence, the common questions, and what she has learnt
+ const qk=parentQ(q)||moreFound(q)||of||pended(q)||ctxOf(q)||quick(q)||local(q)||localFind(q)||localCmd(q)||learned(q);
+ if(!qk){const z=factFor(q);if(z){await sayAns(q,{t:z.a});logq(q,'learnt',z.a);LASTQ={q,at:now(),k:'say'};return true}}
+ const over=()=>(day.ai||0)>=+C.ailim;if(!qk){if(!on)return null;if(over()){note('The '+C.ailim+' AI questions for today are used up.');return null}}
+ if(woke&&(!qk||WORK[qk.f])){big(q,'thinking...');lcd('Thinking...','',20000)}let done=false;const w=woke?sleep(2300).then(()=>done?0:speak(['eksec'])):Promise.resolve();
+ const ai=async()=>{const r=await think(q,woke);aiNote(r);if(r.err){if(woke)note(AE[r.err]||'No answer from AI ('+r.err+').');return null}day.ai=(day.ai||0)+1;save();return{...r,q}};
+ let r=qk?{...qk}:await ai();if(!r){done=true;return null}if(of)r.q='';else if(!('q'in r))r.q=q;
+ const none=async()=>{done=true;if(!woke)return false;await quietWait(w);lcd('Once more','please',3000);LOSTQ={q,at:now()};LASTQ={q,at:now(),k:'none'};await speak(lang(q)==='en'?[{t:pickV('sen',['Sorry, I did not get that. Please say it once more.','Could you please say that again?'])}]:['samajh']);logq(q,'none','');return true};
+ if(!r.ok||r.k==='none')return none();
+ const run=async r=>{const wk=workOf(r),en=r.k==='data'&&lang(q)==='en'&&!(r.f==='student'&&(PARENT||pOn()));if(en&&r.f==='find'){const x=await find1({...r},1);return{...x,en:1}}if(wk)return await wk({...r})||{t:DENY.code};if(r.k==='say')return{t:r.a};if(r.f==='weather')return{w:1};if(/^(msg|note)$/.test(r.f))return act({...r});
+  if(r.f==='think'){done=true;const h=C.soch===true&&r.part!=='today'&&r.part!=='past'&&(!asker().e||mayAll())?speak([{t:pickV('socho',['हम्म, सोचने दीजिए।','ज़रा सोचती हूँ।','एक पल, आँकड़े देखकर सोचती हूँ।'])}]):null,x=await exactAns(r);await h;return x}
+  if(en){prepare(r);const x=await enAns(r);if(x)return{...x,en:1}}return exactAns(r)};
+ let x=await run(r);
+ // the name was not found in the way she had understood it alone: now the AI looks at the sentence
+ if(qk&&!of&&(r.loc||r.ctx||r.les)&&x&&x.e==='nobody'&&on&&!over()){const r2=await ai();if(r2&&r2.ok&&r2.k!=='none'){r=r2;x=await run(r)}}
+ done=true;const wk=workOf(r);if(r.k==='data'&&x.t&&!x.v&&!x.en&&!wk&&!/^(remember|forget|memory|remind|msg|note|think)$/.test(r.f)){const more=await deep(r,x,fx());x.t=offPre(r.f)+dress(r,x.t,x.kid)+(more?' '+more:'');x.t+=offer(r,x)}
+ if(!/^(remember|forget|memory)$/.test(r.f))memAdd(q,r.k==='say'?{f:'say'}:{f:r.f,c:r.c,s:r.s,names:r.names,part:r.part,when:r.when,d:r.d,d2:r.d2,neg:r.neg,...(r.w&&r.w.length?{w:r.w}:{})},r.k==='say'||r.f==='remind'?r.a:'');
+ if(r.k==='data'){if(x.e==='nobody')LOSTQ={q,at:now()};else{if(!x.e){heardWell(q);if(!qk)learnQ(q,r)}ctxSet(r);pmAsk(r,q)}}else heardWell(q);
  await quietWait(w);if(x.w){await weather(q);logq(q,'weather','');return true}
- logq(q,r.k==='say'?'AI':r.f,x.t,x.p);if(x.p)hist(q,'→ answered');else if(x.t)hist(q,'→ '+x.t);big(q,x.t||'');lcd('Answer','speaking',60000);
- hatOn();if(x.v)await speak(x.v);else{const v=await voiceOf(x.t,x.p);if(v.length)await speak(v);else{note('The answer is on the screen. Chrome has no Hindi voice.');await sleep(6000)}}
- HAT=null;if(ACT){ACT.till=now()+ATTL;expect=now()+25000}if(/(\?|बताइए।|पूछिए।)$/.test(x.t||''))expect=now()+25000;if(x.p)big('...');lcdHold=now()+800;return true}
+ const bad=x.e==='nobody'||r.k==='say'&&/जानकारी मेरे पास नहीं|कार्यालय में पूछ/.test(x.t||'');logq(q,bad?'none':r.k==='say'?'AI':r.f,x.t,x.p);
+ if(x.t&&!x.v&&r.k==='data')x.t+=wantsAll(r,q);await sayAns(q,brief(r,x));LASTQ={q,at:now(),k:r.k,f:r.f,p:x.p,les:r.les};
+ if(bad&&r.k==='say'){const z=teachAsk(q);if(z)await actSay('?',z)}
+ // two questions in one sentence: now the second one
+ if(r.also&&!ALSO&&!ACT&&wc(r.also)>1){ALSO=1;try{while(talking)await sleep(30);await brain(String(r.also).slice(0,200),true)}finally{ALSO=0}}return true}
+let ALSO=0;
 const quietWait=async w=>{while(talking)await sleep(30)};

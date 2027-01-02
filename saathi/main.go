@@ -24,7 +24,7 @@ var web embed.FS
 var unoBin []byte
 
 // also changed from the build command
-var ver = "2.4"
+var ver = "3.1"
 
 const addr = "127.0.0.1:8777"
 
@@ -270,6 +270,8 @@ func main() {
 		alert("Google Chrome was not found on this computer. Install Chrome first, then open Saathi.")
 		return
 	}
+	go keepAwake()
+	var opened []time.Time // how often the page had to be opened again
 	for {
 		beat.Store(time.Now().UnixMilli())
 		c := openPage(auto)
@@ -278,7 +280,9 @@ func main() {
 			return
 		}
 		done := make(chan struct{})
-		go func() { c.Wait(); close(done) }()
+		var crashed atomic.Bool
+		go func() { crashed.Store(c.Wait() != nil); close(done) }()
+		again, tick := auto, time.Now()
 		t := time.NewTicker(5 * time.Second)
 	wait:
 		for {
@@ -307,19 +311,31 @@ func main() {
 					case <-time.After(500 * time.Millisecond):
 					}
 				}
+				again = again || crashed.Load()
 				break wait
 			case <-t.C:
-				if auto && time.Now().UnixMilli()-beat.Load() > 90000 {
+				// the computer slept: give the page time to wake up before we call it stuck
+				if n := time.Now(); n.Round(0).Sub(tick.Round(0)) > 25*time.Second {
+					beat.Store(n.UnixMilli())
+				}
+				tick = time.Now()
+				if time.Now().UnixMilli()-beat.Load() > 90000 {
 					log.Println("the page got stuck, opening it again")
+					again = true
+					beat.Store(time.Now().UnixMilli())
 					killTree(c)
 				}
 			}
 		}
 		t.Stop()
-		if !auto {
+		for len(opened) > 0 && time.Since(opened[0]) > time.Hour {
+			opened = opened[1:]
+		}
+		if !again || !auto && len(opened) > 4 {
 			log.Println("window closed")
 			return
 		}
+		opened = append(opened, time.Now())
 		log.Println("the page closed, opening it again")
 		select {
 		case <-quit:

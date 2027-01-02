@@ -2,10 +2,11 @@
 // ---------------------------------------------------------------- she asks: when a known teacher stands alone in front, one question a day about something real in SHSP.
 // The answer is kept for the admin in "What people asked". If the teacher names a time, she reminds at that time.
 const AQ={};let aqBusy=false;
-async function askFor(p,F){const tid=p.tid,t=TL.find(x=>x.id===tid)||{},mine=(F.cls||[]).filter(x=>x.ct&&t.n&&sameName(x.ct,t.n)),h=new Date().getHours();
+async function askFor(p,F){const tid=p.tid,t=TL.find(x=>x.id===tid)||{},mine=(F.cls||[]).filter(x=>x.ct&&t.n&&sameName(x.ct,t.n)),h=new Date().getHours(),L2=level(tid,t.k);
+ if(L2>1)return{q:lvText(hiP(p),t.k,PM[tid].lv.n,L2),raw:1,log:`${t.k} काम ${PM[tid].lv.n} दिन से बाकी, कब तक होगा?`,r:'बाकी काम पूरा करना है।'};
  const a=h>=10?mine.filter(x=>x.t&&!x.off&&!x.att):[];
  if(a.length)return{q:`आपकी ${cn(a[0].so)} की आज की उपस्थिति अभी नहीं भरी है। कब तक भर देंगे?`,r:`${cn(a[0].so)} की उपस्थिति भरनी है।`};
- if(mine.length&&h>=9){const r=await look({f:'absent_run',c:mine[0].so,n:3}),l=r.ok?r.list||[]:[];if(l.length)return{q:`आपकी ${cn(mine[0].so)} में ${andJ(l.slice(0,2).map(x=>x.n))}${l.length>2?` और ${l.length-2} और बच्चे`:''} तीन दिन से नहीं ${l.length>1?'आए हैं':'आ रहे हैं'}। क्या घर पर बात हुई?`,log:`${cn(mine[0].so)}: तीन दिन से न आने वाले ${l.length} बच्चों के घर बात हुई?`,r:'न आने वाले बच्चों के घर बात करनी है।'}}
+ if(mine.length&&h>=9){const r=await look({f:'absent_run',c:mine[0].so,n:3}),l=r.ok?r.list||[]:[];if(l.length)return{q:`आपकी ${cn(mine[0].so)} में ${andJ(l.slice(0,2).map(x=>x.n))}${l.length>2?` और ${l.length-2} और बच्चे`:''} तीन दिन से नहीं ${l.length>1?'आए हैं':'आ रहे हैं'}। क्या घर पर बात हुई?`,log:`${cn(mine[0].so)}: तीन दिन से न आने वाले ${bc(l.length)} के घर बात हुई?`,r:'न आने वाले बच्चों के घर बात करनी है।'}}
  if(t.k>0){const w=t.kp>0?'मासिक प्रगति':t.km>0?'अंक भरने का काम':'';return{q:`आपके ${t.k} काम बाकी हैं${w?`, जैसे ${w}`:''}। कब तक हो जाएगा?`,r:w?`${w} पूरा करना है।`:'बाकी काम पूरा करना है।'}}
  if(h>=+C.dop)return{q:'आज का दिन कैसा रहा? कोई बात प्रधानाचार्य जी तक पहुँचानी हो तो बताइए।',log:'आज का दिन कैसा रहा, कोई बात प्रधानाचार्य जी तक पहुँचानी है?'};
  return null}
@@ -15,7 +16,7 @@ async function askTick(){if(aqBusy||C.puch===false||asking||talking||E||!running
  if(C.late!==false&&!(day.late||{})[p.n]&&now()-V[0].born<12000)return;                       // the word about coming late is first
  aqBusy=true;try{const o=await askFor(p,F);AQ[p.n]=now()+(o?8000:300000);if(!o)return;const w=T.filter(x=>x.seen&&now()-x.seen<1500);if(asking||talking||ACT||w.length!==1||w[0]!==V[0])return;
   day.ask[p.n]=1;save();const f=find(p.n),hi=(f?f[1]:p.n)+' जी';hist(lat(p),'asked a question');big('Question');lcd('A question','for '+lat(p),30000);
-  await speak([{t:`${hi}, एक बात पूछनी थी। ${o.q}`,p:true}]);ACT={ask:o,w:p.tid,n:hi,till:now()+30000};follow=now()+30000;lcdHold=now()+600}finally{aqBusy=false}}
+  await speak([{t:o.raw?o.q:`${hi}, एक बात पूछनी थी। ${o.q}`,p:true}]);ACT={ask:o,w:p.tid,n:hi,till:now()+30000};follow=now()+30000;lcdHold=now()+600}finally{aqBusy=false}}
 // what the teacher said to it. null = it was a question of his own
 function askGot(A,q){const t=norm(q).replace(WAKE,' ').replace(/\s+/g,' ').trim(),has=r=>RX(r).test(t);if(has(/कितन|कौन|बताओ|बताइए|कहां|कहाँ|क्या (है|हाल)|मैसेज|शिकायत|याद दिला/))return null;ACT=null;
  logq('(साथी ने पूछा) '+(A.ask.log||A.ask.q),'asked',q);
