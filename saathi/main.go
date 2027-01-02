@@ -24,7 +24,7 @@ var web embed.FS
 var unoBin []byte
 
 // also changed from the build command
-var ver = "3.9"
+var ver = "4.0"
 
 const addr = "127.0.0.1:8777"
 

@@ -19,7 +19,7 @@ MOT.push('गलती पर डाँट थोड़ी, रास्ता �
 // ---- now and then a smile after a cheerful number. At most three a day, never in a row, never with money, marks of one child, complaints or somebody's fault
 const SMILE={count:['और रौनक उससे भी ज़्यादा!'],attendance:['कक्षाएँ आज गुलज़ार हैं।'],holiday:['छुट्टी की बात पर सबके कान खड़े हो जाते हैं!','यह सवाल बच्चे भी रोज़ पूछते होंगे!'],teacher_count:['और एक मैं, जिसकी हाज़िरी नहीं लगती!'],time:['घड़ी मेरी पक्की है, चाय का समय आप तय कीजिए।'],exam:['तैयारी का सही समय कल नहीं, आज है।'],biggest:['वहाँ शोर भी सबसे ज़्यादा होता होगा!']};
 let SML={d:'',n:0,left:6};
-function smile(o,t){const l=SMILE[o.f];if(SML.d!==today())SML={d:today(),n:0,left:6};SML.left--;if(!l||SML.left>0||SML.n>=3||rich(o)||wc(t)>16||(o.names||[]).length||o.neg||/नहीं|कम|ध्यान/.test(t))return'';if(o.f==='attendance'){const m=t.match(/(\d+) में से (\d+)/);if(m&&+m[2]/+m[1]<.75)return''}if(o.f==='holiday'&&!/अवकाश है|छुट्टी/.test(t))return'';SML.n++;SML.left=10+Math.floor(Math.random()*6);return' '+pickV('sm'+o.f,l)}
+function smile(o,t){const l=SMILE[o.f];if(SML.d!==today())SML={d:today(),n:0,left:6};SML.left--;if(!l||SML.left>0||SML.n>=3||rich(o)||wc(t)>16||(o.names||[]).length||o.neg||/नहीं|कम|ध्यान/.test(t))return'';if(o.f==='attendance'){if(/अवकाश|छुट्टी|बंद/.test(t))return'';const m=t.match(/(\d+) में से (\d+)/);if(m&&+m[2]/+m[1]<.75)return''}if(o.f==='holiday'&&!/अवकाश है|छुट्टी/.test(t))return'';SML.n++;SML.left=10+Math.floor(Math.random()*6);return' '+pickV('sm'+o.f,l)}
 // ---- small talk, answered at once
 SELF.push(...[
  [/^(साथी )?(क्या )?मेरी (आवाज|बात) (आ रही|सुनाई|पहुंच रही|सुन रही|समझ आ रही)/,'s_mic',['जी, साफ़ आ रही है। बोलिए।','हाँ, सुन रही हूँ। बताइए।']],
