@@ -8,6 +8,11 @@ const clsT=()=>{const a=lowCls(),b=topCls();return a<b?`${cn(a)} से ${cn(b)}
 const sizeT=()=>{const F=fx()||{},n=(F.cls||[]).reduce((s,x)=>s+(x.t||0),0),t=(F.staff||[]).length;return n?`${n} विद्यार्थी${t?` और ${t} शिक्षक`:''}`:''};
 const facT=()=>uw('स्कूल में क्या क्या सुविधा है').replace(/ ?बाकी जानकारी[^।]*।/,''),admT=()=>uw('एडमिशन कब से शुरू होंगे').split(/(?<=।)/)[0].trim(),timT=()=>uw('स्कूल का समय क्या है');
 const HOMET='माता-पिता अपने मोबाइल पर बच्चे की हाज़िरी, अंक, होमवर्क और फीस देख सकते हैं।',PROGT='हर महीने हर बच्चे के व्यवहार और पढ़ाई की प्रगति लिखी जाती है।';
+// her lines were written for one school: another school (and the demo) hears its own name and place
+const otherS=()=>DEMO||!!FX&&!!FX.name&&!/saraswat|सरस्वती/i.test(FX.name);
+function fixN(t){if(typeof t!=='string'||!/सरस्वती हाई स्कूल|पिरझालर|कृष्ण कांत चौहान/.test(t)||typeof FX==='undefined'||!FX||!otherS())return t;const n=String(FX.name_hi||FX.name||'हमारा विद्यालय').trim(),a=String(FX.address||'').trim(),b=bossOf();
+ return t.replace(/सरस्वती हाई स्कूल(?! का प्रबंधन)/g,n).replace(/, पिरझालर, ज़िला उज्जैन, मध्य प्रदेश/g,a?', '+a:'').replace(/,? ?(श्री )?कृष्ण कांत चौहान/g,b?' '+b.n:' ऑफिस में पूछ लीजिए, वही')}
+const ownN=l=>!Array.isArray(l)||!otherS()?l:l.map(x=>{const s=typeof x==='string'?textOf([x]):x&&x.t;if(typeof s!=='string')return x;const f=fixN(s);return f===s?x:typeof x==='string'?{t:f}:{...x,t:f}});
 const jn=l=>l.filter(Boolean).join(' ');
 const ABTT={
  short:()=>{const c=clsT(),m=medT(),z=sizeT();return jn([LINES.q_school,c&&`यहाँ ${c}${m?', '+m:''} पढ़ाई होती है।`,z&&`अभी ${z} हैं।`,'और बताऊँ?'])},

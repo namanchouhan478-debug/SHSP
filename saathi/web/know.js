@@ -14,7 +14,7 @@ function findTeacher(names){let best=[],m=.5;for(const t of TL){const w=nmz(t.n)
 const fx=()=>{const d=new Date().toLocaleDateString('en-CA'),F=FX;if(!F||!F.cls)return null;return F.d===d||!F.d?{...F,d}:{...F,d,cls:F.cls.map(x=>({...x,att:null,off:null})),staff:(F.staff||[]).map(x=>({...x,s:''}))}};
 // who is asking: a teacher whose face is known, with no stranger beside
 let SEEN1={id:0,at:-1e9},GRACE=-1e9;   // the teacher she saw last; for a few seconds he is still the one who ASKS, when nobody else is there (he looks down at the keyboard). Never for messages, entries or learning: those need the face itself
-function asker(){const V=T.filter(x=>x.seen&&now()-x.seen<2500&&feet(x.box)<=9),nm=x=>x.name||(x.was&&now()-x.was.at<60000?x.was.n:''),k=V.filter(nm);   // the same face keeps its name for a minute, also when it turns away
+function asker(){if(DEMO)return demoWho();const V=T.filter(x=>x.seen&&now()-x.seen<2500&&feet(x.box)<=9),nm=x=>x.name||(x.was&&now()-x.was.at<60000?x.was.n:''),k=V.filter(nm);   // the same face keeps its name for a minute, also when it turns away
  if(!k.length)return!V.length&&SEEN1.id&&now()<GRACE?{id:SEEN1.id}:{e:'face'};const p=P.find(p=>p.n===nm(k.includes(L)?L:k[0]));if(k.length<V.length)return{e:'stranger',by:p&&p.tid||0};if(p&&p.tid){SEEN1={id:p.tid,at:now()};return{id:p.tid}}return{e:'face'}}
 // a face that is lost or doubtful for a moment: look for up to two seconds before saying no
 const FREEF=/^(count|attendance|holiday|weather|about|maker|qa|time|date|teacher_list|teacher_count|class_teacher|teaches|teacher|classes|biggest|medium|phone|school|address|bus|docs|exam|result|top_class|class_fee|remember|forget|memory|remind|assembly|health|me0)$/;

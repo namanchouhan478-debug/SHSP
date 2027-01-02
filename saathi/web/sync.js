@@ -27,7 +27,7 @@ async function syTick(force){if(syBusy||!C.shcode||!LK.ok||!navigator.onLine||!f
   syIn(j.rows||[]);SCUR=j.cur||SCUR;syBad=0;syOk=Date.now();save();syAt=now()+(j.more||U.length>=100?800:around()?25000:120000)}catch(e){syBad++;syAt=now()+Math.min(300000,20000*syBad)}finally{syBusy=false}}
 setInterval(()=>syTick().catch(e=>{syBusy=false;console.error(e)}),1500);
 // which teachers have been learnt on any of her devices (never the face itself). Forgotten on one = forgotten on all
-const faceKnown=(tid,yes)=>{if(!tid)return;const x=pm(tid);x.fk=yes?Date.now():-Date.now();touch(x)},facesAll=()=>uniq([...P.filter(p=>p.tid).map(p=>p.tid),...Object.values(PM).filter(x=>x.fk>0&&+x.w).map(x=>+x.w)]);
+const faceKnown=(tid,yes)=>{if(!tid)return;const x=pm(tid);x.fk=yes?Date.now():-Date.now();touch(x)},facesAll=()=>DEMO?(demoOk()?TL.map(t=>t.id):[]):uniq([...P.filter(p=>p.tid).map(p=>p.tid),...Object.values(PM).filter(x=>x.fk>0&&+x.w).map(x=>+x.w)]);
 setInterval(()=>{if(running)for(const p of P)if(p.tid&&!(PM[p.tid]||{}).fk)faceKnown(p.tid,true)},5000);
 // ---------------------------------------------------------------- what she knows about each teacher: what he asks most, short or long, his language, which child he means by a name
 function pmAsk(o,q){const id=asker().id;if(!id||o.k!=='data')return;const x=pm(id),d=today();x.tp=x.tp||{};const k=o.f+(o.c>=0?'|'+o.c:'');x.tp[k]=(x.tp[k]||0)+1;if(/^(attendance|absent|fees_got)$/.test(o.f)&&!o.d){x.dy=x.dy||{};const z=x.dy[k];if(!z||z[1]!==d)x.dy[k]=[z&&Date.now()-new Date(z[1]+'T12:00:00').getTime()<8*864e5?z[0]+1:1,d];const Y=Object.keys(x.dy);if(Y.length>12)delete x.dy[Y[0]]}const K=Object.entries(x.tp);if(K.length>40)x.tp=Object.fromEntries(K.sort((a,b)=>b[1]-a[1]).slice(0,25));
