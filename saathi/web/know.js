@@ -68,7 +68,7 @@ async function exactAns(o){prepare(o);if(o.f==='student'){if(pMine(o))return par
  const past=!!o.d&&o.d<d,tz=await trainAns(o,F,d);if(tz)return tz;
  switch(f){
  case'count':if(few){const b=hq(/लडके|लडकों|छात्र /),g=hq(/लडकि|छात्रा/);return{t:b&&g?`${where} ${S('b')} लड़के और ${S('g')} लड़कियाँ हैं।`:b?`${where} ${S('b')} लड़के हैं।`:g?`${where} ${S('g')} लड़कियाँ हैं।`:pickV('cn'+(K?1:0),[`${where} ${S('t')} विद्यार्थी हैं।`,`${where} ${S('t')} बच्चे पढ़ते हैं।`])}}return{t:`${where} ${S('t')} विद्यार्थी हैं। ${S('b')} लड़के और ${S('g')} लड़कियाँ।`};
- case'medium':{const m=F.med||{};return{t:`हिंदी माध्यम के ${m.Hindi||0} और अंग्रेज़ी माध्यम के ${m.English||0} विद्यार्थी हैं।`}}
+ case'medium':{const m=F.med||{};return{t:m.Hindi&&m.English?`पढ़ाई हिंदी और अंग्रेज़ी, दोनों माध्यम में होती है। हिंदी माध्यम में ${m.Hindi}, और अंग्रेज़ी माध्यम में ${m.English} विद्यार्थी हैं।`:m.Hindi||m.English?`पढ़ाई ${m.Hindi?'हिंदी':'अंग्रेज़ी'} माध्यम में होती है।`:NODATA}}
  case'classes':return{t:`विद्यालय में ${F.cls.length} कक्षाएँ हैं, ${cn(F.cls[0].so)} से ${cn(F.cls[F.cls.length-1].so)} तक।`};
  case'remind':return remind(o,F);
  case'brief':case'focus':case'improved':case'subjects':case'trend':case'comp_list':case'docs_left':return smart(o,c,K,d);
@@ -132,7 +132,7 @@ const LOGQ=[];const logq=(q,f,a,p)=>{LOGQ.push({q:q.slice(0,200),f,a:p?'(private
 // ---- the conversation: the AI understands, the school's data answers
 const brainOn=()=>!!C.shcode&&LK.ok&&navigator.onLine;
 const todayQ=t=>RX(/(आज|अभी).*(तारीख|डेट|कौन सा दिन|कौनसा दिन|क्या दिन|क्या वार|कौन सा वार|दिन है)|^(साथी )?(क्या |कौन सी )?(तारीख|डेट)( क्या| कौन सी| बताओ| बताइए)*( है)?( आज)?$|^(कौन सा|कौनसा|क्या) (दिन|वार) है( आज)?$/).test(t)&&!RX(/जन्म|बर्थ|(तारीख|डेट) (तक|को|से)|बाकी|काम|\d/).test(t);
-const local1=q=>{const t=norm(q);if(SLOWR.test(t)||FASTR.test(t)||RX(/किस तारीख|तारीख को |किस दिन/).test(t))return false;const k=answer(q).k[0],n=t.split(' ').length,sch=RX(/स्कूल|विद्यालय|छुट्टी|परीक्षा|कक्षा|बच्च|फीस|बस |खुल|बंद होगा/).test(t);if(/^(V|MUTE|UNMUTE)/.test(k)||/^(FILM|INTRO)$/.test(k))return n<=8;if(sch||RX(/मैसेज|संदेश|भेज|लिखो|लिख दो|दर्ज|याद|अलार्म|रिमाइंड|भूल|मीटिंग|पहले|पिछल|मैंने|बताना|वाला/).test(t))return false;if(k==='javab')return true;if(k==='abhi')return RX(/बज|(समय|टाइम).*(क्या|बता|कितना)|क्या (समय|टाइम)/).test(t)&&n<=7&&!RX(/(^| )(सर|मैम|मैडम|मेडम|टीचर|शिक्षक|जी|आए|आई|आया|आते|आती|गया|गई|निकला|निकली|मैं|मेरा|गए|शुरू|खत्म|लगता|लगेगा|छुट्टी|लंच|प्रार्थना|पेपर|बजे (से|तक|पर|क्या))( |$)/).test(t);if(k==='aaj')return n<=7&&todayQ(t);return false};
+const local1=q=>{const t=norm(q);if(SLOWR.test(t)||FASTR.test(t)||RX(/किस तारीख|तारीख को |किस दिन|(ऑफिस|बस|परीक्षा|लंच|प्रार्थना|मीटिंग) (का|की|के) (समय|टाइम)/).test(t))return false;const k=answer(q).k[0],n=t.split(' ').length,sch=RX(/स्कूल|विद्यालय|छुट्टी|परीक्षा|कक्षा|बच्च|फीस|बस |खुल|बंद होगा/).test(t);if(/^(V|MUTE|UNMUTE)/.test(k)||/^(FILM|INTRO)$/.test(k))return n<=8;if(sch||RX(/मैसेज|संदेश|भेज|लिखो|लिख दो|दर्ज|याद|अलार्म|रिमाइंड|भूल|मीटिंग|पहले|पिछल|मैंने|बताना|वाला/).test(t))return false;if(k==='javab')return true;if(k==='abhi')return RX(/बज|(समय|टाइम).*(क्या|बता|कितना)|क्या (समय|टाइम)/).test(t)&&n<=7&&!RX(/(^| )(सर|मैम|मैडम|मेडम|टीचर|शिक्षक|जी|आए|आई|आया|आते|आती|गया|गई|निकला|निकली|मैं|मेरा|गए|शुरू|खत्म|लगता|लगेगा|छुट्टी|लंच|प्रार्थना|पेपर|बजे (से|तक|पर|क्या))( |$)/).test(t);if(k==='aaj')return n<=7&&todayQ(t);return false};
 // one question to the AI. It may have been asked already while the last word was being heard (early), or a little while ago.
 let THK=null;const SAME=new Map();
 function think(q,woke,early){const hist=memHist(),notes=memNotes(),id=[q,woke,hist.length,hist[hist.length-1]||'',notes.length].join('#');if(THK&&THK.id===id&&now()-THK.at<12000)return THK.p;
@@ -149,7 +149,7 @@ async function brain(q,woke){fresh();if(lang(q)==='en')ENAT=now();const on=brain
  const of=me?null:offered(q);if(of==='no'){await speak([{t:pickV('ono',['ठीक है, जब चाहें पूछ लीजिए।','कोई बात नहीं।','जी, ठीक है।'])}]);return true}
  const fu=!me&&!of&&fun(q);if(fu){hist(q,'→ '+fu);big(q,fu);lcd('Saathi','speaking',60000);hatOn();await speak([{t:fu}]);HAT=null;if(RID)expect=now()+40000;logq(q,'fun',fu);return true}
  // understood here, without the AI: an answer she waits for, half a sentence, the common questions, and what she has learnt
- const qk=me||ownQ(q)||payQ(q)||(noTeacher()?visQ(q):null)||howQ(q)||gkQ(q)||parentQ(q)||moreFound(q)||of||pended(q)||orderQ(q)||clQ(q)||trained(q)||ctxOf(q)||quick(q)||local(q)||localFind(q)||localCmd(q)||learned(q)||visQ(q);
+ const qk=me||ownQ(q)||payQ(q)||abtQ(q)||(noTeacher()?visQ(q):null)||howQ(q)||gkQ(q)||parentQ(q)||moreFound(q)||of||pended(q)||orderQ(q)||clQ(q)||trained(q)||ctxOf(q)||quick(q)||local(q)||localFind(q)||localCmd(q)||learned(q)||visQ(q);
  if(!qk){const z=factFor(q);if(z){await sayAns(q,{t:z.a});logq(q,'learnt',z.a);LASTQ={q,at:now(),k:'say'};return true}}
  const over=()=>(day.ai||0)>=+C.ailim;const ad=!qk&&(!on||over())?advQ(q):'';if(ad){await sayAns(q,{t:ad});logq(q,'advice',ad);LASTQ={q,at:now(),k:'say'};return true}if(!qk){if(!on)return null;if(over()){note('The '+C.ailim+' AI questions for today are used up.');return null}}
  if(woke&&(!qk||WORK[qk.f])){big(q,'thinking...');lcd('Thinking...','',20000)}let done=false;const w=woke?sleep(2300).then(()=>done?0:speak(['eksec'])):Promise.resolve();
