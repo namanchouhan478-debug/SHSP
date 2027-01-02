@@ -26,6 +26,7 @@ const howMany=o=>{const t=norm(o.q||''),m=t.match(/(?:टॉप|top|पहले
 let PEND=null;
 function pended(q){const p=PEND;PEND=null;if(!p||now()>p.till||wc(norm(q))>6)return null;const o={...p.o,q:p.o.q||''};
  if(p.ask==='exam'){const e=examOf(q,true),s=subjOf(q);if(!e&&!DETR.test(norm(q)))return null;if(e==='last')o.last=1;else if(e)o.when=e;else o.full=true,o.last=1;if(s)o.s=s;return o}
+ if(p.ask==='sure'){const t=norm(q).replace(WAKE,' ').trim();if(YESR.test(t)||RX(/^(हां|जी|सही|वही|यही)( .*)?$/).test(t)&&wc(t)<4){NMOK.set(nmz(p.was).split(' ')[0],nmz(o.names[0]).split(' ')[0]);return o}return NOR.test(t)||RX(/^नहीं( |$)/).test(t)&&wc(t)<4?{...BASE(),f:'maker',a:'ठीक है। पूरा नाम और कक्षा एक बार फिर बताइए।'}:null}
  const c=classOf(norm(q));const ok=x=>x!==null&&x>=0&&(!p.cls||p.cls.includes(x)),b=ok(c)?c:bare(norm(q));if(!ok(b))return null;o.c=b;if(o.names&&o.names[0])pmKid(o.names[0],o.c);o.pk=1;return o}
 const EXR={test1:/test ?1/i,test2:/test ?2/i,test3:/test ?3/i,test4:/test ?4/i,half:/half|अर्ध/i,annual:/annual|(^| )वार्षिक/i},EXN={test1:'टेस्ट 1',test2:'टेस्ट 2',test3:'टेस्ट 3',test4:'टेस्ट 4',half:'अर्धवार्षिक परीक्षा',annual:'वार्षिक परीक्षा'};
 function kidMarks(s,o){const n=s.n,E=(s.exams||[]),sb=o.s,sn=sb?sjn(sb):'';if(!E.length)return`${n} के अंक अभी दर्ज नहीं हैं।`;

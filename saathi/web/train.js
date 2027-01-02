@@ -31,7 +31,7 @@ function trainSay(q){if(lang(q)==='en'&&!/^(hello|hi|continue|go on)$/i.test(q.t
 // ---- questions
 let LASTNM=null;   // the name that was asked last, also when no such child was found: "यह टीचर है"
 const TWHAT='शिक्षक एस एच एस पी में ये काम करते हैं: रोज़ अपनी कक्षा की हाज़िरी भरना, शिकायत और अच्छे काम लिखना, हर महीने की मासिक प्रगति भरना, और परीक्षा के अंक भरना।';
-function trained(q){if(lang(q)==='en')return null;const t=TCLEAN(q),n=wc(t);if(!t||n>14)return null;const B=x=>({...BASE(),...x});
+function trained(q){if(lang(q)==='en')return null;const hq0=headQ(q);if(hq0)return hq0;const t=TCLEAN(q),n=wc(t);if(!t||n>14)return null;const B=x=>({...BASE(),...x});
  if(weatherQ(t))return B({f:'weather'});
  if(n<=8&&RX(/^(आपके|तुम्हारे|इसके|इस मशीन के) अंदर (क्या|कौन)/).test(t))return B({f:'about',part:'andar'});
  if(n<=6&&LASTNM&&Date.now()-LASTNM.at<90000&&RX(/^(अरे )?(यह|ये|वह|वो|यहां की|यहां के|स्कूल के|स्कूल की)?( तो)?( एक)? ?(टीचर|शिक्षक|शिक्षिका|मैडम|मैम|सर) (है|हैं)( यह| ये| वो| वह)?$/).test(t))return B({f:'teacher',names:LASTNM.n});
@@ -61,5 +61,7 @@ async function trainAns(o,F,d){const f=o.f,q=norm((o.q||'')+' '+(o.q2||'')),past
  if(f==='staff'&&(o.part==='late'||RX(/(^| )(लेट|देर से)( |$)/).test(q)&&!o.neg)){if(o.d2&&o.d2!==o.d)return exactAns({...o,f:'top_teacher',part:'late',q:'',n:10});if(asker().e&&!mayAll())return{t:DENY[asker().e]};const day=o.d||d,r=await look({f:'staff',d:day});if(!r.ok)return{t:DENY[r.e]||DENY.code};const U=dlab(day,d),l=(r.list||[]).filter(x=>x.late),any=(r.list||[]).some(x=>/^(in|full|half|out_missing)$/.test(x.s));return{t:l.length?`${U} ${l.length} शिक्षक देर से आए: ${andJ(l.map(x=>x.n+' '+x.in))}।`:any?`${U} कोई शिक्षक देर से नहीं आया।`:(r.list||[]).some(x=>x.s==='off')?`${U} अवकाश ${day===d?'है':'था'}।`:`${U} की शिक्षक उपस्थिति दर्ज नहीं है।`,p:1}}
  // "which teacher is the best": no judgement of a person, only what the records say
  if(f==='top_teacher'&&o.part==='best'){if(asker().e&&!mayAll())return{t:DENY[asker().e]};const A=TL.filter(t=>t.k!=null),z=A.filter(t=>!t.k),r=await look({f:'top_teacher',part:'good',n:3}),g=(r.ok&&r.top||[])[0];return{t:`किसी एक को सबसे अच्छा कहना मेरे हिसाब से ठीक नहीं, रिकॉर्ड बता देती हूँ। ${z.length===A.length?'सभी शिक्षकों का काम पूरा है।':z.length?`${z.length>6?z.length+' शिक्षकों':andJ(z.map(t=>t.n))} का सारा काम पूरा है।`:''}${g?` बच्चों के अच्छे काम सबसे ज़्यादा ${g.n} ने लिखे, ${g.v}।`:''}`.trim(),p:1}}
+ if(f==='top_class'&&o.part==='attendance'&&!o.d&&RX(/(^| )आज( |$)/).test(q)){o.d=o.d2=d;o.tod=1}
+ if(f==='comp_list'&&!o.d&&!RX(/(^| )आज( |$)|अभी/).test(q)){o.d=plusD(d,-6);o.d2=d;o.wk7=1}
  if(f==='top'&&/^(complaints|good)$/.test(o.part||'')&&!o.d&&RX(/(^| )आज( |$)/).test(q))o.d=d;
  return null}

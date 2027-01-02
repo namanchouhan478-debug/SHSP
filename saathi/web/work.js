@@ -12,11 +12,11 @@ async function faceW(){for(let i=0;i<12&&asker().e;i++)await sleep(250);return a
 const SENDR=/भेज (दो|दीजिए|दे|देना)|भेजो|भेजिए|सेंड|send/,WRITR=/लिखो|लिख (दो|दीजिए|लो)|दर्ज|लिखिए|सेव|save/;
 function confirm1(say,run,yes,hint,x={}){const me=()=>{const w=asker();return w.id||x.by&&w.by||0};ACT={w:me(),till:now()+ATTL,h:async(A,q,t)=>{const n=wc(t),T2=r=>RX(r).test(t);
   if(x.edit){const z=x.edit(q,t);if(z)return z}
-  if(n<=6&&T2(ANO)&&!T2(/ कि /)){ACT=null;return{t:pickV('ano2',['ठीक है, रद्द कर दिया।','जी, छोड़ दिया।','ठीक है, नहीं करती।'])}}
+  if(n<=6&&T2(ANO)&&!T2(/ कि /)){ACT=null;if(x.no)return{t:x.no};return{t:pickV('ano2',['ठीक है, रद्द कर दिया।','जी, छोड़ दिया।','ठीक है, नहीं करती।'])}}
   if(n>6)return null;const y=yes&&T2(yes),a=T2(AYES)||/^(yes|ok|okay|sure)\b/.test(t);if(!y&&!a)return null;if(yes&&!y)return{t:hint,keep:1};
   for(let i=0;i<14&&A.w!==me();i++)await sleep(250);if(A.w!==me())return{t:'कृपया मेरे सामने देखकर फिर कहिए।',keep:1};ACT=null;return run()}};return{t:say,p:1}}
 // one question, the next words are the answer
-function askNext(say,got,x={}){ACT={w:asker().id||0,till:now()+ATTL,h:async(A,q,t)=>{if(RX(ANOX).test(t)&&!x.noOk){ACT=null;return{t:'ठीक है, छोड़ दिया।'}}if(!x.any&&RX(/(^| )(कितने|कितनी|कौन|कब|किसके|किसकी)( |$)/).test(t)&&wc(t)>2)return null;ACT=null;return got(q,t)}};return{t:say,p:1}}
+function askNext(say,got,x={}){ACT={w:asker().id||0,till:now()+ATTL,h:async(A,q,t)=>{if(x.any){const od=orderQ(q);if(od&&/^(remind|leave|task)$/.test(od.f)&&wc(q)>3){ACT=null;return null}}if(RX(ANOX).test(t)&&!x.noOk){ACT=null;return{t:'ठीक है, छोड़ दिया।'}}if(!x.any&&RX(/(^| )(कितने|कितनी|कौन|कब|किसके|किसकी)( |$)/).test(t)&&wc(t)>2)return null;ACT=null;return got(q,t)}};return{t:say,p:1}}
 function pickKid(r,fn){const l=r.many.slice(0,5);return askNext(`इस नाम के ${r.count} बच्चे हैं। ${r.count>4?'':l.map(x=>`${x.n}, ${cn(x.so)}${x.fa?', पिता '+x.fa:''}`).join('; ')+'। '}किस कक्षा वाला?`,(q,t)=>{const c=classOf(t),so=c!==null&&c>=0?c:bare(t),z=l.filter(x=>x.so===so);if(z.length===1)return fn(z[0]);if(so!=null&&so>=0&&!z.length&&r.count>l.length)return fn({n:l[0].n,so});
  // he has gone on to something else
  if(wc(t)>2&&(quick(q)||local(q)||localFind(q)||localCmd(q)))return null;return{t:'समझ नहीं आया। कृपया पूरा नाम और कक्षा के साथ फिर से कहिए।'}},{any:1})}

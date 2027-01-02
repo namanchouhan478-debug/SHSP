@@ -27,7 +27,7 @@ const VLINE={
 const MOT=['आपका दिन शुभ हो।','आपकी मेहनत से ही बच्चों का भविष्य बनता है।','आज का दिन बहुत अच्छा जाएगा।','एक अच्छा शिक्षक, सौ किताबों के बराबर होता है।','छोटे छोटे कदम ही बड़ी सफलता बनाते हैं।','आज किसी एक बच्चे की तारीफ़ ज़रूर कीजिए, उसका दिन बन जाएगा।','बच्चे आपकी बात भूल सकते हैं, आपका व्यवहार नहीं।','हर कठिन सवाल के पीछे, एक आसान तरीका छुपा होता है।','जो बच्चा सबसे कम बोलता है, आज उससे एक सवाल पूछिए।','धैर्य से पढ़ाया हुआ पाठ, सबसे देर तक याद रहता है।','आपकी एक मुस्कान से, पूरी कक्षा हल्की हो जाती है।','सीखने की कोई उम्र नहीं, सिखाने की कोई सीमा नहीं।'];
 const KAAMV=n=>[`आपके ${n} काम बाकी हैं।`,`${n} काम आपका इंतज़ार कर रहे हैं।`,`बस ${n} काम बचे हैं, आज निपट सकते हैं।`,`याद दिला दूँ, ${n} काम अभी बाकी हैं।`];
 // recorded line -> words for the one voice
-function vText(k){let m;if(VLINE[k])return pickV(k,VLINE[k]);if(/^m[1-6]$/.test(k))return pickV('mot',MOT);if((m=k.match(/^k(\d+)$/))&&+m[1]>1)return pickV('kaam',KAAMV(+m[1]>10?'दस से ज़्यादा':NUMW[+m[1]]));
+function vText(k){let m;if(VLINE[k])return pickV(k,VLINE[k]);if(/^m[1-6]$/.test(k))return dayLine();if((m=k.match(/^k(\d+)$/))&&+m[1]>1)return pickV('kaam',KAAMV(+m[1]>10?'दस से ज़्यादा':NUMW[+m[1]]));
  if(k.startsWith('p_')){const n=PN[k.slice(2)];return pickV('greet',[`नमस्ते, ${n} जी।`,`${part3()}, ${n} जी।`,`आइए ${n} जी, स्वागत है।`,`${n} जी, नमस्ते।`])}return null}
 // ---- one more true thing about the same subject, worked out from the same data
 const pct=(a,b)=>Math.round(100*a/b);
@@ -53,4 +53,4 @@ function reword(o,t,F){if(!F||o.f==='count'&&!rich(o))return t;const K=o.c>=0?F.
 const OPEN=['','','','','जी, '];let askedF={};
 // a fresh opening, the exact fact, and one more true thing that was not said last time
 function dress(o,t,kid){if(!t||o.f==='about'||o.f==='maker'||o.f==='qa'||/कृपया|बताऊँ|नहीं मिल|दर्ज नहीं|जुड़ना|अनुमति|नहीं बता|केवल/.test(t))return t;const key=[o.f,o.c,o.s,(o.names||[])[0]||'',o.part,o.rest||'',o.when,norm(o.q||String(Math.random()))].join('|'),F=fx();let E=[];if(rich(o))try{E=kid?extraKid(o.part||'general',kid):F&&!o.d&&!o.d2?extra(o,F):[]}catch(e){console.error(e)}
- const again=askedF[key]&&now()-askedF[key]<120000;askedF={[key]:now()};t=reword(o,t,F);const md=again?'':mood(o,t),op=md||again?md||pickV('again',['ज़रूर, दोबारा सुनिए। ','एक बार और। ','दोबारा बताती हूँ। ']):pickV('open',OPEN);E=E.filter(x=>!t.includes(x));return op+t+(E.length?' '+pickV('x'+key,E):'')}
+ const again=askedF[key]&&now()-askedF[key]<120000;askedF={[key]:now()};t=reword(o,t,F);const md=again?'':mood(o,t),op=md||again?md||pickV('again',['ज़रूर, दोबारा सुनिए। ','एक बार और। ','दोबारा बताती हूँ। ']):pickV('open',OPEN);E=E.filter(x=>!t.includes(x));return op+t+(E.length?' '+pickV('x'+key,E):'')+(again||md||kid?'':smile(o,t))}

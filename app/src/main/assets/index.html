@@ -2388,6 +2388,14 @@ body:has(.sel-bar:not([hidden])) .bg-task { bottom: 84px; }
 .field.tr-by { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0; } .field.tr-by input { width: auto; min-width: 160px; }
 
 /* ---------- Notebook & Syllabus, School Accounts ---------- */
+.hw-my { display: flex; flex-wrap: wrap; gap: 8px; } .hw-my button { border: 1px solid var(--grey-300); background: #fff; color: var(--navy-800); font: inherit; font-weight: 600; font-size: .9rem; padding: 7px 13px; border-radius: 99px; cursor: pointer; min-height: 40px; } .hw-my button.on { background: var(--navy-800); border-color: var(--navy-800); color: #fff; }
+.hw-list { display: grid; gap: 14px; } .hw-c { border: 1px solid var(--grey-200); border-radius: 12px; overflow: hidden; } .hw-c header { display: flex; align-items: center; gap: 8px; padding: 9px 12px; background: var(--navy-50); } .hw-c header .sp { flex: 1; }
+.hw-r { display: flex; align-items: flex-start; gap: 8px; padding: 11px 12px; border-top: 1px solid var(--grey-200); } .hw-r > div { flex: 1; min-width: 0; } .hw-r p { margin: 2px 0 3px; white-space: pre-line; overflow-wrap: anywhere; }
+.cp-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 14px; align-items: start; } .cp { border: 1px solid var(--grey-200); border-radius: 14px; padding: 14px; background: #fff; min-width: 0; } .cp header { display: flex; gap: 10px; align-items: flex-start; } .cp header > div:first-child { flex: 1; min-width: 0; }
+.cp-v { flex: none; font-size: .82rem; font-weight: 700; border-radius: 99px; padding: 5px 11px; } .cp-v.cp-ok { background: #e7f7ec; } .cp-v.cp-am { background: #fff4e0; } .cp-v.cp-bad { background: #fdeaea; } .cp-v.cp-mu { background: #eef1f6; } .cp-ok { color: #14713a; } .cp-am { color: #8a4b00; } .cp-bad { color: #b42318; } .cp-mu { color: #475569; }
+.cp-d { height: 7px; border-radius: 9px; background: var(--grey-200); margin-top: 12px; overflow: hidden; } .cp-d i { display: block; height: 100%; background: var(--navy-600); } .cp-f { margin: 0; display: grid; gap: 5px; } .cp-f > div { display: flex; gap: 10px; } .cp-f dt { flex: 0 0 92px; color: #475569; font-size: .9rem; } .cp-f dd { margin: 0; }
+.cp-w { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 11px 0; } .cp-w > div { border: 1px solid var(--grey-200); border-radius: 9px; padding: 7px 6px; text-align: center; font-size: .78rem; } .cp-w span { display: block; color: #475569; } .cp-w b { display: block; margin: 2px 0; } .cp-w i { font-style: normal; color: #475569; } .cp-w .off { opacity: .5; }
+.cp-s, .cp-n { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 2px; } .cp-s .check { align-items: flex-start; } .cp-n { border-left: 3px solid var(--navy-100); padding-left: 10px; gap: 5px; } .cp-e { display: grid; gap: 8px; }
 .nb-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .nb-tabs button { border: 1px solid var(--grey-300); background: #fff; color: var(--navy-800); font: inherit; font-weight: 700; padding: 9px 16px; border-radius: 10px; cursor: pointer; min-height: 42px; }
 .nb-tabs button.on { background: var(--navy-800); border-color: var(--navy-800); color: #fff; }
@@ -5465,6 +5473,16 @@ async function nbSyllabusOf(ids, session) {
 }
 async function nbMessages(week) { return ok(await exports.sb.rpc("nb_messages", { p_week: week })); }
 async function nbStudent(id) { return memo("nbStudent", [id], async () => ok(await exports.sb.rpc("nb_student", { p_student: id }))); }
+// ---------- homework of the day + 30-day plan ----------
+async function hwDay(day) { return memo("hwDay", [day], async () => ok(await exports.sb.rpc("hw_day", { p_day: day }))); }
+exports.hwDay = hwDay;
+exports.hwSave = async (p) => ok(await exports.sb.rpc("hw_save", { p }));
+exports.hwDelete = async (id) => ok(await exports.sb.rpc("hw_delete", { p_id: id }));
+exports.careHome = async () => ok(await exports.sb.rpc("care_home"));
+exports.careSuggest = async () => ok(await exports.sb.rpc("care_suggest", { p_class: null }));
+exports.careDraft = async (id) => ok(await exports.sb.rpc("care_draft", { p_student: id }));
+exports.careStart = async (id, steps) => ok(await exports.sb.rpc("care_start", { p_student: id, p_steps: steps }));
+exports.careChange = async (p) => ok(await exports.sb.rpc("care_change", { p }));
 // ---------- school accounts (admin only; never kept on the phone) ----------
 const acc = async (fn, args = {}) => ok(await exports.sb.rpc(`acc_${fn}`, args));
 const accHome = (date) => acc("home", { p_date: date });
@@ -5564,6 +5582,7 @@ const rolls_js_1 = require("./pages/rolls.js");
 const halfday_js_1 = require("./pages/halfday.js");
 const marksentry_js_1 = require("./pages/marksentry.js");
 const notebook_js_1 = require("./pages/notebook.js");
+const homework_js_1 = require("./pages/homework.js");
 const accounts_js_1 = require("./pages/accounts.js");
 const update_js_1 = require("./update.js");
 const offline_js_1 = require("./offline.js");
@@ -5583,6 +5602,7 @@ const MENU = [
     { path: "documents", label: "Pending Documents", icon: "doc", roles: OFFICE, page: documents_js_1.default },
     { path: "attendance", label: "Daily Attendance", icon: "check", roles: ALL, page: attendance_js_1.default },
     { path: "notebook", label: "Notebook Check", icon: "edit", roles: ALL, feature: "notebook", page: notebook_js_1.default },
+    { path: "homework", label: "Homework", icon: "edit", roles: ALL, feature: "notebook", page: homework_js_1.default },
     { path: "syllabus", label: "Syllabus", icon: "book", roles: ALL, feature: "notebook", page: notebook_js_1.syllabusPage },
     { path: "accounts", label: "School Accounts", icon: "wallet", roles: ["admin"], feature: "accounts", page: accounts_js_1.default },
     { path: "monthly", label: "Monthly Progress", icon: "calendar", roles: ALL, page: monthly_js_1.default },
@@ -5937,7 +5957,7 @@ window.addEventListener("focus", checkSchoolSwitch);
 };
 // extra words the menu search understands (besides the menu name itself)
 const NAV_WORDS = {
-    monitor: "teacher reminder daily report principal whatsapp evening watch list students attention low attendance notice class compare chart monthly school report",
+    monitor: "30 day plan weak student kamzor improvement teacher reminder daily report principal whatsapp evening watch list students attention low attendance notice class compare chart monthly school report",
     dashboard: "home",
     submit: "complaint good work remark",
     activity: "teacher work entries",
@@ -5946,6 +5966,7 @@ const NAV_WORDS = {
     documents: "pending documents papers",
     attendance: "daily attendance present absent holiday",
     notebook: "notebook copy check homework chapter teacher tracking",
+    homework: "homework grah karya share class group whatsapp saathi",
     syllabus: "syllabus books book kitab received",
     accounts: "hisab kitab accounts income expense kharcha salary paid advance dues udhaar cash bank report bill",
     monthly: "monthly progress observation",
@@ -17767,7 +17788,7 @@ const exporter_js_1 = require("../exporter.js");
 const printpreview_js_1 = require("../printpreview.js");
 const photos_js_1 = require("../photos.js");
 const whatsapp_js_1 = require("../whatsapp.js");
-const TABS = [["daily", "Daily Report"], ["advice", "Morning Advice"], ["teachers", "Teacher Reminder"], ["watch", "Needs Attention"], ["low", "Low Attendance"], ["compare", "Compare Classes"], ["month", "Monthly Report"]];
+const TABS = [["daily", "Daily Report"], ["advice", "Morning Advice"], ["teachers", "Teacher Reminder"], ["watch", "Needs Attention"], ["plan", "30-day Plan"], ["low", "Low Attendance"], ["compare", "Compare Classes"], ["month", "Monthly Report"]];
 const MH = ["जनवरी", "फरवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"];
 const rs = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 const pc = (a, b) => (b > 0 ? Math.round((100 * a) / b) : null);
@@ -17785,7 +17806,7 @@ async function monitorPage(el, params) {
         tab = t;
         history.replaceState(null, "", `#/monitor/${t}`);
         (0, utils_js_1.$$)(".tabs button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === t));
-        ({ daily, advice, teachers, watch, low, compare, month })[t]();
+        ({ daily, advice, teachers, watch, plan, low, compare, month })[t]();
     }
     const load = async (out, fn) => {
         const my = ++run;
@@ -18203,6 +18224,52 @@ async function monitorPage(el, params) {
             return draw;
         });
     }
+    /* ---------- 30-day plan for a child who needs help ---------- */
+    function plan() {
+        const WHY = { att: "Attendance", marks: "Marks", comp: "Complaints" }, V = { better: ["Getting better", "ok"], same: ["No change", "am"], worse: ["Getting worse", "bad"], new: ["Too early to say", "mu"] }, ST = { better: "Got better", same: "No change", worse: "Got worse", stopped: "Stopped" };
+        const esc = utils_js_1.esc, F = { cls: "", tab: "open" }; let H = null, sug = null;
+        box.innerHTML = `<div class="mo-bar"><div class="nb-tabs cp-tabs"><button type="button" data-c="open">Running</button><button type="button" data-c="sug">Start new</button><button type="button" data-c="done">Finished</button></div><span class="sp"></span><label class="field"><span>Class</span><select id="p-c">${(0, utils_js_1.options)(api_js_1.state.classes.map((c) => ({ value: c.id, label: c.name })), "", { blank: "All classes" })}</select></label><button class="btn btn-sm" id="p-p">${(0, utils_js_1.icon)("print", 15)} Print for class teachers</button></div><div id="p-o"></div>`;
+        const out = (0, utils_js_1.$)("#p-o", box), inC = (x) => !F.cls || String(x.class_id) === F.cls, dm = (d) => (0, utils_js_1.fmtDay)(d);
+        const arrow = (o, unit, good) => o.b == null && o.n == null ? "" : `${o.b == null ? "—" : o.b + unit} → <b class="cp-${o.s === 1 ? "ok" : o.s === -1 ? "bad" : "mu"}">${o.n == null ? "…" : o.n + unit}</b>`;
+        const facts = (x) => `<dl class="cp-f">${x.att.b != null || x.att.n != null ? `<div><dt>Attendance</dt><dd>${arrow(x.att, "%")}</dd></div>` : ""}<div><dt>Complaints</dt><dd>${x.comp.b} in 30 days → <b class="cp-${x.comp.s === 1 ? "ok" : x.comp.s === -1 ? "bad" : "mu"}">${x.comp.n} in ${x.day} day${x.day === 1 ? "" : "s"}</b></dd></div>${x.marks.b != null ? `<div><dt>Marks</dt><dd>${esc(x.marks.bx)} ${x.marks.b}% → ${x.marks.n == null ? `<span class="muted">next test</span>` : `<b class="cp-${x.marks.s === 1 ? "ok" : x.marks.s === -1 ? "bad" : "mu"}">${esc(x.marks.nx)} ${x.marks.n}%</b>`}</dd></div>` : ""}</dl>`;
+        const weeks = (x) => `<div class="cp-w">${x.weeks.map((w, i) => `<div class="${w.a ? "" : "off"}"><span>Week ${i + 1}</span><b>${w.a ? (w.a.w ? `${w.a.p}/${w.a.w} days` : "No school") : "—"}</b><i>${w.a ? (w.c ? `${w.c} complaint${w.c > 1 ? "s" : ""}` : "No complaint") : ""}</i></div>`).join("")}</div>`;
+        const card = (x) => `<section class="cp" data-id="${x.id}"><header><div><b>${esc(x.name)}</b> <span class="muted small">${esc((0, utils_js_1.classLabel)(clsName(x.class_id)))}${x.father ? ` · Father: ${esc(x.father)}` : ""}</span><div class="mo-why">${x.why.map((w) => `<span class="chip chip-warn">${WHY[w]}</span>`).join("")}</div></div><div class="cp-v cp-${x.state === "open" ? V[x.v][1] : x.state === "stopped" ? "mu" : V[x.state][1]}">${x.state === "open" ? V[x.v][0] : ST[x.state]}</div></header>
+        <div class="cp-d"><i style="width:${Math.round((100 * x.day) / 30)}%"></i></div><p class="muted small" style="margin:4px 0 10px">Day ${x.day} of 30 · ${esc(dm(x.start))} to ${esc(dm(x.end))} · started by ${esc(x.by)}</p>${facts(x)}${weeks(x)}
+        <ul class="cp-s">${x.steps.map((s, i) => `<li><label class="check"><input type="checkbox" data-st="${i}" ${s.d ? "checked" : ""} ${x.state === "open" ? "" : "disabled"}> <span>${esc(s.t)}${s.d ? ` <span class="muted small nowrap">✓ ${esc(dm(s.d).replace(/ \d{4}$/, ""))}</span>` : ""}</span></label></li>`).join("")}</ul>
+        ${x.notes.length ? `<ul class="cp-n">${x.notes.map((n) => `<li>${esc(n.t)} <span class="muted small">${esc(n.by)}, ${esc(dm(n.at.slice(0, 10)))}${n.via === "saathi" ? " · said to Saathi" : ""}</span></li>`).join("")}</ul>` : ""}
+        ${x.state === "open" ? `<div class="btn-row"><button type="button" class="btn btn-sm" data-a="note">Add a note</button><button type="button" class="btn btn-sm ${x.over ? "btn-primary" : ""}" data-a="close">Finish the plan</button><button type="button" class="btn btn-sm" data-a="stop">Stop</button></div>` : ""}</section>`;
+        const swap = (n) => { const i = H.plans.findIndex((x) => x.id === n.id); if (i >= 0) { if (n.state === "open") H.plans[i] = n; else { H.plans.splice(i, 1); H.done.unshift(n); } } draw(); };
+        const change = async (p) => { try { swap(await api.careChange(p)); } catch (e) { (0, utils_js_1.toast)(e.message, "error"); draw(); } };
+        const draw = () => {
+            (0, utils_js_1.$$)(".cp-tabs button", box).forEach((b) => { b.classList.toggle("on", b.dataset.c === F.tab); if (b.dataset.c === "open") b.textContent = `Running (${H.plans.filter(inC).length})`; });
+            (0, utils_js_1.$)("#p-p", box).hidden = F.tab !== "open";
+            if (F.tab === "sug") return drawSug();
+            const o = { worse: 0, same: 1, new: 2, better: 3 }, l = (F.tab === "open" ? H.plans : H.done).filter(inC).sort((a, b) => F.tab === "open" ? (b.over ? 1 : 0) - (a.over ? 1 : 0) || o[a.v] - o[b.v] : 0), n = (k) => l.filter((x) => x.v === k).length;
+            out.innerHTML = l.length ? `${F.tab === "open" ? `<p class="gw-note" style="margin:0 0 12px"><b class="cp-ok">${n("better")} getting better</b> · ${n("same")} no change · <b class="cp-bad">${n("worse")} getting worse</b> · ${n("new")} too early. Worked out from the daily register, complaints and the next test.</p>` : ""}<div class="cp-l">${l.map(card).join("")}</div>` : (0, utils_js_1.emptyState)(F.tab === "open" ? "No plan is running" : "Nothing finished yet", F.tab === "open" ? "Open “Start new” to see which children need one." : "Plans appear here when their 30 days are over.", "check");
+            (0, utils_js_1.$$)(".cp", out).forEach((c) => { const id = Number(c.dataset.id);
+                (0, utils_js_1.$$)("[data-st]", c).forEach((i) => (i.onchange = () => change({ id, step: Number(i.dataset.st), done: i.checked })));
+                (0, utils_js_1.$$)("[data-a]", c).forEach((b) => (b.onclick = () => act(b.dataset.a, H.plans.find((x) => x.id === id)))); });
+        };
+        async function act(a, x) {
+            if (a === "note") { const m = (0, utils_js_1.openModal)({ title: `Note · ${esc(x.name)}`, body: `<label class="field"><span>What was done or said</span><textarea id="p-n" rows="3" maxlength="400"></textarea></label>`, footer: `<button class="btn btn-primary" id="p-ns">Save note</button>` }), w = m.el || document; const t = (0, utils_js_1.$)("#p-n", document); t.focus(); (0, utils_js_1.$)("#p-ns", document).onclick = async () => { if (t.value.trim().length < 2) return t.focus(); m.close(); change({ id: x.id, note: t.value.trim() }); }; return; }
+            if (await (0, utils_js_1.confirmDialog)(a === "close" ? { title: "Finish this plan?", message: `${x.name}: the result is kept as “${V[x.v][0]}”.`, confirmText: "Finish" } : { title: "Stop this plan?", message: `${x.name}: the plan ends without a result.`, confirmText: "Stop", danger: true })) change({ id: x.id, [a]: true });
+        }
+        async function drawSug() {
+            if (!sug) return load(out, async () => { sug = await api.careSuggest(); return () => F.tab === "sug" && drawSug(); });
+            const l = sug.list.filter(inC);
+            out.innerHTML = l.length ? `<p class="gw-note" style="margin-top:0">Worst first. Attendance: last 45 days. Complaints: last 30 days.${sug.exam ? ` Marks: ${esc(sug.exam)}.` : ""} Take only as many as the class teacher can really look after, two or three in a class.</p><div class="mo-list">${l.map((x) => `<div class="mo-kid"><div><b>${esc(x.name)}</b> <span class="muted small">${esc(clsName(x.class_id))}${x.father ? ` · Father: ${esc(x.father)}` : ""}</span><div class="mo-why">${x.why.map((w) => `<span class="chip chip-warn">${w === "att" ? `Attendance ${x.a}%` : w === "marks" ? `Marks ${x.m}%` : `${x.c} complaints`}</span>`).join("")}</div></div><button type="button" class="btn btn-sm btn-primary" data-go="${x.student_id}">Start plan</button></div>`).join("")}</div>` : (0, utils_js_1.emptyState)("No child here", "Nobody in this class needs a plan now.", "check");
+            (0, utils_js_1.$$)("[data-go]", out).forEach((b) => (b.onclick = () => start(sug.list.find((x) => x.student_id === b.dataset.go), b)));
+        }
+        async function start(x, b) {
+            b.disabled = true; let d; try { d = await api.careDraft(x.student_id); } catch (e) { b.disabled = false; return (0, utils_js_1.toast)(e.message, "error"); } b.disabled = false;
+            const m = (0, utils_js_1.openModal)({ title: `30-day plan · ${esc(x.name)}`, body: `<p class="muted small" style="margin-top:0">${[d.a != null ? `Attendance ${d.a}%` : "", d.m != null ? `${esc(d.x)} ${d.m}%` : "", `${d.c} complaints in 30 days`].filter(Boolean).join(" · ")}</p><p style="margin:0 0 8px"><b>What will be done</b> <span class="muted small">Change, add or empty a line.</span></p><div class="cp-e">${[...d.steps.map((s) => s.t), "", ""].slice(0, 8).map((t) => `<input class="input" maxlength="160" value="${esc(t)}">`).join("")}</div>`, footer: `<button class="btn btn-primary" id="p-s">Start for 30 days</button>` });
+            (0, utils_js_1.$)("#p-s", document).onclick = async (e) => { e.currentTarget.disabled = true; const s = (0, utils_js_1.$$)(".cp-e input", document).map((i) => i.value.trim()).filter(Boolean); try { const n = await api.careStart(x.student_id, s); H.plans.push(n); sug.list = sug.list.filter((y) => y.student_id !== x.student_id); m.close(); (0, utils_js_1.toast)(`${x.name}: plan started`, "success"); draw(); } catch (er) { (0, utils_js_1.toast)(er.message, "error"); m.close(); } };
+        }
+        (0, utils_js_1.$)("#p-c", box).onchange = (e) => { F.cls = e.target.value; if (H) draw(); };
+        (0, utils_js_1.$$)(".cp-tabs button", box).forEach((b) => (b.onclick = () => { F.tab = b.dataset.c; if (H) draw(); }));
+        (0, utils_js_1.$)("#p-p", box).onclick = () => { const l = H.plans.filter(inC).sort((a, b) => a.class_id - b.class_id); paper("30-day plans", `${(0, utils_js_1.fmtDay)(today)} · ${l.length} children`, `<table class="gw-t"><thead><tr><th>No.</th><th class="l">Student</th><th>Class</th><th>Mobile</th><th>Until</th><th class="l">What to do</th><th class="l">Done on / note</th></tr></thead><tbody>${l.map((x, i) => `<tr><td>${i + 1}</td><td class="l">${esc(x.name)}</td><td class="nw">${esc(clsName(x.class_id))}</td><td>${esc(x.phone || "")}</td><td class="nw">${esc(dm(x.end))}</td><td class="wrap" style="text-align:left">${x.steps.map((s) => `${s.d ? "☑" : "☐"} ${esc(s.t)}`).join("<br>")}</td><td></td></tr>`).join("")}</tbody></table>`); };
+        load(out, async () => { H = await api.careHome(); if (!H.plans.length) F.tab = "sug"; return draw; });
+    }
     /* ---------- low attendance: notice on paper or WhatsApp ---------- */
     function low() {
         const F = { max: 60, per: "3", cls: "" };
@@ -18346,6 +18413,81 @@ async function monitorPage(el, params) {
     }
     function paper(title, sub, body, { flow } = {}) { toPrint(`<div class="rp mo-print ${flow ? "" : "mo-doc"}">${head(title, sub)}${body}<div class="rp-sign"><div>Prepared by</div><div>Principal</div></div><div class="rp-foot"><span>${(0, utils_js_1.esc)((0, exporter_js_1.generatedLine)())}</span></div></div>`); }
     go(tab);
+}
+
+};
+
+__defs["js/pages/homework.js"] = function (module, exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = homeworkPage;
+// Homework of the day, class wise. Written here or said to Saathi. One line for a class and a subject.
+// A class can be shared as one WhatsApp message (the person picks the class group and presses send).
+const api = require("../api.js");
+const api_js_1 = require("../api.js");
+const utils_js_1 = require("../utils.js");
+const { $, $$, esc, icon } = utils_js_1;
+const HI = { "Hindi": "हिंदी", "English": "अंग्रेज़ी", "Maths": "गणित", "EVS": "पर्यावरण", "Science": "विज्ञान", "Social Science": "सामाजिक विज्ञान", "Computer": "कंप्यूटर", "GK": "सामान्य ज्ञान", "Sanskrit": "संस्कृत" };
+const PRE = { "Pre-Nursery": "प्री-नर्सरी", "Nursery": "नर्सरी", "LKG": "एलकेजी", "UKG": "यूकेजी" };
+const MH = ["जनवरी", "फरवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"], DH = ["रविवार", "सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"];
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const D = (ymd) => new Date(ymd + "T00:00:00Z"), addDays = (ymd, n) => { const d = D(ymd); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const dm = (ymd) => `${DAY[D(ymd).getUTCDay()]}, ${Number(ymd.slice(8))} ${MON[Number(ymd.slice(5, 7)) - 1]}`, dh = (ymd) => `${DH[D(ymd).getUTCDay()]}, ${Number(ymd.slice(8))} ${MH[Number(ymd.slice(5, 7)) - 1]}`;
+const hiClass = (n) => PRE[n] || "कक्षा " + String(n || "").replace(/^Class\s+/i, "");
+async function homeworkPage(el) {
+    const teacher = api_js_1.state.profile?.role === "teacher", today = (0, utils_js_1.todayIST)();
+    const classes = api_js_1.state.classes, cname = (id) => classes.find((c) => Number(c.id) === Number(id))?.name || "";
+    let day = today, data = null, names = [], assign = [], seq = 0;
+    const F = { t: "", c: "", s: "" };
+    el.innerHTML = `<div class="stack">
+    <div class="card"><div class="card-head"><h2>${icon("edit", 18)} Write homework</h2></div><form class="card-body stack" id="h-f">
+      ${teacher ? `<label class="field"><span>Teacher (your name)</span><select id="h-t" required><option value="">Loading…</option></select></label><div id="h-my"></div>` : ""}
+      <div class="nb-pick"><label class="field"><span>Class</span><select id="h-c" required>${(0, utils_js_1.options)(classes.map((c) => ({ value: c.id, label: c.name })), "", { blank: "Select class" })}</select></label>
+        <label class="field"><span>Subject</span><select id="h-s" required></select></label>
+        <label class="field nb-wk"><span>To be done by</span><input type="date" id="h-d" required></label></div>
+      <label class="field"><span>Homework</span><textarea id="h-b" rows="3" maxlength="600" placeholder="पाठ 4 के सवाल 1 से 10" required></textarea></label>
+      <p class="muted small" id="h-old" style="margin:0" hidden></p>
+      <div class="btn-row"><button class="btn btn-primary" id="h-go">${icon("check", 16)} Save homework</button></div></form></div>
+    <div class="card"><div class="card-head"><h2>${icon("list", 18)} Class wise</h2><label class="field" style="margin:0"><input type="date" id="h-day" value="${today}" max="${today}" aria-label="Day"></label></div><div class="card-body" id="h-l"></div></div></div>`;
+    const list = $("#h-l", el), cs = $("#h-c", el), ss = $("#h-s", el), ds = $("#h-d", el), tb = $("#h-b", el), old = $("#h-old", el);
+    const subs = (cid) => { const l = [...new Set(assign.filter((a) => Number(a.class_id) === Number(cid)).map((a) => a.subject))]; return l.length ? l : [...utils_js_1.SUBJECTS]; };
+    const fillSubs = () => { const l = F.c ? subs(F.c) : []; if (!l.includes(F.s)) F.s = l.length === 1 ? l[0] : ""; ss.innerHTML = (0, utils_js_1.options)(l, F.s, { blank: "Select subject" }); };
+    const row = () => data?.rows.find((r) => String(r.class_id) === String(F.c) && r.subject === F.s);
+    // what is already written for this class and subject today comes into the box, so that it is changed and not lost
+    const showOld = () => { const r = day === today ? row() : null; if (r) { tb.value = r.body; ds.value = r.due; old.textContent = `Already written by ${r.teacher}. Saving changes it.`; } else if (!old.hidden) tb.value = ""; old.hidden = !r; };
+    const my = () => { const b = $("#h-my", el); if (!b) return; const l = F.t ? assign.filter((a) => a.teacher_name === F.t).filter((a, i, A) => A.findIndex((x) => x.class_id === a.class_id && x.subject === a.subject) === i).sort((a, b) => a.class_id - b.class_id) : [];
+        b.innerHTML = l.length ? `<div class="hw-my">${l.map((a, i) => { const w = data?.day === today && data.rows.some((r) => Number(r.class_id) === Number(a.class_id) && r.subject === a.subject); return `<button type="button" data-i="${i}" class="${String(a.class_id) === String(F.c) && a.subject === F.s ? "on" : ""}">${w ? "✓ " : ""}${esc(cname(a.class_id))} · ${esc(a.subject)}</button>`; }).join("")}</div>` : "";
+        $$("button", b).forEach((x) => (x.onclick = () => { const a = l[x.dataset.i]; F.c = String(a.class_id); F.s = a.subject; cs.value = F.c; fillSubs(); ss.value = F.s; showOld(); my(); tb.focus(); })); };
+    const text = (cid) => { const l = data.rows.filter((r) => r.class_id === cid), one = new Set(l.map((r) => r.due)).size === 1;
+        return `*${hiClass(cname(cid))} · होमवर्क*\n${dh(data.day)}\n\n${l.map((r) => `📘 *${HI[r.subject] || r.subject}:* ${r.body}${one ? "" : `\n     (${dh(r.due)} तक)`}`).join("\n")}${one ? `\n\n🗓 ${dh(l[0].due)} तक पूरा करें।` : ""}\n\n${api_js_1.state.settings?.school_name || api_js_1.state.school?.name || ""}`.trim(); };
+    const draw = () => {
+        const by = classes.map((c) => [c, data.rows.filter((r) => r.class_id === c.id)]), has = by.filter((x) => x[1].length), no = by.filter((x) => !x[1].length);
+        list.innerHTML = `${has.length ? `<div class="hw-list">${has.map(([c, l]) => `<section class="hw-c"><header><b>${esc(c.name)}</b><span class="sp"></span><a class="btn btn-sm btn-wa" target="_blank" rel="noopener" data-wa="${c.id}">${icon("whatsapp", 15)} Share</a><button type="button" class="btn btn-sm" data-cp="${c.id}">${icon("doc", 15)} Copy</button></header>
+          ${l.map((r) => `<div class="hw-r"><div><b>${esc(r.subject)}</b><p>${esc(r.body)}</p><span class="muted small">Due ${esc(dm(r.due))} · ${esc(r.teacher)}${r.via === "saathi" ? " · said to Saathi" : ""}</span></div>${!teacher || r.teacher === F.t ? `<button type="button" class="btn btn-sm" data-ed="${r.id}">Change</button><button type="button" class="btn btn-sm" data-del="${r.id}" aria-label="Delete">${icon("x", 15)}</button>` : ""}</div>`).join("")}</section>`).join("")}</div>` : (0, utils_js_1.emptyState)("No homework yet", day === today ? "Write it above, or say it to Saathi." : "Nothing was written on this day.", "edit")}
+        ${!teacher && has.length && no.length ? `<p class="gw-note">No homework yet: ${no.map(([c]) => esc(c.name)).join(", ")}</p>` : ""}`;
+        $$("[data-wa]", list).forEach((a) => (a.href = `https://wa.me/?text=${encodeURIComponent(text(Number(a.dataset.wa)))}`));
+        $$("[data-cp]", list).forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(text(Number(b.dataset.cp))); (0, utils_js_1.toast)("Copied. Paste it in the class group.", "success"); } catch { (0, utils_js_1.toast)("Could not copy", "error"); } }));
+        $$("[data-ed]", list).forEach((b) => (b.onclick = () => { const r = data.rows.find((x) => String(x.id) === b.dataset.ed); F.c = String(r.class_id); F.s = r.subject; cs.value = F.c; fillSubs(); ss.value = F.s; tb.value = r.body; ds.value = r.due; old.hidden = false; old.textContent = `Written by ${r.teacher}. Saving changes it.`; edit = data.day; el.scrollIntoView({ behavior: "smooth" }); tb.focus(); }));
+        $$("[data-del]", list).forEach((b) => (b.onclick = async () => { const r = data.rows.find((x) => String(x.id) === b.dataset.del); if (!(await (0, utils_js_1.confirmDialog)({ title: "Delete this homework?", message: `${cname(r.class_id)} · ${r.subject}: ${r.body}`, confirmText: "Delete", danger: true }))) return; try { await api.hwDelete(r.id); await load(); } catch (e) { (0, utils_js_1.toast)(e.message, "error"); } }));
+        my();
+    };
+    let edit = "";
+    async function load() { const me = ++seq; if (!data) list.innerHTML = (0, utils_js_1.loadingBlock)(); try { const d = await api.hwDay(day); if (me !== seq || !el.isConnected) return; data = d; if (!ds.value) ds.value = d.day === today ? d.next : addDays(today, 1); ds.min = today; draw(); } catch (e) { if (me === seq) list.innerHTML = api.goshwaraMissing(e) ? (0, utils_js_1.emptyState)("Not switched on yet", "The database update for this page has not been run.") : (0, utils_js_1.errorBlock)(e.message); } }
+    cs.onchange = () => { F.c = cs.value; edit = ""; fillSubs(); showOld(); my(); };
+    ss.onchange = () => { F.s = ss.value; edit = ""; showOld(); my(); };
+    $("#h-day", el).onchange = (e) => { day = e.target.value || today; data = null; load(); };
+    $("#h-f", el).onsubmit = async (e) => {
+        e.preventDefault(); const b = $("#h-go", el); b.disabled = true;
+        try { await api.hwSave({ class_id: Number(F.c), subject: F.s, day: edit || today, due: ds.value, body: tb.value, teacher: F.t });
+            (0, utils_js_1.toast)(`${cname(F.c)} · ${F.s}: saved`, "success"); tb.value = ""; old.hidden = true; F.s = ""; edit = ""; fillSubs(); day = today; $("#h-day", el).value = today; await load(); }
+        catch (x) { (0, utils_js_1.toast)(x.message, "error"); } finally { b.disabled = false; }
+    };
+    fillSubs(); load();
+    try {
+        const [t, a, x] = await Promise.all([teacher ? api.listTeacherDirectory() : [], api.listAssignments().catch(() => []), api.listExtraAssignments().catch(() => [])]);
+        names = t.map((r) => r.name); assign = [...a, ...x]; fillSubs();
+        const ts = $("#h-t", el); if (ts) { ts.innerHTML = (0, utils_js_1.options)(names, "", { blank: "Select your name" }); ts.onchange = () => { F.t = ts.value; my(); if (data) draw(); }; }
+    } catch (e) { (0, utils_js_1.toast)(e.message, "error"); }
 }
 
 };

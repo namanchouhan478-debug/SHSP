@@ -11,6 +11,7 @@ let AC,gain;const bufs=new Map();let talking=false,voiceRun=0;const queue=[];
 function audio(){if(!AC){AC=new AudioContext();gain=AC.createGain();gain.connect(AC.destination);vol()}if(AC.state!=='running')AC.resume().catch(()=>{});return AC}
 const vol=()=>{if(gain)gain.gain.value=C.mute?0:(+C.vol/100)**1.4};
 async function clip(k){if(k instanceof AudioBuffer)return k;if(!bufs.has(k)){const r=await fetch('v/'+k+'.mp3');if(!r.ok)throw Error('Voice clip missing: '+k);bufs.set(k,await audio().decodeAudioData(await r.arrayBuffer()))}return bufs.get(k)}
+let SG=null;   // the song that plays now (song.js)
 let cur=[],SAYC=null;function hush(){voiceRun++;if(SAYC){SAYC.abort();SAYC=null}queue.length=0;for(const s of cur)try{s.stop()}catch(e){}cur=[];if(window.speechSynthesis)speechSynthesis.cancel()}
 const hiVoice=()=>(window.speechSynthesis?speechSynthesis.getVoices():[]).filter(v=>/^hi/i.test(v.lang)).sort((a,b)=>/swara|google|female/i.test(b.name)-/swara|google|female/i.test(a.name))[0];
 // speak a list of recorded pieces; {t:'...'} is said by the browser's own voice. Resolves when finished.
@@ -110,14 +111,14 @@ const done=(x,t)=>school()&&x.name?!due(x.name):x.fin&&t-x.fin<AGAIN()||x.name&&
 
 async function greet(x){const p=P.find(q=>q.n===x.name);if(!p){lastHello=now();lcd('Namaste','Welcome',3500);hist('Unknown person','Namaste');await speak(['hello']);return}
  last[p.n]=now();greeted++;const a=nameVoice(p),n=lat(p);let second=false;if(school()){const g=fresh().g[p.n]=day.g[p.n]||{};if(noon()){second=!!g.a;g.b=Date.now()}g.a=g.a||Date.now();save();if(second&&!(p.k>0)){lcd(n+' ji',p.k===0?'All work done':clock(),3000);return}}N.nod=now()+1100;lcd('Namaste',n+' ji',60000);let txt='Namaste, '+n+' ji';
- const k=p.k,say=k!=null&&C.kaam;fresh();const mot=C.mot&&!(k>0)&&!day.m[p.n];
+ const k=p.k,say=k!=null&&C.kaam;fresh();const wish=C.mot&&!day.m[p.n]?dayWish(p.n):'',mot=C.mot&&(!(k>0)||wish)&&!day.m[p.n];
  const t2=()=>{if(k!=null)lcd(k?'Work left: '+k:'All work done',n+' ji',4200);else lcd('Namaste',n+' ji',2500)};
- hist(n,k!=null?(k?'Work left: '+k:'all work done'):'Namaste');await speak(a);t2();if(say)await speak(['k'+Math.min(k,11)]);if(mot){day.m[p.n]=1;save();await speak(['m'+(1+Math.floor(Math.random()*6))])}}
+ hist(n,k!=null?(k?'Work left: '+k:'all work done'):'Namaste');await speak(a);t2();if(say)await speak(['k'+Math.min(k,11)]);if(mot){day.m[p.n]=1;save();await speak(wish?[{t:wish}]:['m'+(1+Math.floor(Math.random()*6))])}}
 let histT=0;const H5=[];function hist(a,b){H5.unshift('<div>'+clock()+' <b>'+esc(a)+'</b> '+esc(b)+'</div>');H5.length=Math.min(3,H5.length);clearTimeout(histT);histT=setTimeout(()=>{H5.length=0;$('log').innerHTML='';$('hd').textContent=''},180000);$('log').innerHTML=H5.join('')}const note=t=>{lastErr=clock()+' '+t;hist('Note:',t)};
 // one person at a time: stay on L until the greeting is over, then move to the next one
 function pick(A,t){if(A.some(x=>x.name))lastKnown=t;asker();if(busy())return;if(L&&L.said&&L.over&&L.name&&school()&&t-L.over>5000&&due(L.name)){L.said=0;L.fin=0;L.from=t}if(L){const here=A.includes(L);if(!here&&(t-L.seen>3000||t-L.seen>1200&&A.some(x=>!done(x,t))))L=null;else if(here&&(L.said?L.over&&t-L.over>HOLD:t-L.from>6000)){L.fin=t;const n=A.filter(x=>x!==L&&!done(x,t)).sort((a,b)=>area(b.box)-area(a.box))[0];if(n){L=n;L.from=t;L.said=0}}}
  if(!L){const n=A.filter(x=>!done(x,t)).sort((a,b)=>area(b.box)-area(a.box))[0]||A[0];if(n){L=n;L.from=t;L.said=L.over=done(n,t)?t:0}}
- if(L&&!L.said&&!done(L,t)&&L.name!==null&&t>hold&&t>=follow&&A.includes(L)&&feet(L.box)<=+C.far&&(L.name||P.length&&t-L.born>1000)){const x=L;x.said=t;x.over=0;greet(x).finally(()=>{x.over=now()})}}
+ if(!SG&&L&&!L.said&&!done(L,t)&&L.name!==null&&t>hold&&t>=follow&&A.includes(L)&&feet(L.box)<=+C.far&&(L.name||P.length&&t-L.born>1000)){const x=L;x.said=t;x.over=0;greet(x).finally(()=>{x.over=now()})}}
 const busy=()=>asking||!!LM;
 // any movement in the picture (not while the neck itself turns)
 const mc=document.createElement('canvas'),mx=mc.getContext('2d',{willReadFrequently:true});mc.width=32;mc.height=24;let mp=null;
@@ -132,7 +133,7 @@ let HB=0;async function loop(){let prev=now();for(;;){const t00=now();HB=t00;if(
    const top=x.h.find(y=>x.h.filter(z=>z===y).length>=2);if(top!==undefined&&(top||x.h.length===3)){x.name=top;if(top)x.was={n:top,at:now()}}else if(x.name&&m&&m.n!==x.name)x.name=null}
   for(const x of A)if(x.name)for(const y of A)if(y!==x&&y.name===x.name)(x.v<=y.v?y:x).name=null;
   if(A.length)lastSeen=faceAt=t1;pick(A,now());const left=A.filter(x=>x!==L&&!done(x,t1)).length;
-  if(!asking){if(L&&A.length){const n=L.name?lat(P.find(p=>p.n===L.name)||{n:L.name}):'',f=feet(L.box);big(n?'Namaste, '+n+' ji':L.name===''?(P.length?'Unknown person':'I can see a face'):'Looking...',!P.length?'type the name on the right and press Learn':f>+C.far?'too far ('+f+' feet), please come closer':A.length>1?A.length+' people. '+(left?left+' still waiting':'all greeted'):'')
+  if(!asking&&!SG){if(L&&A.length){const n=L.name?lat(P.find(p=>p.n===L.name)||{n:L.name}):'',f=feet(L.box);big(n?'Namaste, '+n+' ji':L.name===''?(P.length?'Unknown person':'I can see a face'):'Looking...',!P.length?'type the name on the right and press Learn':f>+C.far?'too far ('+f+' feet), please come closer':A.length>1?A.length+' people. '+(left?left+' still waiting':'all greeted'):'')
     if(now()>lcdHold)n?lcd(n+' ji',now()<follow?'Listening':clock()):lcd('Looking...',clock())}
    else if(A.length)big('Looking...');else if(t1-lastSeen>900){big('Nobody in view','please come in front of the camera');if(t1-lastSeen>4000&&!talking)lcdHold=0;idle()}}}
  const g=E?T[0]:L&&now()-L.seen<1200?L:null;neck(g&&g.box,sn.width,sn.height,now()-prev);prev=now()}
@@ -144,7 +145,7 @@ let shT=0;function show(){if(now()-shT<1000)return;shT=now();if(!$('rd').open)re
 let asking=false;
 // names of teachers are told only to a teacher whom Saathi knows
 const sayName=n=>{const f=find(n);return f?'b_'+f[0].slice(2):{t:n+' जी'}};
-async function reply(q,woke=true){if(ACT){const x=await actNext(q);if(x){await actSay(q,x);return true}}const on=brainOn();if((on||C.shcode&&FX)&&(!local1(q)||lang(q)==='en')){const b=await brain(q,woke);if(b!==null)return b;if(!woke&&on)return false}
+async function reply(q,woke=true){if(ACT){const x=await actNext(q);if(x){await actSay(q,x);return true}}const cd=await careDo(q);if(cd&&cd.r){LASTQ={q,at:now(),k:cd.k};await actSay(q,cd.r);return true}const sq=songQ(q);if(sq){await songDo(sq,q);logq(q,'song',sq.a);LASTQ={q,at:now(),k:'say'};return true}const on=brainOn();if((on||C.shcode&&FX)&&(!local1(q)||lang(q)==='en')){const b=await brain(q,woke);if(b!==null)return b;if(!woke&&on)return false}
  KNOWN=!!(L&&L.name&&now()-L.seen<5000);const r=answer(q);let k=r.k.map(x=>x.name?sayName(x.name):x),a=r.a;if(!/^(V|MUTE|UNMUTE|javab|KAAM|FILM|INTRO)/.test(k[0])){const x=schoolAnswer(q,k[0]==='nahipata'||k[0]==='office'||k[0]==='hello'?.58:.74);if(x)return saySchool(q,x)}if(k[0]==='MAUSAM')return weather(q);if(k[0]==='nahipata'&&C.shcode&&(!navigator.onLine||!LK.ok)){hist(q,'→ no internet');lcd('No internet','',5000);await speak([{t:pickV('offl',['अभी इंटरनेट नहीं चल रहा है, इसलिए यह नहीं बता सकती। समय, तारीख, छुट्टी, कक्षा के शिक्षक और गणित के सवाल अभी भी पूछ सकते हैं।','इसके लिए इंटरनेट चाहिए, जो अभी बंद है। स्कूल की आम बातें मैं बिना इंटरनेट के भी बता सकती हूँ।'])}]);return}if(k[0]==='nahipata'&&(C.aicode.length>=8||C.shcode&&LK.ok))return askAI(q);if(k[0]==='FILM'||k[0]==='INTRO'){await show2(k[0]==='FILM'?'film':'intro');return}
  if(k[0]==='KAAM'){const p=L&&L.name&&P.find(x=>x.n===L.name);k=[!p?'dekhkar':p.k==null?'kaamnahi':'k'+Math.min(p.k,11)];a=p&&p.k!=null?'Work left: '+p.k:LINES[k[0]]}
  if(/^(V|MUTE|UNMUTE)/.test(k[0])){const c=k[0],v=+C.vol;let say='theek',t;if(c==='MUTE'){hist(q,'→ muted');lcd('OK','Muted',3000);await speak(['chup']);C.mute=true}else{C.mute=false;if(c==='UNMUTE')say='bolungi';else C.vol=String(c==='VMAX'?100:clampN(v+(c==='VUP'?20:-20),20,100));vol();t=c==='UNMUTE'?'speaking again':'Volume '+C.vol;hist(q,'→ '+t);lcd('OK',t,3000);await speak([say])}vol();mute();document.querySelector('[data-s=vol]').value=C.vol;save();return}
@@ -177,14 +178,14 @@ let earLive=0,EAR=null,earWait=0,earT=0,follow=0,earBad='',earTxt='';
 let moveAt=-1e9,faceAt=-1e9;const EST={st:0,res:0,heard:0,wake:0,err:''};
 // somebody is around: a face or any movement before the camera in the last minute
 const around=()=>now()-Math.max(moveAt,faceAt)<60000;
-const wantEar=()=>{if(talking&&window.EARCUT)return false;if(!SR||C.sun==='band'||!running||asking&&!longTalk||E||now()<earWait||document.hidden)return false;if(asking)return true;return C.sun==='hamesha'||!!PIECE||!!LM||now()<follow||around()};
+const wantEar=()=>{if(talking&&window.EARCUT)return false;if(!SR||C.sun==='band'||!running||asking&&!longTalk||E||now()<earWait||document.hidden)return false;if(asking)return true;return C.sun==='hamesha'||!!SG||!!PIECE||!!LM||now()<follow||around()};
 function earOff(){const r=EAR;EAR=null;clearTimeout(earT);if(r)try{r.abort()}catch(e){}}
 // how long to wait after the last word: a sentence that sounds finished is answered at once, a half one gets time
 const DONER=RX(/(^| )(है|हैं|हूं|हूँ|था|थे|थी|थीं|बताओ|बताइए|बताइये|बताना|बता दो|सुनाओ|सुनाइए|दो|दीजिए|देना|करो|कीजिए|गया|गए|गई|आए|आये|आया|आई|लगेगा|खुलेगा|खुलेगी|रहा|रही|रहे|होगा|होगी|होंगे|चाहिए|लिखो|भेजो|सकते|सकती|सकता|पढाता|पढाती|पढाते|बाकी|हो)$/);
 const HALFR=RX(/(^| )(का|की|के|को|में|से|ने|पर|और|या|कि|तो|एक|कितन\S*|कौन|कौन से|कौन सी|कौनस\S*|किस|किसक\S*|किसने|किन|कैस\S*|मुझे|मेर\S*|हमार\S*|इस|उस|आज|कल|अभी|क्लास|कक्षा|सबसे|ज्यादा|लिए|बारे|जो|जब|टीचर|जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|दिसंबर|\d+ ?(th|वी|वीं)?)$/);
 const SHORTR=RX(/^(हां|हाँ|जी|जी हां|नहीं|ना|ओके|ठीक है|हेलो|हैलो|नमस्ते|नमस्कार|धन्यवाद|थैंक यू|बस|सही है|हां भेजो|हां लिखो|हां बताओ|बताओ|सुनाओ|और बताओ|रहने दो)$/),wc=t=>t.split(' ').filter(Boolean).length;
 const halfSaid=g=>{const{q}=cutq(g);return!q?false:!SHORTR.test(q)&&(wc(q)<2||q.split(' ').pop()===ST('क्या')&&wc(q)<3||HALFR.test(q))};
-function waitMs(g){const{q}=cutq(g);if(!q)return 1100;if(SHORTR.test(q))return 550;if(ACT)return 1400;if(DONER.test(q)&&wc(q)>1)return 650;if(now()<expect)return 900;if(CTX&&wc(q)<7&&ctxOf(q))return 900;if(wc(q)>2&&trained(q)&&!halfSaid(g))return 600;if(halfSaid(g))return 2300;return wc(q)>2&&(quick(q)||local(q)||localFind(q))?600:1000}
+function waitMs(g){const{q}=cutq(g);if(!q)return 1100;if(SHORTR.test(q))return 550;if(ACT)return 1400;if(wc(q)>2&&!halfSaid(g)&&(meLike(q)||howQ(q)||gkQ(q)||clQ(q)))return 700;if(wc(q)>1&&!halfSaid(g)){const o=orderQ(q);if(o)return/^(msg|note|task|remind)$/.test(o.f)&&!o.a&&!(/list|cancel|mine|absent|fees/.test(o.part)||o.f==='msg'&&o.part==='good')?1700:/^(msg|note|task)$/.test(o.f)?1100:800}if(DONER.test(q)&&wc(q)>1)return 650;if(now()<expect)return 900;if(CTX&&wc(q)<7&&ctxOf(q))return 900;if(wc(q)>2&&trained(q)&&!halfSaid(g))return 600;if(halfSaid(g))return 2300;return wc(q)>2&&(quick(q)||local(q)||localFind(q))?600:1000}
 // a piece of a sentence that the phone closed too early is kept for a moment and joined with the next piece
 let PIECE=null,holdT=0;
 function take(g,alt,fin){clearTimeout(holdT);const h=PIECE&&now()-PIECE.at<7000?PIECE:null;PIECE=null;if(h){g=h.g+' '+g;alt=[]}
@@ -198,6 +199,7 @@ function ear(){const r=EAR=new SR();r.lang=earLang();r.continuous=true;r.interim
  r.onstart=()=>{earBad=''};
  r.onresult=e=>{if(EAR!==r)return;let g='',fin=true,alt=[];for(let i=base;i<e.results.length;i++){const R=[...e.results[i]].map(x=>x.transcript);g+=' '+(R.find(x=>wakeAt(norm(x)))||R[0]);fin=e.results[i].isFinal;alt=R}EST.res++;earLive=now();const W=g.trim().split(/\s+/).filter(Boolean);if(!W.length)return;
   const used=()=>{earTxt='';if(fin){base=e.results.length;cut=0}else cut=W.length};
+  if(SG&&!talking&&!asking&&(!SG.p||SG.w>now())){const k=songHear(W.slice(cut),cut?[]:alt,fin);if(k===1){used();return}if(k===2&&!cut){const i=W.findLastIndex(x=>wakeAt(norm(x)));if(i>0)cut=i}else if(k!==2&&!SG.p){if(fin)used();return}}
   if(talking){if(!spokeChup&&[g,...[...e.results].slice(base).flatMap(x=>[...x].map(y=>y.transcript))].some(stopSaid)){used();if(ACT&&RX(/रहने दो|रद्द|कैंसिल|मत भेज/).test(norm(g))){ACT=null;actCall({a:'no'})}stopTalk()}return}
   if(now()-lastTalk<350){used();return}
   const z=W.slice(cut).join(' ');if(!z||echo(z)){if(fin||z)used();return}
@@ -226,7 +228,7 @@ const ASKR=RX(/how|what|who|when|which|tell|हाउ|व्हाट|वॉट|
 const woken=(m,q)=>!!m||now()<expect||now()<follow&&wc(q)>2&&ASKR.test(q);let ALT=[];
 function heard(g,alt=[],soft=false){if(LM){learnHear(g);return}const{t,m,q}=cutq(g);EST.heard++;if(m)EST.wake++;if(!m&&now()>follow&&now()>=expect&&!direct(q)&&!(facing()&&q.split(' ').length>1)){$('hd').textContent='Heard: '+g+'   (say "साथी" first)';return}ALT=uniq(alt.map(x=>cutq(x).q)).filter(x=>x&&x!==q).slice(0,3);
  if(!q||!ACT&&RX(/^(जी|सुनो|सुनिए|अरे|हे)$/).test(q)){withAsk(async()=>{lcd('Yes, please ask','',5000);big('Yes, please ask');await speak(['boliye'])}).then(()=>{follow=now()+TALKMS;expect=now()+25000});return}
- if(!m&&!brainOn()&&answer(q).k[0]==='nahipata'&&!schoolAnswer(q,.6)&&!trained(q)&&!local(q)&&!ctxOf(q)&&!(ASKR.test(q)&&(now()<follow||direct(q)))&&!(aiOn()&&RX(/क्या|कौन|कब|कहां|कहाँ|कितन|कैसे|क्यों|किस|बताओ|बताइए|मतलब/).test(q)))return;                 // office talk that was not meant for Saathi
+ if(!m&&!brainOn()&&answer(q).k[0]==='nahipata'&&!schoolAnswer(q,.6)&&!orderQ(q)&&!meLike(q)&&!howQ(q)&&!gkQ(q)&&!clQ(q)&&!trained(q)&&!local(q)&&!ctxOf(q)&&!(ASKR.test(q)&&(now()<follow||direct(q)))&&!(aiOn()&&RX(/क्या|कौन|कब|कहां|कहाँ|कितन|कैसे|क्यों|किस|बताओ|बताइए|मतलब/).test(q)))return;                 // office talk that was not meant for Saathi
  // "stop" said just as she had finished: nothing to do, and nothing to say
  if(!ACT&&!OFF&&now()>=expect&&STOPLATE.test(norm(q))){$('hd').textContent='Heard: '+g;lcd('OK','',1500);return}
  let b;withAsk(async()=>{const w=!soft&&woken(m,q);expect=0;b=await reply(q,w)}).then(()=>{if(b!==false)follow=now()+(C.mute?0:TALKMS)})}
@@ -239,9 +241,9 @@ addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|SELECT|BUTTON|SUMMAR
 // ---------------------------------------------------------------- settings and status
 const fillSet=()=>document.querySelectorAll('[data-s]').forEach(e=>{e.type==='checkbox'?e.checked=!!C[e.dataset.s]:e.value=C[e.dataset.s]});window.camLost=()=>!!INFO.lost;
 const mute=()=>{$('mute').textContent=C.mute?'Unmute':'Mute';$('mute').style.background=C.mute?'#9a6a12':''};
-$('stp').onclick=e=>{e.stopPropagation();stopTalk()};
+$('stp').onclick=e=>{e.stopPropagation();if(SG)songStop();stopTalk()};
 // a touch anywhere stops her (not on a button or a field)
-addEventListener('pointerdown',e=>{if(talking&&!(e.target.closest&&e.target.closest('button,input,select,textarea,summary,a,label')))stopTalk()},true);setInterval(()=>{$('stp').hidden=!talking},150);
+addEventListener('pointerdown',e=>{if((talking||SG)&&!(e.target.closest&&e.target.closest('button,input,select,textarea,summary,a,label'))){if(SG)songStop();if(talking)stopTalk()}},true);setInterval(()=>{$('stp').hidden=!talking&&!SG},150);
 $('mute').onclick=()=>{C.mute=!C.mute;if(C.mute)hush();vol();mute();save()};
 document.querySelectorAll('[data-s]').forEach(e=>e.onchange=()=>{C[e.dataset.s]=e.type==='checkbox'?e.checked:e.value;vol();save();if(e.dataset.s==='vol')speak(['hello'])});
 $('cam').onchange=e=>{C.cam=e.target.value;save();cam(C.cam).catch(x=>note(CE(x)))};$('rz').onclick=()=>{zero();shT=0;show()};$('rd').ontoggle=()=>{shT=0;show()};
