@@ -10,13 +10,21 @@ const TWD='टेस्ट|टेक्स्ट|टैस्ट|यूनिट
 const MONW=['जनवरी|january','फरवरी|february','मार्च|march','अप्रैल|april','मई|may','जून|june','जुलाई|july','अगस्त|august','सितंबर|सितम्बर|september','अक्टूबर|अक्तूबर|october','नवंबर|नवम्बर|november','दिसंबर|दिसम्बर|december'],WDW=['रविवार|संडे|इतवार|sunday','सोमवार|मंडे|monday','मंगलवार|ट्यूसडे|tuesday','बुधवार|वेडनेसडे|wednesday','गुरुवार|थर्सडे|thursday','शुक्रवार|फ्राइडे|friday','शनिवार|सैटरडे|saturday'];
 // words with a meaning. The longer ones stand first.
 const TGS=[
+ ['DOB','डेट ऑफ बर्थ|डेट ऑफ़ बर्थ|बर्थ डेट|जन्म ?(?:तारीख|तिथि|दिनांक|की तारीख)|(?:जन्मदिन|जन्म दिन|बर्थडे|बर्थ डे) कब|जन्म कब|कब (?:पैदा|जन्म)|date of birth|birth date'],
+ ['MOTH','मम्मी|मम्मीजी|माता ?(?:जी)?|माताजी|मां|माँ|मदर|mother|mothers|mummy'],
+ ['PROG','(?:मंथली|मासिक|monthly) ?(?:प्रोग्रेस|प्रगति|रिपोर्ट|progress|report)|प्रोग्रेस(?: रिपोर्ट)?|मासिक प्रगति|progress'],
+ ['WHY','क्यों|क्यूं|किसलिए|किस लिए|किस वजह से|किस कारण|वजह|why'],
+ ['NOTW','(?:सही से |ठीक से |अच्छे से )?काम नहीं (?:कर रहे|कर रहा|कर रही|करते|करता|करती|किया|हुआ)'],
+ ['DONE','कंप्लीट|कम्प्लीट|पूरा हो गया|पूरा हो चुका|पूरा कर दिया|पूरा किया|complete|completed'],
+ ['TYPE','किस (?:टाइप|तरह|प्रकार|बात) की|कैसी कैसी|कौन कौन सी तरह की|what kind of|what type of'],
+ ['IMPR','सुधार की (?:जरूरत|आवश्यकता)|सुधारने की जरूरत|(?:ज्यादा |खास )?ध्यान (?:की|देने की) जरूरत|needs? improvement'],
  ['BYE','थैंक यू|थैंक्स|धन्यवाद|शुक्रिया|thank you'],
  ['CLS','(?:किस|कौन सी|कौनसी|कौन से) (?:कक्षा|क्लास)|which class'],
  ['CT','(?:क्लास|कक्षा) ?(?:टीचर|शिक्षक|शिक्षिका|अध्यापक)|class teacher'],
  ['ROLL','रोल ?नंबर|रोल ?नम्बर|roll ?number|roll ?no'],['PHN','(?:फोन|मोबाइल|मोबाईल|कांटेक्ट|कॉन्टैक्ट|phone|mobile) ?(?:नंबर|नम्बर|number)?'],
  ['NOTC','(?:नहीं|नही|नई) (?:आए|आये|आया|आई|आयी)|(?:नहीं|नही) आ (?:रहे|रहा|रही)|एब्सेंट|अब्सेंट|एबसेंट|अनुपस्थित|गैरहाजिर|छुट्टी पर|absent|(?:did not|didnt|not) (?:come|came)|not present'],
- ['LATE','देर से(?: (?:आए|आये|आया|आई|पहुंचे))?|लेट(?: (?:आए|आये|आया|आई))?|late'],
- ['ATT','उपस्थिति|अटेंडेंस|अटेंडेस|अटैंडेंस|हाजिरी|हाज़री|attendance'],['COME','आए|आये|आया|आई|आयी|आईं|आयीं|उपस्थित|प्रेजेंट|प्रेज़ेंट|मौजूद|present|came|come|केम|कम टुडे'],
+ ['LATE','देर से(?: (?:आए|आये|आया|आई|आते|आता|आती|पहुंचे))?|लेट(?: (?:आए|आये|आया|आई|आते|आता|आती))?|late'],
+ ['ATT','उपस्थिति|अटेंडेंस|अटेंडेस|अटैंडेंस|हाजिरी|हाज़री|attendance'],['COME','स्कूल (?:आए|आये|आया|आई)|आए|आये|आया|आई|आयी|आईं|आयीं|उपस्थित|प्रेजेंट|प्रेज़ेंट|मौजूद|present|came|come|केम|कम टुडे'],
  ['PCT','प्रतिशत|परसेंट|पर्सेंट|परसेंटेज|percent|percentage'],
  ['DAYS','कितने दिन|how many days'],
  ['HOW','कैसा|कैसी|कैसे|how is|हाउ इज'],
@@ -25,16 +33,16 @@ const TGS=[
  ['KID','बच्चे|बच्चों|बच्चा|विद्यार्थी|विद्यार्थियों|स्टूडेंट|स्टूडेंट्स|छात्र|छात्रों|चिल्ड्रन|students|student|children|kids'],
  ['TCH','टीचर|टीचर्स|टीचरों|शिक्षक|शिक्षकों|मैडम|मेडम|मैम|सर|स्टाफ|अध्यापक|teacher|teachers|staff|sir|madam'],
  ['TEA','पढ़ाते|पढ़ाता|पढ़ाती|teaches|teach|टीचेस'],['READ','पढ़ते|पढ़ता|पढ़ती|पढ़ रहा|पढ़ रही|पढ़ाई|पढ़ने|studies|study'],
- ['WHO','कौन कौन से|कौन कौन सी|कौन कौन सा|कौन कौन|कौन से|कौन सी|कौन सा|कौनसे|कौनसी|कौनसा|कौन|किस किसने|किस किसकी|किस किस|किसके|किसकी|किसका|किसको|किसे|किन्हें|किसने|किनके|किनकी|किन|किस|who|whose|which|हू|who is|who are|who has|who have'],
+ ['WHO','किसी का|किसी की|किसी के|किसी को|किसी|कौन कौन से|कौन कौन सी|कौन कौन सा|कौन कौन|कौन से|कौन सी|कौन सा|कौनसे|कौनसी|कौनसा|कौन|किस किसने|किस किसकी|किस किस|किसके|किसकी|किसका|किसको|किसे|किन्हें|किसने|किनके|किनकी|किन|किस|who|whose|which|हू|who is|who are|who has|who have'],
  ['NAME','नाम|names|name|नेम'],
  ['MARK','नंबर|नम्बर|अंक|मार्क्स|मार्क|स्कोर|marks|mark|score'],['RES','रिजल्ट|रिज़ल्ट|परिणाम|result|results'],
  ['PASS','पास|उत्तीर्ण|pass|passed'],['FAIL','फेल|अनुत्तीर्ण|fail|failed'],['AVG','औसत|एवरेज|average'],
  ['FEE','फीस|फ़ीस|शुल्क|fees|fee'],['DUE','बाकी|बकाया|पेंडिंग|बची|बचा|ड्यू|pending|due|remaining|left|balance'],['GOT','जमा|कलेक्शन|collected|received|paid|deposited|collection'],
  ['GOOD','तारीफ|तारीफें|तारीफों|अच्छे काम|शाबाशी|praise|good work'],['CMP','शिकायत|शिकायतें|शिकायतों|कंप्लेंट|कंप्लेंट्स|कम्प्लेंट|कंप्लेन|complaint|complaints'],
  ['HOL','छुट्टी|छुट्टियां|अवकाश|हॉलिडे|holiday|holidays'],['OPN','खुलेगा|खुलेंगे|खुला|खुली|खुल रहा|लगेगा|open|opens|reopen|ओपन'],['WHEN','कब|when|वेन'],['NEXT','अगली|अगला|next|नेक्स्ट'],
- ['TOP','टॉपर|टॉपर्स|टॉप|topper|toppers|first rank'],['MOST','सबसे (?:ज्यादा|अधिक|अच्छी|अच्छा|अच्छे|आगे|बढ़िया|ऊपर)|हाईएस्ट|highest|most|maximum|best'],['LEAST','सबसे (?:कम|खराब|पीछे|नीचे)|लोएस्ट|lowest|least|worst'],
- ['BDAY','जन्मदिन|जन्म दिन|बर्थडे|बर्थ डे|birthday|birthdays'],['MY','मेरा|मेरे|मेरी|my|माय'],['WORK','काम|टास्क|work|task'],
- ['ABOUT','के बारे में|के बारे मे|about|अबाउट'],['HAAL','हाल चाल|हाल|समरी|सारांश|summary|रिपोर्ट|report'],
+ ['TOP','टॉपर|टॉपर्स|टॉप|topper|toppers|first rank'],['MOST','सबसे (?:ज्यादा|अधिक|अच्छी|अच्छा|अच्छे|आगे|बढ़िया|ऊपर|होशियार|तेज)|हाईएस्ट|highest|most|maximum|best'],['LEAST','सबसे (?:कम|खराब|पीछे|नीचे|कमजोर)|(?:बहुत|काफी) कम|लोएस्ट|lowest|least|worst'],
+ ['BDAY','जन्मदिन|जन्म दिन|बर्थडे|बर्थ डे|birthday|birthdays'],['MY','मेरा|मेरे|मेरी|my|माय'],['WORK','काम|टास्क|कार्य|work|task'],
+ ['ABOUT','के बारे में|के बारे मे|about|अबाउट'],['HAAL','हाल चाल|हालचाल|कंडीशन|स्थिति|हालत|condition|हाल|समरी|सारांश|summary|रिपोर्ट|report'],
  ['FATH','पिता|पिताजी|पापा|फादर|father|fathers'],['BUS','बस|bus'],['WEAK','कमजोर|कमज़ोर|वीक|weak|weakest'],['SUBW','विषय|विषयों|सब्जेक्ट|subject|subjects'],
  ['EVE','शाम की|दिन भर की|evening'],['RISK','खतरे में|खतरे|खतरा|रिस्क|ड्रॉप ?आउट|risk|at risk'],['CALL','(?:कॉल|फोन)(?: करना| करनी| करूं| लगाना| लगाऊं)?|call'],['HIS','उसकी|उसका|उसके|उसको|उसने|उस|वह|वो|इसकी|इसका|इसके|इसको|इनकी|इनका|उनकी|उनका|उनके|his|her|him|she|he|its'],
  ['AND','और|तथा|and|ऐंड|एंड|also'],['SCH','(?:हमारे |अपने |पूरे |our |the )?(?:स्कूल|विद्यालय|school)'],
@@ -42,9 +50,9 @@ const TGS=[
 ].map(([t,x])=>[t,rxw(x)]);
 // words that carry nothing by themselves
 const SEN={socialscience:'social science|sst',science:'science',maths:'maths|math|mathematics',hindi:'hindi',english:'english',sanskrit:'sanskrit',computer:'computer'};
-const FILL=rxw('है|हैं|था|थे|थी|थीं|हो|हुआ|हुई|हुए|होगा|होगी|होंगे|रहेगी|रहेगा|का|की|के|को|में|मे|से|ने|पर|तो|ही|भी|जी|बताओ|बताइए|बताइये|बता दो|बता दीजिए|बता|बताना|सुनाओ|सुनाइए|दिखाओ|क्या|गया|गए|गई|मिले|मिला|मिली|लाए|लाया|लाई|प्लीज|ज़रा|जरा|लिए|आते|आता|आती|अभी तक|अभी|अब|मुझे|हमें|हमारे|हमारी|हमारा|सुनो|यार|वाले|वाला|वाली|तक|रहा|रहे|रही|चल|सब|सारे|सभी|चाहिए|इस साल|साल|सत्र|टोटल|वहां|यहां|पूरे|पूरा|कोई|कुछ|is|are|was|were|the|a|an|of|in|on|for|to|do|does|did|have|has|had|please|tell|me|what|whats|there|we|our|got|get|give|show|this year|इज|आर|द|ऑफ|इन|फॉर|प्लीस|टेल|मी|व्हाट|वॉट|हैव|हैज|देयर|वाज|डिड');
+const FILL=rxw('है|हैं|था|थे|थी|थीं|हो|हुआ|हुई|हुए|होगा|होगी|होंगे|रहेगी|रहेगा|का|की|के|को|में|मे|से|ने|पर|तो|ही|भी|जी|बताओ|बताइए|बताइये|बता दो|बता दीजिए|बता|बताना|सुनाओ|सुनाइए|दिखाओ|क्या|गया|गए|गई|मिले|मिला|मिली|लाए|लाया|लाई|प्लीज|ज़रा|जरा|लिए|आते|आता|आती|अभी तक|अभी|अब|मुझे|हमें|हमारे|हमारी|हमारा|सुनो|यार|वाले|वाला|वाली|तक|रहा|रहे|रही|चल|सब|सारे|सभी|चाहिए|इस साल|साल|सत्र|टोटल|पूरी|डिटेल|विस्तार|और क्या (?:जानते|जानती) (?:हो|हैं)|क्या (?:जानते|जानती) (?:हो|हैं)|जानकारी|कर|वहां|यहां|पूरे|पूरा|कोई|कुछ|is|are|was|were|the|a|an|of|in|on|for|to|do|does|did|have|has|had|please|tell|me|what|whats|there|we|our|got|get|give|show|this year|इज|आर|द|ऑफ|इन|फॉर|प्लीस|टेल|मी|व्हाट|वॉट|हैव|हैज|देयर|वाज|डिड');
 // never a child's name
-const NONAME=rxw('किताब|कॉपी|दोस्त|मोबाइल|गाना|कविता|कहानी|चुटकुला|पहेली|मौसम|बारिश|सरकार|भारत|देश|गांव|शहर|मंत्री|राष्ट्रपति|प्रधानमंत्री|मुख्यमंत्री|मतलब|अर्थ|नहीं|मत|क्यों|कैसे|कहां|कहाँ|किधर|लिखो|भेजो|भेज|लिख|याद|मैसेज|संदेश|बोलो|बोल|करो|कर|करना|करूं|दो|देना|दीजिए|लो|लेना|मैं|मैंने|आप|आपको|आपका|तुम|तुम्हारा|साथी|पहले|बाद|पिछले|पिछली|आखिरी|लास्ट|ज्यादा|कम|अच्छा|अच्छी|बुरा|लगातार|ध्यान|मासिक|प्रगति|प्रोग्रेस|मंथली|पेपर|कागज|कागजात|डॉक्यूमेंट|टीसी|आधार|आरटीई|मीटिंग|वेतन|सैलरी|पैसे|पैसा|रुपये|घर|पानी|खाना|बिजली|समय|टाइम|तारीख|दिन|हफ्ते|महीने|why|how|where|write|send|remember|remind|message|weather|book|song|story|joke|money|salary|meeting|not|no|you|your|i|my|can|will|should|would|could|if|than|then');
+const NONAME=rxw('किताब|कॉपी|दोस्त|मोबाइल|गाना|कविता|कहानी|चुटकुला|पहेली|मौसम|बारिश|सरकार|भारत|देश|गांव|शहर|मंत्री|राष्ट्रपति|प्रधानमंत्री|मुख्यमंत्री|मतलब|अर्थ|नहीं|मत|क्यों|कैसे|कहां|कहाँ|किधर|लिखो|भेजो|भेज|लिख|याद|मैसेज|संदेश|बोलो|बोल|करो|करना|करूं|दो|देना|दीजिए|लो|लेना|मैं|मैंने|आप|आपको|आपका|तुम|तुम्हारा|साथी|पहले|बाद|पिछले|पिछली|आखिरी|लास्ट|ज्यादा|कम|अच्छा|अच्छी|बुरा|लगातार|ध्यान|मासिक|प्रगति|प्रोग्रेस|मंथली|पेपर|कागज|कागजात|डॉक्यूमेंट|टीसी|आधार|आरटीई|मीटिंग|वेतन|सैलरी|पैसे|पैसा|रुपये|घर|पानी|खाना|बिजली|समय|टाइम|तारीख|दिन|हफ्ते|महीने|why|how|where|write|send|remember|remind|message|weather|book|song|story|joke|money|salary|meeting|not|no|you|your|i|my|can|will|should|would|could|if|than|then');
 // ---- spoken Hindi name -> the letters of the school register
 const KL={'क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'n','च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'n','ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n','प':'p','फ':'f','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h','ळ':'l'},ML={'ा':'a','ि':'i','ी':'i','ु':'u','ू':'u','ृ':'ri','े':'e','ै':'ai','ो':'o','ौ':'au','ॉ':'o','ॅ':'e'},VL2={'अ':'a','आ':'aa','इ':'i','ई':'i','उ':'u','ऊ':'u','ऋ':'ri','ए':'e','ऐ':'ai','ओ':'o','औ':'au','ऑ':'o'};
 function lat2(w,keepA){w=ST(w).replace(/ज्ञ/g,'ग्य').replace(/क्ष/g,'क्श');if(/^[a-z]+$/i.test(w))return w.toLowerCase();const U=[];for(const ch of w){if(KL[ch])U.push({c:KL[ch],v:'a',s:1});else if(ML[ch]&&U.length)U[U.length-1].v=ML[ch],U[U.length-1].s=0;else if(ch==='्'&&U.length)U[U.length-1].v='',U[U.length-1].s=0;else if(VL2[ch])U.push({c:'',v:VL2[ch],s:0});else if((ch==='ं'||ch==='ँ')&&U.length)U[U.length-1].n='n'}
@@ -70,6 +78,7 @@ function parse(q){let t=(lang(q)==='en'&&more1(q)?toEng(q):norm(q)).replace(WAKE
  if(!g.d)MONW.forEach((x,i)=>{if(g.d)return;const Y=+today1.slice(0,4),M=+today1.slice(5,7)-1;
   eat(rxw(`(\\d{1,2})(?: तारीख)? (?:${x})`),'D',m=>{const n=+m[1];if(n<1||n>31)return false;const mk=y=>`${y}-${String(i+1).padStart(2,'0')}-${String(n).padStart(2,'0')}`;g.d=mk(i>M?Y-1:Y);if(g.d>today1)g.d=mk(+g.d.slice(0,4)-1);g.fut=mk(Y)>=today1?mk(Y):mk(Y+1)},'D')||
   eat(rxw(`(?:${x})(?: (?:महीने|month))?`),'D',()=>{const y=i>M?Y-1:Y;g.d=`${y}-${String(i+1).padStart(2,'0')}-01`;const e=plusD(new Date(y,i+1,1,12).toLocaleDateString('en-CA'),-1);g.d2=e>today1?today1:e},'D')});
+ if(!g.d)eat(rxw('(?:इस महीने की )?(\\d{1,2})(?:वीं|th)? (?:तारीख|डेट)'),'D',m=>{const n=+m[1];if(n<1||n>31)return false;const Y=+today1.slice(0,4),M=+today1.slice(5,7)-1,mk=k=>{const x=new Date(Y,M+k,n,12);return x.getDate()===n?x.toLocaleDateString('en-CA'):''};const back=[0,-1,-2].map(mk).filter(x=>x&&x<=today1)[0],fw=[0,1,2].map(mk).filter(x=>x&&x>=today1)[0];g.d=back||'';g.fut=fw||'';return!!back},'D');
  if(!g.d)WDW.forEach((x,i)=>{if(!g.d)eat(rxw(x),'D',()=>{const w=new Date(today1+'T12:00:00').getDay();g.d=plusD(today1,-(((w-i+7)%7)||7));g.fut=plusD(today1,((i-w+7)%7)||7)},'D')});
  // words
  for(const[tag,re]of TGS){if(tag==='SUBW'||tag==='MED')continue;eat(re,tag)}
@@ -83,23 +92,23 @@ function parse(q){let t=(lang(q)==='en'&&more1(q)?toEng(q):norm(q)).replace(WAKE
 const BASE=()=>({ok:true,k:'data',loc:1,c:-1,s:'',names:[],part:'',when:'',d:'',d2:'',neg:false,full:false,n:0,a:''});
 // [what, needed, allowed, extra]. All the tags of the sentence must be among them.
 const LR=[
- ['count','MANY BOY','GIRL SCH C KID READ AND'],['count','MANY GIRL','BOY SCH C KID READ AND'],['count','MANY KID','SCH C READ'],
+ ['attendance','MANY KID D','C SCH COME'],['attendance','MANY D','C SCH'],['count','MANY BOY','GIRL SCH C KID READ AND'],['count','MANY GIRL','BOY SCH C KID READ AND'],['count','MANY KID','SCH C READ'],
  ['attendance','MANY NOTC','D C SCH KID PCT'],['attendance','MANY COME','D C SCH KID PCT'],['attendance','ATT','D C SCH MANY PCT KID'],
  ['absent','WHO NOTC','D C SCH KID NAME'],['absent','NAME NOTC','D C SCH KID WHO'],
- ['staff','TCH NOTC','D WHO MANY NAME SCH',{neg:true}],['staff','TCH COME','D WHO MANY NAME SCH'],
- ['teacher_count','MANY TCH','SCH'],['teacher_list','TCH NAME','SCH WHO'],
+ ['staff','LATE WHO','D TCH SCH NAME',{part:'late'}],['staff','LATE TCH','D WHO SCH NAME MANY',{part:'late'}],['staff','LATE D','WHO TCH SCH',{part:'late'}],['staff','TCH NOTC','D WHO MANY NAME SCH',{neg:true}],['staff','TCH COME','D WHO MANY NAME SCH'],
+ ['teacher_count','MANY TCH','SCH TEA'],['teacher_list','TCH NAME','SCH WHO TEA'],['teacher_list','TCH WHO TEA','SCH NAME'],['teacher_list','TCH WHO SCH','NAME'],['teaches','TEA SUBW','TCH WHO'],
  ['class_teacher','CT C','WHO NAME'],['teaches','TEA S','WHO C TCH'],['teaches','TEA C','WHO TCH S'],
  ['fees_total','FEE DUE','MANY SCH C KID'],['fees_got','FEE GOT','MANY D SCH'],['fees_got','FEE COME','MANY D SCH'],['class_fee','FEE C','MANY'],
- ['top','MOST FEE DUE WHO','C KID',{part:'fees'}],['top','MOST CMP WHO','C KID D',{part:'complaints'}],['top','MOST MARK WHO','C KID E S COME',{part:'marks'}],['top','TOP','C WHO E SCH KID NAME',{part:'marks'}],['top','LEAST ATT WHO','C KID D',{part:'attendance',neg:true}],['top','MOST ATT WHO','C KID D',{part:'attendance'}],['top','LEAST COME WHO','C KID D',{part:'attendance',neg:true}],['top','MOST COME WHO','C KID D',{part:'attendance'}],
- ['top_class','MOST ATT CLS','D',{part:'attendance'}],['top_class','LEAST ATT CLS','D',{part:'attendance',neg:true}],['top_class','MOST RES CLS','E',{part:'marks'}],['top_class','LEAST RES CLS','E',{part:'marks',neg:true}],['top_class','MOST CMP CLS','D',{part:'complaints'}],
- ['complaints','CMP MANY','D C SCH GOOD COME'],['complaints','GOOD MANY','D C SCH'],['comp_list','CMP WHO','D C COME KID NAME'],['comp_list','GOOD WHO','D C KID NAME',{part:'good'}],
+ ['top','MOST FEE DUE WHO','C KID',{part:'fees'}],['top','MOST CMP WHO','C KID D COME',{part:'complaints'}],['top','MOST CMP KID','C WHO D COME',{part:'complaints'}],['top','MOST MARK WHO','C KID E S COME SCH',{part:'marks'}],['top','TOP','C WHO E SCH KID NAME',{part:'marks'}],['top','MOST KID WHO SCH','C E',{part:'marks'}],['top','MOST KID WHO','C E',{part:'marks'}],['top','LEAST ATT WHO','C KID D',{part:'attendance',neg:true}],['top','MOST ATT WHO','C KID D',{part:'attendance'}],['top','LEAST COME WHO','C KID D SCH',{part:'attendance',neg:true}],['top','MOST COME WHO','C KID D',{part:'attendance'}],
+ ['top_class','MOST KID CLS D','COME',{part:'attendance'}],['biggest','MOST KID CLS','SCH'],['biggest','LEAST KID CLS','SCH',{neg:true}],['top_class','MOST ATT CLS','D',{part:'attendance'}],['top_class','LEAST ATT CLS','D',{part:'attendance',neg:true}],['top_class','MOST RES CLS','E',{part:'marks'}],['top_class','LEAST RES CLS','E',{part:'marks',neg:true}],['top_class','MOST CMP CLS','D',{part:'complaints'}],
+ ['complaints','CMP MANY','D C SCH GOOD COME'],['complaints','GOOD MANY','D C SCH'],['comp_kinds','TYPE CMP','C WHO SCH MOST COME HIS'],['comp_kinds','MOST TYPE CMP','C WHO SCH COME'],['top_teacher','MOST CMP TCH','WHO D HIS SCH',{part:'complaints'}],['top_teacher','MOST WORK TCH','WHO D SCH',{part:'best'}],['top_teacher','MOST WORK WHO','D SCH TCH',{part:'best'}],['top_teacher','MOST TCH TEA','WHO SCH',{part:'best'}],['top_teacher','MOST TCH WHO','SCH D',{part:'best'}],['comp_list','CMP WHO','D C COME KID NAME'],['comp_list','GOOD WHO','D C KID NAME',{part:'good'}],
  ['result','MANY PASS','E C KID FAIL AND'],['result','MANY FAIL','E C KID PASS AND'],['result','RES E','C SCH'],['result','AVG E','C SCH RES'],
  ['birthday','BDAY','D WHO KID C'],
- ['holiday','HOL NEXT','WHEN',{when:'next'}],['holiday','OPN WHEN','SCH',{when:'open'}],['holiday','HOL D','SCH'],['holiday','OPN D','SCH'],
- ['my_work','MY WORK','DUE MANY'],['my_work','MY DUE','MANY WORK'],['teacher_work','TCH WORK DUE','WHO MANY'],['brief','D HAAL','SCH'],['brief','SCH HAAL','D'],['evening','EVE HAAL','D'],
+ ['holiday','HOL NEXT','WHEN',{when:'next'}],['holiday','OPN WHEN','SCH',{when:'open'}],['holiday','HOL D','SCH'],['holiday','HOL WHY','D SCH',{when:'today'}],['holiday','HOL CLS','D SCH',{when:'today',part:'cls'}],['holiday','OPN D','SCH'],
+ ['my_work','MY WORK','DUE MANY'],['my_work','MY DUE','MANY WORK'],['teacher_work','TCH WORK DUE','WHO MANY D SCH'],['teacher_work','WHO WORK DUE','TCH MANY D SCH'],['teacher_work','D WHO DUE','TCH WORK MANY'],['teacher_work','D TCH DUE','WHO WORK MANY'],['teacher_work','PROG DUE WHO','TCH MANY D',{part:'progress'}],['teacher_work','PROG DUE TCH','WHO MANY D',{part:'progress'}],['teacher_work','NOTW TCH','WHO D SCH'],['teacher_work','NOTW WHO','TCH D SCH'],['teacher_work','TCH WORK DONE','WHO D',{part:'done'}],['teacher_work','WHO WORK DONE','TCH D',{part:'done'}],['my_work','WORK DUE','MANY'],['focus','IMPR WHO','KID C SCH'],['brief','D HAAL','SCH'],['brief','SCH HAAL','D'],['evening','EVE HAAL','D'],
  ['subjects','WEAK SUBW','WHO C SCH'],['bus_kids','BUS KID MANY','C COME'],['new_adm','NEWA','MANY D'],['risk','RISK','WHO KID C'],['fee_calls','CALL WHO','D FEE'],['fee_calls','CALL FEE','D WHO'],['medium','MED KID MANY','S'],
 ].map(([f,n,m,x])=>({f,n:n.split(' '),m:new Set((n+' '+m).split(' ')),x:x||{}}));
-const KP=[['marks','MARK','E S MANY C COME'],['marks','RES','E S C MANY COME'],['marks','E PCT','MANY C S COME MARK'],['marks','PASS E','C FAIL'],['attendance','ATT','D MANY PCT C DAYS'],['attendance','COME','D C DAYS MANY'],['attendance','NOTC','D C DAYS MANY'],['fees','FEE','DUE GOT MANY C'],['complaints','CMP','MANY C GOOD WHO'],['complaints','GOOD','MANY C'],['bus','BUS','C WHO'],['general','FATH','NAME C'],['general','ROLL','C MANY'],['general','CLS','READ'],['summary','HOW READ','C'],['summary','ABOUT','C'],['summary','HAAL','C']].map(([p,n,m])=>({p,n:n.split(' '),m:new Set((n+' '+m).split(' '))}));
+const KP=[['marks','MARK','E S MANY C COME'],['marks','RES','E S C MANY COME'],['marks','E PCT','MANY C S COME MARK'],['marks','PASS E','C FAIL'],['attendance','ATT','D MANY PCT C DAYS'],['attendance','COME','D C DAYS MANY'],['attendance','NOTC','D C DAYS MANY'],['fees','FEE','DUE GOT MANY C'],['complaints','CMP','MANY C GOOD WHO'],['complaints','GOOD','MANY C'],['bus','BUS','C WHO'],['general','FATH','NAME C WHO'],['general','MOTH','NAME C WHO'],['general','DOB','C WHEN'],['general','BDAY','C WHEN'],['summary','PROG','C D'],['general','ROLL','C MANY'],['general','CLS','READ'],['summary','HOW READ','C'],['summary','ABOUT','C'],['summary','HAAL','C']].map(([p,n,m])=>({p,n:n.split(' '),m:new Set((n+' '+m).split(' '))}));
 const fits=(r,T)=>r.n.every(x=>T.has(x))&&[...T].every(x=>r.m.has(x));
 function slots(o,g){if(g.c>=0)o.c=g.c;if(g.s)o.s=g.s;if(g.e){if(g.e==='last')o.last=1;else o.when=g.e}const t=new Date().toLocaleDateString('en-CA');if(g.d&&!(g.d===t&&!g.d2)){o.d=g.d;o.d2=g.d2}return o}
 function local(q){const g=parse(q);if(!g.q||g.bad||g.cs.length>1)return null;const T=new Set(g.tags);if(T.has('BYE')||T.has('HIS'))return null;
@@ -114,16 +123,18 @@ function local(q){const g=parse(q);if(!g.q||g.bad||g.cs.length>1)return null;con
 let CTX=null,LASTKID=null;const CTXMS=150000;
 function ctxSet(o){if(o.k!=='data'||/^(remember|forget|memory|remind|msg|note|think|about|maker|qa|time|date|weather|task|leave|paper|enquiry|health|evening|my_work|cmp|find|watch|assembly|visits|risk|fee_calls)$/.test(o.f)){return}
  const k=o.f==='student'&&LASTKID&&Date.now()-LASTKID.at<20000?LASTKID:null;CTX={at:Date.now(),w:asker().id||0,q:o.q2||o.q||'',o:{f:o.f,c:k?k.so:o.c,s:o.s,names:k?[k.n]:o.names,part:o.part==='study'?'summary':o.part,when:o.when,last:o.last,d:o.d,d2:o.d2,neg:o.neg,n:o.n,own:o.own},typed:o.names}}
-const MET={CMP:'complaints',ATT:'attendance',COME:'attendance',CT:'class_teacher',RES:'result',BDAY:'birthday',TOP:'top',KID:'count',FEE:'fees_total',NOTC:'absent',WEAK:'subjects'},KPT={MARK:'marks',RES:'marks',ATT:'attendance',COME:'attendance',NOTC:'attendance',FEE:'fees',CMP:'complaints',GOOD:'complaints',BUS:'bus',HAAL:'summary',ABOUT:'summary',FATH:'general',ROLL:'general'};
+const FATHW=new Set(['FATH','MOTH','DOB','ROLL','HAAL','ABOUT','PROG','CMP','BUS']),MET={CMP:'complaints',ATT:'attendance',COME:'attendance',CT:'class_teacher',RES:'result',BDAY:'birthday',TOP:'top',KID:'count',FEE:'fees_total',NOTC:'absent',WEAK:'subjects'},KPT={MOTH:'general',DOB:'general',BDAY:'general',PROG:'summary',MARK:'marks',RES:'marks',ATT:'attendance',COME:'attendance',NOTC:'attendance',FEE:'fees',CMP:'complaints',GOOD:'complaints',BUS:'bus',HAAL:'summary',ABOUT:'summary',FATH:'general',ROLL:'general'};
 function ctxOf(q){if(!CTX||Date.now()-CTX.at>CTXMS||(CTX.w&&asker().id&&CTX.w!==asker().id))return null;const g=parse(q);if(!g.q||g.bad||g.cs.length>1||wc(g.q)>8)return null;
- const T=new Set(g.tags),his=T.delete('HIS'),and=T.delete('AND'),o0=CTX.o,mk=x=>({...BASE(),ctx:1,...o0,last:o0.last,q2:CTX.q,...x});T.delete('MANY');T.delete('DUE');T.delete('SCH');const SL=['C','E','S','D'],slot=[...T].filter(x=>SL.includes(x)),rest=[...T].filter(x=>!SL.includes(x));
+ const T=new Set(g.tags),his=T.delete('HIS'),and=T.delete('AND'),sch=T.has('SCH'),o0=CTX.o,mk=x=>({...BASE(),ctx:1,...o0,last:o0.last,q2:CTX.q,...x});T.delete('MANY');T.delete('DUE');T.delete('SCH');const SL=['C','E','S','D'],slot=[...T].filter(x=>SL.includes(x)),rest=[...T].filter(x=>!SL.includes(x));
  const kid=o0.f==='student'&&o0.names&&o0.names.length,sl=o=>{const z=slots(o,g);if(g.e&&g.e!=='last')delete z.last;const t=new Date().toLocaleDateString('en-CA');if(g.d===t&&!g.d2)z.d=z.d2='';return z};
  // another child, the same question
  if(g.nm){if(kid&&and&&!rest.length&&!his)return sl(mk({names:latName(g.nm),nm:g.nm,c:-1,pc:o0.c}));return null}
  if(g.left)return null;
  const K=his&&LASTKID&&Date.now()-LASTKID.at<CTXMS?LASTKID:null;
- if((K||kid&&(his||and))&&rest.length){const pt=rest.map(x=>KPT[x]).filter(Boolean);const ex=rest.filter(x=>!KPT[x]&&!['NAME','WHO','PCT','GOT','READ','HOW'].includes(x));if(!pt.length&&rest.includes('READ')&&rest.includes('HOW'))pt.push('summary');if(pt.length&&!ex.length){const n=K||{n:o0.names[0],so:o0.c};return sl({...BASE(),ctx:1,f:'student',names:[n.n],c:n.so,part:pt[0]})}return null}
+ const rs1=rest.filter(x=>x!=='NAME'&&x!=='WHO'),few1=kid&&!sch&&!his&&!and&&(!g.tags.has('DUE')||rs1[0]==='FEE')&&rs1.length===1&&!slot.length&&wc(g.q)<=6&&(FATHW.has(rs1[0])||wc(g.q)<=3);   // right after a child: "पापा का नाम", "अटेंडेंस बताओ", "समरी"
+ if((K||kid&&(his||and||few1))&&rest.length){const pt=rest.map(x=>KPT[x]).filter(Boolean);const ex=rest.filter(x=>!KPT[x]&&!['NAME','WHO','PCT','GOT','READ','HOW'].includes(x));if(!pt.length&&rest.includes('READ')&&rest.includes('HOW'))pt.push('summary');if(pt.length&&!ex.length){const n=K||{n:o0.names[0],so:o0.c};return sl({...BASE(),ctx:1,f:'student',names:[n.n],c:n.so,part:pt[0]})}return null}
  // only a class, a test, a subject or a day is new
+ if(kid&&slot.length===1&&slot[0]==='C'&&g.c===o0.c&&!and&&wc(g.q)>2)return null;if(kid&&sch||kid&&slot.length===1&&slot[0]==='D'&&g.tags.has('MANY'))return null;if(!slot.length&&!rest.length)return null;
  if(slot.length&&!rest.length&&(and||wc(g.q)<=4)&&!his){if(slot.includes('S')&&!/^(student|subjects|teaches|exam)$/.test(o0.f))return null;if(slot.includes('E')&&!/^(student|result|top|top_class)$/.test(o0.f))return null;if(slot.includes('D')&&!/^(attendance|absent|complaints|comp_list|fees_got|staff|student|top|top_class)$/.test(o0.f))return null;if(slot.includes('C')&&/^(teacher|staff|fees_got|teacher_work|holiday|teacher_count)$/.test(o0.f))return null;
   const z=mk({});if(kid&&slot.includes('C')&&g.c!==o0.c)z.names=CTX.typed||o0.names;if(kid&&o0.part!=='marks'&&(slot.includes('E')||slot.includes('S')))z.part='marks';if(kid&&slot.includes('D'))z.part='attendance';return sl(z)}
  // the same class, another thing: "और शिकायतें?"
