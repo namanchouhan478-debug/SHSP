@@ -149,7 +149,7 @@ async function brain(q,woke){fresh();if(lang(q)==='en')ENAT=now();const on=brain
  const of=me?null:offered(q);if(of==='no'){await speak([{t:pickV('ono',['ठीक है, जब चाहें पूछ लीजिए।','कोई बात नहीं।','जी, ठीक है।'])}]);return true}
  const fu=!me&&!of&&fun(q);if(fu){hist(q,'→ '+fu);big(q,fu);lcd('Saathi','speaking',60000);hatOn();await speak([{t:fu}]);HAT=null;if(RID)expect=now()+40000;logq(q,'fun',fu);return true}
  // understood here, without the AI: an answer she waits for, half a sentence, the common questions, and what she has learnt
- const qk=me||howQ(q)||gkQ(q)||parentQ(q)||moreFound(q)||of||pended(q)||orderQ(q)||clQ(q)||trained(q)||ctxOf(q)||quick(q)||local(q)||localFind(q)||localCmd(q)||learned(q);
+ const qk=me||ownQ(q)||payQ(q)||(noTeacher()?visQ(q):null)||howQ(q)||gkQ(q)||parentQ(q)||moreFound(q)||of||pended(q)||orderQ(q)||clQ(q)||trained(q)||ctxOf(q)||quick(q)||local(q)||localFind(q)||localCmd(q)||learned(q)||visQ(q);
  if(!qk){const z=factFor(q);if(z){await sayAns(q,{t:z.a});logq(q,'learnt',z.a);LASTQ={q,at:now(),k:'say'};return true}}
  const over=()=>(day.ai||0)>=+C.ailim;const ad=!qk&&(!on||over())?advQ(q):'';if(ad){await sayAns(q,{t:ad});logq(q,'advice',ad);LASTQ={q,at:now(),k:'say'};return true}if(!qk){if(!on)return null;if(over()){note('The '+C.ailim+' AI questions for today are used up.');return null}}
  if(woke&&(!qk||WORK[qk.f])){big(q,'thinking...');lcd('Thinking...','',20000)}let done=false;const w=woke?sleep(2300).then(()=>done?0:speak(['eksec'])):Promise.resolve();
